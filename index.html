@@ -3079,7 +3079,7 @@
       if (modId === "M1") {
         return [
           { text: "Abre el navegador Google Chrome en la computadora.", done: m1SimStep > 1 },
-          { text: "En la barra de direcciones, ingresa al siguiente enlace: aidt.app", done: m1SimStep > 2 },
+          { text: "Ingresa la dirección para ingresar a plataforma.", done: m1SimStep > 2 },
           { text: "Haz clic en el botón «Iniciar sesión con Google».", done: m1SimStep > 3 },
           { text: "En la ventana de selección, elige la cuenta institucional o autorizada con la que debe autenticarse.", done: m1SimStep > 4 },
           { text: "Ingresa al aula 6A Clase de Matemática haciendo clic en el botón «Ir al aula >».", done: m1SimStep > 5 }
@@ -3670,6 +3670,18 @@
     // =================================================================================================
     // PRÁCTICA M1: ACCESO E INICIO DE SESIÓN (CLON 100% FIEL AL PDF OFICIAL)
     // =================================================================================================
+    function submitM1ChromeUrl() {
+      const inp = document.getElementById('m1ChromeUrlInput');
+      const v = (inp ? inp.value : '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
+      if (v === 'aidt.app' || v === 'www.aidt.app') {
+        clearSimMistakeToast();
+        m1SimStep = 3;
+        renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'));
+      } else {
+        showSimMistakeToast('Dirección incorrecta. Verifica la dirección web de la plataforma e inténtalo de nuevo.');
+      }
+    }
+
     function renderM1PlatformSimulator(container) {
       const mod = ALL_MODULES_MASTER.find(m => m.id === "M1");
       const pctMap = { 1: 0, 2: 20, 3: 40, 4: 60, 5: 80 };
@@ -3721,7 +3733,7 @@
             </div>
 
             <!-- Windows 11 Taskbar matching PDF Page 2 -->
-            <div class="relative z-10 h-11 bg-[#0B1528]/92 backdrop-blur-md border-t border-white/10 px-4 flex items-center justify-between text-[10.5px] text-slate-200">
+            <div class="relative z-10 h-11 bg-black border-t border-white/10 px-4 flex items-center justify-between text-[10.5px] text-slate-200">
               <div class="flex items-center gap-2">
                 <i class="fa-solid fa-sun text-amber-400 text-sm"></i>
                 <div class="leading-tight">
@@ -3760,13 +3772,13 @@
                 <i class="fa-solid fa-arrow-right"></i>
                 <i class="fa-solid fa-rotate-right"></i>
               </div>
-              <form onsubmit="event.preventDefault(); const v=document.getElementById('m1ChromeUrlInput').value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/$/,''); if(v==='aidt.app' || v==='www.aidt.app'){clearSimMistakeToast(); m1SimStep=3; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'));}else{showSimMistakeToast('Ingresa exactamente el enlace: aidt.app en la barra de direcciones.');}" class="flex-1 flex items-center gap-2">
+              <div class="flex-1 flex items-center gap-2">
                 <div class="flex-1 bg-white border-2 border-[#1A64FF] rounded-full px-4 py-1.5 flex items-center gap-2 shadow-2xs">
                   <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
-                  <input id="m1ChromeUrlInput" type="text" placeholder="Escribe aidt.app y presiona Enter..." autofocus class="w-full text-xs font-mono text-slate-900 outline-none">
+                  <input id="m1ChromeUrlInput" type="text" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){ event.preventDefault(); event.stopPropagation(); submitM1ChromeUrl(); }" autofocus class="w-full text-xs font-mono text-slate-900 outline-none">
                 </div>
-                <button type="submit" class="px-4 py-1.5 rounded-full bg-[#1A64FF] hover:bg-blue-600 text-white text-xs font-bold cursor-pointer">Ir</button>
-              </form>
+                <button type="button" onclick="submitM1ChromeUrl()" class="px-4 py-1.5 rounded-full bg-[#1A64FF] hover:bg-blue-600 text-white text-xs font-bold cursor-pointer">Ir</button>
+              </div>
             </div>
 
             <!-- Top-right Gmail / Imágenes links -->
@@ -3832,6 +3844,10 @@
       }
 
       container.innerHTML = renderSimulatorShell(mod, pctMap[m1SimStep] || 0, urlMap[m1SimStep], viewportHTML);
+      if (m1SimStep === 2) {
+        const uInp = document.getElementById('m1ChromeUrlInput');
+        if (uInp) setTimeout(() => uInp.focus(), 30);
+      }
     }
 
     // =================================================================================================
