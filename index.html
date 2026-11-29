@@ -10,7 +10,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lato:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:ital,wght@0,400;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=Poppins:ital,wght@0,400;0,600;0,700;1,400&family=Roboto:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 
   <script>
     tailwind.config = {
@@ -5687,6 +5687,18 @@
         .replace(/\s+/g, " ");
     }
 
+    function sanitizeRichQuizHtml(rawHtml) {
+      const div = document.createElement('div');
+      div.innerHTML = String(rawHtml || '');
+      div.querySelectorAll('script,style,iframe,object,embed').forEach(el => el.remove());
+      div.querySelectorAll('*').forEach(el => {
+        Array.from(el.attributes).forEach(attr => {
+          if (attr.name.startsWith('on')) el.removeAttribute(attr.name);
+        });
+      });
+      return div.innerHTML;
+    }
+
     function escapeQuizHtml(str) {
       return String(str || "")
         .replace(/&/g, "&amp;")
@@ -6119,7 +6131,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="space-y-1">
@@ -6139,7 +6151,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">Revisión manual</span>
                 ${ptsBadge}
               </div>
@@ -6161,7 +6173,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="text-[11px] font-semibold text-[#1A64FF]">Selecciona todas las opciones que apliquen:</div>
@@ -6184,7 +6196,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <select id="qDropSel_${idx}" class="pro-input w-full px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800">
@@ -6205,7 +6217,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-4">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="p-4 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -6233,7 +6245,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
@@ -6271,7 +6283,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">Revisión manual</span>
                 ${ptsBadge}
               </div>
@@ -6294,7 +6306,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
@@ -6321,7 +6333,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="grid grid-cols-2 gap-3">
@@ -6344,7 +6356,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="text-[11px] text-slate-500">Haz clic en un concepto de la izquierda y luego en su pareja de la derecha para trazar el enlace (clic sobre una tarjeta enlazada para desconectar).</div>
@@ -6359,7 +6371,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="text-[11px] text-slate-500">Arrastra las tarjetas hacia arriba o abajo (o usa las flechas) para ordenarlas en la secuencia correcta:</div>
@@ -6384,7 +6396,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="p-4 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-800 leading-loose">
@@ -6400,7 +6412,7 @@
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span>${escapeQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="text-[11px] text-slate-500">Haz clic directamente sobre el área de la imagen donde se encuentra la respuesta:</div>
@@ -6425,7 +6437,7 @@
           <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
             <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
               <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-              <span>${escapeQuizHtml(qItem.q)}</span>
+              <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
               ${ptsBadge}
             </div>
             <div class="space-y-2">
