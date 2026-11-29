@@ -1336,7 +1336,7 @@
         </div>
 
         <!-- Full-Height Cloned Platform Canvas -->
-        <div id="practiceStudioViewport" class="flex-1 flex flex-col overflow-y-scroll bg-white"></div>
+        <div id="practiceStudioViewport" class="flex-1 flex flex-col overflow-y-auto bg-white"></div>
       </div>
     </div>
   </div>
@@ -1875,10 +1875,14 @@
       step: 1, // 1: Login, 2: Account, 3: Lista de Aulas, 4: Classroom workspace, 5: Final screen "(1) Construcción - Producto: Un texto instructivo"
       activeNav: 'hoy', // 'hoy' | 'realtime' | 'progreso' | 'lista_clases' | 'lista_tareas' | 'info_aula' | 'asistencia'
       sidebarCollapsed: false,
+      profileMenuOpen: false,
       visitedHoy: false,
       lowestScatterClicked: false,
-      selectedObsTab: 'revisión', // 'revisión' | 'atención' | 'observación' | 'evaluación' | 'sin_problemas'
+      selectedObsTab: 'total', // 'total' | 'revisión' | 'atención' | 'observación' | 'evaluación' | 'sin_problemas'
       lowestEvalStudentClicked: false,
+      attendanceDate: '2026-11-24',
+      attendanceExcelDownloadedFor: '',
+      realtimeSlideIdx: 1,
       class1SlideIdx: 1
     };
     let m3SimState = {
@@ -3067,7 +3071,7 @@
 
     function resetAllPracticeStatesForModule(modId) {
       if (modId === "M1") m1SimStep = 1;
-      if (modId === "M2") m2SimState = { step: 1, activeNav: 'hoy', sidebarCollapsed: false, visitedHoy: false, lowestScatterClicked: false, selectedObsTab: 'revisión', lowestEvalStudentClicked: false, class1SlideIdx: 1 };
+      if (modId === "M2") m2SimState = { step: 1, activeNav: 'hoy', sidebarCollapsed: false, profileMenuOpen: false, visitedHoy: false, lowestScatterClicked: false, selectedObsTab: 'total', lowestEvalStudentClicked: false, attendanceDate: '2026-11-24', attendanceExcelDownloadedFor: '', realtimeSlideIdx: 1, class1SlideIdx: 1 };
       if (modId === "M3") m3SimState = { step: 1, attendanceModalOpen: false, attendanceOn: false, deviceReported: false, notesWritten: false, notesText: "" };
       if (modId === "M4") m4SimState = { step: 1, confirmModalOpen: false, syncOn: false, selectedSlide: 1, lockOn: false, whiteboardOn: false, wbTool: 'pencil', wbColor: '#EC4899', wbCircleDrawn: false, refDrawerOpen: false, refAddingForm: false, refTitle: '', refImageAdded: false, refSaved: false, fullscreenOn: false, zoomLevel: 100 };
       if (modId === "M5") m5SimState = { step: 1, subView: 'detalle', selectedStudent: 'Toda la clase', aiModalOpen: false, aiSectionExpanded: false, aiCartSelected: false, aiSent: false };
@@ -3449,6 +3453,40 @@
       return `<div class="flex-1 min-h-full flex flex-col">${innerHTML}</div>`;
     }
 
+    function getSimUserIdentity() {
+      const fullName = (currentUser && currentUser.name && currentUser.name.trim()) ? currentUser.name.trim() : "Docente Institucional";
+      const email = (currentUser && currentUser.email && currentUser.email.trim()) ? currentUser.email.trim() : "docente@demo.aidt";
+      const parts = fullName.split(/\s+/);
+      const initials = parts.length >= 2
+        ? (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase()
+        : fullName.slice(0, 2).toUpperCase();
+      return { fullName, email, initials };
+    }
+
+    function renderAidtUserChipWithLogout(isOpen, toggleJs, logoutJs, avatarBgClass = "bg-[#3B5BDB] text-white") {
+      const u = getSimUserIdentity();
+      return `
+        <div class="relative inline-flex items-center">
+          <button type="button" onclick="event.stopPropagation(); ${toggleJs}" class="flex items-center gap-1.5 cursor-pointer group focus:outline-none">
+            <span class="w-8 h-8 rounded-full ${avatarBgClass} font-bold text-[11px] flex items-center justify-center shadow-2xs group-hover:ring-2 group-hover:ring-blue-300 transition">${u.initials}</span>
+            <i class="fa-solid fa-chevron-down text-[10px] text-slate-500"></i>
+          </button>
+          ${isOpen ? `
+            <div style="background-color:#FFFFFF;" class="absolute right-0 top-10 z-50 w-64 rounded-2xl bg-white border border-slate-200 shadow-[0_12px_32px_rgba(15,23,42,0.18)] overflow-hidden text-left">
+              <div class="px-4 py-3.5 border-b border-slate-100">
+                <div class="text-sm font-extrabold text-slate-900 truncate">${u.fullName}</div>
+                <div class="text-xs text-slate-500 truncate mt-0.5">Profesor · ${u.email}</div>
+              </div>
+              <button type="button" onclick="event.stopPropagation(); ${logoutJs}" class="w-full px-4 py-3 text-left text-xs font-semibold text-slate-800 hover:bg-rose-50 hover:text-rose-700 transition flex items-center justify-between cursor-pointer">
+                <span>Cerrar sesión</span>
+                <i class="fa-solid fa-right-from-bracket text-slate-400"></i>
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
     // ==================== SHARED CLONED SCREENS (WELCOME, GOOGLE CHOOSER, LISTA DE AULAS) ====================
     function renderSharedAidtLoginScreen(onGoogleClickJs, bannerOverride) {
       return `
@@ -3563,7 +3601,12 @@
               <span class="font-extrabold text-slate-900">Escuela</span>
               <span class="text-slate-400">Gestión de Aula / <strong class="text-slate-800">Lista de Aula</strong></span>
             </div>
-            <span class="w-7 h-7 rounded-full bg-[#1A64FF] text-white font-bold text-[10px] flex items-center justify-center">te</span>
+            ${renderAidtUserChipWithLogout(
+              false,
+              "if(currentSelectedModuleId==='M2'){m2SimState.step=1; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));}",
+              "if(currentSelectedModuleId==='M2'){m2SimState.step=1; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));}",
+              "bg-[#3B5BDB] text-white"
+            )}
           </div>
 
           <!-- Centered Classroom Directory -->
@@ -3847,7 +3890,8 @@
     // PRÁCTICA M2: NAVEGACIÓN Y GESTIÓN DE CLASES (CLON EXACTO PÁGINAS 149–158)
     // =================================================================================================
     function renderM2NavigationSimulator(container) {
-      const prevScrollTop = container ? container.scrollTop : 0;
+      const rightPanePrev = document.getElementById('m2RightScrollPane');
+      const prevRightScrollTop = rightPanePrev ? rightPanePrev.scrollTop : 0;
       const mod = ALL_MODULES_MASTER.find(m => m.id === "M2");
       let pct = 0;
       if (m2SimState.step === 2) pct = 15;
@@ -3887,7 +3931,7 @@
       } else if (m2SimState.step === 3) {
         viewportHTML = renderSharedListaDeAulas("6A-lang", "m2SimState.step=4; m2SimState.activeNav='hoy'; m2SimState.visitedHoy=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))", "Para esta práctica debes ingresar al aula 6A Clase de Lenguaje.");
       } else if (m2SimState.step === 4) {
-        // Collapsible left navigation sidebar (user can click '×' to collapse and '»' to expand, and navigate all 6+ options freely!)
+        // FIXED / PINNED LEFT NAVIGATION SIDEBAR (Only the right pane scrolls!)
         const topNavItems = [
           { key: 'hoy', icon: 'fa-bullhorn', label: 'Clase de hoy' },
           { key: 'realtime', icon: 'fa-chalkboard', label: 'Clase regular en tiempo real' },
@@ -3901,7 +3945,7 @@
         ];
 
         const sidebarHTML = m2SimState.sidebarCollapsed ? `
-          <div class="w-14 bg-[#F8F9FA] border-r border-slate-200/90 flex flex-col justify-between items-center py-3 shrink-0 select-none">
+          <div class="w-14 h-full overflow-y-auto bg-[#F8F9FA] border-r border-slate-200/90 flex flex-col justify-between items-center py-3 shrink-0 select-none">
             <div class="space-y-3 flex flex-col items-center w-full">
               <button type="button" onclick="m2SimState.sidebarCollapsed=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" title="Expandir menú" class="w-9 h-9 rounded-lg hover:bg-slate-200/70 text-slate-600 flex items-center justify-center text-xs cursor-pointer">
                 <i class="fa-solid fa-angles-right"></i>
@@ -3919,12 +3963,12 @@
                 </button>
               `).join('')}
             </div>
-            <button type="button" onclick="m2SimState.step=3; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" title="Ir a Lista de Aulas" class="w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 flex items-center justify-center text-xs cursor-pointer">
+            <button type="button" onclick="m2SimState.step=3; m2SimState.profileMenuOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" title="Ir a Lista de Aulas" class="w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 flex items-center justify-center text-xs cursor-pointer">
               <i class="fa-solid fa-house"></i>
             </button>
           </div>
         ` : `
-          <div class="w-56 bg-[#F8F9FA] border-r border-slate-200/90 flex flex-col justify-between shrink-0 select-none">
+          <div class="w-56 h-full overflow-y-auto bg-[#F8F9FA] border-r border-slate-200/90 flex flex-col justify-between shrink-0 select-none">
             <div class="p-3 space-y-4">
               <div class="flex items-center justify-between px-2 py-1.5">
                 <span class="text-xs font-extrabold text-slate-900 truncate">6A Clase de Le... <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-1"></i></span>
@@ -3953,7 +3997,7 @@
             </div>
 
             <div class="p-3 border-t border-slate-200/80">
-              <button type="button" onclick="m2SimState.step=3; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer">
+              <button type="button" onclick="m2SimState.step=3; m2SimState.profileMenuOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer">
                 <i class="fa-solid fa-house text-[10px] text-slate-500"></i>
                 <span>Ir a Lista de Aulas</span>
               </button>
@@ -3961,32 +4005,45 @@
           </div>
         `;
 
-        // Scatter plot data (Image 1 & 2: image_03c652.png / image_03c93a.png)
+        // Scatter plot data (Image 1, 2 & image_0e5050.png)
         const scatterDots = [
-          { id: "juarez", x: 18, y: 20, name: "Juárez Rivas, Carlos Eduardo", acc: "72%", diff: "9% ↑", comp: "9.8%", low: false },
-          { id: "garcia", x: 24, y: 16, name: "García López, Camila Andrea", acc: "78%", diff: "15% ↑", comp: "16.2%", low: false },
-          { id: "flores", x: 30, y: 19, name: "Flores Ramírez, José Daniel", acc: "76%", diff: "13% ↑", comp: "21.4%", low: false },
-          { id: "bonilla", x: 36, y: 22, name: "Bonilla Castro, María Fernanda", acc: "75%", diff: "12% ↑", comp: "25.0%", low: false },
-          { id: "escobar", x: 31, y: 29, name: "Escobar Mejía, Valeria Sofía", acc: "68%", diff: "5% ↑", comp: "23.1%", low: false },
-          { id: "cruz", x: 37, y: 31, name: "Cruz Hernández, Diego Alejandro", acc: "67%", diff: "4% ↑", comp: "26.5%", low: false },
-          { id: "alvarado", x: 30, y: 47, name: "Alvarado Guerrero, Jake Santiago", acc: "53%", diff: "10% ↓", comp: "20.1%", low: false },
-          { id: "henriquez", x: 49, y: 50, name: "Henríquez Portillo, Luis Fernando", acc: "51%", diff: "12% ↓", comp: "39.0%", low: false },
-          { id: "iraheta", x: 67, y: 46, name: "Iraheta Molina, Ana Gabriela", acc: "55%", diff: "8% ↓", comp: "56.4%", low: false },
-          { id: "hernandez", x: 28, y: 84, name: "Hernández Aguilar, Carlos", acc: "11%", diff: "52% ↓", comp: "19.5%", low: true }
+          { id: "juarez", x: 10, y: 24, name: "Juárez Rivas, Carlos Eduardo", acc: "72%", diff: "9% ↑", comp: "9.8%", low: false },
+          { id: "garcia", x: 15, y: 18, name: "García López, Camila Andrea", acc: "78%", diff: "15% ↑", comp: "16.2%", low: false },
+          { id: "flores", x: 21, y: 20, name: "Flores Ramírez, José Daniel", acc: "76%", diff: "13% ↑", comp: "21.4%", low: false },
+          { id: "bonilla", x: 26, y: 20, name: "Bonilla Castro, María Fernanda", acc: "75%", diff: "12% ↑", comp: "25.0%", low: false },
+          { id: "escobar", x: 27, y: 26, name: "Escobar Mejía, Valeria Sofía", acc: "68%", diff: "5% ↑", comp: "23.1%", low: false },
+          { id: "cruz", x: 22, y: 24, name: "Cruz Hernández, Diego Alejandro", acc: "67%", diff: "4% ↑", comp: "26.5%", low: false },
+          { id: "alvarado", x: 21, y: 40, name: "Alvarado Guerrero, Jake Santiago", acc: "53%", diff: "10% ↓", comp: "20.1%", low: false },
+          { id: "henriquez", x: 39, y: 41, name: "Henríquez Portillo, Luis Fernando", acc: "51%", diff: "12% ↓", comp: "39.0%", low: false },
+          { id: "iraheta", x: 56, y: 38, name: "Iraheta Molina, Ana Gabriela", acc: "55%", diff: "8% ↓", comp: "56.4%", low: false },
+          { id: "hernandez", x: 20, y: 74, name: "Hernández Aguilar, Carlos", acc: "11%", diff: "52% ↓", comp: "19.5%", low: true }
         ];
 
-        // Exact student performance rows from pages 143-147
+        // Exact student performance master list from page 145 with exact classification colors & non-bold names
+        const allPerfStudents = [
+          { id: 'hernandez', cat: 'revisión', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-[#F43F5E]"></span>', name: 'Hernández Aguilar, Carlos', email: 'student1@demo.aidt', asistPct: '40%', asistFrac: '2/5', finPct: '40%', finFrac: '2/5', respPct: '50%', respFrac: '10/20' },
+          { id: 'alvarado', cat: 'revisión', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-[#F43F5E]"></span>', name: 'Alvarado Guerrero, Jake Santiago', email: '10620191@aidt.app', asistPct: '40%', asistFrac: '2/5', finPct: '40%', finFrac: '2/5', respPct: '50%', respFrac: '10/20' },
+          { id: 'bonilla', cat: 'atención', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-[#F97316]"></span>', name: 'Bonilla Castro, María Fernanda', email: '10620228@aidt.app', asistPct: '60%', asistFrac: '3/5', finPct: '40%', finFrac: '2/5', respPct: '60%', respFrac: '12/20' },
+          { id: 'cruz', cat: 'observación', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-[#FACC15]"></span>', name: 'Cruz Hernández, Diego Alejandro', email: '10620265@aidt.app', asistPct: '60%', asistFrac: '3/5', finPct: '80%', finFrac: '4/5', respPct: '60%', respFrac: '12/20' },
+          { id: 'escobar', cat: 'evaluación', statusIcon: '<span class="inline-flex w-4 h-4 rounded-full bg-slate-100 text-slate-400 items-center justify-center text-[9px]"><i class="fa-solid fa-comment-dots"></i></span>', name: 'Escobar Mejía, Valeria Sofía', email: '10620302@aidt.app', asistPct: '80%', asistFrac: '4/5', finPct: '40%', finFrac: '2/5', respPct: '60%', respFrac: '12/20' },
+          { id: 'flores', cat: 'evaluación', statusIcon: '<span class="inline-flex w-4 h-4 rounded-full bg-slate-100 text-slate-400 items-center justify-center text-[9px]"><i class="fa-solid fa-comment-dots"></i></span>', name: 'Flores Ramírez, José Daniel', email: '10620339@aidt.app', asistPct: '40%', asistFrac: '2/5', finPct: '60%', finFrac: '3/5', respPct: '80%', respFrac: '16/20' },
+          { id: 'garcia', cat: 'sin_problemas', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>', name: 'García López, Camila Andrea', email: '10620376@aidt.app', asistPct: '100%', asistFrac: '5/5', finPct: '80%', finFrac: '4/5', respPct: '100%', respFrac: '20/20' },
+          { id: 'henriquez', cat: 'sin_problemas', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>', name: 'Henríquez Portillo, Luis Fernando', email: '10620413@aidt.app', asistPct: '80%', asistFrac: '4/5', finPct: '100%', finFrac: '5/5', respPct: '80%', respFrac: '16/20' },
+          { id: 'iraheta', cat: 'sin_problemas', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>', name: 'Iraheta Molina, Ana Gabriela', email: '10620450@aidt.app', asistPct: '100%', asistFrac: '5/5', finPct: '80%', finFrac: '4/5', respPct: '100%', respFrac: '20/20' },
+          { id: 'juarez', cat: 'sin_problemas', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>', name: 'Juárez Rivas, Carlos Eduardo', email: '10620487@aidt.app', asistPct: '80%', asistFrac: '4/5', finPct: '100%', finFrac: '5/5', respPct: '80%', respFrac: '16/20' }
+        ];
+
         const renderObsTable = (rows, highlightLowestId = null) => `
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-[11px]">
               <thead>
                 <tr class="border-b border-slate-200 text-slate-400 font-semibold text-[10px]">
                   <th class="py-2 pr-2 w-6"></th>
-                  <th class="py-2 pr-2">Estado</th>
-                  <th class="py-2 pr-3">Estudiante</th>
-                  <th class="py-2 px-2 text-right">Asist. (%)</th>
-                  <th class="py-2 px-2 text-right">Tasa de finalización de clases</th>
-                  <th class="py-2 pl-2 text-right">Tasa de respuestas correctas</th>
+                  <th class="py-2 pr-2">Estado <span class="text-[8px]">⇅</span></th>
+                  <th class="py-2 pr-3">Estudiante <span class="text-[8px]">⇅</span></th>
+                  <th class="py-2 px-2 text-right">Asist. (%) <span class="text-[8px]">⇅</span></th>
+                  <th class="py-2 px-2 text-right">Tasa de finalización de clases <span class="text-[8px]">⇅</span></th>
+                  <th class="py-2 pl-2 text-right">Tasa de respuestas correctas <span class="text-[8px]">⇅</span></th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -3997,22 +4054,22 @@
                       <td class="py-2.5 pr-2 font-mono text-[10.5px] text-slate-400">${i + 1}</td>
                       <td class="py-2.5 pr-2">${r.statusIcon}</td>
                       <td class="py-2.5 pr-3">
-                        <div class="font-bold text-slate-900 flex items-center gap-1.5">
+                        <div class="font-medium text-slate-800 flex items-center gap-1.5">
                           <span>${r.name}</span>
                           ${isSelected ? '<span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[9px] font-bold">✓ Seleccionado</span>' : ''}
                         </div>
                         <div class="text-[10px] text-slate-400">${r.email}</div>
                       </td>
                       <td class="py-2.5 px-2 text-right">
-                        <div class="font-bold text-slate-800">${r.asistPct}</div>
+                        <div class="font-semibold text-slate-800">${r.asistPct}</div>
                         <div class="text-[9.5px] text-slate-400">${r.asistFrac}</div>
                       </td>
                       <td class="py-2.5 px-2 text-right">
-                        <div class="font-bold text-slate-800">${r.finPct}</div>
+                        <div class="font-semibold text-slate-800">${r.finPct}</div>
                         <div class="text-[9.5px] text-slate-400">${r.finFrac}</div>
                       </td>
                       <td class="py-2.5 pl-2 text-right">
-                        <div class="font-bold text-slate-800">${r.respPct}</div>
+                        <div class="font-semibold text-slate-800">${r.respPct}</div>
                         <div class="text-[9.5px] text-slate-400">${r.respFrac}</div>
                       </td>
                     </tr>
@@ -4024,31 +4081,17 @@
         `;
 
         const obsDataMap = {
+          'total': renderObsTable(allPerfStudents),
           'revisión': `
             <div class="p-3 rounded-xl bg-rose-50/90 border border-rose-200 text-[11px] text-rose-800 space-y-1">
               <div class="font-bold"><i class="fa-solid fa-circle-exclamation mr-1"></i>2 estudiantes requieren revisión inmediata</div>
               <p class="text-[10.5px] text-rose-700 leading-relaxed">Casi no han participado ni completado las clases recientes. Verifique primero si hay problemas de conexión.</p>
             </div>
-            ${renderObsTable([
-              { id: 'hernandez', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500"></span>', name: 'Hernández Aguilar, Carlos', email: 'student1@demo.aidt', asistPct: '40%', asistFrac: '2/5', finPct: '40%', finFrac: '2/5', respPct: '50%', respFrac: '10/20' },
-              { id: 'alvarado', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500"></span>', name: 'Alvarado Guerrero, Jake Santiago', email: '10620191@aidt.app', asistPct: '40%', asistFrac: '2/5', finPct: '40%', finFrac: '2/5', respPct: '50%', respFrac: '10/20' }
-            ])}`,
-          'atención': renderObsTable([
-            { id: 'bonilla', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-orange-500"></span>', name: 'Bonilla Castro, María Fernanda', email: '10620228@aidt.app', asistPct: '60%', asistFrac: '3/5', finPct: '40%', finFrac: '2/5', respPct: '60%', respFrac: '12/20' }
-          ]),
-          'observación': renderObsTable([
-            { id: 'cruz', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400"></span>', name: 'Cruz Hernández, Diego Alejandro', email: '10620265@aidt.app', asistPct: '60%', asistFrac: '3/5', finPct: '80%', finFrac: '4/5', respPct: '60%', respFrac: '12/20' }
-          ]),
-          'evaluación': renderObsTable([
-            { id: 'escobar', statusIcon: '<span class="inline-flex w-4 h-4 rounded-full bg-purple-100 text-purple-600 items-center justify-center text-[9px]"><i class="fa-solid fa-comment-dots"></i></span>', name: 'Escobar Mejía, Valeria Sofía', email: '10620302@aidt.app', asistPct: '80%', asistFrac: '4/5', finPct: '40%', finFrac: '2/5', respPct: '60%', respFrac: '12/20' },
-            { id: 'flores', statusIcon: '<span class="inline-flex w-4 h-4 rounded-full bg-purple-100 text-purple-600 items-center justify-center text-[9px]"><i class="fa-solid fa-comment-dots"></i></span>', name: 'Flores Ramírez, José Daniel', email: '10620339@aidt.app', asistPct: '40%', asistFrac: '2/5', finPct: '60%', finFrac: '3/5', respPct: '80%', respFrac: '16/20' }
-          ], 'escobar'),
-          'sin_problemas': renderObsTable([
-            { id: 'garcia', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>', name: 'García López, Camila Andrea', email: '10620376@aidt.app', asistPct: '100%', asistFrac: '5/5', finPct: '80%', finFrac: '4/5', respPct: '100%', respFrac: '20/20' },
-            { id: 'henriquez', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>', name: 'Henríquez Portillo, Luis Fernando', email: '10620413@aidt.app', asistPct: '80%', asistFrac: '4/5', finPct: '100%', finFrac: '5/5', respPct: '80%', respFrac: '16/20' },
-            { id: 'iraheta', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>', name: 'Iraheta Molina, Ana Gabriela', email: '10620450@aidt.app', asistPct: '100%', asistFrac: '5/5', finPct: '80%', finFrac: '4/5', respPct: '100%', respFrac: '20/20' },
-            { id: 'juarez', statusIcon: '<span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>', name: 'Juárez Rivas, Carlos Eduardo', email: '10620487@aidt.app', asistPct: '80%', asistFrac: '4/5', finPct: '100%', finFrac: '5/5', respPct: '80%', respFrac: '16/20' }
-          ])
+            ${renderObsTable(allPerfStudents.filter(s => s.cat === 'revisión'))}`,
+          'atención': renderObsTable(allPerfStudents.filter(s => s.cat === 'atención')),
+          'observación': renderObsTable(allPerfStudents.filter(s => s.cat === 'observación')),
+          'evaluación': renderObsTable(allPerfStudents.filter(s => s.cat === 'evaluación'), 'escobar'),
+          'sin_problemas': renderObsTable(allPerfStudents.filter(s => s.cat === 'sin_problemas'))
         };
 
         const navLabels = {
@@ -4089,7 +4132,7 @@
               </button>
             </div>
 
-            <!-- Middle Row: Progreso general (Exact Semicircle Gauge from Image 6) + Resumen de la clase anterior -->
+            <!-- Middle Row: Progreso general (Thick Semicircle Gauge from image_0e4980.png) + Resumen de la clase anterior -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div class="lg:col-span-5 p-4 rounded-2xl bg-white border border-slate-200/80 space-y-2">
                 <div>
@@ -4097,30 +4140,34 @@
                   <div class="text-[11px] text-slate-500">Clases Completadas a la fecha: <strong>5 de 10</strong></div>
                 </div>
                 <div class="flex items-center justify-between gap-3 pt-1">
-                  <div class="relative w-40 h-24 flex items-end justify-center shrink-0">
-                    <svg viewBox="0 0 200 112" class="w-full h-full overflow-visible">
+                  <div class="relative w-44 h-28 flex items-end justify-center shrink-0">
+                    <svg viewBox="0 0 210 116" class="w-full h-full overflow-visible">
                       <defs>
                         <pattern id="m2DiagHatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
                           <rect width="6" height="6" fill="#E5E7EB"></rect>
-                          <line x1="0" y1="0" x2="0" y2="6" stroke="#CBD5E1" stroke-width="2"></line>
+                          <line x1="0" y1="0" x2="0" y2="6" stroke="#CBD5E1" stroke-width="2.2"></line>
                         </pattern>
                       </defs>
-                      <!-- Left Blue Segment (Completadas) -->
-                      <path d="M 22 95 A 78 78 0 0 1 65 25" fill="none" stroke="#BAE6FD" stroke-width="18" stroke-linecap="butt"/>
+                      <!-- Left Blue Segment (Completadas) — Thick 26px ring with sky outline -->
+                      <path d="M 24 102 A 81 81 0 0 1 62 33" fill="none" stroke="#38BDF8" stroke-width="28" stroke-linecap="butt"/>
+                      <path d="M 24 102 A 81 81 0 0 1 62 33" fill="none" stroke="#BAE6FD" stroke-width="25.5" stroke-linecap="butt"/>
                       <!-- Top Peach/Amber Segment (En curso) -->
-                      <path d="M 65 25 A 78 78 0 0 1 135 25" fill="none" stroke="#FED7AA" stroke-width="18" stroke-linecap="butt"/>
+                      <path d="M 64 31.8 A 81 81 0 0 1 146 31.8" fill="none" stroke="#FB923C" stroke-width="28" stroke-linecap="butt"/>
+                      <path d="M 64 31.8 A 81 81 0 0 1 146 31.8" fill="none" stroke="#FED7AA" stroke-width="25.5" stroke-linecap="butt"/>
                       <!-- Right Soft Pink Segment (Pendientes) -->
-                      <path d="M 135 25 A 78 78 0 0 1 168 58" fill="none" stroke="#FECDD3" stroke-width="18" stroke-linecap="butt"/>
+                      <path d="M 148 33 A 81 81 0 0 1 176 66" fill="none" stroke="#FB7185" stroke-width="28" stroke-linecap="butt"/>
+                      <path d="M 148 33 A 81 81 0 0 1 176 66" fill="none" stroke="#FECDD3" stroke-width="25.5" stroke-linecap="butt"/>
                       <!-- Far Right Hatched Gray Segment (Programadas) -->
-                      <path d="M 168 58 A 78 78 0 0 1 178 95" fill="none" stroke="url(#m2DiagHatch)" stroke-width="18" stroke-linecap="butt"/>
+                      <path d="M 177 68 A 81 81 0 0 1 186 102" fill="none" stroke="#94A3B8" stroke-width="28" stroke-linecap="butt"/>
+                      <path d="M 177 68 A 81 81 0 0 1 186 102" fill="none" stroke="url(#m2DiagHatch)" stroke-width="25.5" stroke-linecap="butt"/>
                     </svg>
-                    <span class="absolute bottom-1 text-xl font-extrabold text-slate-900 tracking-tight">80.1<span class="text-xs font-bold ml-0.5">%</span></span>
+                    <span class="absolute bottom-2 text-2xl font-extrabold text-slate-900 tracking-tight">80.1<span class="text-xs font-bold ml-0.5">%</span></span>
                   </div>
-                  <div class="space-y-1.5 text-[11px] text-slate-600 pr-1">
-                    <div class="flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 rounded-[2px] bg-[#38BDF8]"></span><span>Completadas <strong>0</strong></span></div>
-                    <div class="flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 rounded-[2px] bg-[#F59E0B]"></span><span>En curso <strong>0</strong></span></div>
-                    <div class="flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 rounded-[2px] bg-[#FB7185]"></span><span>Pendientes <strong>0</strong></span></div>
-                    <div class="flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 rounded-[2px] bg-slate-300"></span><span>Programadas <strong>10</strong></span></div>
+                  <div class="space-y-2 text-[11px] text-slate-600 pr-1">
+                    <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-[#BAE6FD] border border-[#38BDF8]"></span><span>Completadas <strong>0</strong></span></div>
+                    <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-[#FED7AA] border border-[#FB923C]"></span><span>En curso <strong>0</strong></span></div>
+                    <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-[#FECDD3] border border-[#FB7185]"></span><span>Pendientes <strong>0</strong></span></div>
+                    <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-slate-200 border border-slate-400"></span><span>Programadas <strong>10</strong></span></div>
                   </div>
                 </div>
               </div>
@@ -4141,37 +4188,76 @@
               </div>
             </div>
 
-            <!-- Bottom Row: Progreso de los estudiantes (Scatter Plot — Images 1 & 2) + Desempeño de los estudiantes (Images 3 & 4) -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pb-12">
-              <div class="lg:col-span-5 p-4 rounded-2xl bg-white border border-slate-200/80 space-y-2">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-extrabold text-slate-900">Progreso de los estudiantes</span>
-                  <span class="text-[10.5px] text-slate-400">Ver progreso detallado ›</span>
+            <!-- Bottom Row: Progreso de los estudiantes (Exact Axis Labels from image_0e5050.png) + Desempeño de los estudiantes -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pb-10">
+              <div class="lg:col-span-5 p-4 rounded-2xl bg-white border border-slate-200/80 space-y-2 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-xs gap-1">
+                  <div class="min-w-0 truncate">
+                    <span class="font-extrabold text-slate-900">Progreso de los estudiantes</span>
+                    <span class="text-[10px] text-slate-400 ml-1">Relación entre el c...</span>
+                  </div>
+                  <span class="text-[10.5px] text-slate-400 shrink-0">Ver progreso detallado ›</span>
                 </div>
-                <div class="relative h-56 border-l border-b border-slate-200 ml-7 mb-4 bg-white">
-                  <span class="absolute -left-7 top-0 text-[9.5px] text-slate-400">100%</span>
-                  <span class="absolute -left-6 top-1/4 text-[9.5px] text-slate-400">75%</span>
-                  <span class="absolute -left-6 top-2/4 text-[9.5px] text-slate-400">50%</span>
-                  <span class="absolute -left-6 top-3/4 text-[9.5px] text-slate-400">25%</span>
-                  <span class="absolute -left-5 bottom-0 text-[9.5px] text-slate-400">0%</span>
-                  ${scatterDots.map(d => {
-                    const isLowPicked = d.low && m2SimState.lowestScatterClicked;
-                    const tooltipPos = d.y > 60 ? 'left-4 bottom-2' : 'left-4 top-2';
-                    return `
-                      <div onclick="onM2ClickScatterDot('${d.id}')" class="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 hover:z-50" style="left:${d.x}%; top:${d.y}%;">
-                        <div class="w-4 h-4 rounded-full transition ${isLowPicked ? 'bg-purple-600 border-2 border-purple-900 ring-4 ring-purple-300 scale-125' : 'bg-purple-400/45 border-2 border-purple-500 group-hover:bg-purple-600 group-hover:scale-125'}"></div>
-                        <div style="background-color:#FFFFFF;" class="hidden group-hover:block absolute ${tooltipPos} z-50 w-56 p-3 rounded-2xl bg-white opacity-100 border border-slate-200 shadow-[0_12px_32px_rgba(15,23,42,0.22)] text-[11px] space-y-1.5 pointer-events-none">
-                          <div class="flex items-center gap-2 font-extrabold text-slate-900">
-                            <span class="w-5 h-5 rounded-full ${d.low ? 'bg-amber-500' : 'bg-[#1A64FF]'} text-white text-[10px] font-bold flex items-center justify-center shrink-0">${d.name.charAt(0)}</span>
-                            <span class="truncate">${d.name}</span>
+
+                <div class="flex items-stretch pt-1">
+                  <!-- Rotated Vertical Y-Axis Title: Tasa de aciertos -->
+                  <div class="flex items-center justify-center w-4 shrink-0">
+                    <span class="-rotate-90 whitespace-nowrap text-[10px] font-medium text-slate-500">Tasa de aciertos</span>
+                  </div>
+
+                  <div class="flex-1 min-w-0">
+                    <div class="relative h-60 border border-slate-200/90 ml-7 bg-white">
+                      <!-- Subtle Horizontal & Vertical Gridlines matching image_0e5050.png -->
+                      <div class="absolute inset-x-0 top-1/4 border-t border-slate-100 pointer-events-none"></div>
+                      <div class="absolute inset-x-0 top-2/4 border-t border-slate-100 pointer-events-none"></div>
+                      <div class="absolute inset-x-0 top-3/4 border-t border-slate-100 pointer-events-none"></div>
+                      <div class="absolute inset-y-0 left-1/4 border-l border-slate-100 pointer-events-none"></div>
+                      <div class="absolute inset-y-0 left-2/4 border-l border-slate-100 pointer-events-none"></div>
+                      <div class="absolute inset-y-0 left-3/4 border-l border-slate-100 pointer-events-none"></div>
+
+                      <!-- Y-axis Percentage Ticks -->
+                      <span class="absolute -left-7 top-1 text-[9.5px] text-slate-400">100%</span>
+                      <span class="absolute -left-6 top-[22%] text-[9.5px] text-slate-400">75%</span>
+                      <span class="absolute -left-6 top-[43%] text-[9.5px] text-slate-400">50%</span>
+                      <span class="absolute -left-6 top-[64%] text-[9.5px] text-slate-400">25%</span>
+                      <span class="absolute -left-5 top-[82%] text-[9.5px] text-slate-400">0%</span>
+
+                      ${scatterDots.map(d => {
+                        const isLowPicked = d.low && m2SimState.lowestScatterClicked;
+                        const tooltipPos = d.y > 55 ? 'left-4 bottom-2' : 'left-4 top-2';
+                        return `
+                          <div onclick="onM2ClickScatterDot('${d.id}')" class="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 hover:z-50" style="left:${d.x}%; top:${d.y}%;">
+                            <div class="w-4 h-4 rounded-full transition ${isLowPicked ? 'bg-purple-600 border-2 border-purple-900 ring-4 ring-purple-300 scale-125' : 'bg-purple-400/35 border-[1.5px] border-purple-500 group-hover:bg-purple-600 group-hover:scale-125'}"></div>
+                            <div style="background-color:#FFFFFF;" class="hidden group-hover:block absolute ${tooltipPos} z-50 w-60 p-3.5 rounded-2xl bg-white opacity-100 border border-slate-200 shadow-[0_12px_32px_rgba(15,23,42,0.22)] text-[11px] space-y-2 pointer-events-none">
+                              <div class="flex items-center justify-between gap-2 font-extrabold text-slate-900">
+                                <div class="flex items-center gap-2 min-w-0">
+                                  <span class="w-5 h-5 rounded-full ${d.low ? 'bg-amber-500' : 'bg-[#1A64FF]'} text-white text-[10px] font-bold flex items-center justify-center shrink-0">${d.name.charAt(0)}</span>
+                                  <span class="truncate">${d.name}</span>
+                                </div>
+                                <span class="text-slate-400 text-xs">›</span>
+                              </div>
+                              <div class="text-slate-700">Aciertos <strong class="text-slate-950">${d.acc}</strong></div>
+                              <div class="flex items-center justify-between gap-2 text-slate-500 text-[10px] leading-tight">
+                                <span>En comparación con la tasa promedio de aciertos de la clase</span>
+                                <span class="px-1.5 py-0.5 rounded ${d.low ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'} font-bold shrink-0">${d.diff}</span>
+                              </div>
+                              <div class="text-slate-700">Clases completadas <strong class="text-slate-950">${d.comp}</strong></div>
+                            </div>
                           </div>
-                          <div class="text-slate-700">Aciertos <strong class="text-slate-950">${d.acc}</strong></div>
-                          <div class="text-slate-500">Vs. promedio: <span class="px-1.5 py-0.5 rounded ${d.low ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'} font-bold">${d.diff}</span></div>
-                          <div class="text-slate-700">Clases completadas <strong class="text-slate-950">${d.comp}</strong></div>
-                        </div>
-                      </div>
-                    `;
-                  }).join('')}
+                        `;
+                      }).join('')}
+                    </div>
+
+                    <!-- X-axis Percentage Ticks & Bottom Axis Label: Clases completadas -->
+                    <div class="ml-7 pt-1.5 flex items-center justify-between text-[9.5px] text-slate-400">
+                      <span>0%</span>
+                      <span>25%</span>
+                      <span>50%</span>
+                      <span>75%</span>
+                      <span>100%</span>
+                    </div>
+                    <div class="ml-7 pt-1 text-center text-[10.5px] font-medium text-slate-500">Clases completadas</div>
+                  </div>
                 </div>
               </div>
 
@@ -4181,33 +4267,148 @@
                   <div class="font-bold text-slate-900"><i class="fa-solid fa-bell text-amber-500 mr-1.5"></i>Aviso sobre la clase</div>
                   <p class="text-[10.5px] text-slate-600 mt-0.5">El avance reciente de las clases difiere un poco del flujo recomendado.</p>
                 </div>
-                <div class="flex items-center gap-1.5 overflow-x-auto border-b border-slate-200 pb-2 text-[10.5px] font-bold whitespace-nowrap">
-                  <span class="text-slate-500 pr-1">Total 10</span>
-                  <button type="button" onclick="event.preventDefault(); onM2SelectObsTab('revisión')" class="px-2.5 py-1 rounded-full transition cursor-pointer ${m2SimState.selectedObsTab==='revisión' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1"></span>Revisión inmediata 2</button>
-                  <button type="button" onclick="event.preventDefault(); onM2SelectObsTab('atención')" class="px-2.5 py-1 rounded-full transition cursor-pointer ${m2SimState.selectedObsTab==='atención' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-orange-500 mr-1"></span>Requiere atención 1</button>
-                  <button type="button" onclick="event.preventDefault(); onM2SelectObsTab('observación')" class="px-2.5 py-1 rounded-full transition cursor-pointer ${m2SimState.selectedObsTab==='observación' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-amber-400 mr-1"></span>Requiere observación 1</button>
-                  <button type="button" onclick="event.preventDefault(); onM2SelectObsTab('evaluación')" class="px-2.5 py-1 rounded-full transition cursor-pointer ${m2SimState.selectedObsTab==='evaluación' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-purple-400 mr-1"></span>Evaluación en espera 2</button>
-                  <button type="button" onclick="event.preventDefault(); onM2SelectObsTab('sin_problemas')" class="px-2.5 py-1 rounded-full transition cursor-pointer ${m2SimState.selectedObsTab==='sin_problemas' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>Sin problemas 4</button>
+                <div class="flex items-center gap-1.5 flex-wrap border-b border-slate-200 pb-2 text-[10.5px] font-bold">
+                  <button type="button" onclick="event.preventDefault(); onM2SelectObsTab('total')" class="px-2.5 py-1 rounded-full transition cursor-pointer ${m2SimState.selectedObsTab==='total' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}">Total 10</button>
+                  <button type="button" onclick="event.preventDefault(); onM2SelectObsTab('revisión')" class="px-2.5 py-1 rounded-full transition cursor-pointer ${m2SimState.selectedObsTab==='revisión' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-[#F43F5E] mr-1"></span>Revisión inmediata 2</button>
+                  <button type="button" onclick="event.preventDefault(); onM2SelectObsTab('atención')" class="px-2.5 py-1 rounded-full transition cursor-pointer ${m2SimState.selectedObsTab==='atención' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-[#F97316] mr-1"></span>Requiere atención 1</button>
+                  <button type="button" onclick="event.preventDefault(); onM2SelectObsTab('observación')" class="px-2.5 py-1 rounded-full transition cursor-pointer ${m2SimState.selectedObsTab==='observación' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-[#FACC15] mr-1"></span>Requiere observación 1</button>
+                  <button type="button" onclick="event.preventDefault(); onM2SelectObsTab('evaluación')" class="px-2.5 py-1 rounded-full transition cursor-pointer ${m2SimState.selectedObsTab==='evaluación' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-flex w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-500 items-center justify-center text-[8px] mr-1"><i class="fa-solid fa-comment-dots"></i></span>Evaluación en espera 2</button>
+                  <button type="button" onclick="event.preventDefault(); onM2SelectObsTab('sin_problemas')" class="px-2.5 py-1 rounded-full transition cursor-pointer ${m2SimState.selectedObsTab==='sin_problemas' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-[#10B981] mr-1"></span>Sin problemas 4</button>
                 </div>
-                ${obsDataMap[m2SimState.selectedObsTab] || obsDataMap['revisión']}
+                ${obsDataMap[m2SimState.selectedObsTab] || obsDataMap['total']}
               </div>
             </div>
           `;
         } else if (m2SimState.activeNav === 'realtime') {
+          // 100% Faithful 3-Column Clone of "Clase regular en tiempo real" (Pages 149-151)
+          const rtIdx = m2SimState.realtimeSlideIdx || 1;
+          const rtSlides = [
+            { idx: 1, label: "Detectives de información", score: "6 / 10" },
+            { idx: 2, label: "¡Entendamos las tablas! (1)", score: "6 / 10" },
+            { idx: 3, label: "¡Entendamos las tablas! (2)", score: "6 / 10" },
+            { idx: 4, label: "La tabla del recreo", score: "6 / 10" },
+            { idx: 5, label: "P1", score: "6 / 10" },
+            { idx: 6, label: "P2", score: "6 / 10" }
+          ];
+          const rtRoster = [
+            { n: 1, name: "Hernández A...", dot: "bg-amber-500", status: "", time: "00:00:00" },
+            { n: 2, name: "Alvarado Gu...", dot: "bg-amber-500", status: "○ C", time: "00:01:45" },
+            { n: 3, name: "Bonilla Castr...", dot: "bg-emerald-500", status: "", time: "00:00:00" },
+            { n: 4, name: "Cruz Hernán...", dot: "bg-slate-400", status: "○ C", time: "00:01:15" },
+            { n: 5, name: "Escobar Mejí...", dot: "bg-emerald-500", status: "× B", time: "00:01:16" },
+            { n: 6, name: "Flores Ramír...", dot: "bg-amber-500", status: "", time: "00:00:00" },
+            { n: 7, name: "García López...", dot: "bg-emerald-500", status: "○ C", time: "00:01:17" },
+            { n: 8, name: "Henríquez Po...", dot: "bg-amber-500", status: "○ C", time: "00:01:00" },
+            { n: 9, name: "Iraheta Molin...", dot: "bg-emerald-500", status: "", time: "00:00:00" }
+          ];
           centerWorkspaceHTML = `
-            <div class="p-5 rounded-2xl bg-white border border-slate-200 space-y-4">
-              <div class="flex items-center justify-between">
-                <div>
-                  <span class="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10.5px] font-bold">Espacio de clase • Vista previa</span>
-                  <h4 class="text-base font-extrabold text-slate-900 mt-1">Clase regular en tiempo real — 6A Clase de Lenguaje</h4>
-                </div>
-                <button type="button" onclick="onM2SidebarNav('hoy')" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-[#1A64FF] text-white text-xs font-bold cursor-pointer">← Volver a Clase de hoy</button>
+            <div class="space-y-3 pb-8">
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="onM2SidebarNav('hoy')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-[#1A64FF] text-white text-xs font-bold cursor-pointer">← Volver a Clase de hoy</button>
+                <span class="px-4 py-1.5 rounded-xl bg-[#6366F1] text-white text-xs font-bold shadow-2xs">Pasar lista</span>
               </div>
-              <p class="text-xs text-slate-600 leading-relaxed">Aquí previsualizas las etapas y actividades planificadas de la sesión y activas el botón <strong>Pasar lista</strong> antes de iniciar la clase en vivo.</p>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-slate-900">1. Estructura de clase</div><p class="text-slate-500 mt-1">Etapas: Repaso y anticipación, Comprensión y Ejercitación.</p></div>
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-slate-900">2. Contenido central</div><p class="text-slate-500 mt-1">Previsualización de diapositivas y botón Modo Clase.</p></div>
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-slate-900">3. Detalle por estudiante</div><p class="text-slate-500 mt-1">Semáforo de conexión en tiempo real y tiempo de aprendizaje.</p></div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <!-- Left Structure Panel -->
+                <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3">
+                  <div class="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
+                    <span class="font-bold text-slate-700"><i class="fa-solid fa-bars mr-1.5 text-slate-400"></i>Lista de clases: 1 / 4</span>
+                  </div>
+                  <div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold"><i class="fa-solid fa-lock-open"></i> En público</span>
+                    <h5 class="text-xs font-extrabold text-slate-900 mt-1">(1) Construcción - Producto: Un texto instructivo</h5>
+                    <div class="text-[10.5px] text-slate-400">Repaso</div>
+                  </div>
+                  <div class="space-y-2 text-[11px]">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                      <div class="text-[9.5px] text-slate-400">Calificación individual</div>
+                      <div class="font-bold text-slate-900">Repaso y anticipación</div>
+                      <button type="button" onclick="m2SimState.realtimeSlideIdx=1; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="w-full text-left px-2 py-1 rounded-lg ${rtIdx===1 ? 'bg-emerald-50 text-emerald-900 font-bold' : 'text-slate-600 hover:bg-slate-100'} cursor-pointer">
+                        <span class="text-slate-400 font-mono mr-1">6/10</span> Detectives de información
+                      </button>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                      <div class="text-[9.5px] text-slate-400">Calificación individual</div>
+                      <div class="font-bold text-slate-900">Comprensión</div>
+                      ${rtSlides.slice(1, 3).map(s => `
+                        <button type="button" onclick="m2SimState.realtimeSlideIdx=${s.idx}; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="w-full text-left px-2 py-1 rounded-lg ${rtIdx===s.idx ? 'bg-emerald-50 text-emerald-900 font-bold' : 'text-slate-600 hover:bg-slate-100'} cursor-pointer">
+                          <span class="text-slate-400 font-mono mr-1">${s.score}</span> ${s.label}
+                        </button>
+                      `).join('')}
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                      <div class="text-[9.5px] text-slate-400">Calificación individual</div>
+                      <div class="font-bold text-slate-900">Ejercitación modelada y guiada</div>
+                      ${rtSlides.slice(3).map(s => `
+                        <button type="button" onclick="m2SimState.realtimeSlideIdx=${s.idx}; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="w-full text-left px-2 py-1 rounded-lg ${rtIdx===s.idx ? 'bg-emerald-50 text-emerald-900 font-bold' : 'text-slate-600 hover:bg-slate-100'} cursor-pointer">
+                          <span class="text-slate-400 font-mono mr-1">${s.score}</span> ${s.label}
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Center Activity Preview -->
+                <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2 text-xs">
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700"><i class="fa-solid fa-chalkboard-user text-emerald-600 mr-1.5"></i>Profesor</span>
+                    <span class="px-3 py-1 rounded-lg border border-slate-200 text-slate-600 font-semibold"><i class="fa-solid fa-rotate mr-1"></i>Modo Clase</span>
+                  </div>
+                  <div class="space-y-3">
+                    <div class="text-[11px] text-slate-500">Grupo Repaso y anticipación / <strong class="text-slate-800">Detectives de información</strong></div>
+                    <div class="text-sm font-extrabold text-slate-900">Observemos las imágenes.</div>
+                    <div class="text-xs font-extrabold text-slate-900">La opción que me ayuda a saber a qué hora se realiza una actividad en particular es …</div>
+                    <div class="grid grid-cols-3 gap-2">
+                      <div class="rounded-xl border border-slate-200 bg-[#F8F5FF] p-2 text-center space-y-1">
+                        <span class="inline-block px-2 py-0.2 rounded bg-indigo-700 text-white text-[9.5px] font-bold">A</span>
+                        <div class="text-[10px] font-bold text-pink-600">Invitados para el cumple</div>
+                        <div class="text-left text-[9px] bg-white p-1.5 rounded"><div>☑ Marco</div><div>☐ Isabella</div><div>☑ Diego</div></div>
+                      </div>
+                      <div class="rounded-xl border border-slate-200 bg-[#FFF8EB] p-2 text-center space-y-1">
+                        <span class="inline-block px-2 py-0.2 rounded bg-indigo-700 text-white text-[9.5px] font-bold">B</span>
+                        <div class="text-[10px] font-bold text-rose-700">Menú</div>
+                        <div class="text-left text-[9px] bg-white p-1.5 rounded"><div>Hamburguesa $3.50</div><div>Con queso $4.00</div><div>Papas fritas $1.50</div></div>
+                      </div>
+                      <div class="rounded-xl border border-emerald-400 bg-[#FFFBEB] p-2 text-center space-y-1">
+                        <span class="inline-block px-2 py-0.2 rounded bg-indigo-700 text-white text-[9.5px] font-bold">C</span>
+                        <div class="text-[10px] font-bold text-amber-800 leading-tight">Horario de Actividades del Campamento</div>
+                        <div class="text-[8.5px] bg-white rounded border border-amber-200">
+                          <div class="grid grid-cols-3 bg-emerald-600 text-white font-bold"><span>Hora</span><span>Sáb</span><span>Dom</span></div>
+                          <div class="grid grid-cols-3"><span>9:00</span><span>Carpas</span><span>Caminata</span></div>
+                          <div class="grid grid-cols-3"><span>11:00</span><span>Juegos</span><span>Tesoro</span></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                    <span>‹ Anterior</span>
+                    <span class="font-mono font-bold text-slate-700">${rtIdx} / 18</span>
+                    <span>Siguiente ›</span>
+                  </div>
+                </div>
+
+                <!-- Right Student Detail Panel -->
+                <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span class="text-xs font-extrabold text-slate-900">Detalle por estudiante <span class="text-emerald-600">10</span></span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 text-center bg-slate-50 p-2 rounded-xl">
+                    <div><div class="text-[9px] text-slate-500">Entrega</div><div class="text-sm font-extrabold text-slate-900">60%</div></div>
+                    <div><div class="text-[9px] text-slate-500">Correctas</div><div class="text-sm font-extrabold text-emerald-600">83%</div></div>
+                  </div>
+                  <div class="divide-y divide-slate-100 text-[10.5px]">
+                    ${rtRoster.map(sr => `
+                      <div class="py-1.5 flex items-center justify-between gap-1">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                          <span class="text-slate-400 font-mono w-3">${sr.n}</span>
+                          <span class="w-2 h-2 rounded-full ${sr.dot} shrink-0"></span>
+                          <span class="truncate text-slate-800">${sr.name}</span>
+                        </div>
+                        <span class="font-mono text-[9.5px] text-slate-500 shrink-0">${sr.time}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
               </div>
             </div>
           `;
@@ -4287,35 +4488,68 @@
             </div>
           `;
         } else if (m2SimState.activeNav === 'asistencia') {
+          const attMetricsByDate = {
+            '2026-11-24': { label: '24 de nov de 2026', pres: '8 / 10', aus: '2 / 10', inc: '0', file: 'Asistencia_6A_Lenguaje_2026-11-24.xlsx' },
+            '2026-11-25': { label: '25 de nov de 2026', pres: '9 / 10', aus: '1 / 10', inc: '1', file: 'Asistencia_6A_Lenguaje_2026-11-25.xlsx' },
+            '2026-11-26': { label: '26 de nov de 2026', pres: '10 / 10', aus: '0 / 10', inc: '0', file: 'Asistencia_6A_Lenguaje_2026-11-26.xlsx' }
+          };
+          const curAtt = attMetricsByDate[m2SimState.attendanceDate] || attMetricsByDate['2026-11-24'];
           centerWorkspaceHTML = `
             <div class="p-5 rounded-2xl bg-white border border-slate-200 space-y-4">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between flex-wrap gap-2">
                 <div>
                   <span class="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10.5px] font-bold">Gestión de clases</span>
                   <h4 class="text-base font-extrabold text-slate-900 mt-1">Control de asistencia — Histórico</h4>
                 </div>
-                <button type="button" onclick="onM2SidebarNav('hoy')" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-[#1A64FF] text-white text-xs font-bold cursor-pointer">← Volver a Clase de hoy</button>
+                <div class="flex items-center gap-2">
+                  <select onchange="m2SimState.attendanceDate=this.value; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer">
+                    <option value="2026-11-24" ${m2SimState.attendanceDate==='2026-11-24' ? 'selected' : ''}>Fecha: 24 de nov de 2026</option>
+                    <option value="2026-11-25" ${m2SimState.attendanceDate==='2026-11-25' ? 'selected' : ''}>Fecha: 25 de nov de 2026</option>
+                    <option value="2026-11-26" ${m2SimState.attendanceDate==='2026-11-26' ? 'selected' : ''}>Fecha: 26 de nov de 2026</option>
+                  </select>
+                  <button type="button" onclick="downloadM2AttendanceExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-file-excel"></i>
+                    <span>Descarga Excel (${curAtt.label})</span>
+                  </button>
+                  <button type="button" onclick="onM2SidebarNav('hoy')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-[#1A64FF] text-white text-xs font-bold cursor-pointer">← Clase de hoy</button>
+                </div>
               </div>
+
+              ${m2SimState.attendanceExcelDownloadedFor ? `
+                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
+                    <span>Reporte Excel generado y descargado para la fecha seleccionada: <strong>${m2SimState.attendanceExcelDownloadedFor}</strong></span>
+                  </div>
+                  <span class="font-mono text-[10.5px] px-2 py-0.5 rounded bg-white border border-emerald-200 text-emerald-700">Completado</span>
+                </div>
+              ` : ''}
+
               <div class="grid grid-cols-3 gap-3 text-xs">
-                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-emerald-700 font-semibold">Presentes</div><div class="text-lg font-extrabold text-emerald-900 mt-0.5">8 / 10</div></div>
-                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="text-amber-700 font-semibold">Ausentes</div><div class="text-lg font-extrabold text-amber-900 mt-0.5">2 / 10</div></div>
-                <div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><div class="text-rose-700 font-semibold">Incidencias equipo</div><div class="text-lg font-extrabold text-rose-900 mt-0.5">0</div></div>
+                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-emerald-700 font-semibold">Presentes (${curAtt.label})</div><div class="text-xl font-extrabold text-emerald-900 mt-0.5">${curAtt.pres}</div></div>
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200"><div class="text-amber-700 font-semibold">Ausentes</div><div class="text-xl font-extrabold text-amber-900 mt-0.5">${curAtt.aus}</div></div>
+                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200"><div class="text-rose-700 font-semibold">Incidencias equipo</div><div class="text-xl font-extrabold text-rose-900 mt-0.5">${curAtt.inc}</div></div>
               </div>
             </div>
           `;
         }
 
         viewportHTML = `
-          <div class="flex flex-1 min-h-full bg-white">
+          <div onclick="if(m2SimState.profileMenuOpen){m2SimState.profileMenuOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));}" class="flex flex-1 h-full overflow-hidden bg-white">
             ${sidebarHTML}
-            <div class="flex-1 p-5 sm:p-6 bg-[#FBFBFD] space-y-4">
-              <!-- Top Breadcrumb -->
+            <div id="m2RightScrollPane" class="flex-1 h-full overflow-y-auto p-5 sm:p-6 bg-[#FBFBFD] space-y-4">
+              <!-- Top Breadcrumb + Interactive User Profile Chip (Cerrar sesión -> Login) -->
               <div class="flex items-center justify-between text-xs border-b border-slate-200/70 pb-2.5">
                 <div class="flex items-center gap-2">
                   <span class="px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] font-bold text-[10.5px]">Profesor</span>
                   <span class="text-slate-400">Espacio de clase / <strong class="text-slate-800">${navLabels[m2SimState.activeNav] || 'Clase de hoy'}</strong></span>
                 </div>
-                <span class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center justify-center">ML</span>
+                ${renderAidtUserChipWithLogout(
+                  m2SimState.profileMenuOpen,
+                  "m2SimState.profileMenuOpen=!m2SimState.profileMenuOpen; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))",
+                  "logoutM2SimulatedSession()",
+                  "bg-[#3B5BDB] text-white"
+                )}
               </div>
               ${centerWorkspaceHTML}
             </div>
@@ -4351,7 +4585,7 @@
         ];
 
         viewportHTML = `
-          <div class="flex flex-col flex-1 min-h-full bg-[#F8FAFC]">
+          <div onclick="if(m2SimState.profileMenuOpen){m2SimState.profileMenuOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));}" class="flex flex-col flex-1 h-full overflow-hidden bg-[#F8FAFC]">
             <!-- Top Class Header Bar matching Page 149 -->
             <div class="px-4 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -4362,16 +4596,22 @@
                 <span class="px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] font-bold text-[10px] shrink-0">Profesor</span>
                 <span class="text-xs text-slate-400 hidden md:inline truncate">Espacio de clase / <strong class="text-slate-800">Clase regular en tiempo real</strong></span>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="completePracticeAndUnlockQuiz('M2')" class="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 cursor-pointer animate-pulse">
+              <div class="flex items-center gap-2.5 shrink-0">
+                <button type="button" onclick="completePracticeAndUnlockQuiz('M2')" class="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
                   <i class="fa-solid fa-check-circle"></i>
                   <span>Finalizar Clase 1 y Completar Práctica ✓</span>
                 </button>
+                ${renderAidtUserChipWithLogout(
+                  m2SimState.profileMenuOpen,
+                  "m2SimState.profileMenuOpen=!m2SimState.profileMenuOpen; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))",
+                  "logoutM2SimulatedSession()",
+                  "bg-[#3B5BDB] text-white"
+                )}
               </div>
             </div>
 
             <!-- 3-Column Real-Time Classroom View of Clase 1 (Pages 149–151) -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 p-3.5 flex-1">
+            <div id="m2RightScrollPane" class="grid grid-cols-1 lg:grid-cols-12 gap-3 p-3.5 flex-1 overflow-y-auto">
               <!-- Left Column (3 Cols): Lesson Structure & Slides -->
               <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3 flex flex-col">
                 <div class="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
@@ -4429,7 +4669,6 @@
 
                   <!-- 3 Visual Cards A, B, C from Page 149 -->
                   <div class="grid grid-cols-3 gap-2.5 pt-1">
-                    <!-- Option A: Invitados para el cumple -->
                     <div class="rounded-xl border border-slate-200 bg-[#F8F5FF] p-2.5 space-y-1.5 text-center">
                       <span class="inline-block px-2 py-0.5 rounded bg-indigo-700 text-white text-[10px] font-extrabold">A</span>
                       <div class="text-[10.5px] font-extrabold text-pink-600">Invitados para el cumple</div>
@@ -4441,7 +4680,6 @@
                       </div>
                     </div>
 
-                    <!-- Option B: Menú -->
                     <div class="rounded-xl border border-slate-200 bg-[#FFF8EB] p-2.5 space-y-1.5 text-center">
                       <span class="inline-block px-2 py-0.5 rounded bg-indigo-700 text-white text-[10px] font-extrabold">B</span>
                       <div class="text-[10.5px] font-extrabold text-rose-700">Menú</div>
@@ -4453,7 +4691,6 @@
                       </div>
                     </div>
 
-                    <!-- Option C: Horario de Actividades del Campamento (Correct) -->
                     <div class="rounded-xl border-2 border-emerald-400 bg-[#FFFBEB] p-2.5 space-y-1.5 text-center shadow-2xs">
                       <span class="inline-block px-2 py-0.5 rounded bg-indigo-700 text-white text-[10px] font-extrabold">C</span>
                       <div class="text-[10px] font-extrabold text-amber-800 leading-tight">Horario de Actividades del Campamento</div>
@@ -4466,7 +4703,6 @@
                     </div>
                   </div>
 
-                  <!-- Answer Box [ C ] & Explicación (Page 151) -->
                   <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center gap-2 text-xs">
                     <span class="text-slate-400 font-bold">[</span>
                     <span class="px-4 py-1 rounded-lg bg-white border border-slate-300 font-extrabold text-slate-900 shadow-2xs">C</span>
@@ -4507,7 +4743,7 @@
                       <div class="flex items-center gap-1.5 min-w-0">
                         <span class="text-slate-400 font-mono w-3">${sr.n}</span>
                         <span class="w-2 h-2 rounded-full ${sr.dot} shrink-0"></span>
-                        <span class="truncate font-medium text-slate-800">${sr.name}</span>
+                        <span class="truncate text-slate-800">${sr.name}</span>
                       </div>
                       <span class="font-mono text-[9.5px] text-slate-500 shrink-0">${sr.time}</span>
                     </div>
@@ -4520,16 +4756,58 @@
       }
 
       container.innerHTML = renderSimulatorShell(mod, pct, urlMap[m2SimState.step], viewportHTML);
-      if (container && prevScrollTop > 0) {
-        container.scrollTop = prevScrollTop;
+      const rightPaneNext = document.getElementById('m2RightScrollPane');
+      if (rightPaneNext && prevRightScrollTop > 0) {
+        rightPaneNext.scrollTop = prevRightScrollTop;
       }
+    }
+
+    function logoutM2SimulatedSession() {
+      resetAllPracticeStatesForModule('M2');
+      clearSimMistakeToast();
+      renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+    }
+
+    function downloadM2AttendanceExcel() {
+      const dateStr = m2SimState.attendanceDate || '2026-11-24';
+      const fileName = `Asistencia_6A_Lenguaje_${dateStr}.csv`;
+      const csvRows = [
+        ["Fecha", "Aula", "Estudiante", "Correo", "Estado"],
+        [dateStr, "6A Clase de Lenguaje", "Hernández Aguilar, Carlos", "student1@demo.aidt", "Asistencia"],
+        [dateStr, "6A Clase de Lenguaje", "Alvarado Guerrero, Jake Santiago", "10620191@aidt.app", "Asistencia"],
+        [dateStr, "6A Clase de Lenguaje", "Bonilla Castro, María Fernanda", "10620228@aidt.app", "Asistencia"],
+        [dateStr, "6A Clase de Lenguaje", "Cruz Hernández, Diego Alejandro", "10620265@aidt.app", "Asistencia"],
+        [dateStr, "6A Clase de Lenguaje", "Escobar Mejía, Valeria Sofía", "10620302@aidt.app", "Asistencia"],
+        [dateStr, "6A Clase de Lenguaje", "Flores Ramírez, José Daniel", "10620339@aidt.app", "Asistencia"],
+        [dateStr, "6A Clase de Lenguaje", "García López, Camila Andrea", "10620376@aidt.app", "Asistencia"],
+        [dateStr, "6A Clase de Lenguaje", "Henríquez Portillo, Luis Fernando", "10620413@aidt.app", "Asistencia"],
+        [dateStr, "6A Clase de Lenguaje", "Iraheta Molina, Ana Gabriela", "10620450@aidt.app", "Ausente"],
+        [dateStr, "6A Clase de Lenguaje", "Juárez Rivas, Carlos Eduardo", "10620487@aidt.app", "Ausente"]
+      ];
+      const csvContent = "﻿" + csvRows.map(r => r.map(c => `"${c}"`).join(",")).join("
+");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      m2SimState.attendanceExcelDownloadedFor = `Asistencia_6A_Lenguaje_${dateStr}.xlsx`;
+      renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
     }
 
     function onM2SidebarNav(key) {
       m2SimState.activeNav = key;
+      m2SimState.profileMenuOpen = false;
       if (key === 'hoy') m2SimState.visitedHoy = true;
       clearSimMistakeToast();
       renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+      const rightPane = document.getElementById('m2RightScrollPane');
+      if (rightPane) rightPane.scrollTop = 0;
     }
 
     function onM2ClickScatterDot(studentId) {
@@ -4577,9 +4855,10 @@
       }
       clearSimMistakeToast();
       m2SimState.step = 5;
-      const vp = document.getElementById('practiceStudioViewport');
-      renderM2NavigationSimulator(vp);
-      if (vp) vp.scrollTop = 0;
+      m2SimState.profileMenuOpen = false;
+      renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+      const rightPane = document.getElementById('m2RightScrollPane');
+      if (rightPane) rightPane.scrollTop = 0;
     }
 
     // =================================================================================================
