@@ -641,68 +641,111 @@
         </section>
 
         <!-- ================================================================ -->
-        <!-- SECTION 5: DASHBOARD EN TIEMPO REAL (ADAPTIVE PROPORTIONAL GRID) -->
+        <!-- SECTION 5: DASHBOARD EJECUTIVO DE CAPACITACIÓN (CORPORATE BI)    -->
         <!-- ================================================================ -->
         <section id="viewAdm-dashboard" class="adm-section space-y-5">
-          <div class="exec-card px-6 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-              <div class="flex items-center gap-2.5">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#1A64FF]">Analítica en Tiempo Real</span>
-                <span id="dashLiveSyncTimestamp" class="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Sincronizado
-                </span>
+          <!-- Header & Comprehensive Filter Toolbar -->
+          <div class="exec-card p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-[#1A64FF]">Inteligencia Operativa</span>
+                  <span id="dashLiveSyncTimestamp" class="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Sincronizado
+                  </span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Dashboard Ejecutivo de Capacitación</h2>
               </div>
-              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Dashboard de Capacitación</h2>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex rounded-xl bg-slate-100 p-1 text-[11px] font-semibold">
+                  <button type="button" onclick="setDashDatePreset('ALL')" id="dashPreset-ALL" class="dash-preset-btn px-2.5 py-1 rounded-lg bg-[#090D16] text-white transition cursor-pointer">Todo</button>
+                  <button type="button" onclick="setDashDatePreset('TODAY')" id="dashPreset-TODAY" class="dash-preset-btn px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">Hoy</button>
+                  <button type="button" onclick="setDashDatePreset('7D')" id="dashPreset-7D" class="dash-preset-btn px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">7 días</button>
+                  <button type="button" onclick="setDashDatePreset('30D')" id="dashPreset-30D" class="dash-preset-btn px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">30 días</button>
+                </div>
+                <button type="button" onclick="syncAllRealtimeData(true)" class="px-4 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-semibold shadow-2xs transition flex items-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-rotate text-[11px]"></i>
+                  <span>Sincronizar</span>
+                </button>
+              </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
-              <select id="dashAudienceFilter" onchange="renderRealtimeDashboardCharts()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-900"></select>
-              <select id="dashModuleFilter" onchange="renderRealtimeDashboardCharts()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-900"></select>
-              <button type="button" onclick="syncAllRealtimeData(true)" class="px-4 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-semibold shadow-sm transition flex items-center gap-2 cursor-pointer">
-                <i class="fa-solid fa-rotate text-[11px]"></i>
-                <span>Actualizar Datos</span>
-              </button>
+            <!-- 5 Interactive Filters Row: Buscador + Audiencia + Módulo + Fecha Desde + Fecha Hasta -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+              <div class="lg:col-span-4">
+                <label class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-1">Buscar Participante o Centro</label>
+                <div class="relative">
+                  <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="dashSearchInput" oninput="renderRealtimeDashboardCharts()" placeholder="Nombre, correo, centro o código..." class="exec-input w-full pl-9 pr-3.5 py-2 text-xs">
+                </div>
+              </div>
+
+              <div class="lg:col-span-2">
+                <label class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-1">Audiencia</label>
+                <select id="dashAudienceFilter" onchange="renderRealtimeDashboardCharts()" class="exec-input w-full px-3 py-2 text-xs font-semibold text-slate-900"></select>
+              </div>
+
+              <div class="lg:col-span-2">
+                <label class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-1">Módulo</label>
+                <select id="dashModuleFilter" onchange="renderRealtimeDashboardCharts()" class="exec-input w-full px-3 py-2 text-xs font-semibold text-slate-900"></select>
+              </div>
+
+              <div class="lg:col-span-2">
+                <label class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-1">Desde</label>
+                <input type="date" id="dashDateFrom" onchange="clearDashPresetActive(); renderRealtimeDashboardCharts()" class="exec-input w-full px-3 py-2 text-xs font-medium text-slate-800">
+              </div>
+
+              <div class="lg:col-span-2 flex items-end gap-1.5">
+                <div class="flex-1 min-w-0">
+                  <label class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-1">Hasta</label>
+                  <input type="date" id="dashDateTo" onchange="clearDashPresetActive(); renderRealtimeDashboardCharts()" class="exec-input w-full px-3 py-2 text-xs font-medium text-slate-800">
+                </div>
+                <button type="button" onclick="resetDashboardFilters()" title="Limpiar filtros" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-semibold transition cursor-pointer shrink-0">
+                  <i class="fa-solid fa-filter-circle-xmark"></i>
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- Adaptive 4 KPI Cards -->
+          <!-- 4 Clean Corporate KPI Cards -->
           <div class="adaptive-kpi-grid">
-            <div class="exec-card p-5 flex items-center justify-between">
+            <div class="exec-card p-5 flex items-center justify-between border-t-2 border-t-[#090D16]">
               <div>
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Participantes Activos</span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Participantes</span>
                 <div id="dashKpiTotalUsers" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0</div>
-                <p id="dashKpiUsersSub" class="text-xs text-slate-500 mt-0.5">En audiencia seleccionada</p>
+                <p id="dashKpiUsersSub" class="text-xs text-slate-500 mt-0.5">En selección actual</p>
               </div>
-              <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-base">
+              <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-base">
                 <i class="fa-solid fa-users"></i>
               </div>
             </div>
 
-            <div class="exec-card p-5 flex items-center justify-between">
+            <div class="exec-card p-5 flex items-center justify-between border-t-2 border-t-[#1A64FF]">
               <div>
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Paso 1: Manuales y Videos</span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Paso 1 • Manuales y Videos</span>
                 <div id="dashKpiStep1Pct" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0%</div>
-                <p class="text-xs text-slate-500 mt-0.5">Tasa de lectura confirmada</p>
+                <p id="dashKpiStep1Sub" class="text-xs text-slate-500 mt-0.5">0 de 0 rutas asignadas</p>
               </div>
               <div class="w-11 h-11 rounded-xl bg-blue-50 text-[#1A64FF] flex items-center justify-center text-base">
-                <i class="fa-solid fa-photo-film"></i>
+                <i class="fa-solid fa-book-open"></i>
               </div>
             </div>
 
-            <div class="exec-card p-5 flex items-center justify-between">
+            <div class="exec-card p-5 flex items-center justify-between border-t-2 border-t-slate-600">
               <div>
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Paso 2: Práctica en Vivo</span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Paso 2 • Práctica en Vivo</span>
                 <div id="dashKpiStep2Pct" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0%</div>
-                <p class="text-xs text-slate-500 mt-0.5">Simulaciones completadas</p>
+                <p id="dashKpiStep2Sub" class="text-xs text-slate-500 mt-0.5">0 de 0 prácticas</p>
               </div>
               <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-base">
                 <i class="fa-solid fa-laptop-code"></i>
               </div>
             </div>
 
-            <div class="exec-card p-5 flex items-center justify-between">
+            <div class="exec-card p-5 flex items-center justify-between border-t-2 border-t-emerald-600">
               <div>
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Paso 3: Evaluación Quiz</span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Paso 3 • Evaluación Quiz</span>
                 <div id="dashKpiStep3Pct" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0%</div>
                 <p id="dashKpiCertifiedSub" class="text-xs text-emerald-700 font-semibold mt-0.5">0 acreditados (≥80%)</p>
               </div>
@@ -712,51 +755,79 @@
             </div>
           </div>
 
-          <!-- Row 1 Adaptive Charts -->
-          <div class="adaptive-2col-grid">
-            <div class="exec-card p-6 space-y-4">
+          <!-- ROW 1: TOTALES POR AUDIENCIA (7 COLS) + EMBUDO DE CAPACITACIÓN (5 COLS) -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+            <!-- Left 7 Cols: Totals & Stage Breakdown per Audience (Respecting each audience's own module count!) -->
+            <div class="xl:col-span-7 exec-card p-6 flex flex-col justify-between space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
                 <div>
-                  <h3 class="text-sm font-extrabold text-slate-900">Avance por Módulo y Etapa</h3>
-                  <p class="text-xs text-slate-500">Comparativa entre Manuales/Videos, Práctica en Vivo y Quiz.</p>
+                  <h3 class="text-sm font-extrabold text-slate-900">Totales y Avance por Audiencia</h3>
+                  <p class="text-xs text-slate-500">Calculado según los módulos asignados específicamente a cada rol.</p>
                 </div>
                 <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
-                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#1A64FF]"></span>Material</span>
-                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-700"></span>Práctica</span>
-                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-600"></span>Quiz</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-[#1A64FF]"></span>Manuales/Videos</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-slate-600"></span>Práctica</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-600"></span>Quiz</span>
                 </div>
               </div>
-              <div id="chartThreeStageModulesBox" class="w-full"></div>
+              <div id="chartAudienceBreakdownBox" class="space-y-3 my-auto"></div>
             </div>
 
-            <div class="exec-card p-6 space-y-4">
+            <!-- Right 5 Cols: Executive Training Funnel & Certification Ring -->
+            <div class="xl:col-span-5 exec-card p-6 flex flex-col justify-between space-y-4">
               <div class="border-b border-slate-100 pb-3.5">
-                <h3 class="text-sm font-extrabold text-slate-900">Participación y Progreso por Audiencia</h3>
-                <p class="text-xs text-slate-500">Distribución de usuarios inscritos y avance promedio por rol.</p>
+                <h3 class="text-sm font-extrabold text-slate-900">Embudo de Avance y Acreditación</h3>
+                <p class="text-xs text-slate-500">Conversión por etapa curricular y estado de certificación.</p>
               </div>
-              <div id="chartAudienceBreakdownBox" class="space-y-3"></div>
+              <div id="chartExecutiveFunnelBox" class="space-y-3 my-auto"></div>
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
+                <div id="chartCompetenceDonutBox" class="shrink-0"></div>
+                <div id="chartCompetenceLegendBox" class="flex-1 space-y-2"></div>
+              </div>
             </div>
           </div>
 
-          <!-- Row 2 Adaptive Charts -->
-          <div class="adaptive-2col-grid">
-            <div class="exec-card p-6 space-y-4">
-              <div class="border-b border-slate-100 pb-3.5">
-                <h3 class="text-sm font-extrabold text-slate-900">Niveles de Competencia</h3>
-                <p class="text-xs text-slate-500">Clasificación de participantes según cumplimiento curricular.</p>
+          <!-- ROW 2: VERTICAL GROUPED COLUMN CHART BY MODULE (MANUALES/VIDEOS VS PRÁCTICA VS QUIZ) -->
+          <div class="exec-card p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Comparativa de Etapas por Módulo</h3>
+                <p class="text-xs text-slate-500">Porcentaje de cumplimiento sobre los participantes que tienen cada módulo asignado en su ruta.</p>
               </div>
-              <div class="flex flex-col sm:flex-row items-center gap-6 pt-2">
-                <div id="chartCompetenceDonutBox" class="shrink-0"></div>
-                <div id="chartCompetenceLegendBox" class="flex-1 w-full space-y-2.5"></div>
+              <div class="flex items-center gap-4 text-[11px] font-semibold text-slate-600">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#1A64FF]"></span>Manuales y Videos</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-slate-700"></span>Práctica en Vivo</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-emerald-600"></span>Evaluación Quiz</span>
               </div>
             </div>
+            <div id="chartThreeStageModulesBox" class="w-full overflow-x-auto custom-scroll"></div>
+          </div>
 
-            <div class="exec-card p-6 space-y-4">
-              <div class="border-b border-slate-100 pb-3.5">
-                <h3 class="text-sm font-extrabold text-slate-900">Dominio y Brecha por Módulo</h3>
-                <p class="text-xs text-slate-500">Porcentaje de aprobación frente a brecha pendiente por módulo.</p>
+          <!-- ROW 3: DESGLOSE INDIVIDUAL POR PERSONA (CORPORATE TABLE + STAGE TRACKER) -->
+          <div class="exec-card overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Seguimiento Individual por Persona</h3>
+                <p class="text-xs text-slate-500">Etapa actual de capacitación y avance real según los módulos de su audiencia.</p>
               </div>
-              <div id="chartLearningGapBox" class="space-y-3"></div>
+              <span id="dashPersonCountBadge" class="font-mono text-xs font-bold px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700">0 personas</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs text-slate-700">
+                <thead class="bg-white text-slate-500 uppercase font-bold text-[10.5px] tracking-wider border-b border-slate-200">
+                  <tr>
+                    <th class="px-5 py-3.5">Participante</th>
+                    <th class="px-4 py-3.5">Audiencia / Ruta</th>
+                    <th class="px-4 py-3.5">Etapa Actual</th>
+                    <th class="px-4 py-3.5">Manuales / Videos</th>
+                    <th class="px-4 py-3.5">Práctica</th>
+                    <th class="px-4 py-3.5">Quiz</th>
+                    <th class="px-4 py-3.5">Avance Global</th>
+                    <th class="px-5 py-3.5 text-right">Expediente</th>
+                  </tr>
+                </thead>
+                <tbody id="dashPersonTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -4163,63 +4234,179 @@ const DEFAULT_AUDIENCE_CATALOG = [
       }
     }
 
-    // ==================== 5. DASHBOARD REAL-TIME CHARTS ====================
+    // ==================== 5. DASHBOARD EJECUTIVO DE CAPACITACIÓN (CORPORATE BI) ====================
+    function setDashDatePreset(preset) {
+      document.querySelectorAll('.dash-preset-btn').forEach(b => {
+        b.className = "dash-preset-btn px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      });
+      const activeBtn = document.getElementById(`dashPreset-${preset}`);
+      if (activeBtn) {
+        activeBtn.className = "dash-preset-btn px-2.5 py-1 rounded-lg bg-[#090D16] text-white transition cursor-pointer";
+      }
+
+      const fromEl = document.getElementById('dashDateFrom');
+      const toEl = document.getElementById('dashDateTo');
+      if (!fromEl || !toEl) return;
+
+      const today = new Date();
+      const fmt = d => d.toISOString().slice(0, 10);
+
+      if (preset === 'ALL') {
+        fromEl.value = '';
+        toEl.value = '';
+      } else if (preset === 'TODAY') {
+        fromEl.value = fmt(today);
+        toEl.value = fmt(today);
+      } else if (preset === '7D') {
+        const past = new Date(today);
+        past.setDate(today.getDate() - 7);
+        fromEl.value = fmt(past);
+        toEl.value = fmt(today);
+      } else if (preset === '30D') {
+        const past = new Date(today);
+        past.setDate(today.getDate() - 30);
+        fromEl.value = fmt(past);
+        toEl.value = fmt(today);
+      }
+      renderRealtimeDashboardCharts();
+    }
+
+    function clearDashPresetActive() {
+      document.querySelectorAll('.dash-preset-btn').forEach(b => {
+        b.className = "dash-preset-btn px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      });
+    }
+
+    function resetDashboardFilters() {
+      const sInp = document.getElementById('dashSearchInput');
+      const aSel = document.getElementById('dashAudienceFilter');
+      const mSel = document.getElementById('dashModuleFilter');
+      if (sInp) sInp.value = '';
+      if (aSel) aSel.value = 'ALL';
+      if (mSel) mSel.value = 'ALL';
+      setDashDatePreset('ALL');
+    }
+
+    function getUserRoleModules(roleName) {
+      const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(roleName || '').toLowerCase()) || AUDIENCE_CATALOG[0];
+      const allowedIds = Array.isArray(aud?.modules) ? aud.modules : [];
+      return ALL_MODULES_MASTER.filter(m => !m.hidden && allowedIds.includes(m.id));
+    }
+
     function renderRealtimeDashboardCharts() {
-      const audFilter = document.getElementById('dashAudienceFilter') ? document.getElementById('dashAudienceFilter').value : 'ALL';
-      const modFilter = document.getElementById('dashModuleFilter') ? document.getElementById('dashModuleFilter').value : 'ALL';
-      const filteredUsers = realtimeParticipantsList.filter(u =>
-        audFilter === 'ALL' || String(u.role || '').toLowerCase() === audFilter.toLowerCase()
-      );
+      const audFilter = document.getElementById('dashAudienceFilter')?.value || 'ALL';
+      const modFilter = document.getElementById('dashModuleFilter')?.value || 'ALL';
+      const searchQ = (document.getElementById('dashSearchInput')?.value || '').toLowerCase().trim();
+      const dateFrom = document.getElementById('dashDateFrom')?.value || '';
+      const dateTo = document.getElementById('dashDateTo')?.value || '';
+
+      const fromTs = dateFrom ? new Date(`${dateFrom}T00:00:00`).getTime() : null;
+      const toTs = dateTo ? new Date(`${dateTo}T23:59:59`).getTime() : null;
+
+      // Filter participants by Audience, Module assignment, Date Range, and Search query
+      const filteredUsers = realtimeParticipantsList.filter(u => {
+        if (audFilter !== 'ALL' && String(u.role || '').toLowerCase() !== audFilter.toLowerCase()) return false;
+
+        const userMods = getUserRoleModules(u.role);
+        if (modFilter !== 'ALL' && !userMods.some(m => m.id === modFilter)) return false;
+
+        if (fromTs || toTs) {
+          const rawDate = u.updated_at || u.created_at || '';
+          const uTs = rawDate ? new Date(rawDate).getTime() : null;
+          if (!uTs || isNaN(uTs)) return false;
+          if (fromTs && uTs < fromTs) return false;
+          if (toTs && uTs > toTs) return false;
+        }
+
+        if (searchQ) {
+          const hay = `${u.name || ''} ${u.email || ''} ${u.role || ''} ${u.org || ''} ${u.code || ''} ${u.region || ''}`.toLowerCase();
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
 
       const totalUsers = filteredUsers.length;
       document.getElementById('dashKpiTotalUsers').textContent = totalUsers;
-      document.getElementById('dashKpiUsersSub').textContent = audFilter === 'ALL' ? 'Todas las audiencias' : `Audiencia: ${audFilter}`;
+      document.getElementById('dashKpiUsersSub').textContent = audFilter === 'ALL'
+        ? (modFilter === 'ALL' ? 'Todas las audiencias' : `Con módulo ${modFilter} asignado`)
+        : `Audiencia: ${audFilter}`;
 
-      // Calculate Step 1 (Manuales/Videos), Step 2 (Práctica en Vivo), Step 3 (Quiz) rates across assigned modules
+      // Aggregate accurate slot-based & user-based metrics respecting each role's exact assigned modules!
       let totalAssignedSlots = 0;
       let step1DoneCount = 0;
       let step2DoneCount = 0;
       let step3DoneCount = 0;
       let certifiedUsersCount = 0;
+      let compL3 = 0, compL2 = 0, compL1 = 0;
 
       const perModuleStats = {};
       ALL_MODULES_MASTER.forEach(m => {
-        perModuleStats[m.id] = { code: m.code, title: m.title, assigned: 0, s1: 0, s2: 0, s3: 0, scoreSum: 0, scoreCount: 0 };
+        perModuleStats[m.id] = { code: m.code, title: m.title, assigned: 0, s1: 0, s2: 0, s3: 0 };
       });
 
-      let compL3 = 0, compL2 = 0, compL1 = 0;
+      const personSummaries = [];
 
       filteredUsers.forEach(u => {
-        const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(u.role || '').toLowerCase()) || AUDIENCE_CATALOG[0];
-        const assignedMods = aud.modules || [];
-        const overallPct = Number(u.progress || 0);
+        const userMods = getUserRoleModules(u.role);
+        const targetMods = modFilter === 'ALL' ? userMods : userMods.filter(m => m.id === modFilter);
 
-        if (overallPct >= 80) {
-          certifiedUsersCount++;
-          compL3++;
-        } else if (overallPct >= 40) {
-          compL2++;
-        } else {
-          compL1++;
-        }
+        let uS1 = 0, uS2 = 0, uS3 = 0, scoreSum = 0, scoreCnt = 0;
 
-        assignedMods.forEach(mId => {
+        targetMods.forEach(mObj => {
+          const mId = mObj.id;
           totalAssignedSlots++;
           const st = (u.modBreakdown && u.modBreakdown[mId]) ? u.modBreakdown[mId] : { step1: false, step2: false, step3: false, score: 0 };
-          if (st.step1) step1DoneCount++;
-          if (st.step2) step2DoneCount++;
-          if (st.step3) step3DoneCount++;
+          if (st.step1) { step1DoneCount++; uS1++; }
+          if (st.step2) { step2DoneCount++; uS2++; }
+          if (st.step3) { step3DoneCount++; uS3++; }
+          if (st.score > 0) { scoreSum += Number(st.score); scoreCnt++; }
 
           if (perModuleStats[mId]) {
             perModuleStats[mId].assigned++;
             if (st.step1) perModuleStats[mId].s1++;
             if (st.step2) perModuleStats[mId].s2++;
             if (st.step3) perModuleStats[mId].s3++;
-            if (st.score > 0) {
-              perModuleStats[mId].scoreSum += st.score;
-              perModuleStats[mId].scoreCount++;
-            }
           }
+        });
+
+        const denom = targetMods.length || 1;
+        const computedPct = targetMods.length
+          ? Math.round(((uS1 + uS2 + uS3) / (denom * 3)) * 100)
+          : Number(u.progress || 0);
+
+        if (computedPct >= 80) {
+          certifiedUsersCount++;
+          compL3++;
+        } else if (computedPct >= 40) {
+          compL2++;
+        } else {
+          compL1++;
+        }
+
+        let currentStageLabel = 'Sin iniciar';
+        let currentStageTone = 'bg-slate-100 text-slate-600';
+        if (targetMods.length > 0 && uS3 === targetMods.length) {
+          currentStageLabel = 'Ruta Completada';
+          currentStageTone = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+        } else if (uS2 > uS3) {
+          currentStageLabel = 'En Evaluación (Quiz)';
+          currentStageTone = 'bg-emerald-50/70 text-emerald-800 border border-emerald-200/70';
+        } else if (uS1 > uS2) {
+          currentStageLabel = 'En Práctica en Vivo';
+          currentStageTone = 'bg-slate-100 text-slate-800 border border-slate-200';
+        } else if (uS1 > 0 || uS3 > 0) {
+          currentStageLabel = 'En Manuales y Videos';
+          currentStageTone = 'bg-blue-50 text-[#1A64FF] border border-blue-200';
+        }
+
+        personSummaries.push({
+          user: u,
+          totalMods: targetMods.length,
+          uS1, uS2, uS3,
+          computedPct,
+          avgScore: scoreCnt ? Math.round(scoreSum / scoreCnt) : null,
+          currentStageLabel,
+          currentStageTone
         });
       });
 
@@ -4228,134 +4415,252 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const s3Pct = totalAssignedSlots ? Math.round((step3DoneCount / totalAssignedSlots) * 100) : 0;
 
       document.getElementById('dashKpiStep1Pct').textContent = `${s1Pct}%`;
+      document.getElementById('dashKpiStep1Sub').textContent = `${step1DoneCount} de ${totalAssignedSlots} módulos leídos`;
       document.getElementById('dashKpiStep2Pct').textContent = `${s2Pct}%`;
+      document.getElementById('dashKpiStep2Sub').textContent = `${step2DoneCount} de ${totalAssignedSlots} prácticas`;
       document.getElementById('dashKpiStep3Pct').textContent = `${s3Pct}%`;
       document.getElementById('dashKpiCertifiedSub').textContent = `${certifiedUsersCount} de ${totalUsers} acreditados (≥80%)`;
 
-      // 1) 3-Stage Grouped Bar Chart per Module (Manuales/Videos, Práctica, Quiz)
-      const modsToShow = ALL_MODULES_MASTER.filter(m => !m.hidden && (modFilter === 'ALL' || m.id === modFilter));
-      const threeStageBox = document.getElementById('chartThreeStageModulesBox');
-      threeStageBox.innerHTML = `
-        <div class="space-y-3.5">
-          ${modsToShow.map(m => {
-            const stat = perModuleStats[m.id] || { assigned: 0, s1: 0, s2: 0, s3: 0 };
-            const denom = stat.assigned || 1;
-            const p1 = stat.assigned ? Math.round((stat.s1 / denom) * 100) : 0;
-            const p2 = stat.assigned ? Math.round((stat.s2 / denom) * 100) : 0;
-            const p3 = stat.assigned ? Math.round((stat.s3 / denom) * 100) : 0;
-            return `
-              <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-extrabold text-slate-900"><span class="font-mono text-[#1A64FF] mr-1">${escapeHtml(m.code)}</span> ${escapeHtml(m.title)}</span>
-                  <span class="font-mono text-[11px] font-bold text-slate-500">${stat.assigned} asignados</span>
-                </div>
-                <div class="grid grid-cols-3 gap-2.5 text-[11px]">
-                  <div>
-                    <div class="flex justify-between font-semibold text-slate-600 mb-1"><span>Manuales/Videos</span><span class="font-mono font-bold text-[#1A64FF]">${p1}%</span></div>
-                    <div class="h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-[#1A64FF] rounded-full transition-all duration-500" style="width:${p1}%"></div></div>
-                  </div>
-                  <div>
-                    <div class="flex justify-between font-semibold text-slate-600 mb-1"><span>Práctica en Vivo</span><span class="font-mono font-bold text-slate-700">${p2}%</span></div>
-                    <div class="h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-slate-700 rounded-full transition-all duration-500" style="width:${p2}%"></div></div>
-                  </div>
-                  <div>
-                    <div class="flex justify-between font-semibold text-slate-600 mb-1"><span>Evaluación Quiz</span><span class="font-mono font-bold text-emerald-600">${p3}%</span></div>
-                    <div class="h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-600 rounded-full transition-all duration-500" style="width:${p3}%"></div></div>
-                  </div>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-
-      // 2) Audience Breakdown Box
-      const audColors = ['#1A64FF', '#334155', '#0F172A', '#059669', '#475569', '#2563EB'];
+      // 1) TOTALES POR AUDIENCIA (Corporate Stacked/Comparative Rows respecting each role's own module count)
       const audBox = document.getElementById('chartAudienceBreakdownBox');
-      audBox.innerHTML = AUDIENCE_CATALOG.map((aud, idx) => {
-        const group = realtimeParticipantsList.filter(u => String(u.role || '').toLowerCase() === aud.role.toLowerCase());
+      audBox.innerHTML = AUDIENCE_CATALOG.map(aud => {
+        const roleMods = getUserRoleModules(aud.role);
+        const modCount = roleMods.length;
+        const group = filteredUsers.filter(u => String(u.role || '').toLowerCase() === aud.role.toLowerCase());
         const cnt = group.length;
-        const avgPct = cnt ? Math.round(group.reduce((acc, u) => acc + Number(u.progress || 0), 0) / cnt) : 0;
-        const color = audColors[idx % audColors.length];
+
+        let rSlots = 0, rS1 = 0, rS2 = 0, rS3 = 0;
+        group.forEach(u => {
+          const target = modFilter === 'ALL' ? roleMods : roleMods.filter(m => m.id === modFilter);
+          target.forEach(mObj => {
+            rSlots++;
+            const st = u.modBreakdown?.[mObj.id] || {};
+            if (st.step1) rS1++;
+            if (st.step2) rS2++;
+            if (st.step3) rS3++;
+          });
+        });
+
+        const p1 = rSlots ? Math.round((rS1 / rSlots) * 100) : 0;
+        const p2 = rSlots ? Math.round((rS2 / rSlots) * 100) : 0;
+        const p3 = rSlots ? Math.round((rS3 / rSlots) * 100) : 0;
+        const globalAudPct = rSlots ? Math.round(((rS1 + rS2 + rS3) / (rSlots * 3)) * 100) : 0;
+
         return `
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <div class="flex items-center gap-2 font-extrabold text-slate-900">
-                <span class="w-2.5 h-2.5 rounded-full" style="background:${color}"></span>
-                <span>${escapeHtml(aud.role)}</span>
+          <div class="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-[#090D16] text-white flex items-center justify-center text-[11px] shrink-0">
+                  <i class="fa-solid ${escapeHtml(aud.icon || 'fa-users')}"></i>
+                </span>
+                <div>
+                  <span class="font-extrabold text-slate-900">${escapeHtml(aud.role)}</span>
+                  <span class="ml-2 font-mono text-[10.5px] px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${modCount} módulos en ruta</span>
+                </div>
               </div>
-              <div class="font-mono text-[11px] font-bold text-slate-600">
-                ${cnt} participantes • <span style="color:${color}">${avgPct}% avance</span>
+              <div class="flex items-center gap-2.5 font-mono text-[11px]">
+                <span class="font-bold text-slate-700">${cnt} ${cnt === 1 ? 'persona' : 'personas'}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-extrabold">${globalAudPct}%</span>
               </div>
             </div>
-            <div class="h-2 bg-slate-200 rounded-full overflow-hidden">
-              <div class="h-full rounded-full transition-all duration-500" style="width:${avgPct}%; background:${color}"></div>
+
+            <div class="grid grid-cols-3 gap-3 text-[11px]">
+              <div>
+                <div class="flex justify-between text-slate-500 mb-1"><span>Manuales/Videos</span><span class="font-mono font-bold text-[#1A64FF]">${p1}%</span></div>
+                <div class="h-1.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-[#1A64FF] rounded-full transition-all duration-300" style="width:${p1}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-slate-500 mb-1"><span>Práctica</span><span class="font-mono font-bold text-slate-700">${p2}%</span></div>
+                <div class="h-1.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-slate-600 rounded-full transition-all duration-300" style="width:${p2}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-slate-500 mb-1"><span>Quiz</span><span class="font-mono font-bold text-emerald-600">${p3}%</span></div>
+                <div class="h-1.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width:${p3}%"></div></div>
+              </div>
             </div>
           </div>
         `;
       }).join('');
 
-      // 3) Competence Donut SVG
+      // 2) EMBUDO DE CAPACITACIÓN + ANILLO EJECUTIVO
+      const funnelSteps = [
+        { label: "Total Inscritos en Filtro", count: totalUsers, pct: totalUsers > 0 ? 100 : 0, color: "bg-[#090D16]" },
+        { label: "Manuales y Videos Confirmados", count: step1DoneCount, pct: s1Pct, color: "bg-[#1A64FF]" },
+        { label: "Prácticas en Vivo Completadas", count: step2DoneCount, pct: s2Pct, color: "bg-slate-600" },
+        { label: "Evaluaciones Quiz Aprobadas", count: step3DoneCount, pct: s3Pct, color: "bg-emerald-600" }
+      ];
+
+      document.getElementById('chartExecutiveFunnelBox').innerHTML = funnelSteps.map(fs => `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-700">${fs.label}</span>
+            <span class="font-mono text-[11px] font-bold text-slate-900">${fs.count} <span class="text-slate-400">(${fs.pct}%)</span></span>
+          </div>
+          <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full ${fs.color} rounded-full transition-all duration-500" style="width:${fs.pct}%"></div>
+          </div>
+        </div>
+      `).join('');
+
       const totalDonut = compL3 + compL2 + compL1;
       const pL3 = totalDonut ? Math.round((compL3 / totalDonut) * 100) : 0;
       const pL2 = totalDonut ? Math.round((compL2 / totalDonut) * 100) : 0;
       const pL1 = totalDonut ? Math.max(0, 100 - pL3 - pL2) : 0;
-
-      const r = 64;
+      const r = 46;
       const circ = 2 * Math.PI * r;
       const d3 = totalDonut ? (compL3 / totalDonut) * circ : 0;
       const d2 = totalDonut ? (compL2 / totalDonut) * circ : 0;
       const d1 = totalDonut ? (compL1 / totalDonut) * circ : 0;
 
       document.getElementById('chartCompetenceDonutBox').innerHTML = `
-        <svg width="170" height="170" viewBox="0 0 170 170">
-          <circle cx="85" cy="85" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="18"></circle>
+        <svg width="118" height="118" viewBox="0 0 118 118">
+          <circle cx="59" cy="59" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="13"></circle>
           ${totalDonut > 0 ? `
-            <circle cx="85" cy="85" r="${r}" fill="none" stroke="#10B981" stroke-width="18" stroke-dasharray="${d3} ${circ}" transform="rotate(-90 85 85)"></circle>
-            <circle cx="85" cy="85" r="${r}" fill="none" stroke="#F59E0B" stroke-width="18" stroke-dasharray="${d2} ${circ}" stroke-dashoffset="${-d3}" transform="rotate(-90 85 85)"></circle>
-            <circle cx="85" cy="85" r="${r}" fill="none" stroke="#EF4444" stroke-width="18" stroke-dasharray="${d1} ${circ}" stroke-dashoffset="${-(d3 + d2)}" transform="rotate(-90 85 85)"></circle>
+            <circle cx="59" cy="59" r="${r}" fill="none" stroke="#059669" stroke-width="13" stroke-dasharray="${d3} ${circ}" transform="rotate(-90 59 59)"></circle>
+            <circle cx="59" cy="59" r="${r}" fill="none" stroke="#1A64FF" stroke-width="13" stroke-dasharray="${d2} ${circ}" stroke-dashoffset="${-d3}" transform="rotate(-90 59 59)"></circle>
+            <circle cx="59" cy="59" r="${r}" fill="none" stroke="#94A3B8" stroke-width="13" stroke-dasharray="${d1} ${circ}" stroke-dashoffset="${-(d3 + d2)}" transform="rotate(-90 59 59)"></circle>
           ` : ''}
-          <text x="85" y="82" text-anchor="middle" font-size="22" font-weight="800" fill="#0F172A">${pL3}%</text>
-          <text x="85" y="100" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748B">ACREDITADOS</text>
+          <text x="59" y="57" text-anchor="middle" font-size="16" font-weight="800" fill="#0F172A">${pL3}%</text>
+          <text x="59" y="71" text-anchor="middle" font-size="8" font-weight="700" fill="#64748B">ACREDITADO</text>
         </svg>
       `;
 
       document.getElementById('chartCompetenceLegendBox').innerHTML = `
-        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between text-xs">
-          <span class="font-bold text-emerald-900 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>Acreditados (≥80%)</span>
-          <span class="font-mono font-extrabold text-emerald-700">${compL3} (${pL3}%)</span>
+        <div class="flex items-center justify-between text-[11.5px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200/70">
+          <span class="font-semibold text-slate-700 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>Acreditados (≥80%)</span>
+          <span class="font-mono font-bold text-slate-900">${compL3} (${pL3}%)</span>
         </div>
-        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between text-xs">
-          <span class="font-bold text-amber-900 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>En Desarrollo (40%-79%)</span>
-          <span class="font-mono font-extrabold text-amber-700">${compL2} (${pL2}%)</span>
+        <div class="flex items-center justify-between text-[11.5px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200/70">
+          <span class="font-semibold text-slate-700 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#1A64FF]"></span>En Progreso (40-79%)</span>
+          <span class="font-mono font-bold text-slate-900">${compL2} (${pL2}%)</span>
         </div>
-        <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex items-center justify-between text-xs">
-          <span class="font-bold text-rose-900 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#EF4444]"></span>Inicial / Pendiente (&lt;40%)</span>
-          <span class="font-mono font-extrabold text-rose-700">${compL1} (${pL1}%)</span>
+        <div class="flex items-center justify-between text-[11.5px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200/70">
+          <span class="font-semibold text-slate-700 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-slate-400"></span>Inicial (&lt;40%)</span>
+          <span class="font-mono font-bold text-slate-900">${compL1} (${pL1}%)</span>
         </div>
       `;
 
-      // 4) Learning Gap / Reinforcement Priority Bars
-      const gapBox = document.getElementById('chartLearningGapBox');
-      gapBox.innerHTML = modsToShow.map(m => {
-        const stat = perModuleStats[m.id] || { assigned: 0, s3: 0 };
-        const masteryPct = stat.assigned ? Math.round((stat.s3 / stat.assigned) * 100) : 0;
-        const gapPct = Math.max(0, 100 - masteryPct);
-        const barColor = masteryPct >= 80 ? '#10B981' : (masteryPct >= 50 ? '#F59E0B' : '#EF4444');
-        return `
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold text-slate-800">${escapeHtml(m.code)}: ${escapeHtml(m.title)}</span>
-              <span class="font-mono text-[11px] font-bold">
-                <span style="color:${barColor}">${masteryPct}% dominio</span> • <span class="text-slate-400">${gapPct}% brecha</span>
-              </span>
-            </div>
-            <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-              <div class="h-full rounded-full transition-all duration-500" style="width:${masteryPct}%; background:${barColor}"></div>
-            </div>
-          </div>
+      // 3) VERTICAL GROUPED COLUMN CHART BY MODULE (SVG CORPORATE CHART)
+      const modsToShow = ALL_MODULES_MASTER.filter(m => !m.hidden && (modFilter === 'ALL' || m.id === modFilter));
+      const threeStageBox = document.getElementById('chartThreeStageModulesBox');
+
+      if (!modsToShow.length) {
+        threeStageBox.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">No hay módulos visibles para mostrar.</div>';
+      } else {
+        const colW = 92;
+        const chartH = 190;
+        const padL = 36;
+        const padT = 22;
+        const padB = 52;
+        const svgW = Math.max(680, padL + modsToShow.length * colW + 20);
+        const svgH = padT + chartH + padB;
+
+        const gridLines = [0, 25, 50, 75, 100].map(val => {
+          const y = padT + chartH - (val / 100) * chartH;
+          return `
+            <line x1="${padL}" y1="${y}" x2="${svgW - 12}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="${val === 0 ? '0' : '3 3'}" stroke-width="1"/>
+            <text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#94A3B8">${val}%</text>
+          `;
+        }).join('');
+
+        const barsSvg = modsToShow.map((m, idx) => {
+          const stat = perModuleStats[m.id] || { assigned: 0, s1: 0, s2: 0, s3: 0 };
+          const denom = stat.assigned || 1;
+          const p1 = stat.assigned ? Math.round((stat.s1 / denom) * 100) : 0;
+          const p2 = stat.assigned ? Math.round((stat.s2 / denom) * 100) : 0;
+          const p3 = stat.assigned ? Math.round((stat.s3 / denom) * 100) : 0;
+
+          const gx = padL + idx * colW + 14;
+          const bw = 15;
+          const gap = 4;
+
+          const h1 = Math.max(2, (p1 / 100) * chartH);
+          const h2 = Math.max(2, (p2 / 100) * chartH);
+          const h3 = Math.max(2, (p3 / 100) * chartH);
+
+          const y1 = padT + chartH - h1;
+          const y2 = padT + chartH - h2;
+          const y3 = padT + chartH - h3;
+
+          return `
+            <g>
+              <rect x="${gx}" y="${y1}" width="${bw}" height="${h1}" rx="3" fill="#1A64FF">
+                <title>${escapeHtml(m.code)} Manuales/Videos: ${p1}% (${stat.s1}/${stat.assigned})</title>
+              </rect>
+              <text x="${gx + bw/2}" y="${y1 - 4}" text-anchor="middle" font-size="8.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#1A64FF">${p1}%</text>
+
+              <rect x="${gx + bw + gap}" y="${y2}" width="${bw}" height="${h2}" rx="3" fill="#334155">
+                <title>${escapeHtml(m.code)} Práctica: ${p2}% (${stat.s2}/${stat.assigned})</title>
+              </rect>
+              <text x="${gx + bw + gap + bw/2}" y="${y2 - 4}" text-anchor="middle" font-size="8.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#334155">${p2}%</text>
+
+              <rect x="${gx + (bw + gap)*2}" y="${y3}" width="${bw}" height="${h3}" rx="3" fill="#059669">
+                <title>${escapeHtml(m.code)} Quiz: ${p3}% (${stat.s3}/${stat.assigned})</title>
+              </rect>
+              <text x="${gx + (bw + gap)*2 + bw/2}" y="${y3 - 4}" text-anchor="middle" font-size="8.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#059669">${p3}%</text>
+
+              <text x="${gx + (bw*3 + gap*2)/2}" y="${padT + chartH + 16}" text-anchor="middle" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace" fill="#0F172A">${escapeHtml(m.code)}</text>
+              <text x="${gx + (bw*3 + gap*2)/2}" y="${padT + chartH + 30}" text-anchor="middle" font-size="9" font-weight="600" fill="#64748B">${stat.assigned} asig.</text>
+            </g>
+          `;
+        }).join('');
+
+        threeStageBox.innerHTML = `
+          <svg width="100%" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="min-w-[680px]">
+            ${gridLines}
+            ${barsSvg}
+          </svg>
         `;
-      }).join('');
+      }
+
+      // 4) SEGUIMIENTO INDIVIDUAL POR PERSONA
+      const personBadge = document.getElementById('dashPersonCountBadge');
+      const personTbody = document.getElementById('dashPersonTableBody');
+      if (personBadge) personBadge.textContent = `${personSummaries.length} ${personSummaries.length === 1 ? 'persona' : 'personas'}`;
+
+      if (personTbody) {
+        if (!personSummaries.length) {
+          personTbody.innerHTML = '<tr><td colspan="8" class="px-5 py-8 text-center text-slate-400">No hay participantes que coincidan con los filtros seleccionados.</td></tr>';
+        } else {
+          personSummaries.sort((a, b) => b.computedPct - a.computedPct);
+          personTbody.innerHTML = personSummaries.map(ps => {
+            const u = ps.user;
+            const tot = ps.totalMods;
+            return `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="px-5 py-3.5">
+                  <div class="font-bold text-slate-900">${escapeHtml(u.name || 'Participante')}</div>
+                  <div class="font-mono text-[10.5px] text-slate-500">${escapeHtml(u.email)}</div>
+                  ${u.org ? `<div class="text-[10.5px] text-slate-400 mt-0.5">${escapeHtml(u.org)}</div>` : ''}
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-bold">${escapeHtml(u.role)}</span>
+                  <div class="font-mono text-[10.5px] text-slate-500 mt-1">${tot} módulos asignados</div>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${ps.currentStageTone}">${ps.currentStageLabel}</span>
+                </td>
+                <td class="px-4 py-3.5 font-mono text-xs font-bold text-[#1A64FF]">${ps.uS1}/${tot}</td>
+                <td class="px-4 py-3.5 font-mono text-xs font-bold text-slate-700">${ps.uS2}/${tot}</td>
+                <td class="px-4 py-3.5 font-mono text-xs font-bold text-emerald-700">${ps.uS3}/${tot} ${ps.avgScore !== null ? `<span class="text-[10px] text-slate-400">(${ps.avgScore}%)</span>` : ''}</td>
+                <td class="px-4 py-3.5">
+                  <div class="flex items-center gap-2">
+                    <div class="w-20 h-2 bg-slate-200 rounded-full overflow-hidden">
+                      <div class="h-full ${ps.computedPct >= 80 ? 'bg-emerald-600' : 'bg-[#1A64FF]'}" style="width:${ps.computedPct}%"></div>
+                    </div>
+                    <span class="font-mono font-extrabold text-slate-900">${ps.computedPct}%</span>
+                  </div>
+                </td>
+                <td class="px-5 py-3.5 text-right">
+                  <button type="button" onclick="openParticipantDetailModal('${escapeHtml(u.email)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#090D16] text-slate-800 hover:text-white font-bold text-[11px] transition cursor-pointer">
+                    Ver Ficha
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
     }
 
     // ==================== 6. INFORMACIÓN GENERAL (TABLAS POR AUDIENCIA) ====================
