@@ -577,8 +577,8 @@
     </div>
 
     <!-- Right Clean Architectural Panel: Responsive Balanced Grid (No Clipping on Small Screens, Balanced on Large Screens) -->
-    <div class="lg:w-7/12 xl:w-[63%] bg-[#EBF0F7] px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-8 flex flex-col justify-start lg:justify-center lg:h-screen lg:overflow-y-auto custom-scroll">
-      <div class="max-w-5xl w-full mx-auto space-y-5">
+    <div class="lg:w-7/12 xl:w-[63%] bg-[#EBF0F7] px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-8 flex flex-col justify-start lg:h-screen lg:overflow-y-auto custom-scroll">
+      <div class="max-w-5xl w-full mx-auto my-auto space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:px-6 sm:py-4 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div>
             <span class="text-[11px] font-bold uppercase tracking-wider text-[#1A64FF]">Ruta Curricular Asignada</span>
@@ -2410,10 +2410,9 @@
             ${badgeHtml}
           </div>
 
-          <!-- Clean Center Illustration -->
+          <!-- Clean Center Illustration (Unobstructed Character) -->
           <div class="my-2 flex items-center justify-center relative">
             <img src="${mascotSrc}" alt="${mod.title}" class="w-24 h-24 sm:w-28 sm:h-28 object-contain group-hover:scale-105 transition-transform">
-            ${!unlocked ? `<div class="absolute inset-0 flex items-center justify-center"><span class="w-8 h-8 rounded-full bg-slate-900/70 text-white flex items-center justify-center text-[11px] shadow"><i class="fa-solid fa-lock"></i></span></div>` : ''}
           </div>
 
           <!-- Clean Title + Slim Progress Line -->
@@ -2996,9 +2995,13 @@
     }
 
     function formatVideoEmbedUrl(rawUrl) {
-      if (!rawUrl) return "https://www.youtube.com/embed/dQw4w9WgXcQ";
-      if (rawUrl.includes("watch?v=")) return `https://www.youtube.com/embed/${rawUrl.split("watch?v=")[1].split("&")[0]}`;
-      if (rawUrl.includes("youtu.be/")) return `https://www.youtube.com/embed/${rawUrl.split("youtu.be/")[1].split("?")[0]}`;
+      if (!rawUrl) return "https://www.youtube.com/embed/dQw4w9WgXcQ?vq=hd1080&hd=1&rel=0";
+      if (rawUrl.includes("youtube.com/embed/")) {
+        const sep = rawUrl.includes("?") ? "&" : "?";
+        return rawUrl.includes("vq=") ? rawUrl : `${rawUrl}${sep}vq=hd1080&hd=1&rel=0`;
+      }
+      if (rawUrl.includes("watch?v=")) return `https://www.youtube.com/embed/${rawUrl.split("watch?v=")[1].split("&")[0]}?vq=hd1080&hd=1&rel=0`;
+      if (rawUrl.includes("youtu.be/")) return `https://www.youtube.com/embed/${rawUrl.split("youtu.be/")[1].split("?")[0]}?vq=hd1080&hd=1&rel=0`;
       if (rawUrl.includes("drive.google.com/file/d/")) return `https://drive.google.com/file/d/${rawUrl.split("/file/d/")[1].split("/")[0]}/preview`;
       return rawUrl;
     }
