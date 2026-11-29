@@ -952,6 +952,11 @@
               <span id="quizMinPassBadge" class="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">Mínimo 80% • Intento Único</span>
             </div>
 
+            <div id="quizExitWarningBanner" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2.5">
+              <i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm mt-0.5 shrink-0"></i>
+              <div id="quizExitWarningText" class="leading-relaxed"></div>
+            </div>
+
             <form id="quizForm" onsubmit="submitQuiz(event)" class="space-y-6">
               <div id="quizQuestionsContainer" class="space-y-5"></div>
               <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
@@ -5758,8 +5763,112 @@
     }
 
     // ==================== STEP 3: QUIZZES (ALL 15 INTERACTIVE QUESTION TYPES + AUTO/MANUAL GRADING) ====================
-    let quizActiveLock = false;
+    let quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
     let quizRuntimeState = {};
+    let quizExitWarnings = 0;
+    let quizPendingExitTimer = null;
+    let quizExitEpisodeOpen = false;
+    let quizLastFocusedAt = Date.now();
+
+    function resetQuizExitMonitor() {
+      quizExitWarnings = 0;
+      quizExitEpisodeOpen = false;
+      quizLastFocusedAt = Date.now();
+      if (quizPendingExitTimer) {
+        clearTimeout(quizPendingExitTimer);
+        quizPendingExitTimer = null;
+      }
+      const warnBar = document.getElementById('quizExitWarningBanner');
+      if (warnBar) warnBar.classList.add('hidden');
+    }
+
+    function scheduleQuizExitVerification(reason) {
+      if (!quizActiveLock || quizExitEpisodeOpen || quizPendingExitTimer) return;
+      // Grace period of 1250ms: if the user merely brushed a key or lost focus briefly (<1.25s) and stayed/returned right away, ignore it so accidental key touches are never penalized.
+      quizPendingExitTimer = setTimeout(() => {
+        quizPendingExitTimer = null;
+        if (!quizActiveLock) return;
+        const genuinelyOutside = document.hidden || !document.hasFocus();
+        if (!genuinelyOutside) return;
+        quizExitEpisodeOpen = true;
+        registerConfirmedQuizExit();
+      }, 1250);
+    }
+
+    function cancelPendingQuizExitIfReturned() {
+      quizLastFocusedAt = Date.now();
+      if (quizPendingExitTimer) {
+        clearTimeout(quizPendingExitTimer);
+        quizPendingExitTimer = null;
+      }
+      if (!document.hidden && document.hasFocus()) {
+        quizExitEpisodeOpen = false;
+      }
+    }
+
+    function registerConfirmedQuizExit() {
+      if (!quizActiveLock) return;
+      quizExitWarnings += 1;
+      const warnBar = document.getElementById('quizExitWarningBanner');
+      const warnText = document.getElementById('quizExitWarningText');
+
+      if (quizExitWarnings === 1) {
+        if (warnBar && warnText) {
+          warnText.innerHTML = '<strong>Advertencia 1 de 2:</strong> Se detectó que saliste de la ventana o pestaña de la evaluación. Permanece aquí hasta finalizar; a la tercera salida el quiz se cerrará y calificará automáticamente.';
+          warnBar.classList.remove('hidden');
+        }
+        showProAlert(
+          "Advertencia 1 de 2",
+          "Detectamos que saliste de la pestaña o ventana del quiz. No abandones esta pantalla mientras respondes; si sales dos veces más, la evaluación se cerrará y calificará automáticamente.",
+          false
+        );
+      } else if (quizExitWarnings === 2) {
+        if (warnBar && warnText) {
+          warnText.innerHTML = '<strong>Advertencia 2 de 2 (Último aviso):</strong> Has vuelto a salir de la evaluación. Si abandonas nuevamente la pestaña o ventana, el quiz se cerrará y enviará automáticamente.';
+          warnBar.classList.remove('hidden');
+        }
+        showProAlert(
+          "Advertencia 2 de 2 — Último Aviso",
+          "Esta es tu segunda advertencia por salir de la evaluación. Si vuelves a cambiar de pestaña o ventana, el quiz se cerrará y calificará automáticamente con las respuestas marcadas.",
+          false
+        );
+      } else if (quizExitWarnings >= 3) {
+        forceSubmitQuizOnViolation();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!quizActiveLock) return;
+      if (document.hidden) {
+        scheduleQuizExitVerification('visibility');
+      } else {
+        cancelPendingQuizExitIfReturned();
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (!quizActiveLock) return;
+      scheduleQuizExitVerification('blur');
+    });
+
+    window.addEventListener('focus', () => {
+      cancelPendingQuizExitIfReturned();
+    });
+
+    // Protect quiz questions from copy/cut/paste and right-click context menu during active attempt
+    document.addEventListener('DOMContentLoaded', () => {
+      const qSec = document.getElementById('section-quizzes');
+      if (qSec) {
+        qSec.addEventListener('contextmenu', (ev) => {
+          if (quizActiveLock) ev.preventDefault();
+        });
+        ['copy', 'cut'].forEach(evtName => {
+          qSec.addEventListener(evtName, (ev) => {
+            if (quizActiveLock) ev.preventDefault();
+          });
+        });
+      }
+    });
 
     function normalizeQuizText(str) {
       return String(str || '')
@@ -6108,6 +6217,12 @@
     }
 
     function loadQuizByModule(modId) {
+      if (quizActiveLock && currentSelectedModuleId && modId !== currentSelectedModuleId) {
+        const sel = document.getElementById('selectQuizModule');
+        if (sel) sel.value = currentSelectedModuleId;
+        showProAlert("Evaluación en Curso", "Finaliza y envía el quiz actual antes de cambiar de módulo.", false);
+        return;
+      }
       currentSelectedModuleId = modId;
       const mod = ALL_MODULES_MASTER.find(m => m.id === modId) || ALL_MODULES_MASTER[0];
       const p = ensureProgressEntry(mod.id);
@@ -6125,7 +6240,7 @@
 
       // 1. If < 60% and needs reinforcement -> show mandatory Reinforcement Module
       if (p.needsReinforcement && !p.reinforcementCompleted) {
-        quizActiveLock = false;
+        quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
         formEl.classList.add('hidden');
         resBox.classList.remove('hidden');
         resBox.className = "p-6 sm:p-8 rounded-2xl border-2 border-rose-300 bg-rose-50/70 space-y-5";
@@ -6163,7 +6278,7 @@
 
       // 2. Already submitted (no retries allowed regardless of score!)
       if (p.score !== null) {
-        quizActiveLock = false;
+        quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
         formEl.classList.add('hidden');
         resBox.classList.remove('hidden');
         const passed = p.score >= (qConfig.minPass || 80);
@@ -6192,13 +6307,16 @@
       formEl.classList.remove('hidden');
 
       if (!p.practiceCompleted) {
-        quizActiveLock = false;
+        quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
         document.getElementById('btnSubmitQuiz').disabled = true;
         container.innerHTML = `<div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">Completa primero la Práctica al 100% para desbloquear este Quiz.</div>`;
         return;
       }
 
       quizActiveLock = true;
+      resetQuizExitMonitor();
+      const selModEl = document.getElementById('selectQuizModule');
+      if (selModEl) selModEl.disabled = true;
       document.getElementById('btnSubmitQuiz').disabled = false;
       const questions = qConfig.questions || [];
       initQuizRuntimeForModule(modId, questions);
@@ -6705,7 +6823,159 @@
       const p = ensureProgressEntry(modId);
       p.score = score;
       p.pendingManualReview = hasManualReviewItems;
+      quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
+
+      if (score < 60) {
+        p.quizCompleted = false;
+        p.needsReinforcement = true;
+        p.reinforcementCompleted = false;
+      } else {
+        p.quizCompleted = true;
+        p.needsReinforcement = false;
+      }
+
+      resetQuizExitMonitor();
+      saveProgressMap();
+      refreshAllWorkspaceUI();
+      syncToGoogleSheetsWebhook(currentUser, `Quiz ${modId} (Intento Único): ${score}%`);
+      loadQuizByModule(modId);
+    }
+
+    function forceSubmitQuizOnViolation() {
+      const modId = currentSelectedModuleId || document.getElementById('selectQuizModule')?.value;
+      if (!modId) return;
+      const qConfig = quizzesBank[modId] || { minPass: 80, maxScore: 100, questions: [] };
+      const questions = qConfig.questions || [];
+
+      let earnedPts = 0;
+      let totalAutoPts = 0;
+      let hasManualReviewItems = false;
+
+      for (let idx = 0; idx < questions.length; idx++) {
+        const qItem = questions[idx];
+        const t = qItem.type || 'mcq';
+        const qPts = Number(qItem.points || 10);
+
+        if (t === 'short') {
+          totalAutoPts += qPts;
+          const val = document.getElementById(`qShortInp_${idx}`)?.value || '';
+          const accepted = String(qItem.expectedAnswer || '').split(',').map(s => normalizeQuizText(s)).filter(Boolean);
+          if (val.trim() && accepted.includes(normalizeQuizText(val))) earnedPts += qPts;
+        } else if (t === 'paragraph') {
+          hasManualReviewItems = true;
+        } else if (t === 'checkboxes') {
+          totalAutoPts += qPts;
+          const checked = Array.from(document.querySelectorAll(`input[name="q_chk_${idx}"]:checked`)).map(el => Number(el.value));
+          if (checked.length) {
+            const correctSet = Array.isArray(qItem.correctMultiple) ? qItem.correctMultiple.map(Number) : [0];
+            const hits = checked.filter(v => correctSet.includes(v)).length;
+            const wrong = checked.filter(v => !correctSet.includes(v)).length;
+            if ((qItem.gradingMode || 'all_or_nothing') === 'partial') {
+              earnedPts += Math.max(0, (hits - wrong) / (correctSet.length || 1)) * qPts;
+            } else if (hits === correctSet.length && wrong === 0) {
+              earnedPts += qPts;
+            }
+          }
+        } else if (t === 'dropdown') {
+          totalAutoPts += qPts;
+          const val = document.getElementById(`qDropSel_${idx}`)?.value;
+          if (val !== undefined && val !== '' && Number(val) === Number(qItem.correct)) earnedPts += qPts;
+        } else if (t === 'linear_scale') {
+          totalAutoPts += qPts;
+          const selVal = quizRuntimeState[idx]?.selectedVal;
+          if (selVal !== null && selVal !== undefined && Number(selVal) === Number(qItem.scaleCorrect ?? qItem.scaleMax ?? 5)) earnedPts += qPts;
+        } else if (t === 'grid_radio' || t === 'grid_checkbox') {
+          const rows = qItem.gridRows || [];
+          const gAns = qItem.gridAnswers || {};
+          totalAutoPts += qPts;
+          let rowScoreSum = 0;
+          for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+            const picked = Array.from(document.querySelectorAll(`input[name="q_grid_${idx}_${rIdx}"]:checked`)).map(el => Number(el.value));
+            const expectedCols = Array.isArray(gAns[rIdx]) ? gAns[rIdx].map(Number) : [0];
+            if (picked.length) {
+              if (t === 'grid_radio' && picked[0] === expectedCols[0]) rowScoreSum += 1;
+              if (t === 'grid_checkbox') {
+                const rHits = picked.filter(v => expectedCols.includes(v)).length;
+                const rWrong = picked.filter(v => !expectedCols.includes(v)).length;
+                rowScoreSum += Math.max(0, (rHits - rWrong) / (expectedCols.length || 1));
+              }
+            }
+          }
+          if (rows.length > 0) earnedPts += (rowScoreSum / rows.length) * qPts;
+        } else if (t === 'file_upload') {
+          hasManualReviewItems = true;
+        } else if (t === 'date_time') {
+          totalAutoPts += qPts;
+          const dtMode = qItem.dateTimeMode || 'datetime';
+          const dVal = document.getElementById(`qDateInp_${idx}`)?.value || '';
+          const tVal = document.getElementById(`qTimeInp_${idx}`)?.value || '';
+          if ((dtMode === 'time' || dVal) && (dtMode === 'date' || tVal)) {
+            const dateOk = (dtMode === 'time') || (!qItem.expectedDate || dVal === qItem.expectedDate);
+            const timeOk = (dtMode === 'date') || (!qItem.expectedTime || tVal === qItem.expectedTime);
+            if (dateOk && timeOk) earnedPts += qPts;
+          }
+        } else if (t === 'tf') {
+          totalAutoPts += qPts;
+          const selBool = quizRuntimeState[idx]?.selectedBool;
+          if (selBool !== null && selBool !== undefined && Boolean(selBool) === Boolean(qItem.correctBool)) earnedPts += qPts;
+        } else if (t === 'match') {
+          const pairs = qItem.pairs || [];
+          const links = quizRuntimeState[idx]?.links || {};
+          totalAutoPts += qPts;
+          let pairHits = 0;
+          pairs.forEach((_, pIdx) => {
+            if (links[pIdx] !== undefined && Number(links[pIdx]) === pIdx) pairHits++;
+          });
+          if (pairs.length > 0) earnedPts += (pairHits / pairs.length) * qPts;
+        } else if (t === 'ordering') {
+          const steps = qItem.orderSteps || [];
+          const curOrder = quizRuntimeState[idx]?.currentOrder || [];
+          totalAutoPts += qPts;
+          let orderHits = 0;
+          steps.forEach((_, sIdx) => {
+            if (Number(curOrder[sIdx]) === sIdx) orderHits++;
+          });
+          if (steps.length > 0) earnedPts += (orderHits / steps.length) * qPts;
+        } else if (t === 'cloze') {
+          const tpl = qItem.clozeTemplate || '';
+          const expectedBlanks = (tpl.match(/\[([^\]]+)\]/g) || []).map(m => {
+            const inner = m.slice(1, -1);
+            if (inner.includes('|')) {
+              const parts = inner.split('|').map(s => s.trim());
+              const starred = parts.find(s => s.endsWith('*'));
+              return (starred ? starred.slice(0, -1) : parts[0]).trim();
+            }
+            return inner.trim();
+          });
+          const inputs = Array.from(document.querySelectorAll(`.q-cloze-inp[data-qidx="${idx}"]`));
+          totalAutoPts += qPts;
+          let blankHits = 0;
+          expectedBlanks.forEach((exp, bIdx) => {
+            const actual = inputs[bIdx]?.value || '';
+            if (actual.trim() && normalizeQuizText(actual) === normalizeQuizText(exp)) blankHits++;
+          });
+          if (expectedBlanks.length > 0) earnedPts += (blankHits / expectedBlanks.length) * qPts;
+        } else if (t === 'hotspot') {
+          const st = quizRuntimeState[idx] || {};
+          totalAutoPts += qPts;
+          if (st.pinX !== null && st.pinY !== null) {
+            const box = qItem.hotspotBox || { x: 25, y: 25, w: 50, h: 50 };
+            if (st.pinX >= box.x && st.pinX <= (box.x + box.w) && st.pinY >= box.y && st.pinY <= (box.y + box.h)) earnedPts += qPts;
+          }
+        } else {
+          totalAutoPts += qPts;
+          const sel = document.querySelector(`input[name="q_${idx}"]:checked`);
+          if (sel && Number(sel.value) === Number(qItem.correct)) earnedPts += qPts;
+        }
+      }
+
+      const score = totalAutoPts > 0 ? Math.round((earnedPts / totalAutoPts) * 100) : 0;
+      const p = ensureProgressEntry(modId);
+      p.score = score;
+      p.pendingManualReview = hasManualReviewItems;
       quizActiveLock = false;
+      { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
+      resetQuizExitMonitor();
 
       if (score < 60) {
         p.quizCompleted = false;
@@ -6718,8 +6988,13 @@
 
       saveProgressMap();
       refreshAllWorkspaceUI();
-      syncToGoogleSheetsWebhook(currentUser, `Quiz ${modId} (Intento Único): ${score}%`);
+      syncToGoogleSheetsWebhook(currentUser, `Quiz ${modId} (Cierre automático tras 3 salidas): ${score}%`);
       loadQuizByModule(modId);
+      showProAlert(
+        "Evaluación Cerrada y Calificada",
+        `Se detectó una tercera salida de la pestaña o ventana de evaluación. El quiz se cerró automáticamente y quedó registrado con una calificación de ${score}%.`,
+        false
+      );
     }
 
     function completeModuleReinforcement(modId, totalChecks) {
