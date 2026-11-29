@@ -1321,11 +1321,6 @@
       <div class="flex-1 min-w-0 bg-[#F1F3F4] flex flex-col h-full overflow-hidden">
         <!-- Chrome Top Bar -->
         <div id="studioBrowserChromeBar" class="px-4 py-2 bg-[#E8EAED] border-b border-slate-300 flex items-center gap-3 shrink-0">
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56]"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-[#27C93F]"></span>
-          </div>
           <div class="flex items-center gap-2 text-slate-500 text-xs shrink-0">
             <i class="fa-solid fa-arrow-left"></i>
             <i class="fa-solid fa-arrow-right"></i>
@@ -3500,8 +3495,10 @@
     }
 
     function renderSharedGoogleAccountChooser(onAccountClickJs) {
-      const userName = (currentUser && currentUser.name) ? currentUser.name : "Natalia Sofía Argueta Méndez";
-      const userEmail = (currentUser && currentUser.email) ? currentUser.email : "docente@ihateflyingbugs.com";
+      const userName = (currentUser && currentUser.name) ? currentUser.name : "Participante Institucional";
+      const userEmail = (currentUser && currentUser.email) ? currentUser.email : "docente@institucion.edu.sv";
+      const localPart = userEmail.includes("@") ? userEmail.split("@")[0] : "usuario";
+      const personalGmail = `${localPart}@gmail.com`;
       const initial = userName.trim().charAt(0).toUpperCase();
       return `
         <div class="bg-[#F0F4F9] p-6 sm:p-12 flex-1 min-h-full flex items-center justify-center">
@@ -3523,11 +3520,11 @@
                     <div class="text-[11px] text-slate-500 truncate">${userEmail}</div>
                   </div>
                 </button>
-                <button type="button" onclick="showSimMistakeToast('Selecciona tu cuenta institucional personal arriba.')" class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left transition cursor-pointer">
-                  <span class="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold text-[10px] flex items-center justify-center shrink-0">채용</span>
+                <button type="button" onclick="showSimMistakeToast('Selecciona tu cuenta institucional.')" class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left transition cursor-pointer">
+                  <span class="w-8 h-8 rounded-full bg-slate-600 text-white font-bold text-xs flex items-center justify-center shrink-0">${initial}</span>
                   <div class="min-w-0">
-                    <div class="text-xs font-semibold text-slate-900 truncate">엘살바도르채용</div>
-                    <div class="text-[11px] text-slate-500 truncate">es_recruit@ihateflyingbugs.com</div>
+                    <div class="text-xs font-semibold text-slate-900 truncate">${userName}</div>
+                    <div class="text-[11px] text-slate-500 truncate">${personalGmail}</div>
                   </div>
                 </button>
                 <div class="py-3.5 px-2 flex items-center gap-3 text-xs font-semibold text-slate-700">
@@ -3670,8 +3667,8 @@
     // =================================================================================================
     // PRÁCTICA M1: ACCESO E INICIO DE SESIÓN (CLON 100% FIEL AL PDF OFICIAL)
     // =================================================================================================
-    function submitM1ChromeUrl() {
-      const inp = document.getElementById('m1ChromeUrlInput');
+    function submitM1ChromeUrl(sourceId = 'm1ChromeUrlInput') {
+      const inp = document.getElementById(sourceId) || document.getElementById('m1ChromeUrlInput') || document.getElementById('m1GoogleSearchInput');
       const v = (inp ? inp.value : '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
       if (v === 'aidt.app' || v === 'www.aidt.app') {
         clearSimMistakeToast();
@@ -3762,22 +3759,17 @@
           <div class="flex-1 min-h-full bg-white flex flex-col">
             <!-- Chrome Address Bar -->
             <div class="px-4 py-2.5 bg-[#F1F3F4] border-b border-slate-200 flex items-center gap-3">
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56]"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-[#27C93F]"></span>
-              </div>
               <div class="flex items-center gap-2 text-slate-400 text-xs shrink-0">
                 <i class="fa-solid fa-arrow-left"></i>
                 <i class="fa-solid fa-arrow-right"></i>
                 <i class="fa-solid fa-rotate-right"></i>
               </div>
               <div class="flex-1 flex items-center gap-2">
-                <div class="flex-1 bg-white border-2 border-[#1A64FF] rounded-full px-4 py-1.5 flex items-center gap-2 shadow-2xs">
+                <div onclick="document.getElementById('m1ChromeUrlInput').focus()" class="flex-1 bg-white border border-slate-300 focus-within:border-2 focus-within:border-[#1A64FF] rounded-full px-4 py-1.5 flex items-center gap-2 shadow-2xs cursor-text">
                   <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
-                  <input id="m1ChromeUrlInput" type="text" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){ event.preventDefault(); event.stopPropagation(); submitM1ChromeUrl(); }" autofocus class="w-full text-xs font-mono text-slate-900 outline-none">
+                  <input id="m1ChromeUrlInput" type="text" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){ event.preventDefault(); event.stopPropagation(); submitM1ChromeUrl('m1ChromeUrlInput'); }" class="w-full text-xs font-mono text-slate-900 outline-none bg-transparent">
                 </div>
-                <button type="button" onclick="submitM1ChromeUrl()" class="px-4 py-1.5 rounded-full bg-[#1A64FF] hover:bg-blue-600 text-white text-xs font-bold cursor-pointer">Ir</button>
+                <button type="button" onclick="submitM1ChromeUrl('m1ChromeUrlInput')" class="px-4 py-1.5 rounded-full bg-[#1A64FF] hover:bg-blue-600 text-white text-xs font-bold cursor-pointer">Ir</button>
               </div>
             </div>
 
@@ -3789,24 +3781,24 @@
               <span class="w-7 h-7 rounded-full bg-[#1A64FF] text-white font-bold text-[11px] flex items-center justify-center">${(currentUser?.name || 'U').charAt(0).toUpperCase()}</span>
             </div>
 
-            <!-- Center Google 4-Color Logo + Search Box + Shortcuts matching PDF Page 3 -->
+            <!-- Center Google 4-Color Logo + Interactive Search Box + Shortcuts matching PDF Page 3 -->
             <div class="flex-1 flex flex-col items-center justify-center px-6 pb-12 space-y-6">
               <div class="text-6xl sm:text-7xl font-bold tracking-tight select-none" style="font-family: 'Plus Jakarta Sans', Arial, sans-serif;">
                 <span class="text-[#4285F4]">G</span><span class="text-[#EA4335]">o</span><span class="text-[#FBBC05]">o</span><span class="text-[#4285F4]">g</span><span class="text-[#34A853]">l</span><span class="text-[#EA4335]">e</span>
               </div>
 
-              <div class="w-full max-w-xl rounded-3xl border border-slate-200 shadow-md p-4 bg-white space-y-3">
-                <div class="flex items-center gap-2.5 text-xs text-slate-400">
+              <div onclick="document.getElementById('m1GoogleSearchInput').focus()" class="w-full max-w-xl rounded-3xl border border-slate-200 focus-within:border-[#1A64FF] shadow-md p-4 bg-white space-y-3 cursor-text transition">
+                <div class="flex items-center gap-2.5 text-xs text-slate-600">
                   <i class="fa-solid fa-plus text-slate-500"></i>
-                  <span>Pregúntale a Google</span>
+                  <input id="m1GoogleSearchInput" type="text" placeholder="Pregúntale a Google" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){ event.preventDefault(); event.stopPropagation(); submitM1ChromeUrl('m1GoogleSearchInput'); }" class="w-full text-xs text-slate-900 placeholder-slate-400 outline-none bg-transparent">
                 </div>
                 <div class="flex items-center justify-between pt-1">
                   <span class="text-[11px] text-slate-400">Haz más cosas con el Modo IA • Crea, resume y planifica</span>
                   <div class="flex items-center gap-2">
                     <i class="fa-solid fa-microphone text-slate-400 text-xs"></i>
-                    <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px] flex items-center gap-1.5">
+                    <button type="button" onclick="event.stopPropagation(); submitM1ChromeUrl('m1GoogleSearchInput')" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] flex items-center gap-1.5 cursor-pointer">
                       <i class="fa-solid fa-magnifying-glass text-[10px]"></i> Modo IA
-                    </span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -3844,10 +3836,6 @@
       }
 
       container.innerHTML = renderSimulatorShell(mod, pctMap[m1SimStep] || 0, urlMap[m1SimStep], viewportHTML);
-      if (m1SimStep === 2) {
-        const uInp = document.getElementById('m1ChromeUrlInput');
-        if (uInp) setTimeout(() => uInp.focus(), 30);
-      }
     }
 
     // =================================================================================================
