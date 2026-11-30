@@ -16,91 +16,101 @@
   <!-- ======================================================================== -->
   <!-- MODAL: IMPORTADOR AUTOMÁTICO DE EVALUACIONES DESDE DOCUMENTO             -->
   <!-- ======================================================================== -->
-  <div id="quizDocImportModal" onclick="if(event.target===this) closeQuizDocImportModal()" class="fixed inset-0 bg-slate-950/75 modal-glass z-[65] hidden items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-2xl max-w-5xl w-[95vw] max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
-      <div class="px-6 py-4 bg-[#090D16] text-white flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-3">
-          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-sm shrink-0">
+  <div id="quizDocImportModal" onclick="if(event.target===this) closeQuizDocImportModal()" class="fixed inset-0 bg-slate-950/75 modal-glass z-[65] hidden items-center justify-center p-4 sm:p-6">
+    <div class="bg-white rounded-2xl max-w-5xl w-[94vw] max-h-[90vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+      <!-- Header -->
+      <div class="px-7 py-5 bg-[#090D16] text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3.5">
+          <span class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-base shrink-0">
             <i class="fa-solid fa-file-import"></i>
           </span>
           <div>
-            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Generador Automático & Híbrido</div>
-            <h4 class="text-base font-extrabold">Importar Preguntas desde Documento o Texto</h4>
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-emerald-400">Generador Automático & Híbrido</div>
+            <h4 class="text-base sm:text-lg font-extrabold tracking-tight">Importar Preguntas desde Documento</h4>
           </div>
         </div>
-        <button type="button" onclick="closeQuizDocImportModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer">
+        <button type="button" onclick="closeQuizDocImportModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <div class="p-6 overflow-y-auto custom-scroll space-y-5 flex-1 text-xs">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <!-- Left 6 Cols: File Upload + Paste Area -->
-          <div class="lg:col-span-6 space-y-4">
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="font-extrabold text-slate-900">1. Sube un archivo (.docx, .xlsx, .csv, .txt)</span>
-                <button type="button" onclick="downloadSampleQuizTemplateCSV()" class="text-[11px] font-bold text-[#1A64FF] hover:underline flex items-center gap-1 cursor-pointer">
-                  <i class="fa-solid fa-download"></i> Plantilla CSV
-                </button>
-              </div>
-              <label class="p-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-[#1A64FF] bg-white flex flex-col items-center justify-center text-center gap-1.5 cursor-pointer transition">
-                <i class="fa-solid fa-cloud-arrow-up text-2xl text-[#1A64FF]"></i>
-                <span class="font-bold text-slate-800">Seleccionar documento Word, Excel, CSV o TXT</span>
-                <span class="text-[11px] text-slate-400">Extrae automáticamente preguntas, opciones, respuestas correctas y tipos</span>
-                <input type="file" id="quizDocFileInput" accept=".docx,.xlsx,.xls,.csv,.txt,.md,.json" onchange="handleQuizDocFileUpload(this)" class="hidden">
+      <!-- Body -->
+      <div class="p-6 sm:p-8 overflow-y-auto custom-scroll space-y-6 flex-1 text-xs">
+        <!-- Top Template Download Banner -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="text-xs font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-file-word text-[#1A64FF]"></i>
+              <span>¿Necesitas la plantilla oficial para redactar tu evaluación?</span>
+            </div>
+            <p class="text-[11.5px] text-slate-500">Descarga la plantilla lista con ejemplos de todos los tipos de preguntas (Opción múltiple, Casillas, Verdadero/Falso, Ordenamiento, Cuadrícula y Hotspot).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="downloadOfficialWordTemplate()" class="px-3.5 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-[11.5px] font-bold transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-file-arrow-down"></i>
+              <span>Plantilla Word (.doc)</span>
+            </button>
+            <button type="button" onclick="downloadSampleQuizTemplateCSV()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11.5px] font-bold transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-file-csv"></i>
+              <span>Plantilla CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Column: Upload & Paste -->
+          <div class="lg:col-span-6 space-y-5">
+            <div class="space-y-2.5">
+              <label class="block text-xs font-extrabold text-slate-900">1. Subir archivo (.docx, .xlsx, .csv, .txt)</label>
+              <label class="p-6 rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#1A64FF] bg-slate-50/60 hover:bg-blue-50/30 flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition">
+                <span class="w-11 h-11 rounded-2xl bg-blue-50 text-[#1A64FF] flex items-center justify-center text-xl">
+                  <i class="fa-solid fa-cloud-arrow-up"></i>
+                </span>
+                <span class="font-bold text-slate-800 text-xs">Haz clic para seleccionar tu documento</span>
+                <span class="text-[11px] text-slate-400">Soporta Word (.docx), Excel (.xlsx), CSV y texto plano</span>
+                <input type="file" id="quizDocFileInput" accept=".docx,.doc,.xlsx,.xls,.csv,.txt,.md,.json" onchange="handleQuizDocFileUpload(this)" class="hidden">
               </label>
-              <div id="quizDocFileStatus" class="hidden text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl"></div>
+              <div id="quizDocFileStatus" class="hidden text-[11.5px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-xl"></div>
             </div>
 
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <label class="font-extrabold text-slate-900">2. O pega aquí el contenido de tu documento</label>
-                <button type="button" onclick="insertSampleQuizDocText()" class="text-[11px] font-bold text-slate-600 hover:text-[#1A64FF] cursor-pointer">
-                  Cargar ejemplo
+                <label class="font-extrabold text-slate-900">2. O pega el texto estructurado aquí</label>
+                <button type="button" onclick="insertSampleQuizDocText()" class="text-[11px] font-bold text-[#1A64FF] hover:underline cursor-pointer">
+                  Insertar ejemplo rápido
                 </button>
               </div>
-              <textarea id="quizDocRawTextarea" oninput="parseQuizDocumentPreview()" rows="9" placeholder="Pega tus preguntas aquí o sube un archivo arriba..." class="exec-input w-full p-3.5 text-xs font-mono leading-relaxed"></textarea>
+              <textarea id="quizDocRawTextarea" oninput="parseQuizDocumentPreview()" rows="8" placeholder="Tipo :[Opción múltiple]&#10;Pregunta: Escribe aquí tu pregunta...&#10;Opciones de respuesta:&#10;Opción A&#10;Opción B&#10;Respuesta correcta: A." class="exec-input w-full p-4 text-xs font-mono leading-relaxed"></textarea>
             </div>
           </div>
 
-          <!-- Right 6 Cols: Format Guide + Live Parsed Preview -->
-          <div class="lg:col-span-6 space-y-4">
-            <div class="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-2 text-[11.5px] text-slate-700">
-              <div class="font-extrabold text-slate-900 flex items-center gap-1.5">
-                <i class="fa-solid fa-circle-info text-[#1A64FF]"></i>
-                <span>Formato Inteligente Reconocido Automáticamente</span>
-              </div>
-              <ul class="space-y-1 text-[11px] text-slate-600 list-disc pl-4">
-                <li><strong>Encabezado de cada pregunta:</strong> Inicia con <code>Tipo :[Opción múltiple]</code>, <code>Tipo :[Casillas de verificación]</code>, <code>Tipo :[Verdadero / Falso]</code>, <code>Tipo :[Ordenamiento / Secuencia]</code>, <code>Tipo :[Cuadrícula de varias opciones]</code> o <code>Tipo :[Zona activa (Hotspot) - Visual]</code>, seguido del enunciado (con o sin <code>Pregunta:</code>).</li>
-                <li><strong>Opciones y Respuestas correctas:</strong> Escribe <code>Opciones de respuesta:</code>, lista las opciones y cierra con <code>Respuesta correcta: ...</code> (letra <code>A/B/C/D</code>, texto, <code>Verdadero/Falso</code>, orden <code>1 → 2 → 3 → 4</code> o tabla con <code>●</code>).</li>
-                <li><strong>Preguntas Hotspot:</strong> Se crean automáticamente con su enunciado y zona objetivo; luego solo subes la captura de pantalla en la tarjeta generada.</li>
-              </ul>
+          <!-- Right Column: Live Detected Preview -->
+          <div class="lg:col-span-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-slate-900">3. Vista previa de preguntas detectadas</span>
+              <span id="quizDocParsedCountBadge" class="font-mono text-[11px] font-bold px-3 py-1 rounded-lg bg-slate-100 text-slate-700">0 preguntas</span>
             </div>
-
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="font-extrabold text-slate-900">Vista Previa Detectada</span>
-                <span id="quizDocParsedCountBadge" class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700">0 preguntas</span>
-              </div>
-              <div id="quizDocParsedPreviewList" class="max-h-72 overflow-y-auto custom-scroll space-y-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                <div class="text-center text-slate-400 py-8">Sube un archivo o pega texto para previsualizar las preguntas detectadas.</div>
+            <div id="quizDocParsedPreviewList" class="h-[340px] overflow-y-auto custom-scroll space-y-2.5 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 gap-2">
+                <i class="fa-regular fa-file-lines text-2xl text-slate-300"></i>
+                <span>Sube tu documento o pega el texto a la izquierda para previsualizar las preguntas antes de crearlas.</span>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
-        <div class="flex items-center gap-2">
-          <span class="font-bold text-slate-700">Modo de inserción:</span>
-          <select id="quizDocImportMode" class="exec-input px-3 py-1.5 text-xs font-bold text-slate-800 bg-white">
-            <option value="append" selected>Agregar al final de las preguntas actuales (Recomendado)</option>
-            <option value="replace">Reemplazar preguntas del módulo seleccionado</option>
+      <!-- Footer -->
+      <div class="px-7 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 shrink-0 text-xs">
+        <div class="flex items-center gap-2.5">
+          <span class="font-bold text-slate-700">Al importar:</span>
+          <select id="quizDocImportMode" class="exec-input px-3.5 py-2 text-xs font-bold text-slate-800 bg-white">
+            <option value="append" selected>Agregar al final de las preguntas existentes</option>
+            <option value="replace">Reemplazar las preguntas actuales de este módulo</option>
           </select>
         </div>
-        <div class="flex items-center gap-2.5">
-          <button type="button" onclick="closeQuizDocImportModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer">Cancelar</button>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="closeQuizDocImportModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer">Cancelar</button>
           <button type="button" id="btnConfirmImportQuizDoc" onclick="confirmImportParsedQuestions()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
             <span>Crear Preguntas Automáticamente</span>
@@ -1764,13 +1774,27 @@ const DEFAULT_AUDIENCE_CATALOG = [
       document.getElementById('admAvatarBadge').textContent = name.charAt(0).toUpperCase();
 
       populateAdmSelectors();
+
+      // Restore previously selected Module & Quiz Module BEFORE rendering tabs so there is zero empty flash!
+      const savedTab = sessionStorage.getItem('ihfb_adm_active_tab_v1') || localStorage.getItem('ihfb_adm_active_tab_v1') || 'accesos';
+      const savedModId = sessionStorage.getItem('ihfb_adm_active_mod_v1') || localStorage.getItem('ihfb_adm_active_mod_v1') || '';
+      const savedQuizModId = sessionStorage.getItem('ihfb_adm_active_quiz_mod_v1') || localStorage.getItem('ihfb_adm_active_quiz_mod_v1') || '';
+
+      if (savedModId && ALL_MODULES_MASTER.some(m => m.id === savedModId) && document.getElementById('admModSelect')) {
+        document.getElementById('admModSelect').value = savedModId;
+      }
+      if (savedQuizModId && ALL_MODULES_MASTER.some(m => m.id === savedQuizModId) && document.getElementById('admQuizModSelect')) {
+        document.getElementById('admQuizModSelect').value = savedQuizModId;
+      }
+
+      switchAdminTab(savedTab);
+      syncAllRealtimeData(false);
+
       hydrateCmsFromSupabase(true).then((updated) => {
-        if (updated) {
+        if (updated && !isQuizEditorDirty) {
           refreshAllAdminSelectorsAndViews(true, false);
         }
       });
-      syncAllRealtimeData(false);
-      switchAdminTab('accesos');
 
       if (autoRefreshTimer) clearInterval(autoRefreshTimer);
       autoRefreshTimer = setInterval(async () => {
@@ -1784,6 +1808,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
     function switchAdminTab(tab) {
       toggleMobileAdmSidebar(false);
+      try {
+        sessionStorage.setItem('ihfb_adm_active_tab_v1', tab);
+        localStorage.setItem('ihfb_adm_active_tab_v1', tab);
+      } catch (e) {}
       const tabs = ['accesos', 'asignaciones', 'modulos', 'evaluaciones', 'dashboard', 'informacion'];
       tabs.forEach(k => {
         const sec = document.getElementById(`viewAdm-${k}`);
@@ -2286,6 +2314,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (!sel || !ALL_MODULES_MASTER.length) return;
       const modId = sel.value || ALL_MODULES_MASTER[0].id;
       sel.value = modId;
+      try {
+        sessionStorage.setItem('ihfb_adm_active_mod_v1', modId);
+        localStorage.setItem('ihfb_adm_active_mod_v1', modId);
+      } catch (e) {}
       const mod = ALL_MODULES_MASTER.find(m => m.id === modId);
       if (!mod) return;
 
@@ -2703,6 +2735,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (!sel || !ALL_MODULES_MASTER.length) return;
       const modId = sel.value || ALL_MODULES_MASTER[0].id;
       sel.value = modId;
+      try {
+        sessionStorage.setItem('ihfb_adm_active_quiz_mod_v1', modId);
+        localStorage.setItem('ihfb_adm_active_quiz_mod_v1', modId);
+      } catch (e) {}
       if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 80, maxScore: 100, questions: [] };
       const qCfg = quizzesBank[modId];
 
@@ -3098,93 +3134,93 @@ const DEFAULT_AUDIENCE_CATALOG = [
         const qLineHeight = qItem.lineHeight || '1.5';
 
         return `
-          <div id="quizCardBlock_${qIdx}"
-               ondragover="onQuizQuestionDragOver(event, ${qIdx})"
-               ondragleave="this.classList.remove('ring-2','ring-[#1A64FF]','bg-blue-50/20');"
-               ondrop="onQuizQuestionDrop(event, '${modId}', ${qIdx})"
-               class="exec-card p-5 sm:p-6 border-l-4 border-l-[#1A64FF] space-y-4 transition-all duration-150">
-            <!-- Executive Top Row: Drag Handle + Automatic Numbering + Direct Position Jump + Move Buttons + Question Type -->
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-start">
-              <div class="md:col-span-8 space-y-2">
+          <div class="relative flex items-stretch gap-3 group">
+            <!-- Main Question Card -->
+            <div id="quizCardBlock_${qIdx}"
+                 ondragover="onQuizQuestionDragOver(event, ${qIdx})"
+                 ondragleave="this.classList.remove('ring-2','ring-[#1A64FF]','bg-blue-50/20');"
+                 ondrop="onQuizQuestionDrop(event, '${modId}', ${qIdx})"
+                 class="flex-1 min-w-0 exec-card p-6 sm:p-7 border-l-4 border-l-[#1A64FF] space-y-5 transition-all duration-150">
+              <!-- Row 1: Clean Uncluttered Header Bar (Left: Position Controls | Right: Question Format Selector) -->
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
                 <div class="flex items-center flex-wrap gap-2">
                   <span draggable="true"
                         ondragstart="onQuizQuestionDragStart(event, ${qIdx})"
                         ondragend="onQuizQuestionDragEnd()"
-                        title="Arrastra desde aquí para mover esta pregunta a cualquier posición"
-                        class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#1A64FF] text-slate-600 hover:text-white font-bold text-xs cursor-grab active:cursor-grabbing select-none transition">⋮⋮ Mover</span>
-                  <span class="px-2.5 py-1 rounded-lg bg-[#090D16] text-white font-mono text-[11px] font-bold">Pregunta #${qIdx + 1}</span>
-                  <button type="button" onclick="insertEmptyQuestionAfter('${modId}', ${qIdx})" title="Agregar nueva pregunta vacía debajo de esta" class="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shadow-2xs transition cursor-pointer">
-                    <i class="fa-solid fa-plus"></i>
-                  </button>
-                  <select onchange="moveQuizQuestionToIndex('${modId}', ${qIdx}, Number(this.value))" title="Mover directamente a otra posición" class="exec-input px-2 py-1 text-[11px] font-bold text-slate-700 bg-slate-50 cursor-pointer">
+                        title="Arrastra desde aquí para reordenar"
+                        class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#1A64FF] text-slate-600 hover:text-white font-bold text-[11px] cursor-grab active:cursor-grabbing select-none transition">⋮⋮</span>
+                  <span class="px-3 py-1 rounded-lg bg-[#090D16] text-white font-mono text-xs font-extrabold">Pregunta #${qIdx + 1}</span>
+                  <select onchange="moveQuizQuestionToIndex('${modId}', ${qIdx}, Number(this.value))" title="Cambiar posición" class="exec-input px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-slate-50 cursor-pointer">
                     ${positionOptions}
                   </select>
                   <div class="inline-flex items-center gap-1">
-                    <button type="button" onclick="moveQuizQuestion('${modId}', ${qIdx}, -1)" ${qIdx === 0 ? 'disabled' : ''} title="Subir 1 lugar" class="w-6 h-6 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 disabled:opacity-30 flex items-center justify-center text-[10px] cursor-pointer"><i class="fa-solid fa-arrow-up"></i></button>
-                    <button type="button" onclick="moveQuizQuestion('${modId}', ${qIdx}, 1)" ${qIdx === qCfg.questions.length - 1 ? 'disabled' : ''} title="Bajar 1 lugar" class="w-6 h-6 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 disabled:opacity-30 flex items-center justify-center text-[10px] cursor-pointer"><i class="fa-solid fa-arrow-down"></i></button>
+                    <button type="button" onclick="moveQuizQuestion('${modId}', ${qIdx}, -1)" ${qIdx === 0 ? 'disabled' : ''} title="Subir" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 disabled:opacity-30 flex items-center justify-center text-[10px] cursor-pointer"><i class="fa-solid fa-arrow-up"></i></button>
+                    <button type="button" onclick="moveQuizQuestion('${modId}', ${qIdx}, 1)" ${qIdx === qCfg.questions.length - 1 ? 'disabled' : ''} title="Bajar" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 disabled:opacity-30 flex items-center justify-center text-[10px] cursor-pointer"><i class="fa-solid fa-arrow-down"></i></button>
                   </div>
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-50 text-[#1A64FF] text-[11px] font-bold">
-                    <i class="fa-solid ${meta.icon} text-[10px]"></i>
-                    <span>${meta.label}</span>
-                  </span>
                 </div>
 
-                <!-- Rich Text Formatting Toolbar: Font, Size, B/I/U, All Alignments & Line Spacing -->
-                <div class="rounded-xl border border-slate-200 bg-white overflow-hidden focus-within:border-[#1A64FF] focus-within:ring-2 focus-within:ring-[#1A64FF]/15 transition">
-                  <div class="px-2.5 py-1.5 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center gap-1.5">
-                    <div class="flex items-center gap-1.5 pr-2 border-r border-slate-200">
-                      <i class="fa-solid fa-font text-[10px] text-slate-400"></i>
-                      <select data-qidx="${qIdx}" onchange="applyQuizPromptFont('${modId}', ${qIdx}, this.value)" title="Seleccionar tipografía" class="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:border-[#1A64FF] cursor-pointer">
-                        ${buildFontFamilyOptionsHTML(qFont)}
-                      </select>
-                    </div>
-                    <div class="flex items-center gap-1 pr-2 border-r border-slate-200">
-                      <i class="fa-solid fa-text-height text-[10px] text-slate-400"></i>
-                      <button type="button" onmousedown="event.preventDefault(); stepQuizPromptFontSize('${modId}', ${qIdx}, -1)" title="Reducir tamaño de letra" class="w-6 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-bold text-[10.5px] flex items-center justify-center transition cursor-pointer">A-</button>
-                      <select id="edQFontSizeSel_${qIdx}" data-qidx="${qIdx}" onchange="applyQuizPromptFontSize('${modId}', ${qIdx}, this.value)" title="Tamaño de letra" class="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-1.5 py-1 focus:outline-none focus:border-[#1A64FF] cursor-pointer">
-                        ${buildFontSizeOptionsHTML(qFontSize)}
-                      </select>
-                      <button type="button" onmousedown="event.preventDefault(); stepQuizPromptFontSize('${modId}', ${qIdx}, 1)" title="Aumentar tamaño de letra" class="w-6 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-bold text-[10.5px] flex items-center justify-center transition cursor-pointer">A+</button>
-                    </div>
-                    <div class="flex items-center gap-0.5 pr-2 border-r border-slate-200">
-                      <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('bold', ${qIdx})" title="Negrita (Ctrl+B)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-extrabold text-xs flex items-center justify-center transition cursor-pointer">B</button>
-                      <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('italic', ${qIdx})" title="Cursiva (Ctrl+I)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 italic font-serif font-bold text-xs flex items-center justify-center transition cursor-pointer">I</button>
-                      <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('underline', ${qIdx})" title="Subrayado (Ctrl+U)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 underline font-bold text-xs flex items-center justify-center transition cursor-pointer">U</button>
-                    </div>
-                    <div class="flex items-center gap-0.5 pr-2 border-r border-slate-200">
-                      <button type="button" id="edQAlignBtn_${qIdx}_left" onmousedown="event.preventDefault(); applyQuizPromptAlign('${modId}', ${qIdx}, 'left')" title="Alinear a la izquierda" class="w-7 h-7 rounded-lg ${qTextAlign === 'left' ? 'bg-[#090D16] text-white' : 'hover:bg-slate-200/80 text-slate-700'} text-[11px] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-align-left"></i></button>
-                      <button type="button" id="edQAlignBtn_${qIdx}_center" onmousedown="event.preventDefault(); applyQuizPromptAlign('${modId}', ${qIdx}, 'center')" title="Centrar texto" class="w-7 h-7 rounded-lg ${qTextAlign === 'center' ? 'bg-[#090D16] text-white' : 'hover:bg-slate-200/80 text-slate-700'} text-[11px] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-align-center"></i></button>
-                      <button type="button" id="edQAlignBtn_${qIdx}_right" onmousedown="event.preventDefault(); applyQuizPromptAlign('${modId}', ${qIdx}, 'right')" title="Alinear a la derecha" class="w-7 h-7 rounded-lg ${qTextAlign === 'right' ? 'bg-[#090D16] text-white' : 'hover:bg-slate-200/80 text-slate-700'} text-[11px] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-align-right"></i></button>
-                      <button type="button" id="edQAlignBtn_${qIdx}_justify" onmousedown="event.preventDefault(); applyQuizPromptAlign('${modId}', ${qIdx}, 'justify')" title="Justificar texto" class="w-7 h-7 rounded-lg ${qTextAlign === 'justify' ? 'bg-[#090D16] text-white' : 'hover:bg-slate-200/80 text-slate-700'} text-[11px] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-align-justify"></i></button>
-                    </div>
-                    <div class="flex items-center gap-1" title="Interlineado (espaciado entre líneas)">
-                      <i class="fa-solid fa-arrows-up-down text-[10px] text-slate-400"></i>
-                      <select id="edQLineHeightSel_${qIdx}" data-qidx="${qIdx}" onchange="applyQuizPromptLineHeight('${modId}', ${qIdx}, this.value)" title="Interlineado" class="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-1.5 py-1 focus:outline-none focus:border-[#1A64FF] cursor-pointer">
-                        ${buildLineHeightOptionsHTML(qLineHeight)}
-                      </select>
-                    </div>
-                  </div>
-                  <div id="edQRich_${qIdx}"
-                       contenteditable="true"
-                       data-qidx="${qIdx}"
-                       data-placeholder="Escribe aquí el enunciado de la pregunta..."
-                       style="font-family: '${escapeHtml(qFont)}', sans-serif; font-size: ${escapeHtml(qFontSize)}; text-align: ${escapeHtml(qTextAlign)}; line-height: ${escapeHtml(qLineHeight)};"
-                       class="ed-q-rich w-full px-3.5 py-2.5 text-slate-900 min-h-[42px] focus:outline-none">${sanitizeRichQuizHtml(qItem.q || '')}</div>
+                <div class="flex items-center gap-2.5">
+                  <span class="hidden sm:inline-flex items-center gap-1 text-[10.5px] font-semibold ${meta.auto ? 'text-emerald-700 bg-emerald-50 border border-emerald-200/70' : 'text-amber-700 bg-amber-50 border border-amber-200/70'} px-2.5 py-1 rounded-lg">
+                    <i class="fa-solid ${meta.icon} text-[9.5px]"></i>
+                    <span>${meta.auto ? 'Auto' : 'Manual'}</span>
+                  </span>
+                  <select onchange="changeQuestionTemplateType('${modId}', ${qIdx}, this.value)" title="Tipo de pregunta" class="exec-input px-3 py-1.5 text-xs font-bold text-slate-900 bg-slate-50 min-w-[210px]">
+                    ${buildQuestionTypeOptionsHTML(t)}
+                  </select>
                 </div>
               </div>
 
-              <div class="md:col-span-4 space-y-1.5">
-                <label class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Formato de Pregunta</label>
-                <select onchange="changeQuestionTemplateType('${modId}', ${qIdx}, this.value)" class="exec-input w-full px-3 py-2.5 text-xs font-bold text-slate-900 bg-slate-50">
-                  ${buildQuestionTypeOptionsHTML(t)}
-                </select>
-                <div class="pt-1 flex justify-end">
-                  <span class="text-[10.5px] font-semibold ${meta.auto ? 'text-emerald-700 bg-emerald-50 border border-emerald-200/70' : 'text-amber-700 bg-amber-50 border border-amber-200/70'} px-2.5 py-0.5 rounded-md">
-                    ${meta.auto ? 'Calificación automática' : 'Revisión manual'}
-                  </span>
+              <!-- Row 2: Full-Width Clean Rich Text Editor (Spacious Toolbar + Prompt Canvas) -->
+              <div class="rounded-xl border border-slate-200 bg-white overflow-hidden focus-within:border-[#1A64FF] focus-within:ring-2 focus-within:ring-[#1A64FF]/15 transition">
+                <div class="px-3 py-2 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center gap-2">
+                  <!-- Font Family -->
+                  <div class="flex items-center gap-1.5 pr-2.5 border-r border-slate-200">
+                    <i class="fa-solid fa-font text-[10px] text-slate-400"></i>
+                    <select data-qidx="${qIdx}" onchange="applyQuizPromptFont('${modId}', ${qIdx}, this.value)" title="Tipografía" class="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:border-[#1A64FF] cursor-pointer">
+                      ${buildFontFamilyOptionsHTML(qFont)}
+                    </select>
+                  </div>
+
+                  <!-- Font Size -->
+                  <div class="flex items-center gap-1 pr-2.5 border-r border-slate-200">
+                    <button type="button" onmousedown="event.preventDefault(); stepQuizPromptFontSize('${modId}', ${qIdx}, -1)" title="Reducir tamaño" class="w-6 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-bold text-[10.5px] flex items-center justify-center transition cursor-pointer">A-</button>
+                    <select id="edQFontSizeSel_${qIdx}" data-qidx="${qIdx}" onchange="applyQuizPromptFontSize('${modId}', ${qIdx}, this.value)" title="Tamaño de letra" class="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-1.5 py-1 focus:outline-none focus:border-[#1A64FF] cursor-pointer">
+                      ${buildFontSizeOptionsHTML(qFontSize)}
+                    </select>
+                    <button type="button" onmousedown="event.preventDefault(); stepQuizPromptFontSize('${modId}', ${qIdx}, 1)" title="Aumentar tamaño" class="w-6 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-bold text-[10.5px] flex items-center justify-center transition cursor-pointer">A+</button>
+                  </div>
+
+                  <!-- Bold / Italic / Underline -->
+                  <div class="flex items-center gap-1 pr-2.5 border-r border-slate-200">
+                    <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('bold', ${qIdx})" title="Negrita (Ctrl+B)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-extrabold text-xs flex items-center justify-center transition cursor-pointer">B</button>
+                    <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('italic', ${qIdx})" title="Cursiva (Ctrl+I)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 italic font-serif font-bold text-xs flex items-center justify-center transition cursor-pointer">I</button>
+                    <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('underline', ${qIdx})" title="Subrayado (Ctrl+U)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 underline font-bold text-xs flex items-center justify-center transition cursor-pointer">U</button>
+                  </div>
+
+                  <!-- All 4 Text Alignments -->
+                  <div class="flex items-center gap-1 pr-2.5 border-r border-slate-200">
+                    <button type="button" id="edQAlignBtn_${qIdx}_left" onmousedown="event.preventDefault(); applyQuizPromptAlign('${modId}', ${qIdx}, 'left')" title="Alinear a la izquierda" class="w-7 h-7 rounded-lg ${qTextAlign === 'left' ? 'bg-[#090D16] text-white' : 'hover:bg-slate-200/80 text-slate-700'} text-[11px] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-align-left"></i></button>
+                    <button type="button" id="edQAlignBtn_${qIdx}_center" onmousedown="event.preventDefault(); applyQuizPromptAlign('${modId}', ${qIdx}, 'center')" title="Centrar" class="w-7 h-7 rounded-lg ${qTextAlign === 'center' ? 'bg-[#090D16] text-white' : 'hover:bg-slate-200/80 text-slate-700'} text-[11px] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-align-center"></i></button>
+                    <button type="button" id="edQAlignBtn_${qIdx}_right" onmousedown="event.preventDefault(); applyQuizPromptAlign('${modId}', ${qIdx}, 'right')" title="Alinear a la derecha" class="w-7 h-7 rounded-lg ${qTextAlign === 'right' ? 'bg-[#090D16] text-white' : 'hover:bg-slate-200/80 text-slate-700'} text-[11px] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-align-right"></i></button>
+                    <button type="button" id="edQAlignBtn_${qIdx}_justify" onmousedown="event.preventDefault(); applyQuizPromptAlign('${modId}', ${qIdx}, 'justify')" title="Justificar" class="w-7 h-7 rounded-lg ${qTextAlign === 'justify' ? 'bg-[#090D16] text-white' : 'hover:bg-slate-200/80 text-slate-700'} text-[11px] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-align-justify"></i></button>
+                  </div>
+
+                  <!-- Line Spacing -->
+                  <div class="flex items-center gap-1.5" title="Interlineado">
+                    <i class="fa-solid fa-arrows-up-down text-[10px] text-slate-400"></i>
+                    <select id="edQLineHeightSel_${qIdx}" data-qidx="${qIdx}" onchange="applyQuizPromptLineHeight('${modId}', ${qIdx}, this.value)" title="Interlineado" class="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:border-[#1A64FF] cursor-pointer">
+                      ${buildLineHeightOptionsHTML(qLineHeight)}
+                    </select>
+                  </div>
                 </div>
+
+                <div id="edQRich_${qIdx}"
+                     contenteditable="true"
+                     data-qidx="${qIdx}"
+                     data-placeholder="Escribe aquí el enunciado de la pregunta..."
+                     style="font-family: '${escapeHtml(qFont)}', sans-serif; font-size: ${escapeHtml(qFontSize)}; text-align: ${escapeHtml(qTextAlign)}; line-height: ${escapeHtml(qLineHeight)};"
+                     class="ed-q-rich w-full px-4 py-3 text-slate-900 min-h-[54px] focus:outline-none">${sanitizeRichQuizHtml(qItem.q || '')}</div>
               </div>
-            </div>
 
             ${bodyFields}
 
@@ -3205,6 +3241,17 @@ const DEFAULT_AUDIENCE_CATALOG = [
                   <i class="fa-solid fa-trash-can mr-1"></i> Eliminar
                 </button>
               </div>
+            </div>
+            </div>
+
+            <!-- Side Floating '+' Button (Google Forms Style Lateral Action) -->
+            <div class="flex flex-col justify-center shrink-0">
+              <button type="button"
+                      onclick="insertEmptyQuestionAfter('${modId}', ${qIdx})"
+                      title="Agregar nueva pregunta vacía debajo de esta"
+                      class="w-10 h-10 rounded-2xl bg-white hover:bg-[#1A64FF] border border-slate-200 hover:border-[#1A64FF] text-slate-700 hover:text-white shadow-sm hover:shadow-md flex items-center justify-center text-sm font-extrabold transition cursor-pointer">
+                <i class="fa-solid fa-plus"></i>
+              </button>
             </div>
           </div>
         `;
@@ -3585,12 +3632,20 @@ const DEFAULT_AUDIENCE_CATALOG = [
     }
 
     function onSwitchQuizModuleSelect() {
-      // Save whatever was edited in the previous module before switching
-      if (isQuizEditorDirty) {
-        const prevModId = Object.keys(quizzesBank).find(k => document.getElementById('admQuizQuestionsList')?.dataset.activeMod === k);
-        if (prevModId) captureQuizDomToObject(prevModId);
+      const nextModId = document.getElementById('admQuizModSelect')?.value || '';
+      if (nextModId) {
+        try {
+          sessionStorage.setItem('ihfb_adm_active_quiz_mod_v1', nextModId);
+          localStorage.setItem('ihfb_adm_active_quiz_mod_v1', nextModId);
+        } catch (e) {}
+      }
+      // Flush any pending edits of the previous module immediately to memory & localStorage before switching
+      const prevModId = document.getElementById('admQuizQuestionsList')?.dataset.activeMod || '';
+      if (prevModId && prevModId !== nextModId && isQuizEditorDirty) {
+        captureQuizDomToObject(prevModId);
         saveCmsState(false, true);
       }
+      isQuizEditorDirty = false;
       renderAdminQuizEditor();
     }
 
@@ -4524,6 +4579,106 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const modal = document.getElementById('quizDocImportModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+    }
+
+    function downloadOfficialWordTemplate() {
+      const htmlDoc = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>Plantilla Oficial de Evaluación IHFB</title>
+        <style>
+          body { font-family: Arial, sans-serif; font-size: 11pt; line-height: 1.45; color: #111827; }
+          table.qbox { width: 100%; border-collapse: collapse; margin-bottom: 14pt; }
+          table.qbox td { border: 1px solid #CBD5E1; padding: 10pt; vertical-align: top; }
+          table.gridtbl { width: 100%; border-collapse: collapse; margin-top: 6pt; margin-bottom: 6pt; }
+          table.gridtbl th, table.gridtbl td { border: 1px solid #94A3B8; padding: 5pt; text-align: center; }
+          table.gridtbl td:first-child, table.gridtbl th:first-child { text-align: left; }
+        </style>
+        </head>
+        <body>
+          <h2>Plantilla Oficial de Evaluación — IHFB Training Studio</h2>
+          <p>Mantén las etiquetas <b>Tipo :[...]</b>, <b>Pregunta:</b>, <b>Opciones de respuesta:</b> y <b>Respuesta correcta:</b> para que el sistema genere cada tarjeta automáticamente.</p>
+
+          <table class="qbox"><tr><td>
+            <p><b>Tipo :[Opción múltiple]</b></p>
+            <p><b>Pregunta:</b> ¿Qué botón debes presionar en la pantalla de inicio para ingresar con tu cuenta institucional?</p>
+            <p><b>Opciones de respuesta:</b></p>
+            <p>Iniciar sesión con Google</p>
+            <p>Iniciar sesión manual</p>
+            <p>Crear cuenta local</p>
+            <p>Recuperar contraseña</p>
+            <p><b>Respuesta correcta:</b> A.</p>
+          </td></tr></table>
+
+          <table class="qbox"><tr><td>
+            <p><b>Tipo :[Casillas de verificación]</b></p>
+            <p><b>Pregunta:</b> Selecciona los dos elementos que se visualizan dentro de cada tarjeta de clase:</p>
+            <p><b>Opciones de respuesta:</b></p>
+            <p>Botón «Ir al aula &gt;» en el extremo derecho.</p>
+            <p>Datos de grado, sección, asignatura y modalidad debajo del título.</p>
+            <p>Porcentaje de asistencia diaria del grupo.</p>
+            <p>Estado de conexión en tiempo real de los estudiantes.</p>
+            <p><b>Respuestas correctas:</b> Botón «Ir al aula &gt;» y datos de grado/sección/asignatura.</p>
+          </td></tr></table>
+
+          <table class="qbox"><tr><td>
+            <p><b>Tipo :[Verdadero / Falso]</b></p>
+            <p><b>Pregunta:</b> En la pantalla de inicio de sesión, el único método disponible es mediante una cuenta de Google.</p>
+            <p><b>Opciones de respuesta:</b></p>
+            <p>Verdadero</p>
+            <p>Falso</p>
+            <p><b>Respuesta correcta:</b> Falso</p>
+          </td></tr></table>
+
+          <table class="qbox"><tr><td>
+            <p><b>Tipo :[Ordenamiento / Secuencia]</b></p>
+            <p><b>Pregunta:</b> Ordena los pasos del flujo estándar para acceder a un aula específica:</p>
+            <p><b>Opciones de respuesta:</b></p>
+            <p>Iniciar el navegador web Google Chrome.</p>
+            <p>Ingresar a la dirección web proporcionada.</p>
+            <p>Hacer clic en «Iniciar sesión con Google».</p>
+            <p>Presionar el botón «Ir al aula &gt;».</p>
+            <p><b>Respuesta correcta:</b> 1 → 2 → 3 → 4</p>
+          </td></tr></table>
+
+          <table class="qbox"><tr><td>
+            <p><b>Tipo :[Cuadrícula de varias opciones]</b></p>
+            <p><b>Pregunta:</b> Relaciona cada elemento de la interfaz con la acción que ejecuta:</p>
+            <p><b>Opciones de respuesta:</b></p>
+            <p>Filas / Enunciados:</p>
+            <p>Criterio 1: Botón «Iniciar sesión con Google»</p>
+            <p>Criterio 2: Selector desplegable de año</p>
+            <p>Criterio 3: Botón «Ir al aula &gt;»</p>
+            <p>Columnas / Opciones:</p>
+            <p>Columna A: Abre el espacio de trabajo de la clase</p>
+            <p>Columna B: Filtra las clases por ciclo lectivo</p>
+            <p>Columna C: Autentica al usuario con credenciales guardadas</p>
+            <p>CLAVE DE RESPUESTAS CORRECTAS (1 POR FILA)</p>
+            <table class="gridtbl">
+              <tr><th>Fila</th><th>Columna A</th><th>Columna B</th><th>Columna C</th></tr>
+              <tr><td>Criterio 1</td><td>○</td><td>○</td><td>◉</td></tr>
+              <tr><td>Criterio 2</td><td>○</td><td>◉</td><td>○</td></tr>
+              <tr><td>Criterio 3</td><td>◉</td><td>○</td><td>○</td></tr>
+            </table>
+            <p><b>Respuestas correctas:</b> Indicadas con (◉).</p>
+          </td></tr></table>
+
+          <table class="qbox"><tr><td>
+            <p><b>Tipo :[Zona activa (Hotspot) - Visual]</b></p>
+            <p><b>Pregunta:</b> Haz clic sobre el botón correspondiente para iniciar sesión con tu cuenta institucional.</p>
+            <p><b>Opciones de respuesta:</b></p>
+            <p><b>Respuesta correcta:</b> Clic en el botón “Iniciar sesión con Google”</p>
+          </td></tr></table>
+        </body>
+        </html>
+      `;
+      const blob = new Blob(['﻿' + htmlDoc], { type: 'application/msword;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Plantilla_Evaluacion_IHFB.doc';
+      a.click();
+      URL.revokeObjectURL(url);
+      showAdmToast("Plantilla Word (.doc) descargada");
     }
 
     function downloadSampleQuizTemplateCSV() {
