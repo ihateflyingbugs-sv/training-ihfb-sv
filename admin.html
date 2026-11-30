@@ -4432,8 +4432,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         ["Verdadero/Falso", "Las lecciones en estado Privado son visibles para los estudiantes.", "Verdadero|Falso", "Falso", "25", ""],
         ["Hotspot", "Haz clic en el botón Pasar lista dentro de la barra superior del aula.", "", "", "25", "Botón Pasar lista (el usuario subirá la imagen)"]
       ];
-      const csv = "﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('
-');
+      const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -4445,21 +4444,23 @@ const DEFAULT_AUDIENCE_CATALOG = [
     }
 
     function insertSampleQuizDocText() {
-      const sample = `1. [Tipo: Opción múltiple] (25 pts) ¿Qué botón debes presionar en la pantalla de inicio para autenticarte?
-*a) Iniciar sesión con Google
-b) Iniciar sesión manual
-c) Crear cuenta local
-
-2. [Tipo: Casillas] (25 pts) Selecciona las funciones activables en la barra superior de Modo Clase:
-*a) Sincronización: ON
-*b) Bloqueo de pantalla: ON
-c) Borrar historial del grupo
-
-3. [Tipo: Verdadero/Falso] (25 pts) Al activar 'Pasar lista: ENCENDIDO', la asistencia se registra en tiempo real.
-Correcta: Verdadero
-
-4. [Tipo: Hotspot] (25 pts) Identifica y haz clic en el botón 'Pasar lista' en la interfaz del aula.
-Zona: Botón Pasar lista`;
+      const sample = [
+        "1. [Tipo: Opción múltiple] (25 pts) ¿Qué botón debes presionar en la pantalla de inicio para autenticarte?",
+        "*a) Iniciar sesión con Google",
+        "b) Iniciar sesión manual",
+        "c) Crear cuenta local",
+        "",
+        "2. [Tipo: Casillas] (25 pts) Selecciona las funciones activables en la barra superior de Modo Clase:",
+        "*a) Sincronización: ON",
+        "*b) Bloqueo de pantalla: ON",
+        "c) Borrar historial del grupo",
+        "",
+        "3. [Tipo: Verdadero/Falso] (25 pts) Al activar 'Pasar lista: ENCENDIDO', la asistencia se registra en tiempo real.",
+        "Correcta: Verdadero",
+        "",
+        "4. [Tipo: Hotspot] (25 pts) Identifica y haz clic en el botón 'Pasar lista' en la interfaz del aula.",
+        "Zona: Botón Pasar lista"
+      ].join('\n');
       document.getElementById('quizDocRawTextarea').value = sample;
       parseQuizDocumentPreview();
     }
@@ -4488,8 +4489,7 @@ Zona: Botón Pasar lista`;
           extractedText = paragraphs.map(p => {
             const runs = Array.from(p.getElementsByTagName('w:t'));
             return runs.map(t => t.textContent).join('');
-          }).filter(line => line.trim().length > 0).join('
-');
+          }).filter(line => line.trim().length > 0).join('\n');
         } else if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
           if (typeof XLSX !== 'undefined') {
             const buf = await file.arrayBuffer();
@@ -4504,25 +4504,20 @@ Zona: Botón Pasar lista`;
                 const corrRaw = String(r['Respuesta Correcta'] || r.Correcta || r.correcta || r.Answer || '').trim();
                 const pts = r.Puntos || r.puntos || r.Points || 10;
                 const zona = r['Nota / Zona Hotspot'] || r.Zona || r.Hotspot || '';
-                let block = `${i + 1}. [Tipo: ${tipo}] (${pts} pts) ${preg}
-`;
+                let block = `${i + 1}. [Tipo: ${tipo}] (${pts} pts) ${preg}\n`;
                 if (optsRaw) {
                   const corrList = corrRaw.split('|').map(s => s.trim().toLowerCase());
                   String(optsRaw).split('|').forEach((op, oIdx) => {
                     const cleanOp = op.trim();
                     const isCorr = corrList.includes(cleanOp.toLowerCase()) || corrList.includes(String.fromCharCode(97 + oIdx)) || corrList.includes(String(oIdx + 1));
-                    block += `${isCorr ? '*' : ''}${String.fromCharCode(97 + oIdx)}) ${cleanOp}
-`;
+                    block += `${isCorr ? '*' : ''}${String.fromCharCode(97 + oIdx)}) ${cleanOp}\n`;
                   });
                 } else if (corrRaw) {
-                  block += `Correcta: ${corrRaw}
-`;
+                  block += `Correcta: ${corrRaw}\n`;
                 }
-                if (zona) block += `Zona: ${zona}
-`;
+                if (zona) block += `Zona: ${zona}\n`;
                 return block;
-              }).join('
-');
+              }).join('\n');
             } else {
               extractedText = XLSX.utils.sheet_to_csv(sheet);
             }
@@ -4572,11 +4567,7 @@ Zona: Botón Pasar lista`;
         return;
       }
 
-      // Split into question blocks by numbered lines (e.g. "1.", "2)", "Pregunta 1:") or double newlines
-      const lines = raw.replace(/
-/g, '
-').split('
-');
+      const lines = raw.replace(/\r\n/g, '\n').split('\n');
       const blocks = [];
       let currentBlock = [];
 
@@ -4602,7 +4593,6 @@ Zona: Botón Pasar lista`;
       parsedDocQuestionsBuffer = blocks.map(blk => {
         let headerLine = blk[0].replace(/^(\d+[\.\)\-:]|pregunta\s*\d+[\.\)\-:]|q\d+[\.\)\-:])\s+/i, '').trim();
 
-        // Extract [Tipo: ...]
         let detectedType = null;
         const typeMatch = headerLine.match(/\[(?:tipo|type)\s*:\s*([^\]]+)\]/i);
         if (typeMatch) {
@@ -4610,7 +4600,6 @@ Zona: Botón Pasar lista`;
           headerLine = headerLine.replace(typeMatch[0], '').trim();
         }
 
-        // Extract (25 pts) or [25 pts]
         let pts = 10;
         const ptsMatch = headerLine.match(/[\(\[]\s*(\d+)\s*(?:pts?|puntos?)\s*[\)\]]/i);
         if (ptsMatch) {
@@ -4626,7 +4615,6 @@ Zona: Botón Pasar lista`;
         const orderSteps = [];
 
         blk.slice(1).forEach(subLine => {
-          // Check secondary Tipo line
           const subTypeMatch = subLine.match(/^(?:tipo|type)\s*:\s*(.+)$/i);
           if (subTypeMatch) {
             detectedType = mapDocTypeLabelToCode(subTypeMatch[1]);
@@ -4643,7 +4631,6 @@ Zona: Botón Pasar lista`;
             explicitCorrectText = corrLineMatch[1].trim();
             return;
           }
-          // Pair syntax: Left <-> Right or Left => Right
           if (subLine.includes('<->') || subLine.includes('↔') || subLine.includes('=>')) {
             const sep = subLine.includes('<->') ? '<->' : (subLine.includes('↔') ? '↔' : '=>');
             const parts = subLine.split(sep);
@@ -4653,7 +4640,6 @@ Zona: Botón Pasar lista`;
             }
           }
 
-          // Option line: *a) Text, a) Text *, - [x] Text, - Text
           let isStarred = false;
           let cleanOpt = subLine;
           if (/^\*/.test(cleanOpt) || /\*$/.test(cleanOpt) || /\(correcta\)/i.test(cleanOpt) || /^\[x\]/i.test(cleanOpt)) {
@@ -4677,7 +4663,6 @@ Zona: Botón Pasar lista`;
           }
         });
 
-        // Resolve explicitCorrectText (e.g. "a", "a, c", "Verdadero", or exact option text)
         if (explicitCorrectText) {
           const tokens = explicitCorrectText.split(/[,;|]/).map(s => s.trim()).filter(Boolean);
           tokens.forEach(tok => {
@@ -4695,7 +4680,6 @@ Zona: Botón Pasar lista`;
           });
         }
 
-        // Auto-infer type if not explicitly provided
         if (!detectedType) {
           if (pairs.length >= 2) detectedType = 'match';
           else if (/\[[^\]]+\]/.test(headerLine)) detectedType = 'cloze';
