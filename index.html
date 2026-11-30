@@ -4509,7 +4509,7 @@ function formatVideoEmbedUrl(rawUrl) {
         <div onclick="m2SimState.rtLessonDrawerOpen=false; m2SimState.rtDrawerConfigDropdown=null; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
              class="absolute inset-0 bg-slate-950/35 z-50 flex items-stretch justify-start overflow-hidden">
           <div onclick="event.stopPropagation(); if(m2SimState.rtDrawerConfigDropdown){m2SimState.rtDrawerConfigDropdown=null; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));}"
-               style="background-color:#FFFFFF;" class="aidt-drawer-slide-in w-[305px] max-w-[85%] h-full bg-white border-r border-slate-200 shadow-2xl p-4 flex flex-col overflow-hidden">
+               style="background-color:#FFFFFF;" class="${m2SimState.rtDrawerJustOpened ? 'aidt-drawer-slide-in' : ''} w-[305px] max-w-[85%] h-full bg-white border-r border-slate-200 shadow-2xl p-4 flex flex-col overflow-hidden">
             <div class="flex items-start justify-between gap-2 pb-3.5 shrink-0">
               <div>
                 <div class="text-[10.5px] font-medium text-slate-400">Lista de clases</div>
@@ -4582,6 +4582,8 @@ function formatVideoEmbedUrl(rawUrl) {
         </div>
       ` : '';
 
+      m2SimState.rtDrawerJustOpened = false;
+
       // If NO public lessons exist, display restricted private-state notice
       if (publicLessons.length === 0) {
         return `
@@ -4594,7 +4596,7 @@ function formatVideoEmbedUrl(rawUrl) {
               <p class="text-xs text-slate-500 leading-relaxed">Las clases configuradas en privado no se muestran en <strong>Clase regular en tiempo real</strong>. Abre la <strong>Lista de clases</strong> o ve a <strong>Lista de clases regulares</strong> para cambiarlas a <strong>En público</strong>.</p>
             </div>
             <div class="flex items-center justify-center gap-2.5">
-              <button type="button" onclick="m2SimState.rtLessonDrawerOpen=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+              <button type="button" onclick="m2SimState.rtLessonDrawerOpen=true; m2SimState.rtDrawerJustOpened=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
                       class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer">
                 <i class="fa-solid fa-bars mr-1.5"></i>Abrir Lista de clases
               </button>
@@ -5123,7 +5125,7 @@ function formatVideoEmbedUrl(rawUrl) {
           <div class="lg:col-span-3 h-full bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] p-3.5 flex flex-col overflow-hidden">
             <div class="flex items-center justify-between text-xs border-b border-slate-100 pb-2 shrink-0">
               <button type="button" onclick="m2SimState.realtimeLessonNum=${prevPubLessonNum}; m2SimState.realtimeSlideIdx=1; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="w-6 h-6 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer">‹</button>
-              <button type="button" onclick="m2SimState.rtLessonDrawerOpen=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+              <button type="button" onclick="m2SimState.rtLessonDrawerOpen=true; m2SimState.rtDrawerJustOpened=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
                       title="Abrir Lista de clases"
                       class="px-2 py-1 rounded-lg hover:bg-slate-100 font-semibold text-slate-700 flex items-center gap-1.5 transition cursor-pointer">
                 <i class="fa-solid fa-bars text-slate-400 text-[11px]"></i>
