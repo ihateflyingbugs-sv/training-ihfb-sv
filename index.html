@@ -10163,7 +10163,12 @@ function formatVideoEmbedUrl(rawUrl) {
 
       container.innerHTML = questions.map((qItem, idx) => {
         const t = qItem.type || 'mcq';
-        const ptsBadge = `<span class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 ml-auto shrink-0">${qItem.points || 0} pts</span>`;
+        const isReq = qItem.required !== false;
+        const reqTag = isReq
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200/70 shrink-0">* Obligatoria</span>`
+          : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">Opcional</span>`;
+        const cleanPts = Number.isInteger(Number(qItem.points ?? 0)) ? String(qItem.points ?? 0) : (Math.round(Number(qItem.points ?? 0) * 100) / 100).toFixed(2).replace(/\.?0+$/, '');
+        const ptsBadge = `<div class="ml-auto flex items-center gap-1.5 shrink-0">${reqTag}<span class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">${cleanPts} pts</span></div>`;
 
         // 1. RESPUESTA CORTA
         if (t === 'short') {
@@ -10172,7 +10177,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="space-y-1">
@@ -10192,7 +10197,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">Revisión manual</span>
                 ${ptsBadge}
               </div>
@@ -10214,7 +10219,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="text-[11px] font-semibold text-[#1A64FF]">Selecciona todas las opciones que apliquen:</div>
@@ -10237,7 +10242,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <select id="qDropSel_${idx}" class="pro-input w-full px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800">
@@ -10258,7 +10263,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-4">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="p-4 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -10286,7 +10291,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
@@ -10324,7 +10329,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">Revisión manual</span>
                 ${ptsBadge}
               </div>
@@ -10347,7 +10352,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
@@ -10374,7 +10379,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="grid grid-cols-2 gap-3">
@@ -10397,7 +10402,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="text-[11px] text-slate-500">Haz clic en un concepto de la izquierda y luego en su pareja de la derecha para trazar el enlace (clic sobre una tarjeta enlazada para desconectar).</div>
@@ -10412,7 +10417,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="text-[11px] text-slate-500">Arrastra las tarjetas hacia arriba o abajo (o usa las flechas) para ordenarlas en la secuencia correcta:</div>
@@ -10437,7 +10442,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="p-4 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-800 leading-loose">
@@ -10453,7 +10458,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="text-[11px] text-slate-500">Haz clic directamente sobre el área de la imagen donde se encuentra la respuesta:</div>
@@ -10478,7 +10483,7 @@ function formatVideoEmbedUrl(rawUrl) {
           <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
             <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
               <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
-              <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+              <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
               ${ptsBadge}
             </div>
             <div class="space-y-2">
@@ -10504,27 +10509,37 @@ function formatVideoEmbedUrl(rawUrl) {
       let totalAutoPts = 0;
       let hasManualReviewItems = false;
 
-      // Validate completeness and compute exact score per question type
+      // Validate completeness (only for required questions) and compute exact score per question type
       for (let idx = 0; idx < questions.length; idx++) {
         const qItem = questions[idx];
         const t = qItem.type || 'mcq';
-        const qPts = Number(qItem.points || 10);
+        const qPts = Number(qItem.points ?? 10);
+        const isReq = qItem.required !== false;
 
         if (t === 'short') {
           const val = document.getElementById(`qShortInp_${idx}`)?.value || '';
-          if (!val.trim()) { showProAlert("Respuesta Incompleta", `Completa la pregunta #${idx + 1} antes de enviar.`, false); return; }
+          if (!val.trim()) {
+            if (isReq) { showProAlert("Respuesta Incompleta", `Completa la pregunta #${idx + 1} antes de enviar.`, false); return; }
+            continue;
+          }
           totalAutoPts += qPts;
           const accepted = String(qItem.expectedAnswer || '').split(',').map(s => normalizeQuizText(s)).filter(Boolean);
           if (accepted.includes(normalizeQuizText(val))) earnedPts += qPts;
 
         } else if (t === 'paragraph') {
           const val = document.getElementById(`qParaInp_${idx}`)?.value || '';
-          if (!val.trim()) { showProAlert("Respuesta Incompleta", `Redacta tu respuesta en la pregunta #${idx + 1} antes de enviar.`, false); return; }
+          if (!val.trim()) {
+            if (isReq) { showProAlert("Respuesta Incompleta", `Redacta tu respuesta en la pregunta #${idx + 1} antes de enviar.`, false); return; }
+            continue;
+          }
           hasManualReviewItems = true;
 
         } else if (t === 'checkboxes') {
           const checked = Array.from(document.querySelectorAll(`input[name="q_chk_${idx}"]:checked`)).map(el => Number(el.value));
-          if (!checked.length) { showProAlert("Respuesta Incompleta", `Selecciona al menos una casilla en la pregunta #${idx + 1}.`, false); return; }
+          if (!checked.length) {
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona al menos una casilla en la pregunta #${idx + 1}.`, false); return; }
+            continue;
+          }
           totalAutoPts += qPts;
           const correctSet = Array.isArray(qItem.correctMultiple) ? qItem.correctMultiple.map(Number) : [0];
           const hits = checked.filter(v => correctSet.includes(v)).length;
@@ -10538,19 +10553,27 @@ function formatVideoEmbedUrl(rawUrl) {
 
         } else if (t === 'dropdown') {
           const val = document.getElementById(`qDropSel_${idx}`)?.value;
-          if (val === undefined || val === '') { showProAlert("Respuesta Incompleta", `Elige una opción del desplegable en la pregunta #${idx + 1}.`, false); return; }
+          if (val === undefined || val === '') {
+            if (isReq) { showProAlert("Respuesta Incompleta", `Elige una opción del desplegable en la pregunta #${idx + 1}.`, false); return; }
+            continue;
+          }
           totalAutoPts += qPts;
           if (Number(val) === Number(qItem.correct)) earnedPts += qPts;
 
         } else if (t === 'linear_scale') {
           const selVal = quizRuntimeState[idx]?.selectedVal;
-          if (selVal === null || selVal === undefined) { showProAlert("Respuesta Incompleta", `Selecciona un valor en la escala lineal de la pregunta #${idx + 1}.`, false); return; }
+          if (selVal === null || selVal === undefined) {
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona un valor en la escala lineal de la pregunta #${idx + 1}.`, false); return; }
+            continue;
+          }
           totalAutoPts += qPts;
           if (Number(selVal) === Number(qItem.scaleCorrect ?? qItem.scaleMax ?? 5)) earnedPts += qPts;
 
         } else if (t === 'grid_radio' || t === 'grid_checkbox') {
           const rows = qItem.gridRows || [];
           const gAns = qItem.gridAnswers || {};
+          const anyPicked = rows.some((_, rIdx) => document.querySelectorAll(`input[name="q_grid_${idx}_${rIdx}"]:checked`).length > 0);
+          if (!anyPicked && !isReq) continue;
           totalAutoPts += qPts;
           let rowScoreSum = 0;
           for (let rIdx = 0; rIdx < rows.length; rIdx++) {
@@ -10569,13 +10592,17 @@ function formatVideoEmbedUrl(rawUrl) {
 
         } else if (t === 'file_upload') {
           const files = quizRuntimeState[idx]?.files || [];
-          if (!files.length) { showProAlert("Archivo Requerido", `Adjunta al menos un archivo en la pregunta #${idx + 1}.`, false); return; }
+          if (!files.length) {
+            if (isReq) { showProAlert("Archivo Requerido", `Adjunta al menos un archivo en la pregunta #${idx + 1}.`, false); return; }
+            continue;
+          }
           hasManualReviewItems = true;
 
         } else if (t === 'date_time') {
           const dtMode = qItem.dateTimeMode || 'datetime';
           const dVal = document.getElementById(`qDateInp_${idx}`)?.value || '';
           const tVal = document.getElementById(`qTimeInp_${idx}`)?.value || '';
+          if (!dVal && !tVal && !isReq) continue;
           if ((dtMode !== 'time' && !dVal) || (dtMode !== 'date' && !tVal)) {
             showProAlert("Fecha u Hora Incompleta", `Completa los campos solicitados en la pregunta #${idx + 1}.`, false);
             return;
@@ -10587,13 +10614,17 @@ function formatVideoEmbedUrl(rawUrl) {
 
         } else if (t === 'tf') {
           const selBool = quizRuntimeState[idx]?.selectedBool;
-          if (selBool === null || selBool === undefined) { showProAlert("Respuesta Incompleta", `Selecciona Verdadero o Falso en la pregunta #${idx + 1}.`, false); return; }
+          if (selBool === null || selBool === undefined) {
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona Verdadero o Falso en la pregunta #${idx + 1}.`, false); return; }
+            continue;
+          }
           totalAutoPts += qPts;
           if (Boolean(selBool) === Boolean(qItem.correctBool)) earnedPts += qPts;
 
         } else if (t === 'match') {
           const pairs = qItem.pairs || [];
           const links = quizRuntimeState[idx]?.links || {};
+          if (Object.keys(links).length === 0 && !isReq) continue;
           if (Object.keys(links).length < pairs.length) {
             showProAlert("Emparejamiento Incompleto", `Conecta todas las parejas de columnas en la pregunta #${idx + 1}.`, false);
             return;
@@ -10627,6 +10658,7 @@ function formatVideoEmbedUrl(rawUrl) {
             return inner.trim();
           });
           const inputs = Array.from(document.querySelectorAll(`.q-cloze-inp[data-qidx="${idx}"]`));
+          if (inputs.every(el => !el.value.trim()) && !isReq) continue;
           if (inputs.some(el => !el.value.trim())) {
             showProAlert("Espacios Incompletos", `Completa todos los espacios en blanco de la pregunta #${idx + 1}.`, false);
             return;
@@ -10642,8 +10674,8 @@ function formatVideoEmbedUrl(rawUrl) {
         } else if (t === 'hotspot') {
           const st = quizRuntimeState[idx] || {};
           if (st.pinX === null || st.pinY === null) {
-            showProAlert("Selección en Imagen Requerida", `Haz clic sobre la zona correcta de la imagen en la pregunta #${idx + 1}.`, false);
-            return;
+            if (isReq) { showProAlert("Selección en Imagen Requerida", `Haz clic sobre la zona correcta de la imagen en la pregunta #${idx + 1}.`, false); return; }
+            continue;
           }
           totalAutoPts += qPts;
           const box = qItem.hotspotBox || { x: 25, y: 25, w: 50, h: 50 };
@@ -10653,7 +10685,10 @@ function formatVideoEmbedUrl(rawUrl) {
         } else {
           // Default: mcq
           const sel = document.querySelector(`input[name="q_${idx}"]:checked`);
-          if (!sel) { showProAlert("Respuesta Incompleta", `Selecciona una opción en la pregunta #${idx + 1}.`, false); return; }
+          if (!sel) {
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona una opción en la pregunta #${idx + 1}.`, false); return; }
+            continue;
+          }
           totalAutoPts += qPts;
           if (Number(sel.value) === Number(qItem.correct)) earnedPts += qPts;
         }
