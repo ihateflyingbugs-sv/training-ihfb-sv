@@ -6,13 +6,110 @@
   <title>IHFB Training Studio • Consola Ejecutiva de Administración</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lato:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:ital,wght@0,400;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=Poppins:ital,wght@0,400;0,600;0,700;1,400&family=Roboto:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- ======================================================================== -->
+  <!-- MODAL: IMPORTADOR AUTOMÁTICO DE EVALUACIONES DESDE DOCUMENTO             -->
+  <!-- ======================================================================== -->
+  <div id="quizDocImportModal" onclick="if(event.target===this) closeQuizDocImportModal()" class="fixed inset-0 bg-slate-950/75 modal-glass z-[65] hidden items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-5xl w-[95vw] max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+      <div class="px-6 py-4 bg-[#090D16] text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-sm shrink-0">
+            <i class="fa-solid fa-file-import"></i>
+          </span>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Generador Automático & Híbrido</div>
+            <h4 class="text-base font-extrabold">Importar Preguntas desde Documento o Texto</h4>
+          </div>
+        </div>
+        <button type="button" onclick="closeQuizDocImportModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto custom-scroll space-y-5 flex-1 text-xs">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left 6 Cols: File Upload + Paste Area -->
+          <div class="lg:col-span-6 space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-slate-900">1. Sube un archivo (.docx, .xlsx, .csv, .txt)</span>
+                <button type="button" onclick="downloadSampleQuizTemplateCSV()" class="text-[11px] font-bold text-[#1A64FF] hover:underline flex items-center gap-1 cursor-pointer">
+                  <i class="fa-solid fa-download"></i> Plantilla CSV
+                </button>
+              </div>
+              <label class="p-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-[#1A64FF] bg-white flex flex-col items-center justify-center text-center gap-1.5 cursor-pointer transition">
+                <i class="fa-solid fa-cloud-arrow-up text-2xl text-[#1A64FF]"></i>
+                <span class="font-bold text-slate-800">Seleccionar documento Word, Excel, CSV o TXT</span>
+                <span class="text-[11px] text-slate-400">Extrae automáticamente preguntas, opciones, respuestas correctas y tipos</span>
+                <input type="file" id="quizDocFileInput" accept=".docx,.xlsx,.xls,.csv,.txt,.md,.json" onchange="handleQuizDocFileUpload(this)" class="hidden">
+              </label>
+              <div id="quizDocFileStatus" class="hidden text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl"></div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="font-extrabold text-slate-900">2. O pega aquí el contenido de tu documento</label>
+                <button type="button" onclick="insertSampleQuizDocText()" class="text-[11px] font-bold text-slate-600 hover:text-[#1A64FF] cursor-pointer">
+                  Cargar ejemplo
+                </button>
+              </div>
+              <textarea id="quizDocRawTextarea" oninput="parseQuizDocumentPreview()" rows="9" placeholder="Pega tus preguntas aquí o sube un archivo arriba..." class="exec-input w-full p-3.5 text-xs font-mono leading-relaxed"></textarea>
+            </div>
+          </div>
+
+          <!-- Right 6 Cols: Format Guide + Live Parsed Preview -->
+          <div class="lg:col-span-6 space-y-4">
+            <div class="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-2 text-[11.5px] text-slate-700">
+              <div class="font-extrabold text-slate-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-info text-[#1A64FF]"></i>
+                <span>Formato Inteligente Reconocido Automáticamente</span>
+              </div>
+              <ul class="space-y-1 text-[11px] text-slate-600 list-disc pl-4">
+                <li><strong>Tipos soportados:</strong> <code>[Tipo: Opción múltiple]</code>, <code>[Tipo: Casillas]</code>, <code>[Tipo: Verdadero/Falso]</code>, <code>[Tipo: Respuesta corta]</code>, <code>[Tipo: Párrafo]</code>, <code>[Tipo: Desplegable]</code>, <code>[Tipo: Escala lineal]</code>, <code>[Tipo: Emparejamiento]</code>, <code>[Tipo: Ordenamiento]</code>, <code>[Tipo: Cloze]</code>, <code>[Tipo: Hotspot]</code>.</li>
+                <li><strong>Respuestas correctas:</strong> Márcalas con asterisco <code>*</code> al inicio o final (ej. <code>*a) Iniciar sesión con Google</code>) o escribe <code>Correcta: a</code>.</li>
+                <li><strong>Preguntas Hotspot:</strong> Se crean listas con su enunciado y descripción de zona; luego solo subes la captura en la tarjeta generada.</li>
+              </ul>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-slate-900">Vista Previa Detectada</span>
+                <span id="quizDocParsedCountBadge" class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700">0 preguntas</span>
+              </div>
+              <div id="quizDocParsedPreviewList" class="max-h-72 overflow-y-auto custom-scroll space-y-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                <div class="text-center text-slate-400 py-8">Sube un archivo o pega texto para previsualizar las preguntas detectadas.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-slate-700">Modo de inserción:</span>
+          <select id="quizDocImportMode" class="exec-input px-3 py-1.5 text-xs font-bold text-slate-800 bg-white">
+            <option value="append" selected>Agregar al final de las preguntas actuales (Recomendado)</option>
+            <option value="replace">Reemplazar preguntas del módulo seleccionado</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="closeQuizDocImportModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer">Cancelar</button>
+          <button type="button" id="btnConfirmImportQuizDoc" onclick="confirmImportParsedQuestions()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Crear Preguntas Automáticamente</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     tailwind.config = {
       theme: {
@@ -568,16 +665,17 @@
         <section id="viewAdm-evaluaciones" class="adm-section hidden space-y-5">
           <div class="exec-card px-6 py-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-[#1A64FF]">Evaluación & Acreditación</span>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#1A64FF]">Evaluación & Acreditación</span>
+                <span id="quizAutoSaveBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10.5px] font-bold">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Autoguardado activo
+                </span>
+              </div>
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Evaluaciones Modulares</h2>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
-              <span id="admQuizAutosavePill" class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span id="admQuizAutosaveText">Autoguardado listo</span>
-              </span>
-              <select id="admQuizModSelect" onchange="onQuizModuleSelectorChange()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-900"></select>
-              <button type="button" onclick="openImportQuizDocModal()" title="Importar preguntas automáticamente desde Word (.docx), Excel (.xlsx/.csv) o texto" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
+              <select id="admQuizModSelect" onchange="onSwitchQuizModuleSelect()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-900"></select>
+              <button type="button" onclick="openQuizDocImportModal()" title="Crear preguntas automáticamente desde Word, Excel, CSV o texto" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
                 <i class="fa-solid fa-file-import"></i>
                 <span>Importar Documento</span>
               </button>
@@ -599,15 +697,15 @@
             <div class="flex flex-wrap items-center gap-4 text-xs">
               <div class="flex items-center gap-2">
                 <span class="font-semibold text-slate-700">Nota Mínima (%):</span>
-                <input type="number" id="admQuizMinPass" min="1" max="100" value="80" class="exec-input w-20 px-2.5 py-1.5 font-bold text-center">
+                <input type="number" id="admQuizMinPass" oninput="handleQuizLiveInput()" min="1" max="100" value="80" class="exec-input w-20 px-2.5 py-1.5 font-bold text-center">
               </div>
               <div class="flex items-center gap-2">
                 <span class="font-semibold text-slate-700">Puntaje Máximo:</span>
-                <input type="number" id="admQuizMaxScore" min="1" max="1000" value="100" class="exec-input w-20 px-2.5 py-1.5 font-bold text-center">
+                <input type="number" id="admQuizMaxScore" oninput="handleQuizLiveInput()" min="1" max="1000" value="100" class="exec-input w-20 px-2.5 py-1.5 font-bold text-center">
               </div>
               <div class="relative">
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
-                <input type="text" id="admQuizSearchInput" oninput="renderAdminQuizEditor()" placeholder="Filtrar preguntas..." class="exec-input pl-8 pr-3 py-1.5 text-xs w-52">
+                <input type="text" id="admQuizSearchInput" oninput="flushCurrentQuizDomToMemory(); renderAdminQuizEditor()" placeholder="Filtrar preguntas..." class="exec-input pl-8 pr-3 py-1.5 text-xs w-52">
               </div>
             </div>
 
@@ -647,7 +745,7 @@
             </div>
           </div>
 
-          <div id="admQuizQuestionsList" class="w-full max-w-5xl mx-auto space-y-4"></div>
+          <div id="admQuizQuestionsList" oninput="handleQuizLiveInput()" onchange="handleQuizLiveInput()" class="w-full max-w-5xl mx-auto space-y-4"></div>
         </section>
 
         <!-- ================================================================ -->
@@ -1051,89 +1149,6 @@
     </div>
   </div>
 
-  <!-- ======================================================================== -->
-  <!-- MODAL: IMPORTACIÓN AUTOMÁTICA DESDE DOCUMENTO (.DOCX / .XLSX / TEXTO)    -->
-  <!-- ======================================================================== -->
-  <div id="importQuizDocModal" onclick="if(event.target===this) closeImportQuizDocModal()" class="fixed inset-0 bg-slate-950/75 modal-glass z-[66] hidden items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-2xl max-w-4xl w-[95vw] max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
-      <div class="px-6 py-4 bg-[#090D16] text-white flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-3">
-          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-sm"><i class="fa-solid fa-file-import"></i></span>
-          <div>
-            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Generador Automático & Híbrido</div>
-            <h4 class="text-base font-extrabold">Importar Preguntas desde Documento</h4>
-          </div>
-        </div>
-        <button type="button" onclick="closeImportQuizDocModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <div class="p-6 overflow-y-auto custom-scroll space-y-4 text-xs flex-1">
-        <div class="p-4 rounded-xl bg-blue-50/80 border border-blue-200 text-slate-800 space-y-1.5">
-          <div class="font-extrabold text-[#1A64FF] flex items-center gap-2">
-            <i class="fa-solid fa-wand-magic-sparkles"></i>
-            <span>¿Cómo funciona la importación automática?</span>
-          </div>
-          <p class="leading-relaxed">
-            Sube un archivo <strong>Word (.docx)</strong>, <strong>Excel (.xlsx / .csv)</strong> o <strong>Texto (.txt)</strong> (o pega directamente el contenido abajo). El sistema detectará automáticamente el <strong>enunciado</strong>, el <strong>tipo de pregunta</strong> (Opción múltiple, Casillas, Verdadero/Falso, Respuesta corta, Párrafo, Emparejamiento, Ordenamiento, Cloze, Escala o <strong>Hotspot</strong>) y marcará las <strong>respuestas correctas e incorrectas</strong>. En las preguntas tipo <strong>Hotspot</strong>, se creará la tarjeta lista para que subas la imagen y traces la zona activa.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-          <div class="md:col-span-7">
-            <label class="p-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-[#1A64FF] bg-slate-50 flex items-center gap-3 cursor-pointer transition">
-              <div class="w-10 h-10 rounded-xl bg-[#090D16] text-white flex items-center justify-center text-base shrink-0">
-                <i class="fa-solid fa-cloud-arrow-up"></i>
-              </div>
-              <div class="min-w-0">
-                <div class="font-extrabold text-slate-900">Seleccionar archivo (.docx, .xlsx, .csv, .txt)</div>
-                <div id="importDocFileName" class="text-[11px] text-slate-500 truncate">Ningún archivo seleccionado aún</div>
-              </div>
-              <input type="file" id="importDocFileInput" accept=".docx,.xlsx,.xls,.csv,.txt" onchange="handleQuizDocFileUpload(this)" class="hidden">
-            </label>
-          </div>
-          <div class="md:col-span-5 flex flex-col gap-2">
-            <button type="button" onclick="fillImportSampleTemplate()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-left flex items-center gap-2 cursor-pointer">
-              <i class="fa-solid fa-file-lines text-[#1A64FF]"></i>
-              <span>Cargar ejemplo de formato</span>
-            </button>
-            <div class="flex items-center gap-2 px-1">
-              <label class="font-bold text-slate-700">Modo:</label>
-              <select id="importDocInsertMode" class="exec-input flex-1 px-2.5 py-1.5 text-xs font-bold">
-                <option value="append" selected>Agregar al final de las preguntas actuales</option>
-                <option value="replace">Reemplazar preguntas de este módulo</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="font-bold text-slate-700">Contenido del Documento (editable antes de procesar):</label>
-            <button type="button" onclick="previewParsedDocQuestions()" class="px-3 py-1 rounded-lg bg-[#1A64FF] text-white font-bold text-[11px] hover:bg-[#1554D6] cursor-pointer">
-              <i class="fa-solid fa-magnifying-glass mr-1"></i> Analizar y Previsualizar
-            </button>
-          </div>
-          <textarea id="importDocRawTextarea" oninput="previewParsedDocQuestions()" rows="8" placeholder="Pega aquí las preguntas o sube un archivo .docx / .xlsx / .txt arriba..." class="exec-input w-full p-3.5 font-mono text-xs leading-relaxed"></textarea>
-        </div>
-
-        <div id="importDocPreviewBox" class="space-y-2"></div>
-      </div>
-
-      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0 text-xs">
-        <span id="importDocDetectedSummary" class="font-bold text-slate-600">0 preguntas detectadas</span>
-        <div class="flex items-center gap-2.5">
-          <button type="button" onclick="closeImportQuizDocModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-white font-semibold cursor-pointer">Cancelar</button>
-          <button type="button" onclick="confirmImportParsedQuestions()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
-            <i class="fa-solid fa-check"></i>
-            <span>Crear Preguntas en la Evaluación</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script>
 const TRAINING_SUPABASE_URL = "https://tcrzqkdcigiewsxglkjg.supabase.co";
     const TRAINING_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjcnpxa2RjaWdpZXdzeGdsa2pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NDY1NDAsImV4cCI6MjExMTEyMjU0MH0.6r0R6_yplAzAY_NPtbGH85zFkOqEvDHDfiG82pHOHI4";
@@ -1416,8 +1431,9 @@ const DEFAULT_AUDIENCE_CATALOG = [
     let autoRefreshTimer = null;
     let localCmsUpdatedAt = "";
     let isSavingCmsNow = false;
-    let hasUnsavedLocalDraft = false;
-    let quizAutosaveTimer = null;
+    let isQuizEditorDirty = false;
+    let quizAutoSaveDebounceTimer = null;
+    let quizSilentSyncTimer = null;
 
     function escapeHtml(str) {
       return String(str || "")
@@ -1498,7 +1514,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       localCmsUpdatedAt = "";
     }
 
-    function refreshAllAdminSelectorsAndViews(preserveSelection = true) {
+    function refreshAllAdminSelectorsAndViews(preserveSelection = true, skipQuizRerender = false) {
       const prevMod = preserveSelection ? (document.getElementById('admModSelect')?.value || '') : '';
       const prevQuizMod = preserveSelection ? (document.getElementById('admQuizModSelect')?.value || '') : '';
 
@@ -1513,17 +1529,15 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
       renderAdminAudienceMatrix();
       renderAdminModuleEditor();
-      renderAdminQuizEditor();
+      if (!skipQuizRerender && !isQuizEditorDirty) {
+        renderAdminQuizEditor();
+      }
       renderRealtimeDashboardCharts();
       renderGeneralInformationTables();
     }
 
     async function hydrateCmsFromSupabase(seedIfEmpty = false) {
-      if (isSavingCmsNow || hasUnsavedLocalDraft) return false;
-      const activeEl = document.activeElement;
-      if (activeEl && (activeEl.isContentEditable || activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT')) {
-        return false;
-      }
+      if (isSavingCmsNow || isQuizEditorDirty) return false;
       try {
         const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/portal_cms_config?id=eq.global&select=*`, {
           headers: getSbHeaders()
@@ -1535,7 +1549,6 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const remoteTs = remote.updated_at ? new Date(remote.updated_at).getTime() : 0;
           const localTs = localCmsUpdatedAt ? new Date(localCmsUpdatedAt).getTime() : 0;
 
-          // Only apply remote state if remote is genuinely newer than our last local edit!
           if (!localTs || remoteTs > localTs) {
             AUDIENCE_CATALOG = Array.isArray(remote.audiences) && remote.audiences.length ? remote.audiences : AUDIENCE_CATALOG;
             ALL_MODULES_MASTER = remote.modules;
@@ -1549,14 +1562,14 @@ const DEFAULT_AUDIENCE_CATALOG = [
             }));
             return true;
           }
-        } else if (seedIfEmpty) {
-          await saveCmsState(false);
+        } else if (seedIfEmpty && Array.isArray(rows) && rows.length === 0) {
+          await saveCmsState(false, true);
         }
       } catch (e) {}
       return false;
     }
 
-    async function saveCmsState(notify = false) {
+    async function saveCmsState(notify = false, skipQuizRerender = false) {
       isSavingCmsNow = true;
       const nowIso = new Date().toISOString();
       localCmsUpdatedAt = nowIso;
@@ -1569,13 +1582,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       };
       localStorage.setItem('ihfb_cms_data_v6', JSON.stringify(payload));
 
-      hasUnsavedLocalDraft = false;
-      // Update selectors/views ONLY when not actively typing inside an input/contenteditable
-      const ae = document.activeElement;
-      const isTyping = ae && (ae.isContentEditable || ['INPUT', 'TEXTAREA'].includes(ae.tagName));
-      if (!isTyping) {
-        refreshAllAdminSelectorsAndViews(true);
-      }
+      refreshAllAdminSelectorsAndViews(true, skipQuizRerender);
 
       try {
         if ('BroadcastChannel' in window) {
@@ -1617,11 +1624,17 @@ const DEFAULT_AUDIENCE_CATALOG = [
           ok = postRes.ok;
         }
 
+        if (ok) {
+          isQuizEditorDirty = false;
+          updateQuizAutoSaveBadge('synced');
+        } else {
+          updateQuizAutoSaveBadge('local');
+        }
         if (notify) {
           if (ok) {
             showAdmToast("Cambios guardados y sincronizados globalmente");
           } else {
-            showAdmToast("Error al guardar en Supabase. Revisa la conexión o el tamaño de las imágenes.", true);
+            showAdmToast("Guardado localmente; revisa la conexión con Supabase.", true);
           }
         }
       } catch (err) {
@@ -1748,7 +1761,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       populateAdmSelectors();
       hydrateCmsFromSupabase(true).then((updated) => {
         if (updated) {
-          refreshAllAdminSelectorsAndViews(true);
+          refreshAllAdminSelectorsAndViews(true, false);
         }
       });
       syncAllRealtimeData(false);
@@ -1756,22 +1769,12 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
       if (autoRefreshTimer) clearInterval(autoRefreshTimer);
       autoRefreshTimer = setInterval(async () => {
-        const isEditingSection = !document.getElementById('viewAdm-evaluaciones')?.classList.contains('hidden') ||
-                                 !document.getElementById('viewAdm-modulos')?.classList.contains('hidden');
-        if (!isEditingSection && !hasUnsavedLocalDraft && !isSavingCmsNow) {
+        if (!isQuizEditorDirty && !isSavingCmsNow) {
           const cmsChanged = await hydrateCmsFromSupabase(false);
-          if (cmsChanged) refreshAllAdminSelectorsAndViews(true);
+          if (cmsChanged) refreshAllAdminSelectorsAndViews(true, false);
         }
         syncAllRealtimeData(false);
       }, 15000);
-
-      // Instant silent backup whenever user clicks outside, scrolls, or leaves/closes the tab
-      window.addEventListener('beforeunload', () => {
-        const modId = document.getElementById('admQuizModSelect')?.value;
-        if (modId && !document.getElementById('viewAdm-evaluaciones')?.classList.contains('hidden')) {
-          captureQuizDomToMemory(modId);
-        }
-      });
     }
 
     function switchAdminTab(tab) {
@@ -2704,6 +2707,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
       const searchQ = (document.getElementById('admQuizSearchInput')?.value || '').toLowerCase().trim();
       const listBox = document.getElementById('admQuizQuestionsList');
+      if (listBox) listBox.dataset.activeMod = modId;
 
       if (!qCfg.questions || qCfg.questions.length === 0) {
         listBox.innerHTML = `
@@ -3084,6 +3088,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           `<option value="${posI}" ${posI === qIdx ? 'selected' : ''}>Posición #${posI + 1}</option>`
         ).join('');
         const qFont = qItem.fontFamily || 'Plus Jakarta Sans';
+        const qFontSize = qItem.fontSize || '14px';
 
         return `
           <div id="quizCardBlock_${qIdx}"
@@ -3125,22 +3130,22 @@ const DEFAULT_AUDIENCE_CATALOG = [
                     </div>
                     <div class="flex items-center gap-1 pr-2 border-r border-slate-200">
                       <i class="fa-solid fa-text-height text-[10px] text-slate-400"></i>
-                      <select data-qidx="${qIdx}" onchange="applyQuizPromptFontSize('${modId}', ${qIdx}, this.value)" title="Tamaño de letra" class="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:border-[#1A64FF] cursor-pointer">
-                        ${buildFontSizeOptionsHTML(qItem.fontSize || '14px')}
+                      <button type="button" onmousedown="event.preventDefault(); stepQuizPromptFontSize('${modId}', ${qIdx}, -1)" title="Reducir tamaño de letra" class="w-6 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-bold text-[10.5px] flex items-center justify-center transition cursor-pointer">A-</button>
+                      <select id="edQFontSizeSel_${qIdx}" data-qidx="${qIdx}" onchange="applyQuizPromptFontSize('${modId}', ${qIdx}, this.value)" title="Tamaño de letra" class="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-1.5 py-1 focus:outline-none focus:border-[#1A64FF] cursor-pointer">
+                        ${buildFontSizeOptionsHTML(qFontSize)}
                       </select>
+                      <button type="button" onmousedown="event.preventDefault(); stepQuizPromptFontSize('${modId}', ${qIdx}, 1)" title="Aumentar tamaño de letra" class="w-6 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-bold text-[10.5px] flex items-center justify-center transition cursor-pointer">A+</button>
                     </div>
                     <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('bold', ${qIdx})" title="Negrita (Ctrl+B)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-extrabold text-xs flex items-center justify-center transition cursor-pointer">B</button>
                     <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('italic', ${qIdx})" title="Cursiva (Ctrl+I)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 italic font-serif font-bold text-xs flex items-center justify-center transition cursor-pointer">I</button>
                     <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('underline', ${qIdx})" title="Subrayado (Ctrl+U)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 underline font-bold text-xs flex items-center justify-center transition cursor-pointer">U</button>
-                    <span class="text-[10px] text-emerald-700 font-semibold ml-auto hidden sm:inline"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Guardado automático</span>
+                    <span class="text-[10px] text-slate-400 ml-auto hidden sm:inline">Autoguardado al escribir</span>
                   </div>
                   <div id="edQRich_${qIdx}"
                        contenteditable="true"
                        data-qidx="${qIdx}"
-                       oninput="scheduleQuizAutosave('${modId}')"
-                       onblur="scheduleQuizAutosave('${modId}', true)"
-                       style="font-family: '${escapeHtml(qFont)}', sans-serif; font-size: ${escapeHtml(qItem.fontSize || '14px')};"
-                       class="ed-q-rich w-full px-3.5 py-2.5 text-slate-900 min-h-[44px] focus:outline-none leading-relaxed">${sanitizeRichQuizHtml(qItem.q || '')}</div>
+                       style="font-family: '${escapeHtml(qFont)}', sans-serif; font-size: ${escapeHtml(qFontSize)};"
+                       class="ed-q-rich w-full px-3.5 py-2.5 text-slate-900 min-h-[42px] focus:outline-none leading-relaxed">${sanitizeRichQuizHtml(qItem.q || '')}</div>
                 </div>
               </div>
 
@@ -3359,9 +3364,17 @@ const DEFAULT_AUDIENCE_CATALOG = [
       "JetBrains Mono"
     ];
 
+    const QUIZ_FONT_SIZES = ["12px", "13px", "14px", "15px", "16px", "18px", "20px", "22px", "24px"];
+
     function buildFontFamilyOptionsHTML(selectedFont) {
       return QUIZ_AVAILABLE_FONTS.map(f =>
         `<option value="${f}" ${selectedFont === f ? 'selected' : ''} style="font-family:'${f}', sans-serif;">${f}</option>`
+      ).join('');
+    }
+
+    function buildFontSizeOptionsHTML(selectedSize) {
+      return QUIZ_FONT_SIZES.map(sz =>
+        `<option value="${sz}" ${selectedSize === sz ? 'selected' : ''}>${sz}</option>`
       ).join('');
     }
 
@@ -3382,21 +3395,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (!box) return;
       box.focus();
       document.execCommand(cmd, false, null);
-    }
-
-    const QUIZ_FONT_SIZES = [
-      { val: "12px", label: "12 px (Compacto)" },
-      { val: "14px", label: "14 px (Normal)" },
-      { val: "16px", label: "16 px (Mediano)" },
-      { val: "18px", label: "18 px (Grande)" },
-      { val: "20px", label: "20 px (Extra Grande)" },
-      { val: "24px", label: "24 px (Título)" }
-    ];
-
-    function buildFontSizeOptionsHTML(selectedSize) {
-      return QUIZ_FONT_SIZES.map(s =>
-        `<option value="${s.val}" ${selectedSize === s.val ? 'selected' : ''}>${s.label}</option>`
-      ).join('');
+      handleQuizLiveInput();
     }
 
     function applyQuizPromptFont(modId, qIdx, fontName) {
@@ -3407,171 +3406,120 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (quizzesBank[modId]?.questions[qIdx]) {
         quizzesBank[modId].questions[qIdx].fontFamily = fontName;
       }
-      scheduleQuizAutosave(modId, true);
+      handleQuizLiveInput();
     }
 
-    function applyQuizPromptFontSize(modId, qIdx, fontSize) {
+    function applyQuizPromptFontSize(modId, qIdx, sizePx) {
       const box = document.getElementById(`edQRich_${qIdx}`);
       if (box) {
-        box.style.fontSize = fontSize;
+        box.style.fontSize = sizePx;
       }
+      const sel = document.getElementById(`edQFontSizeSel_${qIdx}`);
+      if (sel) sel.value = sizePx;
       if (quizzesBank[modId]?.questions[qIdx]) {
-        quizzesBank[modId].questions[qIdx].fontSize = fontSize;
+        quizzesBank[modId].questions[qIdx].fontSize = sizePx;
       }
-      scheduleQuizAutosave(modId, true);
+      handleQuizLiveInput();
     }
 
-    function onQuizModuleSelectorChange() {
-      // Flush any pending edits of previous module before switching
-      if (quizAutosaveTimer) {
-        clearTimeout(quizAutosaveTimer);
-        quizAutosaveTimer = null;
+    function stepQuizPromptFontSize(modId, qIdx, delta) {
+      const cur = quizzesBank[modId]?.questions[qIdx]?.fontSize || '14px';
+      const idx = QUIZ_FONT_SIZES.indexOf(cur);
+      const nextIdx = Math.max(0, Math.min(QUIZ_FONT_SIZES.length - 1, (idx === -1 ? 2 : idx) + delta));
+      applyQuizPromptFontSize(modId, qIdx, QUIZ_FONT_SIZES[nextIdx]);
+    }
+
+    function updateQuizAutoSaveBadge(state) {
+      const badge = document.getElementById('quizAutoSaveBadge');
+      if (!badge) return;
+      if (state === 'saving') {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[#1A64FF] text-[10.5px] font-bold";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#1A64FF] animate-ping"></span> Guardando cambios...`;
+      } else if (state === 'local') {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10.5px] font-bold";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Borrador guardado localmente`;
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10.5px] font-bold";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Autoguardado sincronizado`;
+      }
+    }
+
+    function flushCurrentQuizDomToMemory() {
+      const modId = document.getElementById('admQuizModSelect')?.value;
+      if (!modId || !quizzesBank[modId]) return;
+      const listBox = document.getElementById('admQuizQuestionsList');
+      // Only read DOM if the quiz editor cards are actually rendered right now
+      if (!listBox || !listBox.querySelector('.ed-q-rich')) return;
+      captureQuizDomToObject(modId);
+      const nowIso = new Date().toISOString();
+      localCmsUpdatedAt = nowIso;
+      try {
+        localStorage.setItem('ihfb_cms_data_v6', JSON.stringify({
+          audiences: AUDIENCE_CATALOG,
+          modules: ALL_MODULES_MASTER,
+          quizzes: quizzesBank,
+          updatedAt: nowIso
+        }));
+      } catch (e) {}
+    }
+
+    function handleQuizLiveInput() {
+      isQuizEditorDirty = true;
+      updateQuizAutoSaveBadge('saving');
+      flushCurrentQuizDomToMemory();
+      clearTimeout(quizAutoSaveDebounceTimer);
+      quizAutoSaveDebounceTimer = setTimeout(() => {
+        flushCurrentQuizDomToMemory();
+        updateQuizAutoSaveBadge('local');
+      }, 250);
+
+      clearTimeout(quizSilentSyncTimer);
+      quizSilentSyncTimer = setTimeout(() => {
+        const modId = document.getElementById('admQuizModSelect')?.value;
+        if (modId) {
+          saveAdminQuizChanges(modId, true);
+        }
+      }, 1600);
+    }
+
+    function onSwitchQuizModuleSelect() {
+      // Save whatever was edited in the previous module before switching
+      if (isQuizEditorDirty) {
+        const prevModId = Object.keys(quizzesBank).find(k => document.getElementById('admQuizQuestionsList')?.dataset.activeMod === k);
+        if (prevModId) captureQuizDomToObject(prevModId);
+        saveCmsState(false, true);
       }
       renderAdminQuizEditor();
     }
 
-    function captureQuizDomToMemory(modId) {
-      const qCfg = quizzesBank[modId];
-      if (!qCfg) return;
-      const minPassEl = document.getElementById('admQuizMinPass');
-      const maxScoreEl = document.getElementById('admQuizMaxScore');
-      if (minPassEl) qCfg.minPass = Number(minPassEl.value || 80);
-      if (maxScoreEl) qCfg.maxScore = Number(maxScoreEl.value || 100);
-
-      document.querySelectorAll('.ed-q-rich').forEach(el => {
-        const idx = Number(el.dataset.qidx);
-        if (qCfg.questions[idx]) {
-          qCfg.questions[idx].q = sanitizeRichQuizHtml(el.innerHTML).trim();
-          if (el.style.fontSize) qCfg.questions[idx].fontSize = el.style.fontSize;
-        }
-      });
-      document.querySelectorAll('.ed-q-pts').forEach(el => {
-        const idx = Number(el.dataset.qidx);
-        if (qCfg.questions[idx]) qCfg.questions[idx].points = Number(el.value || 10);
-      });
-      document.querySelectorAll('.ed-q-opt').forEach(el => {
-        const idx = Number(el.dataset.qidx);
-        const oIdx = Number(el.dataset.oidx);
-        if (qCfg.questions[idx] && qCfg.questions[idx].options) qCfg.questions[idx].options[oIdx] = el.value;
-      });
-      document.querySelectorAll('.ed-q-pair').forEach(el => {
-        const idx = Number(el.dataset.qidx);
-        const pIdx = Number(el.dataset.pidx);
-        const side = el.dataset.side;
-        if (qCfg.questions[idx] && qCfg.questions[idx].pairs && qCfg.questions[idx].pairs[pIdx]) {
-          qCfg.questions[idx].pairs[pIdx][side] = el.value;
-        }
-      });
-      document.querySelectorAll('.ed-q-order-step').forEach(el => {
-        const idx = Number(el.dataset.qidx);
-        const sIdx = Number(el.dataset.sidx);
-        if (qCfg.questions[idx] && qCfg.questions[idx].orderSteps) {
-          qCfg.questions[idx].orderSteps[sIdx] = el.value;
-        }
-      });
-      document.querySelectorAll('.ed-q-grid-row').forEach(el => {
-        const idx = Number(el.dataset.qidx);
-        const rIdx = Number(el.dataset.ridx);
-        if (qCfg.questions[idx] && qCfg.questions[idx].gridRows) {
-          qCfg.questions[idx].gridRows[rIdx] = el.value;
-        }
-      });
-      document.querySelectorAll('.ed-q-grid-col').forEach(el => {
-        const idx = Number(el.dataset.qidx);
-        const cIdx = Number(el.dataset.cidx);
-        if (qCfg.questions[idx] && qCfg.questions[idx].gridCols) {
-          qCfg.questions[idx].gridCols[cIdx] = el.value;
-        }
-      });
-      document.querySelectorAll('.ed-q-gen').forEach(el => {
-        const idx = Number(el.dataset.qidx);
-        const gfield = el.dataset.gfield;
-        if (!qCfg.questions[idx]) return;
-        qCfg.questions[idx][gfield] = el.value;
-      });
-
-      qCfg.questions.forEach((qItem, idx) => {
-        if (qItem.type === 'tf') {
-          const sel = document.querySelector(`input[name="ed_tf_${idx}"]:checked`);
-          if (sel) qItem.correctBool = (sel.value === 'true');
-        } else if (qItem.type === 'mcq' || qItem.type === 'dropdown') {
-          const sel = document.querySelector(`input[name="ed_mcq_${idx}"]:checked`);
-          if (sel) qItem.correct = Number(sel.value);
-        } else if (qItem.type === 'checkboxes') {
-          const checkedIndices = [];
-          document.querySelectorAll(`.ed-q-chk-corr[data-qidx="${idx}"]`).forEach(chk => {
-            if (chk.checked) checkedIndices.push(Number(chk.dataset.oidx));
+    // Guarantee automatic backup if the admin navigates away, refreshes, or closes tab suddenly
+    window.addEventListener('beforeunload', () => {
+      if (isQuizEditorDirty) {
+        flushCurrentQuizDomToMemory();
+        try {
+          const bodyData = JSON.stringify({
+            id: 'global',
+            audiences: AUDIENCE_CATALOG,
+            modules: ALL_MODULES_MASTER,
+            quizzes: quizzesBank,
+            updated_at: new Date().toISOString()
           });
-          qItem.correctMultiple = checkedIndices;
-        } else if (qItem.type === 'grid_radio' || qItem.type === 'grid_checkbox') {
-          const gAns = {};
-          document.querySelectorAll(`.ed-q-grid-ans[data-qidx="${idx}"]`).forEach(inp => {
-            const rIdx = Number(inp.dataset.ridx);
-            const cIdx = Number(inp.dataset.cidx);
-            if (!gAns[rIdx]) gAns[rIdx] = [];
-            if (inp.checked) gAns[rIdx].push(cIdx);
-          });
-          qItem.gridAnswers = gAns;
-        }
-      });
-
-      const nowIso = new Date().toISOString();
-      localCmsUpdatedAt = nowIso;
-      localStorage.setItem('ihfb_cms_data_v6', JSON.stringify({
-        audiences: AUDIENCE_CATALOG,
-        modules: ALL_MODULES_MASTER,
-        quizzes: quizzesBank,
-        updatedAt: nowIso
-      }));
-    }
-
-    function scheduleQuizAutosave(modId, immediate = false) {
-      if (!modId) modId = document.getElementById('admQuizModSelect')?.value;
-      if (!modId) return;
-      hasUnsavedLocalDraft = true;
-      captureQuizDomToMemory(modId);
-
-      const pill = document.getElementById('admQuizAutosavePill');
-      const txt = document.getElementById('admQuizAutosaveText');
-      if (pill && txt) {
-        pill.className = "px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold flex items-center gap-1.5";
-        txt.textContent = "Guardando borrador...";
+          fetch(`${TRAINING_SUPABASE_URL}/rest/v1/portal_cms_config?id=eq.global`, {
+            method: 'PATCH',
+            headers: getSbHeaders({ 'Prefer': 'return=minimal' }),
+            body: bodyData,
+            keepalive: true
+          }).catch(() => {});
+        } catch (e) {}
       }
+    });
 
-      clearTimeout(quizAutosaveTimer);
-      quizAutosaveTimer = setTimeout(async () => {
-        captureQuizDomToMemory(modId);
-        await saveCmsState(false);
-        if (pill && txt) {
-          const tStr = new Date().toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          pill.className = "px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1.5";
-          txt.textContent = `Autoguardado ${tStr}`;
-        }
-      }, immediate ? 80 : 650);
-    }
-
-    // Global delegated listener so ANY input/change inside Evaluaciones captures & autosaves immediately without re-rendering
-    document.addEventListener('DOMContentLoaded', () => {
-      const qList = document.getElementById('admQuizQuestionsList');
-      if (qList) {
-        qList.addEventListener('input', () => {
-          const modId = document.getElementById('admQuizModSelect')?.value;
-          if (modId) scheduleQuizAutosave(modId, false);
-        });
-        qList.addEventListener('change', () => {
-          const modId = document.getElementById('admQuizModSelect')?.value;
-          if (modId) scheduleQuizAutosave(modId, true);
-        });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && isQuizEditorDirty) {
+        flushCurrentQuizDomToMemory();
+        const modId = document.getElementById('admQuizModSelect')?.value;
+        if (modId) saveAdminQuizChanges(modId, true);
       }
-      ['admQuizMinPass', 'admQuizMaxScore'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.addEventListener('input', () => {
-            const modId = document.getElementById('admQuizModSelect')?.value;
-            if (modId) scheduleQuizAutosave(modId, false);
-          });
-        }
-      });
     });
 
     let draggedQuizQuestionIdx = null;
@@ -3741,26 +3689,13 @@ const DEFAULT_AUDIENCE_CATALOG = [
       });
     }
 
-    function saveAdminQuizChanges(modId, silent = false) {
+    function captureQuizDomToObject(modId) {
       const qCfg = quizzesBank[modId];
       if (!qCfg) return;
-      clearTimeout(quizAutosaveTimer);
-      captureQuizDomToMemory(modId);
-      qCfg.questions.forEach(qItem => {
-        if (Array.isArray(qItem.options)) qItem.options = qItem.options.map(s => String(s || '').trim());
-      });
-      saveCmsState(!silent);
-      if (!silent) {
-        renderAdminQuizEditor();
-        const pill = document.getElementById('admQuizAutosavePill');
-        const txt = document.getElementById('admQuizAutosaveText');
-        if (pill && txt) {
-          const tStr = new Date().toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          pill.className = "px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1.5";
-          txt.textContent = `Sincronizado ${tStr}`;
-        }
-      }
-      return;
+      const minEl = document.getElementById('admQuizMinPass');
+      const maxEl = document.getElementById('admQuizMaxScore');
+      if (minEl) qCfg.minPass = Number(minEl.value || 80);
+      if (maxEl) qCfg.maxScore = Number(maxEl.value || 100);
 
       document.querySelectorAll('.ed-q-rich').forEach(el => {
         const idx = Number(el.dataset.qidx);
@@ -3835,294 +3770,12 @@ const DEFAULT_AUDIENCE_CATALOG = [
           qItem.gridAnswers = gAns;
         }
       });
-
-      saveCmsState(!silent);
     }
 
-    // ==================== IMPORTADOR AUTOMÁTICO DESDE DOCUMENTO (.DOCX / .XLSX / TEXTO) ====================
-    let parsedDocQuestionsBuffer = [];
-
-    function openImportQuizDocModal() {
-      parsedDocQuestionsBuffer = [];
-      document.getElementById('importDocFileName').textContent = 'Ningún archivo seleccionado aún';
-      document.getElementById('importDocRawTextarea').value = '';
-      document.getElementById('importDocPreviewBox').innerHTML = '';
-      document.getElementById('importDocDetectedSummary').textContent = '0 preguntas detectadas';
-      const modal = document.getElementById('importQuizDocModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeImportQuizDocModal() {
-      const modal = document.getElementById('importQuizDocModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function fillImportSampleTemplate() {
-      const sample = `1. [Opción múltiple] (20 pts) ¿Cuál es el botón oficial para ingresar a la plataforma?
-*a) Iniciar sesión con Google
-b) Correo y contraseña manual
-c) Registro de invitado
-d) Acceso sin credenciales
-
-2. [Verdadero/Falso] (20 pts) Al activar Pasar lista en ENCENDIDO se registra la asistencia en tiempo real.
-Respuesta: Verdadero
-
-3. [Casillas] (20 pts) Selecciona las acciones válidas en Clase Regular en Tiempo Real:
-*a) Cambiar una lección de Privado a En público
-*b) Desplegar unidades de aprendizaje
-c) Borrar el historial de alumnos
-
-4. [Hotspot] (20 pts) Haz clic en el botón "Pasar lista" dentro de la barra superior del aula.
-Objetivo: Botón Pasar lista
-
-5. [Ordenamiento] (20 pts) Ordena los pasos para enviar una tarea:
-1) Seleccionar unidad
-2) Marcar el tema
-3) Elegir estudiantes y presionar Enviar`;
-      document.getElementById('importDocRawTextarea').value = sample;
-      previewParsedDocQuestions();
-    }
-
-    async function handleQuizDocFileUpload(inputEl) {
-      const file = inputEl.files && inputEl.files[0];
-      if (!file) return;
-      document.getElementById('importDocFileName').textContent = file.name;
-      const ext = file.name.split('.').pop().toLowerCase();
-
-      try {
-        if (ext === 'docx' && window.mammoth) {
-          const arrayBuffer = await file.arrayBuffer();
-          const result = await window.mammoth.extractRawText({ arrayBuffer });
-          document.getElementById('importDocRawTextarea').value = result.value || '';
-          previewParsedDocQuestions();
-        } else if ((ext === 'xlsx' || ext === 'xls' || ext === 'csv') && window.XLSX) {
-          const arrayBuffer = await file.arrayBuffer();
-          const wb = window.XLSX.read(arrayBuffer, { type: 'array' });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
-          const rows = window.XLSX.utils.sheet_to_json(sheet, { defval: '' });
-          const textBlocks = rows.map((r, idx) => {
-            const q = r.Pregunta || r.Enunciado || r.Question || Object.values(r)[0] || '';
-            const t = r.Tipo || r.Type || 'Opción múltiple';
-            const pts = r.Puntos || r.Puntaje || r.Points || 10;
-            const corr = String(r.Correcta || r.Correctas || r.Respuesta || '').trim();
-            const incorr = String(r.Incorrectas || r.Distractores || '').split('|').map(s => s.trim()).filter(Boolean);
-            let out = `${idx + 1}. [${t}] (${pts} pts) ${q}
-`;
-            if (corr) {
-              corr.split('|').map(s => s.trim()).filter(Boolean).forEach(c => { out += `* ${c}
-`; });
-            }
-            incorr.forEach(ic => { out += `- ${ic}
-`; });
-            return out.trim();
-          }).join('
-
-');
-          document.getElementById('importDocRawTextarea').value = textBlocks;
-          previewParsedDocQuestions();
-        } else {
-          const txt = await file.text();
-          document.getElementById('importDocRawTextarea').value = txt;
-          previewParsedDocQuestions();
-        }
-      } catch (err) {
-        showAdmToast("No se pudo leer el archivo seleccionado", true);
-      }
-    }
-
-    function detectQuestionTypeFromTag(tagRaw) {
-      const t = String(tagRaw || '').toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-      if (t.includes('hotspot') || t.includes('zona activa')) return 'hotspot';
-      if (t.includes('verdadero') || t.includes('falso') || t === 'vf' || t === 'tf') return 'tf';
-      if (t.includes('casilla') || t.includes('multiple respuesta') || t.includes('varias')) return 'checkboxes';
-      if (t.includes('desplegable') || t.includes('dropdown')) return 'dropdown';
-      if (t.includes('corta') || t.includes('short')) return 'short';
-      if (t.includes('parrafo') || t.includes('abierta') || t.includes('ensayo')) return 'paragraph';
-      if (t.includes('empareja') || t.includes('relacion') || t.includes('match')) return 'match';
-      if (t.includes('orden') || t.includes('secuencia')) return 'ordering';
-      if (t.includes('cloze') || t.includes('espacio') || t.includes('completar')) return 'cloze';
-      if (t.includes('escala')) return 'linear_scale';
-      return 'mcq';
-    }
-
-    function parseDocumentTextToQuestions(rawText) {
-      const lines = String(rawText || '').split(/
-?
-/).map(l => l.trim()).filter(Boolean);
-      const blocks = [];
-      let current = null;
-
-      lines.forEach(line => {
-        const qMatch = line.match(/^(?:Pregunta\s*)?(\d+)[\.\)\-:]\s*(.+)$/i);
-        // Only treat numbered line as a new question if we aren't inside an ordering step or if it has a [Type] tag or text > 18 chars
-        const isOrderingStep = current && current.detectedType === 'ordering' && !/\[.+\]/.test(line);
-        if (qMatch && !isOrderingStep) {
-          if (current) blocks.push(current);
-          let headerText = qMatch[2];
-          let detectedType = null;
-          let pts = 10;
-
-          const typeMatch = headerText.match(/\[([^\]]+)\]/);
-          if (typeMatch) {
-            detectedType = detectQuestionTypeFromTag(typeMatch[1]);
-            headerText = headerText.replace(typeMatch[0], '').trim();
-          }
-          const ptsMatch = headerText.match(/\((\d+)\s*(?:pts?|puntos?)\)/i);
-          if (ptsMatch) {
-            pts = Number(ptsMatch[1]) || 10;
-            headerText = headerText.replace(ptsMatch[0], '').trim();
-          }
-
-          current = {
-            q: headerText,
-            detectedType: detectedType,
-            points: pts,
-            rawLines: []
-          };
-        } else if (current) {
-          current.rawLines.push(line);
-        }
-      });
-      if (current) blocks.push(current);
-
-      return blocks.map(b => {
-        let qType = b.detectedType;
-        if (!qType) {
-          if (/hotspot|zona activa/i.test(b.q)) qType = 'hotspot';
-          else if (b.rawLines.some(l => /^respuesta\s*:\s*(verdadero|falso|true|false)/i.test(l))) qType = 'tf';
-          else if (b.rawLines.filter(l => /^\*|\(correcta\)|\[x\]/i.test(l)).length > 1) qType = 'checkboxes';
-          else if (b.rawLines.some(l => /↔|->|=>/.test(l))) qType = 'match';
-          else if (/\[[^\]]+\]/.test(b.q)) qType = 'cloze';
-          else qType = 'mcq';
-        }
-
-        const item = {
-          type: qType,
-          q: b.q,
-          points: b.points,
-          fontFamily: 'Plus Jakarta Sans',
-          fontSize: '14px'
-        };
-
-        if (qType === 'hotspot') {
-          const targetLine = b.rawLines.find(l => /^(?:objetivo|zona|target)\s*:/i.test(l));
-          item.hotspotTarget = targetLine ? targetLine.replace(/^(?:objetivo|zona|target)\s*:/i, '').trim() : 'Zona activa (subir imagen)';
-          item.hotspotBox = { x: 25, y: 25, w: 50, h: 50 };
-        } else if (qType === 'tf') {
-          const ansLine = b.rawLines.find(l => /verdadero|falso|true|false/i.test(l)) || '';
-          item.correctBool = !/falso|false/i.test(ansLine);
-        } else if (qType === 'short') {
-          const ansLine = b.rawLines.find(l => /^(?:respuesta|correcta)\s*:/i.test(l)) || b.rawLines[0] || '';
-          item.expectedAnswer = ansLine.replace(/^(?:respuesta|correcta)\s*:/i, '').trim();
-          item.placeholderText = 'Escribe tu respuesta breve...';
-          item.maxChars = 120;
-        } else if (qType === 'paragraph') {
-          item.expectedAnswer = b.rawLines.join(' ');
-        } else if (qType === 'match') {
-          item.pairs = b.rawLines.map(l => {
-            const parts = l.split(/↔|->|=>|\|/);
-            return { left: (parts[0] || '').trim(), right: (parts[1] || '').trim() };
-          }).filter(p => p.left && p.right);
-          if (item.pairs.length < 2) item.pairs = [{ left: 'Premisa 1', right: 'Respuesta 1' }, { left: 'Premisa 2', right: 'Respuesta 2' }];
-        } else if (qType === 'ordering') {
-          item.orderSteps = b.rawLines.map(l => l.replace(/^(?:\d+[\.\)\-]|[a-zA-Z][\.\)])\s*/, '').trim()).filter(Boolean);
-          if (item.orderSteps.length < 2) item.orderSteps = ['Paso 1', 'Paso 2'];
-        } else if (qType === 'cloze') {
-          item.clozeTemplate = b.q;
-        } else {
-          // mcq, checkboxes, dropdown
-          const options = [];
-          const correctIndices = [];
-          b.rawLines.forEach(l => {
-            const isCorr = /^\*|\(correcta\)|\[x\]|\(x\)/i.test(l);
-            const cleanOpt = l
-              .replace(/^\*\s*/, '')
-              .replace(/^\[x\]\s*/i, '')
-              .replace(/^\(x\)\s*/i, '')
-              .replace(/\(correcta\)/ig, '')
-              .replace(/\(incorrecta\)/ig, '')
-              .replace(/^(?:[a-zA-Z0-9]+[\.\)\-]|[\-\•])\s*/, '')
-              .trim();
-            if (cleanOpt) {
-              if (isCorr) correctIndices.push(options.length);
-              options.push(cleanOpt);
-            }
-          });
-          if (options.length < 2) {
-            options.push('Opción correcta', 'Opción incorrecta');
-          }
-          item.options = options;
-          if (qType === 'checkboxes') {
-            item.correctMultiple = correctIndices.length ? correctIndices : [0];
-            item.gradingMode = 'all_or_nothing';
-          } else {
-            item.correct = correctIndices.length ? correctIndices[0] : 0;
-          }
-        }
-        return item;
-      });
-    }
-
-    function previewParsedDocQuestions() {
-      const raw = document.getElementById('importDocRawTextarea')?.value || '';
-      parsedDocQuestionsBuffer = parseDocumentTextToQuestions(raw);
-      document.getElementById('importDocDetectedSummary').textContent = `${parsedDocQuestionsBuffer.length} pregunta(s) lista(s) para importar`;
-      const box = document.getElementById('importDocPreviewBox');
-      if (!parsedDocQuestionsBuffer.length) {
-        box.innerHTML = '';
-        return;
-      }
-      box.innerHTML = `
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Vista Previa de Estructura Detectada</div>
-        <div class="space-y-2 max-h-52 overflow-y-auto custom-scroll pr-1">
-          ${parsedDocQuestionsBuffer.map((q, i) => {
-            const meta = QUESTION_TYPE_META[q.type] || { label: q.type };
-            const extraNote = q.type === 'hotspot'
-              ? '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold">Subir imagen al crear</span>'
-              : (q.options ? `<span class="text-slate-500">${q.options.length} opciones</span>` : '');
-            return `
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="font-mono font-bold text-[#090D16]">#${i + 1}</span>
-                    <span class="px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] font-bold text-[10.5px]">${meta.label}</span>
-                    <span class="font-mono text-[10.5px] text-slate-500">${q.points} pts</span>
-                    ${extraNote}
-                  </div>
-                  <div class="font-bold text-slate-800 truncate mt-1">${escapeHtml(q.q)}</div>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
-
-    function confirmImportParsedQuestions() {
-      if (!parsedDocQuestionsBuffer.length) {
-        previewParsedDocQuestions();
-      }
-      if (!parsedDocQuestionsBuffer.length) {
-        showAdmToast("No se detectaron preguntas válidas en el texto o archivo", true);
-        return;
-      }
-      const modId = document.getElementById('admQuizModSelect').value;
-      if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 80, maxScore: 100, questions: [] };
-      captureQuizDomToMemory(modId);
-
-      const mode = document.getElementById('importDocInsertMode')?.value || 'append';
-      if (mode === 'replace') {
-        quizzesBank[modId].questions = JSON.parse(JSON.stringify(parsedDocQuestionsBuffer));
-      } else {
-        quizzesBank[modId].questions.push(...JSON.parse(JSON.stringify(parsedDocQuestionsBuffer)));
-      }
-
-      closeImportQuizDocModal();
-      saveCmsState(true);
-      renderAdminQuizEditor();
-      showAdmToast(`${parsedDocQuestionsBuffer.length} pregunta(s) creadas automáticamente`);
+    function saveAdminQuizChanges(modId, silent = false) {
+      captureQuizDomToObject(modId);
+      // When silent=true (auto-save while typing), skip re-rendering the quiz DOM so focus and text never disappear!
+      saveCmsState(!silent, silent);
     }
 
     // ==================== VISTA PREVIA INTERACTIVA DEL QUIZ (ESTILO GOOGLE FORMS) ====================
@@ -4742,6 +4395,406 @@ Objetivo: Botón Pasar lista
       resBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+
+
+    // ==================== IMPORTADOR AUTOMÁTICO DE PREGUNTAS DESDE DOCUMENTO ====================
+    let parsedDocQuestionsBuffer = [];
+
+    function openQuizDocImportModal() {
+      const modId = document.getElementById('admQuizModSelect')?.value;
+      if (modId && isQuizEditorDirty) {
+        saveAdminQuizChanges(modId, true);
+      }
+      parsedDocQuestionsBuffer = [];
+      const fInp = document.getElementById('quizDocFileInput');
+      if (fInp) fInp.value = '';
+      const stEl = document.getElementById('quizDocFileStatus');
+      if (stEl) stEl.classList.add('hidden');
+      const ta = document.getElementById('quizDocRawTextarea');
+      if (ta) ta.value = '';
+      parseQuizDocumentPreview();
+      const modal = document.getElementById('quizDocImportModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeQuizDocImportModal() {
+      const modal = document.getElementById('quizDocImportModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function downloadSampleQuizTemplateCSV() {
+      const rows = [
+        ["Tipo", "Pregunta", "Opciones (separadas por |)", "Respuesta Correcta", "Puntos", "Nota / Zona Hotspot"],
+        ["Opción múltiple", "¿Qué botón debes presionar para ingresar con tu cuenta institucional?", "Iniciar sesión con Google|Iniciar sesión manual|Crear cuenta local", "Iniciar sesión con Google", "25", ""],
+        ["Casillas", "Selecciona las herramientas disponibles en Modo Clase:", "Sincronización: ON|Bloqueo de pantalla: ON|Eliminar estudiantes|Pizarra en vivo", "Sincronización: ON|Bloqueo de pantalla: ON|Pizarra en vivo", "25", ""],
+        ["Verdadero/Falso", "Las lecciones en estado Privado son visibles para los estudiantes.", "Verdadero|Falso", "Falso", "25", ""],
+        ["Hotspot", "Haz clic en el botón Pasar lista dentro de la barra superior del aula.", "", "", "25", "Botón Pasar lista (el usuario subirá la imagen)"]
+      ];
+      const csv = "﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('
+');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Plantilla_Evaluacion_IHFB.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showAdmToast("Plantilla CSV descargada");
+    }
+
+    function insertSampleQuizDocText() {
+      const sample = `1. [Tipo: Opción múltiple] (25 pts) ¿Qué botón debes presionar en la pantalla de inicio para autenticarte?
+*a) Iniciar sesión con Google
+b) Iniciar sesión manual
+c) Crear cuenta local
+
+2. [Tipo: Casillas] (25 pts) Selecciona las funciones activables en la barra superior de Modo Clase:
+*a) Sincronización: ON
+*b) Bloqueo de pantalla: ON
+c) Borrar historial del grupo
+
+3. [Tipo: Verdadero/Falso] (25 pts) Al activar 'Pasar lista: ENCENDIDO', la asistencia se registra en tiempo real.
+Correcta: Verdadero
+
+4. [Tipo: Hotspot] (25 pts) Identifica y haz clic en el botón 'Pasar lista' en la interfaz del aula.
+Zona: Botón Pasar lista`;
+      document.getElementById('quizDocRawTextarea').value = sample;
+      parseQuizDocumentPreview();
+    }
+
+    async function handleQuizDocFileUpload(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      const stEl = document.getElementById('quizDocFileStatus');
+      stEl.classList.remove('hidden');
+      stEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Procesando archivo <strong>${escapeHtml(file.name)}</strong>...`;
+
+      try {
+        const ext = file.name.split('.').pop().toLowerCase();
+        let extractedText = '';
+
+        if (ext === 'docx') {
+          if (typeof JSZip === 'undefined') throw new Error("Librería DOCX no disponible");
+          const buf = await file.arrayBuffer();
+          const zip = await JSZip.loadAsync(buf);
+          const xmlFile = zip.file('word/document.xml');
+          if (!xmlFile) throw new Error("No se encontró contenido válido en el documento Word");
+          const xmlStr = await xmlFile.async('string');
+          const parser = new DOMParser();
+          const xmlDoc = parser.parseFromString(xmlStr, 'application/xml');
+          const paragraphs = Array.from(xmlDoc.getElementsByTagName('w:p'));
+          extractedText = paragraphs.map(p => {
+            const runs = Array.from(p.getElementsByTagName('w:t'));
+            return runs.map(t => t.textContent).join('');
+          }).filter(line => line.trim().length > 0).join('
+');
+        } else if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+          if (typeof XLSX !== 'undefined') {
+            const buf = await file.arrayBuffer();
+            const wb = XLSX.read(buf, { type: 'array' });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+            if (rows.length > 0 && (rows[0].Pregunta || rows[0].pregunta || rows[0].Question)) {
+              extractedText = rows.map((r, i) => {
+                const tipo = r.Tipo || r.tipo || r.Type || 'Opción múltiple';
+                const preg = r.Pregunta || r.pregunta || r.Question || '';
+                const optsRaw = r['Opciones (separadas por |)'] || r.Opciones || r.opciones || r.Options || '';
+                const corrRaw = String(r['Respuesta Correcta'] || r.Correcta || r.correcta || r.Answer || '').trim();
+                const pts = r.Puntos || r.puntos || r.Points || 10;
+                const zona = r['Nota / Zona Hotspot'] || r.Zona || r.Hotspot || '';
+                let block = `${i + 1}. [Tipo: ${tipo}] (${pts} pts) ${preg}
+`;
+                if (optsRaw) {
+                  const corrList = corrRaw.split('|').map(s => s.trim().toLowerCase());
+                  String(optsRaw).split('|').forEach((op, oIdx) => {
+                    const cleanOp = op.trim();
+                    const isCorr = corrList.includes(cleanOp.toLowerCase()) || corrList.includes(String.fromCharCode(97 + oIdx)) || corrList.includes(String(oIdx + 1));
+                    block += `${isCorr ? '*' : ''}${String.fromCharCode(97 + oIdx)}) ${cleanOp}
+`;
+                  });
+                } else if (corrRaw) {
+                  block += `Correcta: ${corrRaw}
+`;
+                }
+                if (zona) block += `Zona: ${zona}
+`;
+                return block;
+              }).join('
+');
+            } else {
+              extractedText = XLSX.utils.sheet_to_csv(sheet);
+            }
+          } else {
+            extractedText = await file.text();
+          }
+        } else {
+          extractedText = await file.text();
+        }
+
+        document.getElementById('quizDocRawTextarea').value = extractedText;
+        stEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i> Archivo <strong>${escapeHtml(file.name)}</strong> leído correctamente.`;
+        parseQuizDocumentPreview();
+      } catch (err) {
+        stEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-600 mr-1.5"></i> Error al leer archivo: ${escapeHtml(err.message || 'Formato no soportado')}`;
+      }
+    }
+
+    function mapDocTypeLabelToCode(rawType) {
+      const s = normalizePrevText(rawType);
+      if (s.includes('hotspot') || s.includes('zona activa')) return 'hotspot';
+      if (s.includes('casilla') || s.includes('checkbox') || s.includes('multiple respuesta') || s.includes('varias respuestas')) return 'checkboxes';
+      if (s.includes('verdadero') || s.includes('falso') || s === 'tf' || s === 'v/f') return 'tf';
+      if (s.includes('corta') || s === 'short') return 'short';
+      if (s.includes('parrafo') || s.includes('abierta') || s === 'paragraph') return 'paragraph';
+      if (s.includes('desplegable') || s === 'dropdown') return 'dropdown';
+      if (s.includes('escala') || s.includes('linear')) return 'linear_scale';
+      if (s.includes('empareja') || s.includes('relacion') || s === 'match') return 'match';
+      if (s.includes('orden') || s.includes('secuencia') || s === 'ordering') return 'ordering';
+      if (s.includes('cloze') || s.includes('rellenar') || s.includes('espacio')) return 'cloze';
+      if (s.includes('archivo') || s === 'file_upload') return 'file_upload';
+      if (s.includes('fecha') || s.includes('hora') || s === 'date_time') return 'date_time';
+      return 'mcq';
+    }
+
+    function parseQuizDocumentPreview() {
+      const raw = document.getElementById('quizDocRawTextarea')?.value || '';
+      const previewEl = document.getElementById('quizDocParsedPreviewList');
+      const countBadge = document.getElementById('quizDocParsedCountBadge');
+      const confirmBtn = document.getElementById('btnConfirmImportQuizDoc');
+
+      if (!raw.trim()) {
+        parsedDocQuestionsBuffer = [];
+        countBadge.textContent = '0 preguntas';
+        confirmBtn.disabled = true;
+        previewEl.innerHTML = '<div class="text-center text-slate-400 py-8">Sube un archivo o pega texto para previsualizar las preguntas detectadas.</div>';
+        return;
+      }
+
+      // Split into question blocks by numbered lines (e.g. "1.", "2)", "Pregunta 1:") or double newlines
+      const lines = raw.replace(/
+/g, '
+').split('
+');
+      const blocks = [];
+      let currentBlock = [];
+
+      lines.forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          if (currentBlock.length > 0) {
+            blocks.push(currentBlock);
+            currentBlock = [];
+          }
+          return;
+        }
+        const isNewQuestionHeader = /^(\d+[\.\)\-:]|pregunta\s*\d+[\.\)\-:]|q\d+[\.\)\-:])\s+/i.test(trimmed);
+        if (isNewQuestionHeader && currentBlock.length > 0) {
+          blocks.push(currentBlock);
+          currentBlock = [trimmed];
+        } else {
+          currentBlock.push(trimmed);
+        }
+      });
+      if (currentBlock.length > 0) blocks.push(currentBlock);
+
+      parsedDocQuestionsBuffer = blocks.map(blk => {
+        let headerLine = blk[0].replace(/^(\d+[\.\)\-:]|pregunta\s*\d+[\.\)\-:]|q\d+[\.\)\-:])\s+/i, '').trim();
+
+        // Extract [Tipo: ...]
+        let detectedType = null;
+        const typeMatch = headerLine.match(/\[(?:tipo|type)\s*:\s*([^\]]+)\]/i);
+        if (typeMatch) {
+          detectedType = mapDocTypeLabelToCode(typeMatch[1]);
+          headerLine = headerLine.replace(typeMatch[0], '').trim();
+        }
+
+        // Extract (25 pts) or [25 pts]
+        let pts = 10;
+        const ptsMatch = headerLine.match(/[\(\[]\s*(\d+)\s*(?:pts?|puntos?)\s*[\)\]]/i);
+        if (ptsMatch) {
+          pts = Number(ptsMatch[1]) || 10;
+          headerLine = headerLine.replace(ptsMatch[0], '').trim();
+        }
+
+        const options = [];
+        const correctIndices = [];
+        let explicitCorrectText = '';
+        let hotspotZoneText = '';
+        const pairs = [];
+        const orderSteps = [];
+
+        blk.slice(1).forEach(subLine => {
+          // Check secondary Tipo line
+          const subTypeMatch = subLine.match(/^(?:tipo|type)\s*:\s*(.+)$/i);
+          if (subTypeMatch) {
+            detectedType = mapDocTypeLabelToCode(subTypeMatch[1]);
+            return;
+          }
+          const zoneMatch = subLine.match(/^(?:zona|hotspot|objetivo)\s*:\s*(.+)$/i);
+          if (zoneMatch) {
+            hotspotZoneText = zoneMatch[1].trim();
+            if (!detectedType) detectedType = 'hotspot';
+            return;
+          }
+          const corrLineMatch = subLine.match(/^(?:respuesta\s*correcta|correcta|respuesta|answer)\s*:\s*(.+)$/i);
+          if (corrLineMatch) {
+            explicitCorrectText = corrLineMatch[1].trim();
+            return;
+          }
+          // Pair syntax: Left <-> Right or Left => Right
+          if (subLine.includes('<->') || subLine.includes('↔') || subLine.includes('=>')) {
+            const sep = subLine.includes('<->') ? '<->' : (subLine.includes('↔') ? '↔' : '=>');
+            const parts = subLine.split(sep);
+            if (parts.length >= 2) {
+              pairs.push({ left: parts[0].replace(/^[\-\*\d\.\)]+\s*/, '').trim(), right: parts[1].trim() });
+              return;
+            }
+          }
+
+          // Option line: *a) Text, a) Text *, - [x] Text, - Text
+          let isStarred = false;
+          let cleanOpt = subLine;
+          if (/^\*/.test(cleanOpt) || /\*$/.test(cleanOpt) || /\(correcta\)/i.test(cleanOpt) || /^\[x\]/i.test(cleanOpt)) {
+            isStarred = true;
+          }
+          cleanOpt = cleanOpt
+            .replace(/^\*+\s*/, '')
+            .replace(/\s*\*+$/, '')
+            .replace(/\(correcta\)/ig, '')
+            .replace(/\(incorrecta\)/ig, '')
+            .replace(/^\[[xX\s]\]\s*/, '')
+            .replace(/^[a-zA-Z0-9][\.\)]\s+/, '')
+            .replace(/^[\-\•]\s+/, '')
+            .trim();
+
+          if (cleanOpt) {
+            const idx = options.length;
+            options.push(cleanOpt);
+            orderSteps.push(cleanOpt);
+            if (isStarred) correctIndices.push(idx);
+          }
+        });
+
+        // Resolve explicitCorrectText (e.g. "a", "a, c", "Verdadero", or exact option text)
+        if (explicitCorrectText) {
+          const tokens = explicitCorrectText.split(/[,;|]/).map(s => s.trim()).filter(Boolean);
+          tokens.forEach(tok => {
+            if (/^[a-zA-Z]$/.test(tok) && options.length > 0) {
+              const letterIdx = tok.toLowerCase().charCodeAt(0) - 97;
+              if (letterIdx >= 0 && letterIdx < options.length && !correctIndices.includes(letterIdx)) {
+                correctIndices.push(letterIdx);
+              }
+            } else {
+              const matchIdx = options.findIndex(o => normalizePrevText(o) === normalizePrevText(tok));
+              if (matchIdx !== -1 && !correctIndices.includes(matchIdx)) {
+                correctIndices.push(matchIdx);
+              }
+            }
+          });
+        }
+
+        // Auto-infer type if not explicitly provided
+        if (!detectedType) {
+          if (pairs.length >= 2) detectedType = 'match';
+          else if (/\[[^\]]+\]/.test(headerLine)) detectedType = 'cloze';
+          else if (options.length === 0 && /^(verdadero|falso|true|false)$/i.test(explicitCorrectText)) detectedType = 'tf';
+          else if (options.length === 2 && options.some(o => /^verdadero$/i.test(o)) && options.some(o => /^falso$/i.test(o))) detectedType = 'tf';
+          else if (options.length === 0 && explicitCorrectText) detectedType = 'short';
+          else if (options.length === 0) detectedType = 'paragraph';
+          else if (correctIndices.length > 1) detectedType = 'checkboxes';
+          else detectedType = 'mcq';
+        }
+
+        const qObj = {
+          type: detectedType,
+          q: headerLine || 'Pregunta importada',
+          points: pts,
+          fontFamily: 'Plus Jakarta Sans',
+          fontSize: '14px'
+        };
+
+        if (detectedType === 'tf') {
+          const tfAns = explicitCorrectText || (correctIndices.length ? options[correctIndices[0]] : 'Verdadero');
+          qObj.correctBool = !/falso|false/i.test(tfAns);
+        } else if (detectedType === 'checkboxes') {
+          qObj.options = options.length >= 2 ? options : ['Opción 1', 'Opción 2'];
+          qObj.correctMultiple = correctIndices.length ? correctIndices : [0];
+          qObj.gradingMode = 'all_or_nothing';
+        } else if (detectedType === 'dropdown' || detectedType === 'mcq') {
+          qObj.options = options.length >= 2 ? options : ['Opción correcta', 'Opción incorrecta'];
+          qObj.correct = correctIndices.length ? correctIndices[0] : 0;
+        } else if (detectedType === 'short') {
+          qObj.expectedAnswer = explicitCorrectText || (options[0] || 'Respuesta esperada');
+          qObj.placeholderText = 'Escribe tu respuesta breve...';
+          qObj.maxChars = 120;
+        } else if (detectedType === 'paragraph') {
+          qObj.expectedAnswer = explicitCorrectText || 'Criterios de evaluación del instructor';
+        } else if (detectedType === 'match') {
+          qObj.pairs = pairs.length >= 2 ? pairs : [{ left: 'Concepto A', right: 'Definición A' }, { left: 'Concepto B', right: 'Definición B' }];
+        } else if (detectedType === 'ordering') {
+          qObj.orderSteps = orderSteps.length >= 2 ? orderSteps : ['Paso 1', 'Paso 2', 'Paso 3'];
+        } else if (detectedType === 'cloze') {
+          qObj.clozeTemplate = headerLine;
+        } else if (detectedType === 'linear_scale') {
+          qObj.scaleMin = 1; qObj.scaleMax = 5; qObj.scaleCorrect = 5;
+          qObj.minLabel = 'Mínimo'; qObj.maxLabel = 'Máximo';
+        } else if (detectedType === 'hotspot') {
+          qObj.hotspotTarget = hotspotZoneText || 'Zona objetivo (subir captura en la tarjeta)';
+          qObj.hotspotBox = { x: 25, y: 25, w: 50, h: 50 };
+        }
+
+        return qObj;
+      }).filter(item => item && item.q);
+
+      countBadge.textContent = `${parsedDocQuestionsBuffer.length} pregunta(s)`;
+      confirmBtn.disabled = parsedDocQuestionsBuffer.length === 0;
+
+      if (!parsedDocQuestionsBuffer.length) {
+        previewEl.innerHTML = '<div class="text-center text-slate-400 py-8">No se detectaron preguntas válidas. Revisa el formato.</div>';
+        return;
+      }
+
+      previewEl.innerHTML = parsedDocQuestionsBuffer.map((q, i) => {
+        const meta = QUESTION_TYPE_META[q.type] || { label: q.type, icon: 'fa-circle-question' };
+        return `
+          <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#090D16] text-white">#${i + 1}</span>
+              <span class="px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] text-[10px] font-bold"><i class="fa-solid ${meta.icon} mr-1"></i>${meta.label}</span>
+              <span class="font-mono text-[10px] font-bold text-slate-500 ml-auto">${q.points} pts</span>
+            </div>
+            <div class="font-bold text-slate-900 text-xs">${escapeHtml(q.q)}</div>
+            ${q.type === 'hotspot' ? `<div class="text-[10.5px] text-amber-700 font-semibold"><i class="fa-solid fa-image mr-1"></i>Listo para subir imagen del Hotspot al crear</div>` : ''}
+            ${Array.isArray(q.options) ? `<div class="text-[10.5px] text-slate-500">${q.options.map((op, oi) => {
+              const isC = q.type === 'checkboxes' ? (q.correctMultiple || []).includes(oi) : Number(q.correct) === oi;
+              return `<span class="inline-block mr-2 ${isC ? 'text-emerald-700 font-bold' : ''}">${isC ? '✓' : '•'} ${escapeHtml(op)}</span>`;
+            }).join('')}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function confirmImportParsedQuestions() {
+      const modId = document.getElementById('admQuizModSelect')?.value;
+      if (!modId || !parsedDocQuestionsBuffer.length) return;
+      if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 80, maxScore: 100, questions: [] };
+      const mode = document.getElementById('quizDocImportMode')?.value || 'append';
+      const cloned = JSON.parse(JSON.stringify(parsedDocQuestionsBuffer));
+
+      if (mode === 'replace') {
+        quizzesBank[modId].questions = cloned;
+      } else {
+        quizzesBank[modId].questions = [...(quizzesBank[modId].questions || []), ...cloned];
+      }
+
+      isQuizEditorDirty = false;
+      closeQuizDocImportModal();
+      saveCmsState(true, false);
+      renderAdminQuizEditor();
+      showAdmToast(`${cloned.length} pregunta(s) creadas y sincronizadas en ${modId}`);
+    }
 
     // ==================== REAL-TIME DATA SYNC (SUPABASE + LOCAL FALLBACK) ====================
     function parseModulesDetailString(detailStr, roleName) {
