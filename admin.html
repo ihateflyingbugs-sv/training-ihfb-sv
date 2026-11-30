@@ -11,6 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lato:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:ital,wght@0,400;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=Poppins:ital,wght@0,400;0,600;0,700;1,400&family=Roboto:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -570,7 +572,15 @@
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Evaluaciones Modulares</h2>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
-              <select id="admQuizModSelect" onchange="renderAdminQuizEditor()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-900"></select>
+              <span id="admQuizAutosavePill" class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span id="admQuizAutosaveText">Autoguardado listo</span>
+              </span>
+              <select id="admQuizModSelect" onchange="onQuizModuleSelectorChange()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-900"></select>
+              <button type="button" onclick="openImportQuizDocModal()" title="Importar preguntas automáticamente desde Word (.docx), Excel (.xlsx/.csv) o texto" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-file-import"></i>
+                <span>Importar Documento</span>
+              </button>
               <button type="button" onclick="openAdminQuizPreviewModal()" title="Vista previa interactiva como en el portal público" class="px-4 py-2 rounded-xl bg-[#1A64FF] hover:bg-[#1554D6] text-white text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
                 <i class="fa-regular fa-eye"></i>
                 <span>Vista Previa</span>
@@ -1041,6 +1051,89 @@
     </div>
   </div>
 
+  <!-- ======================================================================== -->
+  <!-- MODAL: IMPORTACIÓN AUTOMÁTICA DESDE DOCUMENTO (.DOCX / .XLSX / TEXTO)    -->
+  <!-- ======================================================================== -->
+  <div id="importQuizDocModal" onclick="if(event.target===this) closeImportQuizDocModal()" class="fixed inset-0 bg-slate-950/75 modal-glass z-[66] hidden items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-4xl w-[95vw] max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+      <div class="px-6 py-4 bg-[#090D16] text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-sm"><i class="fa-solid fa-file-import"></i></span>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Generador Automático & Híbrido</div>
+            <h4 class="text-base font-extrabold">Importar Preguntas desde Documento</h4>
+          </div>
+        </div>
+        <button type="button" onclick="closeImportQuizDocModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto custom-scroll space-y-4 text-xs flex-1">
+        <div class="p-4 rounded-xl bg-blue-50/80 border border-blue-200 text-slate-800 space-y-1.5">
+          <div class="font-extrabold text-[#1A64FF] flex items-center gap-2">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>¿Cómo funciona la importación automática?</span>
+          </div>
+          <p class="leading-relaxed">
+            Sube un archivo <strong>Word (.docx)</strong>, <strong>Excel (.xlsx / .csv)</strong> o <strong>Texto (.txt)</strong> (o pega directamente el contenido abajo). El sistema detectará automáticamente el <strong>enunciado</strong>, el <strong>tipo de pregunta</strong> (Opción múltiple, Casillas, Verdadero/Falso, Respuesta corta, Párrafo, Emparejamiento, Ordenamiento, Cloze, Escala o <strong>Hotspot</strong>) y marcará las <strong>respuestas correctas e incorrectas</strong>. En las preguntas tipo <strong>Hotspot</strong>, se creará la tarjeta lista para que subas la imagen y traces la zona activa.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-7">
+            <label class="p-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-[#1A64FF] bg-slate-50 flex items-center gap-3 cursor-pointer transition">
+              <div class="w-10 h-10 rounded-xl bg-[#090D16] text-white flex items-center justify-center text-base shrink-0">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="font-extrabold text-slate-900">Seleccionar archivo (.docx, .xlsx, .csv, .txt)</div>
+                <div id="importDocFileName" class="text-[11px] text-slate-500 truncate">Ningún archivo seleccionado aún</div>
+              </div>
+              <input type="file" id="importDocFileInput" accept=".docx,.xlsx,.xls,.csv,.txt" onchange="handleQuizDocFileUpload(this)" class="hidden">
+            </label>
+          </div>
+          <div class="md:col-span-5 flex flex-col gap-2">
+            <button type="button" onclick="fillImportSampleTemplate()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-left flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-file-lines text-[#1A64FF]"></i>
+              <span>Cargar ejemplo de formato</span>
+            </button>
+            <div class="flex items-center gap-2 px-1">
+              <label class="font-bold text-slate-700">Modo:</label>
+              <select id="importDocInsertMode" class="exec-input flex-1 px-2.5 py-1.5 text-xs font-bold">
+                <option value="append" selected>Agregar al final de las preguntas actuales</option>
+                <option value="replace">Reemplazar preguntas de este módulo</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="font-bold text-slate-700">Contenido del Documento (editable antes de procesar):</label>
+            <button type="button" onclick="previewParsedDocQuestions()" class="px-3 py-1 rounded-lg bg-[#1A64FF] text-white font-bold text-[11px] hover:bg-[#1554D6] cursor-pointer">
+              <i class="fa-solid fa-magnifying-glass mr-1"></i> Analizar y Previsualizar
+            </button>
+          </div>
+          <textarea id="importDocRawTextarea" oninput="previewParsedDocQuestions()" rows="8" placeholder="Pega aquí las preguntas o sube un archivo .docx / .xlsx / .txt arriba..." class="exec-input w-full p-3.5 font-mono text-xs leading-relaxed"></textarea>
+        </div>
+
+        <div id="importDocPreviewBox" class="space-y-2"></div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0 text-xs">
+        <span id="importDocDetectedSummary" class="font-bold text-slate-600">0 preguntas detectadas</span>
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="closeImportQuizDocModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-white font-semibold cursor-pointer">Cancelar</button>
+          <button type="button" onclick="confirmImportParsedQuestions()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-check"></i>
+            <span>Crear Preguntas en la Evaluación</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
 const TRAINING_SUPABASE_URL = "https://tcrzqkdcigiewsxglkjg.supabase.co";
     const TRAINING_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjcnpxa2RjaWdpZXdzeGdsa2pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NDY1NDAsImV4cCI6MjExMTEyMjU0MH0.6r0R6_yplAzAY_NPtbGH85zFkOqEvDHDfiG82pHOHI4";
@@ -1323,6 +1416,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
     let autoRefreshTimer = null;
     let localCmsUpdatedAt = "";
     let isSavingCmsNow = false;
+    let hasUnsavedLocalDraft = false;
+    let quizAutosaveTimer = null;
 
     function escapeHtml(str) {
       return String(str || "")
@@ -1424,7 +1519,11 @@ const DEFAULT_AUDIENCE_CATALOG = [
     }
 
     async function hydrateCmsFromSupabase(seedIfEmpty = false) {
-      if (isSavingCmsNow) return false;
+      if (isSavingCmsNow || hasUnsavedLocalDraft) return false;
+      const activeEl = document.activeElement;
+      if (activeEl && (activeEl.isContentEditable || activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT')) {
+        return false;
+      }
       try {
         const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/portal_cms_config?id=eq.global&select=*`, {
           headers: getSbHeaders()
@@ -1470,8 +1569,13 @@ const DEFAULT_AUDIENCE_CATALOG = [
       };
       localStorage.setItem('ihfb_cms_data_v6', JSON.stringify(payload));
 
-      // Update every dropdown, filter, matrix, chart & table in Admin immediately
-      refreshAllAdminSelectorsAndViews(true);
+      hasUnsavedLocalDraft = false;
+      // Update selectors/views ONLY when not actively typing inside an input/contenteditable
+      const ae = document.activeElement;
+      const isTyping = ae && (ae.isContentEditable || ['INPUT', 'TEXTAREA'].includes(ae.tagName));
+      if (!isTyping) {
+        refreshAllAdminSelectorsAndViews(true);
+      }
 
       try {
         if ('BroadcastChannel' in window) {
@@ -1652,10 +1756,22 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
       if (autoRefreshTimer) clearInterval(autoRefreshTimer);
       autoRefreshTimer = setInterval(async () => {
-        const cmsChanged = await hydrateCmsFromSupabase(false);
-        if (cmsChanged) refreshAllAdminSelectorsAndViews(true);
+        const isEditingSection = !document.getElementById('viewAdm-evaluaciones')?.classList.contains('hidden') ||
+                                 !document.getElementById('viewAdm-modulos')?.classList.contains('hidden');
+        if (!isEditingSection && !hasUnsavedLocalDraft && !isSavingCmsNow) {
+          const cmsChanged = await hydrateCmsFromSupabase(false);
+          if (cmsChanged) refreshAllAdminSelectorsAndViews(true);
+        }
         syncAllRealtimeData(false);
       }, 15000);
+
+      // Instant silent backup whenever user clicks outside, scrolls, or leaves/closes the tab
+      window.addEventListener('beforeunload', () => {
+        const modId = document.getElementById('admQuizModSelect')?.value;
+        if (modId && !document.getElementById('viewAdm-evaluaciones')?.classList.contains('hidden')) {
+          captureQuizDomToMemory(modId);
+        }
+      });
     }
 
     function switchAdminTab(tab) {
@@ -2998,7 +3114,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                   </span>
                 </div>
 
-                <!-- Rich Text Formatting Toolbar: All Fonts + Bold, Italic, Underline -->
+                <!-- Rich Text Formatting Toolbar: All Fonts + Font Size + Bold, Italic, Underline -->
                 <div class="rounded-xl border border-slate-200 bg-white overflow-hidden focus-within:border-[#1A64FF] focus-within:ring-2 focus-within:ring-[#1A64FF]/15 transition">
                   <div class="px-2.5 py-1.5 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center gap-1.5">
                     <div class="flex items-center gap-1.5 pr-2 border-r border-slate-200">
@@ -3007,16 +3123,24 @@ const DEFAULT_AUDIENCE_CATALOG = [
                         ${buildFontFamilyOptionsHTML(qFont)}
                       </select>
                     </div>
+                    <div class="flex items-center gap-1 pr-2 border-r border-slate-200">
+                      <i class="fa-solid fa-text-height text-[10px] text-slate-400"></i>
+                      <select data-qidx="${qIdx}" onchange="applyQuizPromptFontSize('${modId}', ${qIdx}, this.value)" title="Tamaño de letra" class="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:border-[#1A64FF] cursor-pointer">
+                        ${buildFontSizeOptionsHTML(qItem.fontSize || '14px')}
+                      </select>
+                    </div>
                     <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('bold', ${qIdx})" title="Negrita (Ctrl+B)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-extrabold text-xs flex items-center justify-center transition cursor-pointer">B</button>
                     <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('italic', ${qIdx})" title="Cursiva (Ctrl+I)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 italic font-serif font-bold text-xs flex items-center justify-center transition cursor-pointer">I</button>
                     <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('underline', ${qIdx})" title="Subrayado (Ctrl+U)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 underline font-bold text-xs flex items-center justify-center transition cursor-pointer">U</button>
-                    <span class="text-[10px] text-slate-400 ml-auto hidden sm:inline">Selecciona texto para aplicar estilo</span>
+                    <span class="text-[10px] text-emerald-700 font-semibold ml-auto hidden sm:inline"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Guardado automático</span>
                   </div>
                   <div id="edQRich_${qIdx}"
                        contenteditable="true"
                        data-qidx="${qIdx}"
-                       style="font-family: '${escapeHtml(qFont)}', sans-serif;"
-                       class="ed-q-rich w-full px-3.5 py-2.5 text-sm text-slate-900 min-h-[42px] focus:outline-none leading-relaxed">${sanitizeRichQuizHtml(qItem.q || '')}</div>
+                       oninput="scheduleQuizAutosave('${modId}')"
+                       onblur="scheduleQuizAutosave('${modId}', true)"
+                       style="font-family: '${escapeHtml(qFont)}', sans-serif; font-size: ${escapeHtml(qItem.fontSize || '14px')};"
+                       class="ed-q-rich w-full px-3.5 py-2.5 text-slate-900 min-h-[44px] focus:outline-none leading-relaxed">${sanitizeRichQuizHtml(qItem.q || '')}</div>
                 </div>
               </div>
 
@@ -3260,6 +3384,21 @@ const DEFAULT_AUDIENCE_CATALOG = [
       document.execCommand(cmd, false, null);
     }
 
+    const QUIZ_FONT_SIZES = [
+      { val: "12px", label: "12 px (Compacto)" },
+      { val: "14px", label: "14 px (Normal)" },
+      { val: "16px", label: "16 px (Mediano)" },
+      { val: "18px", label: "18 px (Grande)" },
+      { val: "20px", label: "20 px (Extra Grande)" },
+      { val: "24px", label: "24 px (Título)" }
+    ];
+
+    function buildFontSizeOptionsHTML(selectedSize) {
+      return QUIZ_FONT_SIZES.map(s =>
+        `<option value="${s.val}" ${selectedSize === s.val ? 'selected' : ''}>${s.label}</option>`
+      ).join('');
+    }
+
     function applyQuizPromptFont(modId, qIdx, fontName) {
       const box = document.getElementById(`edQRich_${qIdx}`);
       if (box) {
@@ -3268,8 +3407,172 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (quizzesBank[modId]?.questions[qIdx]) {
         quizzesBank[modId].questions[qIdx].fontFamily = fontName;
       }
-      saveAdminQuizChanges(modId, true);
+      scheduleQuizAutosave(modId, true);
     }
+
+    function applyQuizPromptFontSize(modId, qIdx, fontSize) {
+      const box = document.getElementById(`edQRich_${qIdx}`);
+      if (box) {
+        box.style.fontSize = fontSize;
+      }
+      if (quizzesBank[modId]?.questions[qIdx]) {
+        quizzesBank[modId].questions[qIdx].fontSize = fontSize;
+      }
+      scheduleQuizAutosave(modId, true);
+    }
+
+    function onQuizModuleSelectorChange() {
+      // Flush any pending edits of previous module before switching
+      if (quizAutosaveTimer) {
+        clearTimeout(quizAutosaveTimer);
+        quizAutosaveTimer = null;
+      }
+      renderAdminQuizEditor();
+    }
+
+    function captureQuizDomToMemory(modId) {
+      const qCfg = quizzesBank[modId];
+      if (!qCfg) return;
+      const minPassEl = document.getElementById('admQuizMinPass');
+      const maxScoreEl = document.getElementById('admQuizMaxScore');
+      if (minPassEl) qCfg.minPass = Number(minPassEl.value || 80);
+      if (maxScoreEl) qCfg.maxScore = Number(maxScoreEl.value || 100);
+
+      document.querySelectorAll('.ed-q-rich').forEach(el => {
+        const idx = Number(el.dataset.qidx);
+        if (qCfg.questions[idx]) {
+          qCfg.questions[idx].q = sanitizeRichQuizHtml(el.innerHTML).trim();
+          if (el.style.fontSize) qCfg.questions[idx].fontSize = el.style.fontSize;
+        }
+      });
+      document.querySelectorAll('.ed-q-pts').forEach(el => {
+        const idx = Number(el.dataset.qidx);
+        if (qCfg.questions[idx]) qCfg.questions[idx].points = Number(el.value || 10);
+      });
+      document.querySelectorAll('.ed-q-opt').forEach(el => {
+        const idx = Number(el.dataset.qidx);
+        const oIdx = Number(el.dataset.oidx);
+        if (qCfg.questions[idx] && qCfg.questions[idx].options) qCfg.questions[idx].options[oIdx] = el.value;
+      });
+      document.querySelectorAll('.ed-q-pair').forEach(el => {
+        const idx = Number(el.dataset.qidx);
+        const pIdx = Number(el.dataset.pidx);
+        const side = el.dataset.side;
+        if (qCfg.questions[idx] && qCfg.questions[idx].pairs && qCfg.questions[idx].pairs[pIdx]) {
+          qCfg.questions[idx].pairs[pIdx][side] = el.value;
+        }
+      });
+      document.querySelectorAll('.ed-q-order-step').forEach(el => {
+        const idx = Number(el.dataset.qidx);
+        const sIdx = Number(el.dataset.sidx);
+        if (qCfg.questions[idx] && qCfg.questions[idx].orderSteps) {
+          qCfg.questions[idx].orderSteps[sIdx] = el.value;
+        }
+      });
+      document.querySelectorAll('.ed-q-grid-row').forEach(el => {
+        const idx = Number(el.dataset.qidx);
+        const rIdx = Number(el.dataset.ridx);
+        if (qCfg.questions[idx] && qCfg.questions[idx].gridRows) {
+          qCfg.questions[idx].gridRows[rIdx] = el.value;
+        }
+      });
+      document.querySelectorAll('.ed-q-grid-col').forEach(el => {
+        const idx = Number(el.dataset.qidx);
+        const cIdx = Number(el.dataset.cidx);
+        if (qCfg.questions[idx] && qCfg.questions[idx].gridCols) {
+          qCfg.questions[idx].gridCols[cIdx] = el.value;
+        }
+      });
+      document.querySelectorAll('.ed-q-gen').forEach(el => {
+        const idx = Number(el.dataset.qidx);
+        const gfield = el.dataset.gfield;
+        if (!qCfg.questions[idx]) return;
+        qCfg.questions[idx][gfield] = el.value;
+      });
+
+      qCfg.questions.forEach((qItem, idx) => {
+        if (qItem.type === 'tf') {
+          const sel = document.querySelector(`input[name="ed_tf_${idx}"]:checked`);
+          if (sel) qItem.correctBool = (sel.value === 'true');
+        } else if (qItem.type === 'mcq' || qItem.type === 'dropdown') {
+          const sel = document.querySelector(`input[name="ed_mcq_${idx}"]:checked`);
+          if (sel) qItem.correct = Number(sel.value);
+        } else if (qItem.type === 'checkboxes') {
+          const checkedIndices = [];
+          document.querySelectorAll(`.ed-q-chk-corr[data-qidx="${idx}"]`).forEach(chk => {
+            if (chk.checked) checkedIndices.push(Number(chk.dataset.oidx));
+          });
+          qItem.correctMultiple = checkedIndices;
+        } else if (qItem.type === 'grid_radio' || qItem.type === 'grid_checkbox') {
+          const gAns = {};
+          document.querySelectorAll(`.ed-q-grid-ans[data-qidx="${idx}"]`).forEach(inp => {
+            const rIdx = Number(inp.dataset.ridx);
+            const cIdx = Number(inp.dataset.cidx);
+            if (!gAns[rIdx]) gAns[rIdx] = [];
+            if (inp.checked) gAns[rIdx].push(cIdx);
+          });
+          qItem.gridAnswers = gAns;
+        }
+      });
+
+      const nowIso = new Date().toISOString();
+      localCmsUpdatedAt = nowIso;
+      localStorage.setItem('ihfb_cms_data_v6', JSON.stringify({
+        audiences: AUDIENCE_CATALOG,
+        modules: ALL_MODULES_MASTER,
+        quizzes: quizzesBank,
+        updatedAt: nowIso
+      }));
+    }
+
+    function scheduleQuizAutosave(modId, immediate = false) {
+      if (!modId) modId = document.getElementById('admQuizModSelect')?.value;
+      if (!modId) return;
+      hasUnsavedLocalDraft = true;
+      captureQuizDomToMemory(modId);
+
+      const pill = document.getElementById('admQuizAutosavePill');
+      const txt = document.getElementById('admQuizAutosaveText');
+      if (pill && txt) {
+        pill.className = "px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold flex items-center gap-1.5";
+        txt.textContent = "Guardando borrador...";
+      }
+
+      clearTimeout(quizAutosaveTimer);
+      quizAutosaveTimer = setTimeout(async () => {
+        captureQuizDomToMemory(modId);
+        await saveCmsState(false);
+        if (pill && txt) {
+          const tStr = new Date().toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          pill.className = "px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1.5";
+          txt.textContent = `Autoguardado ${tStr}`;
+        }
+      }, immediate ? 80 : 650);
+    }
+
+    // Global delegated listener so ANY input/change inside Evaluaciones captures & autosaves immediately without re-rendering
+    document.addEventListener('DOMContentLoaded', () => {
+      const qList = document.getElementById('admQuizQuestionsList');
+      if (qList) {
+        qList.addEventListener('input', () => {
+          const modId = document.getElementById('admQuizModSelect')?.value;
+          if (modId) scheduleQuizAutosave(modId, false);
+        });
+        qList.addEventListener('change', () => {
+          const modId = document.getElementById('admQuizModSelect')?.value;
+          if (modId) scheduleQuizAutosave(modId, true);
+        });
+      }
+      ['admQuizMinPass', 'admQuizMaxScore'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', () => {
+            const modId = document.getElementById('admQuizModSelect')?.value;
+            if (modId) scheduleQuizAutosave(modId, false);
+          });
+        }
+      });
+    });
 
     let draggedQuizQuestionIdx = null;
 
@@ -3441,8 +3744,23 @@ const DEFAULT_AUDIENCE_CATALOG = [
     function saveAdminQuizChanges(modId, silent = false) {
       const qCfg = quizzesBank[modId];
       if (!qCfg) return;
-      qCfg.minPass = Number(document.getElementById('admQuizMinPass').value || 80);
-      qCfg.maxScore = Number(document.getElementById('admQuizMaxScore').value || 100);
+      clearTimeout(quizAutosaveTimer);
+      captureQuizDomToMemory(modId);
+      qCfg.questions.forEach(qItem => {
+        if (Array.isArray(qItem.options)) qItem.options = qItem.options.map(s => String(s || '').trim());
+      });
+      saveCmsState(!silent);
+      if (!silent) {
+        renderAdminQuizEditor();
+        const pill = document.getElementById('admQuizAutosavePill');
+        const txt = document.getElementById('admQuizAutosaveText');
+        if (pill && txt) {
+          const tStr = new Date().toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          pill.className = "px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1.5";
+          txt.textContent = `Sincronizado ${tStr}`;
+        }
+      }
+      return;
 
       document.querySelectorAll('.ed-q-rich').forEach(el => {
         const idx = Number(el.dataset.qidx);
@@ -3519,6 +3837,292 @@ const DEFAULT_AUDIENCE_CATALOG = [
       });
 
       saveCmsState(!silent);
+    }
+
+    // ==================== IMPORTADOR AUTOMÁTICO DESDE DOCUMENTO (.DOCX / .XLSX / TEXTO) ====================
+    let parsedDocQuestionsBuffer = [];
+
+    function openImportQuizDocModal() {
+      parsedDocQuestionsBuffer = [];
+      document.getElementById('importDocFileName').textContent = 'Ningún archivo seleccionado aún';
+      document.getElementById('importDocRawTextarea').value = '';
+      document.getElementById('importDocPreviewBox').innerHTML = '';
+      document.getElementById('importDocDetectedSummary').textContent = '0 preguntas detectadas';
+      const modal = document.getElementById('importQuizDocModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeImportQuizDocModal() {
+      const modal = document.getElementById('importQuizDocModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function fillImportSampleTemplate() {
+      const sample = `1. [Opción múltiple] (20 pts) ¿Cuál es el botón oficial para ingresar a la plataforma?
+*a) Iniciar sesión con Google
+b) Correo y contraseña manual
+c) Registro de invitado
+d) Acceso sin credenciales
+
+2. [Verdadero/Falso] (20 pts) Al activar Pasar lista en ENCENDIDO se registra la asistencia en tiempo real.
+Respuesta: Verdadero
+
+3. [Casillas] (20 pts) Selecciona las acciones válidas en Clase Regular en Tiempo Real:
+*a) Cambiar una lección de Privado a En público
+*b) Desplegar unidades de aprendizaje
+c) Borrar el historial de alumnos
+
+4. [Hotspot] (20 pts) Haz clic en el botón "Pasar lista" dentro de la barra superior del aula.
+Objetivo: Botón Pasar lista
+
+5. [Ordenamiento] (20 pts) Ordena los pasos para enviar una tarea:
+1) Seleccionar unidad
+2) Marcar el tema
+3) Elegir estudiantes y presionar Enviar`;
+      document.getElementById('importDocRawTextarea').value = sample;
+      previewParsedDocQuestions();
+    }
+
+    async function handleQuizDocFileUpload(inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      document.getElementById('importDocFileName').textContent = file.name;
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      try {
+        if (ext === 'docx' && window.mammoth) {
+          const arrayBuffer = await file.arrayBuffer();
+          const result = await window.mammoth.extractRawText({ arrayBuffer });
+          document.getElementById('importDocRawTextarea').value = result.value || '';
+          previewParsedDocQuestions();
+        } else if ((ext === 'xlsx' || ext === 'xls' || ext === 'csv') && window.XLSX) {
+          const arrayBuffer = await file.arrayBuffer();
+          const wb = window.XLSX.read(arrayBuffer, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = window.XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          const textBlocks = rows.map((r, idx) => {
+            const q = r.Pregunta || r.Enunciado || r.Question || Object.values(r)[0] || '';
+            const t = r.Tipo || r.Type || 'Opción múltiple';
+            const pts = r.Puntos || r.Puntaje || r.Points || 10;
+            const corr = String(r.Correcta || r.Correctas || r.Respuesta || '').trim();
+            const incorr = String(r.Incorrectas || r.Distractores || '').split('|').map(s => s.trim()).filter(Boolean);
+            let out = `${idx + 1}. [${t}] (${pts} pts) ${q}
+`;
+            if (corr) {
+              corr.split('|').map(s => s.trim()).filter(Boolean).forEach(c => { out += `* ${c}
+`; });
+            }
+            incorr.forEach(ic => { out += `- ${ic}
+`; });
+            return out.trim();
+          }).join('
+
+');
+          document.getElementById('importDocRawTextarea').value = textBlocks;
+          previewParsedDocQuestions();
+        } else {
+          const txt = await file.text();
+          document.getElementById('importDocRawTextarea').value = txt;
+          previewParsedDocQuestions();
+        }
+      } catch (err) {
+        showAdmToast("No se pudo leer el archivo seleccionado", true);
+      }
+    }
+
+    function detectQuestionTypeFromTag(tagRaw) {
+      const t = String(tagRaw || '').toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      if (t.includes('hotspot') || t.includes('zona activa')) return 'hotspot';
+      if (t.includes('verdadero') || t.includes('falso') || t === 'vf' || t === 'tf') return 'tf';
+      if (t.includes('casilla') || t.includes('multiple respuesta') || t.includes('varias')) return 'checkboxes';
+      if (t.includes('desplegable') || t.includes('dropdown')) return 'dropdown';
+      if (t.includes('corta') || t.includes('short')) return 'short';
+      if (t.includes('parrafo') || t.includes('abierta') || t.includes('ensayo')) return 'paragraph';
+      if (t.includes('empareja') || t.includes('relacion') || t.includes('match')) return 'match';
+      if (t.includes('orden') || t.includes('secuencia')) return 'ordering';
+      if (t.includes('cloze') || t.includes('espacio') || t.includes('completar')) return 'cloze';
+      if (t.includes('escala')) return 'linear_scale';
+      return 'mcq';
+    }
+
+    function parseDocumentTextToQuestions(rawText) {
+      const lines = String(rawText || '').split(/
+?
+/).map(l => l.trim()).filter(Boolean);
+      const blocks = [];
+      let current = null;
+
+      lines.forEach(line => {
+        const qMatch = line.match(/^(?:Pregunta\s*)?(\d+)[\.\)\-:]\s*(.+)$/i);
+        // Only treat numbered line as a new question if we aren't inside an ordering step or if it has a [Type] tag or text > 18 chars
+        const isOrderingStep = current && current.detectedType === 'ordering' && !/\[.+\]/.test(line);
+        if (qMatch && !isOrderingStep) {
+          if (current) blocks.push(current);
+          let headerText = qMatch[2];
+          let detectedType = null;
+          let pts = 10;
+
+          const typeMatch = headerText.match(/\[([^\]]+)\]/);
+          if (typeMatch) {
+            detectedType = detectQuestionTypeFromTag(typeMatch[1]);
+            headerText = headerText.replace(typeMatch[0], '').trim();
+          }
+          const ptsMatch = headerText.match(/\((\d+)\s*(?:pts?|puntos?)\)/i);
+          if (ptsMatch) {
+            pts = Number(ptsMatch[1]) || 10;
+            headerText = headerText.replace(ptsMatch[0], '').trim();
+          }
+
+          current = {
+            q: headerText,
+            detectedType: detectedType,
+            points: pts,
+            rawLines: []
+          };
+        } else if (current) {
+          current.rawLines.push(line);
+        }
+      });
+      if (current) blocks.push(current);
+
+      return blocks.map(b => {
+        let qType = b.detectedType;
+        if (!qType) {
+          if (/hotspot|zona activa/i.test(b.q)) qType = 'hotspot';
+          else if (b.rawLines.some(l => /^respuesta\s*:\s*(verdadero|falso|true|false)/i.test(l))) qType = 'tf';
+          else if (b.rawLines.filter(l => /^\*|\(correcta\)|\[x\]/i.test(l)).length > 1) qType = 'checkboxes';
+          else if (b.rawLines.some(l => /↔|->|=>/.test(l))) qType = 'match';
+          else if (/\[[^\]]+\]/.test(b.q)) qType = 'cloze';
+          else qType = 'mcq';
+        }
+
+        const item = {
+          type: qType,
+          q: b.q,
+          points: b.points,
+          fontFamily: 'Plus Jakarta Sans',
+          fontSize: '14px'
+        };
+
+        if (qType === 'hotspot') {
+          const targetLine = b.rawLines.find(l => /^(?:objetivo|zona|target)\s*:/i.test(l));
+          item.hotspotTarget = targetLine ? targetLine.replace(/^(?:objetivo|zona|target)\s*:/i, '').trim() : 'Zona activa (subir imagen)';
+          item.hotspotBox = { x: 25, y: 25, w: 50, h: 50 };
+        } else if (qType === 'tf') {
+          const ansLine = b.rawLines.find(l => /verdadero|falso|true|false/i.test(l)) || '';
+          item.correctBool = !/falso|false/i.test(ansLine);
+        } else if (qType === 'short') {
+          const ansLine = b.rawLines.find(l => /^(?:respuesta|correcta)\s*:/i.test(l)) || b.rawLines[0] || '';
+          item.expectedAnswer = ansLine.replace(/^(?:respuesta|correcta)\s*:/i, '').trim();
+          item.placeholderText = 'Escribe tu respuesta breve...';
+          item.maxChars = 120;
+        } else if (qType === 'paragraph') {
+          item.expectedAnswer = b.rawLines.join(' ');
+        } else if (qType === 'match') {
+          item.pairs = b.rawLines.map(l => {
+            const parts = l.split(/↔|->|=>|\|/);
+            return { left: (parts[0] || '').trim(), right: (parts[1] || '').trim() };
+          }).filter(p => p.left && p.right);
+          if (item.pairs.length < 2) item.pairs = [{ left: 'Premisa 1', right: 'Respuesta 1' }, { left: 'Premisa 2', right: 'Respuesta 2' }];
+        } else if (qType === 'ordering') {
+          item.orderSteps = b.rawLines.map(l => l.replace(/^(?:\d+[\.\)\-]|[a-zA-Z][\.\)])\s*/, '').trim()).filter(Boolean);
+          if (item.orderSteps.length < 2) item.orderSteps = ['Paso 1', 'Paso 2'];
+        } else if (qType === 'cloze') {
+          item.clozeTemplate = b.q;
+        } else {
+          // mcq, checkboxes, dropdown
+          const options = [];
+          const correctIndices = [];
+          b.rawLines.forEach(l => {
+            const isCorr = /^\*|\(correcta\)|\[x\]|\(x\)/i.test(l);
+            const cleanOpt = l
+              .replace(/^\*\s*/, '')
+              .replace(/^\[x\]\s*/i, '')
+              .replace(/^\(x\)\s*/i, '')
+              .replace(/\(correcta\)/ig, '')
+              .replace(/\(incorrecta\)/ig, '')
+              .replace(/^(?:[a-zA-Z0-9]+[\.\)\-]|[\-\•])\s*/, '')
+              .trim();
+            if (cleanOpt) {
+              if (isCorr) correctIndices.push(options.length);
+              options.push(cleanOpt);
+            }
+          });
+          if (options.length < 2) {
+            options.push('Opción correcta', 'Opción incorrecta');
+          }
+          item.options = options;
+          if (qType === 'checkboxes') {
+            item.correctMultiple = correctIndices.length ? correctIndices : [0];
+            item.gradingMode = 'all_or_nothing';
+          } else {
+            item.correct = correctIndices.length ? correctIndices[0] : 0;
+          }
+        }
+        return item;
+      });
+    }
+
+    function previewParsedDocQuestions() {
+      const raw = document.getElementById('importDocRawTextarea')?.value || '';
+      parsedDocQuestionsBuffer = parseDocumentTextToQuestions(raw);
+      document.getElementById('importDocDetectedSummary').textContent = `${parsedDocQuestionsBuffer.length} pregunta(s) lista(s) para importar`;
+      const box = document.getElementById('importDocPreviewBox');
+      if (!parsedDocQuestionsBuffer.length) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = `
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Vista Previa de Estructura Detectada</div>
+        <div class="space-y-2 max-h-52 overflow-y-auto custom-scroll pr-1">
+          ${parsedDocQuestionsBuffer.map((q, i) => {
+            const meta = QUESTION_TYPE_META[q.type] || { label: q.type };
+            const extraNote = q.type === 'hotspot'
+              ? '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold">Subir imagen al crear</span>'
+              : (q.options ? `<span class="text-slate-500">${q.options.length} opciones</span>` : '');
+            return `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono font-bold text-[#090D16]">#${i + 1}</span>
+                    <span class="px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] font-bold text-[10.5px]">${meta.label}</span>
+                    <span class="font-mono text-[10.5px] text-slate-500">${q.points} pts</span>
+                    ${extraNote}
+                  </div>
+                  <div class="font-bold text-slate-800 truncate mt-1">${escapeHtml(q.q)}</div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function confirmImportParsedQuestions() {
+      if (!parsedDocQuestionsBuffer.length) {
+        previewParsedDocQuestions();
+      }
+      if (!parsedDocQuestionsBuffer.length) {
+        showAdmToast("No se detectaron preguntas válidas en el texto o archivo", true);
+        return;
+      }
+      const modId = document.getElementById('admQuizModSelect').value;
+      if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 80, maxScore: 100, questions: [] };
+      captureQuizDomToMemory(modId);
+
+      const mode = document.getElementById('importDocInsertMode')?.value || 'append';
+      if (mode === 'replace') {
+        quizzesBank[modId].questions = JSON.parse(JSON.stringify(parsedDocQuestionsBuffer));
+      } else {
+        quizzesBank[modId].questions.push(...JSON.parse(JSON.stringify(parsedDocQuestionsBuffer)));
+      }
+
+      closeImportQuizDocModal();
+      saveCmsState(true);
+      renderAdminQuizEditor();
+      showAdmToast(`${parsedDocQuestionsBuffer.length} pregunta(s) creadas automáticamente`);
     }
 
     // ==================== VISTA PREVIA INTERACTIVA DEL QUIZ (ESTILO GOOGLE FORMS) ====================
@@ -3792,7 +4396,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <input type="text" id="prevShort_${idx}" maxlength="${maxC}" placeholder="${escapeHtml(qItem.placeholderText || 'Escribe tu respuesta breve...')}" class="exec-input w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium">
@@ -3804,7 +4408,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">Revisión manual</span>
                 ${ptsBadge}
               </div>
@@ -3817,7 +4421,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="text-[11px] font-semibold text-[#1A64FF]">Selecciona todas las opciones que apliquen:</div>
@@ -3837,7 +4441,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <select id="prevDrop_${idx}" class="exec-input w-full px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800">
@@ -3856,7 +4460,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="p-4 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -3877,7 +4481,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
@@ -3901,7 +4505,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">Revisión manual</span>
                 ${ptsBadge}
               </div>
@@ -3921,7 +4525,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
@@ -3936,7 +4540,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="grid grid-cols-2 gap-3">
@@ -3951,7 +4555,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div id="prevMatchHost_${idx}">${buildPrevMatchHTML(idx, qItem)}</div>
@@ -3963,7 +4567,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div id="prevOrderHost_${idx}">${buildPrevOrderHTML(idx, qItem)}</div>
@@ -3985,7 +4589,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="p-4 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-800 leading-loose">${htmlSentence}</div>
@@ -3997,7 +4601,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               ${qItem.hotspotImg ? `
@@ -4016,7 +4620,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
             <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
               <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-              <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif;">${sanitizeRichQuizHtml(qItem.q)}</span>
+              <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
               ${ptsBadge}
             </div>
             <div class="space-y-2">
