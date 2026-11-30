@@ -4483,6 +4483,63 @@ const DEFAULT_AUDIENCE_CATALOG = [
       parseQuizDocumentPreview();
     }
 
+    function extractDocxParagraphText(pNode) {
+      let text = '';
+      function walkRuns(node) {
+        if (!node) return;
+        if (node.nodeName === 'w:t') {
+          text += node.textContent || '';
+        } else if (node.nodeName === 'w:br' || node.nodeName === 'w:cr') {
+          text += '\n';
+        } else if (node.nodeName === 'w:tab') {
+          text += ' ';
+        } else if (node.childNodes) {
+          Array.from(node.childNodes).forEach(walkRuns);
+        }
+      }
+      walkRuns(pNode);
+      return text;
+    }
+
+    function extractDocxContainerLines(containerNode, outLines) {
+      if (!containerNode || !containerNode.childNodes) return;
+      Array.from(containerNode.childNodes).forEach(node => {
+        if (node.nodeName === 'w:p') {
+          const rawP = extractDocxParagraphText(node);
+          rawP.split('\n').forEach(sub => {
+            const clean = sub.trim();
+            if (clean) outLines.push(clean);
+          });
+        } else if (node.nodeName === 'w:tbl') {
+          const trs = Array.from(node.childNodes).filter(n => n.nodeName === 'w:tr');
+          if (!trs.length) return;
+          const maxCols = Math.max(...trs.map(tr => Array.from(tr.childNodes).filter(n => n.nodeName === 'w:tc').length));
+
+          if (maxCols <= 1) {
+            // 1-column layout container table (used in Word to box each question block):
+            // Recurse into each cell so every paragraph and nested data table keeps its exact structure!
+            trs.forEach(tr => {
+              const tcs = Array.from(tr.childNodes).filter(n => n.nodeName === 'w:tc');
+              tcs.forEach(tc => extractDocxContainerLines(tc, outLines));
+            });
+          } else {
+            // Multi-column data table (such as Cuadrícula de varias opciones / casillas):
+            trs.forEach(tr => {
+              const tcs = Array.from(tr.childNodes).filter(n => n.nodeName === 'w:tc');
+              const rowCells = tcs.map(tc => {
+                const cellLines = [];
+                extractDocxContainerLines(tc, cellLines);
+                return cellLines.join(' ').trim();
+              });
+              if (rowCells.some(c => c.length > 0)) {
+                outLines.push(rowCells.join(' | '));
+              }
+            });
+          }
+        }
+      });
+    }
+
     async function handleQuizDocFileUpload(inputEl) {
       const file = inputEl?.files?.[0];
       if (!file) return;
@@ -4505,28 +4562,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const xmlDoc = parser.parseFromString(xmlStr, 'application/xml');
           const body = xmlDoc.getElementsByTagName('w:body')[0];
           const outLines = [];
-
-          if (body) {
-            Array.from(body.childNodes).forEach(node => {
-              if (node.nodeName === 'w:p') {
-                const runs = Array.from(node.getElementsByTagName('w:t'));
-                const txt = runs.map(t => t.textContent).join('').trim();
-                if (txt) outLines.push(txt);
-              } else if (node.nodeName === 'w:tbl') {
-                const trs = Array.from(node.getElementsByTagName('w:tr'));
-                trs.forEach(tr => {
-                  const tcs = Array.from(tr.getElementsByTagName('w:tc'));
-                  const rowCells = tcs.map(tc => {
-                    const ps = Array.from(tc.getElementsByTagName('w:p'));
-                    return ps.map(p => Array.from(p.getElementsByTagName('w:t')).map(t => t.textContent).join('')).join(' ').trim();
-                  });
-                  if (rowCells.some(c => c.length > 0)) {
-                    outLines.push(rowCells.join(' | '));
-                  }
-                });
-              }
-            });
-          }
+          extractDocxContainerLines(body, outLines);
           extractedText = outLines.join('\n');
         } else if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
           if (typeof XLSX !== 'undefined') {
@@ -4642,15 +4678,15 @@ const DEFAULT_AUDIENCE_CATALOG = [
         let detectedType = null;
         let pts = 10;
         let promptLines = [];
-        let inOptionsSection = false;
+        let sectionPhase = 'prompt'; // 'prompt' | 'options' | 'answer'
         const optionLines = [];
         const tableRows = [];
-        let explicitCorrectText = '';
+        let explicitCorrectLines = [];
 
         blk.forEach((line, lIdx) => {
           let work = line;
 
-          // 1. Extract `Tipo :[...]` or `[Tipo: ...]` if present on this line
+          // 1. Extract `Tipo :[...]` or `[Tipo: ...]`
           const tipoPrefixMatch = work.match(/^(?:\d+[\.\)\-:]\s*)?tipo\s*:\s*\[([^\]]+)\]\s*(.*)$/i);
           if (tipoPrefixMatch) {
             detectedType = mapDocTypeLabelToCode(tipoPrefixMatch[1]);
@@ -4674,11 +4710,11 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
           if (!work) return;
 
-          // 2. Check if line is `Respuestas correctas:` / `Respuesta correcta:`
+          // 2. Check if line starts `Respuestas correctas:` / `Respuesta correcta:`
           const corrMatch = work.match(/^(?:respuestas?\s+correctas?|correctas?|respuesta|answer)\s*:\s*(.*)$/i);
           if (corrMatch) {
-            explicitCorrectText = corrMatch[1].trim();
-            inOptionsSection = false;
+            sectionPhase = 'answer';
+            if (corrMatch[1].trim()) explicitCorrectLines.push(corrMatch[1].trim());
             return;
           }
 
@@ -4688,7 +4724,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             const beforeOpt = inlineOptMarker[1].replace(/^(?:pregunta|enunciado)\s*:\s*/i, '').trim();
             const afterOpt = inlineOptMarker[2].trim();
             if (beforeOpt) promptLines.push(beforeOpt);
-            inOptionsSection = true;
+            sectionPhase = 'options';
             if (afterOpt) {
               if (afterOpt.includes('|')) tableRows.push(afterOpt.split('|').map(c => c.trim()));
               else optionLines.push(afterOpt);
@@ -4696,22 +4732,29 @@ const DEFAULT_AUDIENCE_CATALOG = [
             return;
           }
 
-          // 4. Strip optional `Pregunta:` prefix without requiring it
-          if (!inOptionsSection) {
+          if (sectionPhase === 'prompt') {
             const strippedPrompt = work.replace(/^(?:pregunta|enunciado)\s*:\s*/i, '').trim();
             if (strippedPrompt) promptLines.push(strippedPrompt);
             return;
           }
 
-          // 5. Inside `Opciones de respuesta`: collect table rows (`|`) or individual options
-          if (work.includes('|')) {
-            tableRows.push(work.split('|').map(c => c.trim()));
-          } else {
-            optionLines.push(work);
+          if (sectionPhase === 'options') {
+            if (work.includes('|')) {
+              tableRows.push(work.split('|').map(c => c.trim()));
+            } else {
+              optionLines.push(work);
+            }
+            return;
+          }
+
+          if (sectionPhase === 'answer') {
+            explicitCorrectLines.push(work);
           }
         });
 
+        const explicitCorrectText = explicitCorrectLines.join(' ').trim();
         const questionText = promptLines.join(' ').trim() || 'Pregunta importada';
+
         if (!detectedType) {
           if (tableRows.length >= 2) detectedType = 'grid_radio';
           else if (/\[[^\]]+\]/.test(questionText)) detectedType = 'cloze';
@@ -4721,7 +4764,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           else detectedType = 'mcq';
         }
 
-        // Parse options & starred indicators
+        // Parse EVERY option under `Opciones de respuesta:` (whether 2, 3, 4, 5 or more!)
         const cleanOptions = [];
         const correctIndices = [];
         optionLines.forEach(rawOpt => {
@@ -4741,7 +4784,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           }
         });
 
-        // Match `explicitCorrectText` against `cleanOptions` (supports letters A/B/C/D, full text, or `X y Y` phrases)
+        // Match `explicitCorrectText` against `cleanOptions`
         if (explicitCorrectText && cleanOptions.length > 0 && detectedType !== 'ordering' && detectedType !== 'tf') {
           const cleanedCorr = explicitCorrectText.replace(/\.$/, '').trim();
           if (/^[a-zA-Z]$/.test(cleanedCorr)) {
