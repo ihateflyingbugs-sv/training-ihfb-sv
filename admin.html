@@ -149,12 +149,32 @@
         if (s && s.email) {
           document.documentElement.classList.add('ihfb-has-session');
         }
+        var t = sessionStorage.getItem('ihfb_adm_active_tab_v1') || localStorage.getItem('ihfb_adm_active_tab_v1') || 'accesos';
+        document.documentElement.setAttribute('data-adm-tab', t);
       } catch (e) {}
     })();
   </script>
   <style>
     html.ihfb-has-session #adminLoginGate { display: none !important; }
     html.ihfb-has-session #adminConsoleApp { display: flex !important; }
+    .adm-section { display: none; }
+    html[data-adm-tab="accesos"] #viewAdm-accesos,
+    html[data-adm-tab="asignaciones"] #viewAdm-asignaciones,
+    html[data-adm-tab="modulos"] #viewAdm-modulos,
+    html[data-adm-tab="evaluaciones"] #viewAdm-evaluaciones,
+    html[data-adm-tab="dashboard"] #viewAdm-dashboard,
+    html[data-adm-tab="informacion"] #viewAdm-informacion {
+      display: block !important;
+    }
+    html[data-adm-tab="accesos"] #navAdm-accesos,
+    html[data-adm-tab="asignaciones"] #navAdm-asignaciones,
+    html[data-adm-tab="modulos"] #navAdm-modulos,
+    html[data-adm-tab="evaluaciones"] #navAdm-evaluaciones,
+    html[data-adm-tab="dashboard"] #navAdm-dashboard,
+    html[data-adm-tab="informacion"] #navAdm-informacion {
+      background-color: #1A64FF !important;
+      color: #FFFFFF !important;
+    }
     html, body {
       margin: 0;
       padding: 0;
@@ -448,7 +468,7 @@
               </div>
 
               <div class="nav-item-wrap relative">
-                <button type="button" onclick="switchAdminTab('dashboard')" id="navAdm-dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-[#1A64FF] transition cursor-pointer">
+                <button type="button" onclick="switchAdminTab('dashboard')" id="navAdm-dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer">
                   <span class="w-7 h-7 rounded-lg bg-white/15 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-chart-pie text-xs"></i></span>
                   <span class="sb-hide truncate">5. Dashboard</span>
                 </button>
@@ -510,7 +530,7 @@
         <!-- ================================================================ -->
         <!-- SECTION 1: ACCESOS (REFINED PROPORTIONAL DIRECTORY & PILL SWITCH)-->
         <!-- ================================================================ -->
-        <section id="viewAdm-accesos" class="adm-section space-y-5">
+        <section id="viewAdm-accesos" class="adm-section hidden space-y-5">
           <div class="exec-card px-6 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <span class="text-[11px] font-bold uppercase tracking-wider text-[#1A64FF]">Seguridad & Gobernanza</span>
@@ -768,7 +788,7 @@
         <!-- ================================================================ -->
         <!-- SECTION 5: DASHBOARD EJECUTIVO DE CAPACITACIÓN (CORPORATE BI)    -->
         <!-- ================================================================ -->
-        <section id="viewAdm-dashboard" class="adm-section space-y-5">
+        <section id="viewAdm-dashboard" class="adm-section hidden space-y-5">
           <!-- Header & Comprehensive Filter Toolbar -->
           <div class="exec-card p-5 sm:p-6 space-y-4">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -1811,6 +1831,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
     function switchAdminTab(tab) {
       toggleMobileAdmSidebar(false);
+      document.documentElement.setAttribute('data-adm-tab', tab);
       try {
         sessionStorage.setItem('ihfb_adm_active_tab_v1', tab);
         localStorage.setItem('ihfb_adm_active_tab_v1', tab);
