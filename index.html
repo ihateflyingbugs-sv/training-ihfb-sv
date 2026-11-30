@@ -1358,7 +1358,7 @@
         </div>
 
         <!-- Full-Height Cloned Platform Canvas -->
-        <div id="practiceStudioViewport" class="flex-1 flex flex-col overflow-y-scroll bg-white"></div>
+        <div id="practiceStudioViewport" class="relative flex-1 flex flex-col overflow-y-scroll bg-white"></div>
       </div>
     </div>
   </div>
@@ -4473,27 +4473,28 @@ function formatVideoEmbedUrl(rawUrl) {
 
       const renderDrawerLessonItem = (lObj) => {
         const isPub = (m2SimState.lessonVisibility[lObj.visKey] || "En público") === "En público";
-        const isCurrent = m2SimState.realtimeLessonNum === lObj.num;
+        const pubPos = publicLessons.findIndex(p => p.num === lObj.num);
         return `
-          <div class="py-3 first:pt-2 last:pb-1 space-y-1.5 ${isCurrent && isPub ? 'bg-slate-50/90 -mx-2 px-2 rounded-xl' : ''}">
-            <div class="flex items-center gap-2 relative">
+          <div class="px-3.5 py-2.5 rounded-xl border ${isPub ? 'border-slate-200/90 bg-white hover:border-[#2563EB]' : 'border-slate-200/60 bg-slate-50/80 opacity-75'} flex items-center justify-between gap-2 text-xs transition">
+            <div onclick="${isPub ? `m2SimState.realtimeLessonNum=${lObj.num}; m2SimState.realtimeSlideIdx=1; m2SimState.rtLessonDrawerOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))` : `showSimMistakeToast('Esta clase está En privado. Cámbiala a En público para visualizarla en Clase regular en tiempo real.')`}"
+                 class="flex items-center gap-2 min-w-0 flex-1 ${isPub ? 'cursor-pointer' : 'cursor-not-allowed'}">
               <span class="w-5 h-5 rounded-md ${isPub ? 'bg-purple-100 text-purple-600' : 'bg-slate-200 text-slate-500'} flex items-center justify-center text-[10px] shrink-0"><i class="fa-solid fa-cube"></i></span>
+              <span class="font-bold ${isPub ? 'text-slate-900 hover:text-[#2563EB]' : 'text-slate-500'} truncate">${lObj.title}</span>
+              ${isPub && pubPos !== -1 ? `<span class="text-[10px] font-mono text-slate-400 shrink-0">(${pubPos + 1}/${publicLessons.length})</span>` : ''}
+            </div>
+            <div class="relative shrink-0">
               <button type="button" onclick="event.stopPropagation(); m2SimState.rtDrawerConfigDropdown=(m2SimState.rtDrawerConfigDropdown==='${lObj.visKey}' ? null : '${lObj.visKey}'); renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-                      class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${isPub ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-slate-200 text-slate-600'}">
-                <i class="fa-solid ${isPub ? 'fa-lock-open' : 'fa-lock'} text-[9px]"></i>
+                      class="px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 cursor-pointer ${isPub ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-slate-200 text-slate-600'}">
+                <i class="fa-solid ${isPub ? 'fa-lock-open' : 'fa-lock'} text-[8.5px]"></i>
                 <span>${isPub ? 'En público' : 'En privado'}</span>
-                <i class="fa-solid fa-caret-down text-[9px] ml-0.5"></i>
+                <i class="fa-solid fa-chevron-down text-[8px]"></i>
               </button>
               ${m2SimState.rtDrawerConfigDropdown === lObj.visKey ? `
-                <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-7 top-6 z-50 w-36 bg-white rounded-xl border border-slate-200 shadow-xl py-1 text-xs">
+                <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute right-0 top-6 z-50 w-36 bg-white rounded-xl border border-slate-200 shadow-xl py-1 text-xs">
                   <button type="button" onclick="setM2LessonVisibility('${lObj.visKey}', 'En público'); m2SimState.rtDrawerConfigDropdown=null;" class="w-full px-3 py-1.5 text-left hover:bg-emerald-50 font-semibold text-[#059669] flex items-center gap-1.5 cursor-pointer"><i class="fa-solid fa-lock-open text-[9px]"></i>En público</button>
                   <button type="button" onclick="setM2LessonVisibility('${lObj.visKey}', 'En privado'); m2SimState.rtDrawerConfigDropdown=null;" class="w-full px-3 py-1.5 text-left hover:bg-slate-100 font-semibold text-slate-600 flex items-center gap-1.5 cursor-pointer"><i class="fa-solid fa-lock text-[9px]"></i>En privado</button>
                 </div>
               ` : ''}
-            </div>
-            <div onclick="${isPub ? `m2SimState.realtimeLessonNum=${lObj.num}; m2SimState.realtimeSlideIdx=1; m2SimState.rtLessonDrawerOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))` : `showSimMistakeToast('Esta clase está En privado. Cámbiala a En público para visualizarla en Clase regular en tiempo real.')`}"
-                 class="text-[13px] font-extrabold leading-snug break-words ${isPub ? 'text-slate-900 hover:text-[#2563EB] cursor-pointer' : 'text-slate-400 cursor-not-allowed'}">
-              ${lObj.title}
             </div>
           </div>
         `;
@@ -4501,25 +4502,25 @@ function formatVideoEmbedUrl(rawUrl) {
 
       const lessonDrawerModalHTML = m2SimState.rtLessonDrawerOpen ? `
         <div onclick="m2SimState.rtLessonDrawerOpen=false; m2SimState.rtDrawerConfigDropdown=null; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-             class="fixed inset-0 bg-slate-950/40 z-50 flex items-stretch justify-start">
+             class="absolute inset-0 bg-slate-950/40 z-50 flex items-stretch justify-start p-3 sm:p-5">
           <div onclick="event.stopPropagation(); if(m2SimState.rtDrawerConfigDropdown){m2SimState.rtDrawerConfigDropdown=null; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));}"
-               style="background-color:#FFFFFF;" class="w-full max-w-[340px] sm:max-w-[365px] h-full bg-white border-r border-slate-200 shadow-2xl p-5 flex flex-col overflow-hidden">
+               style="background-color:#FFFFFF;" class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-5 flex flex-col overflow-hidden">
             <div class="flex items-start justify-between gap-2 pb-4 shrink-0">
-              <div class="min-w-0">
+              <div>
                 <div class="text-[11px] font-medium text-slate-400">Lista de clases</div>
-                <h4 class="text-base sm:text-[17px] font-extrabold text-slate-900 mt-0.5 leading-snug">Clase de Lenguaje 6° grado</h4>
+                <h4 class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">Clase de Lenguaje 6° grado</h4>
               </div>
               <button type="button" onclick="m2SimState.rtLessonDrawerOpen=false; m2SimState.rtDrawerConfigDropdown=null; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-                      class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-800 flex items-center justify-center text-base shrink-0 cursor-pointer">×</button>
+                      class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-800 flex items-center justify-center text-base cursor-pointer">×</button>
             </div>
 
-            <div class="flex-1 overflow-y-auto custom-scroll space-y-3.5 pr-1">
-              <!-- Card 01: Repaso -->
+            <div class="flex-1 overflow-y-auto custom-scroll space-y-3 pr-0.5">
+              <!-- Card 01: Repaso (image_1befec.png) -->
               <div class="rounded-2xl border border-slate-200/90 bg-white p-4 space-y-3 shadow-2xs">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="space-y-1.5 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="space-y-1.5">
                     <div class="flex items-center gap-2.5 text-[11px] text-slate-500 relative">
-                      <span class="flex items-center gap-1 font-medium shrink-0"><i class="fa-solid fa-book-open text-slate-400"></i>01</span>
+                      <span class="flex items-center gap-1 font-medium"><i class="fa-solid fa-book-open text-slate-400"></i>01</span>
                       <button type="button" onclick="event.stopPropagation(); m2SimState.rtDrawerConfigDropdown=(m2SimState.rtDrawerConfigDropdown==='d_unit1' ? null : 'd_unit1'); renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
                               class="font-semibold text-slate-700 hover:text-slate-950 flex items-center gap-1 cursor-pointer">
                         <span>Cambiar configuración</span>
@@ -4528,27 +4529,27 @@ function formatVideoEmbedUrl(rawUrl) {
                       ${renderDrawerConfigMenu('d_unit1', 'setM2Unit1Visibility')}
                     </div>
                     <div onclick="m2SimState.rtDrawerUnit1Open=!m2SimState.rtDrawerUnit1Open; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-                         class="text-[15px] font-extrabold text-slate-900 leading-snug cursor-pointer">Repaso</div>
+                         class="text-sm sm:text-[15px] font-extrabold text-slate-900 cursor-pointer">Repaso</div>
                   </div>
                   <button type="button" onclick="m2SimState.rtDrawerUnit1Open=!m2SimState.rtDrawerUnit1Open; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-                          class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer">
+                          class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer">
                     <i class="fa-solid fa-chevron-${m2SimState.rtDrawerUnit1Open ? 'up' : 'down'} text-xs"></i>
                   </button>
                 </div>
                 ${m2SimState.rtDrawerUnit1Open ? `
-                  <div class="divide-y divide-slate-100 pt-1 border-t border-slate-100">
+                  <div class="space-y-2 pt-1 border-t border-slate-100">
                     ${renderDrawerLessonItem(allLessonsCatalog[0])}
                     ${renderDrawerLessonItem(allLessonsCatalog[1])}
                   </div>
                 ` : ''}
               </div>
 
-              <!-- Card 02: Unidad 2. El mundo de la novela -->
+              <!-- Card 02: Unidad 2. El mundo de la novela (image_1befec.png) -->
               <div class="rounded-2xl border border-slate-200/90 bg-white p-4 space-y-3 shadow-2xs">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="space-y-1.5 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="space-y-1.5">
                     <div class="flex items-center gap-2.5 text-[11px] text-slate-500 relative">
-                      <span class="flex items-center gap-1 font-medium shrink-0"><i class="fa-solid fa-book-open text-slate-400"></i>02</span>
+                      <span class="flex items-center gap-1 font-medium"><i class="fa-solid fa-book-open text-slate-400"></i>02</span>
                       <button type="button" onclick="event.stopPropagation(); m2SimState.rtDrawerConfigDropdown=(m2SimState.rtDrawerConfigDropdown==='d_unit2' ? null : 'd_unit2'); renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
                               class="font-semibold text-slate-700 hover:text-slate-950 flex items-center gap-1 cursor-pointer">
                         <span>Cambiar configuración</span>
@@ -4557,15 +4558,15 @@ function formatVideoEmbedUrl(rawUrl) {
                       ${renderDrawerConfigMenu('d_unit2', 'setM2Unit2Visibility')}
                     </div>
                     <div onclick="m2SimState.rtDrawerUnit2Open=!m2SimState.rtDrawerUnit2Open; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-                         class="text-[15px] font-extrabold text-slate-900 leading-snug cursor-pointer">Unidad 2. El mundo de la novela</div>
+                         class="text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug cursor-pointer">Unidad 2. El mundo de la novela</div>
                   </div>
                   <button type="button" onclick="m2SimState.rtDrawerUnit2Open=!m2SimState.rtDrawerUnit2Open; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-                          class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer">
+                          class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer">
                     <i class="fa-solid fa-chevron-${m2SimState.rtDrawerUnit2Open ? 'up' : 'down'} text-xs"></i>
                   </button>
                 </div>
                 ${m2SimState.rtDrawerUnit2Open ? `
-                  <div class="divide-y divide-slate-100 pt-1 border-t border-slate-100">
+                  <div class="space-y-2 pt-1 border-t border-slate-100">
                     ${renderDrawerLessonItem(allLessonsCatalog[2])}
                     ${renderDrawerLessonItem(allLessonsCatalog[3])}
                   </div>
@@ -4974,7 +4975,7 @@ function formatVideoEmbedUrl(rawUrl) {
 
       const rollCallModalHTML = m2SimState.rtRollCallModalOpen ? `
         <div onclick="m2SimState.rtRollCallModalOpen=false; m2SimState.rtRollCallOpenMenuId=null; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-             class="fixed inset-0 bg-slate-950/50 z-50 flex items-center justify-center p-4">
+             class="absolute inset-0 bg-slate-950/50 z-50 flex items-center justify-center p-4">
           <div onclick="event.stopPropagation(); if(m2SimState.rtRollCallOpenMenuId){m2SimState.rtRollCallOpenMenuId=null; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));}" style="background-color:#FFFFFF;" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
             <!-- Fixed Header -->
             <div class="px-5 pt-4 pb-2 border-b border-slate-100 space-y-3 shrink-0">
@@ -5089,7 +5090,7 @@ function formatVideoEmbedUrl(rawUrl) {
 
       const refDeleteConfirmModalHTML = m2SimState.rtRefDeleteConfirmId ? `
         <div onclick="m2SimState.rtRefDeleteConfirmId=null; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-             class="fixed inset-0 bg-slate-950/50 z-50 flex items-center justify-center p-4">
+             class="absolute inset-0 bg-slate-950/50 z-50 flex items-center justify-center p-4">
           <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="w-full max-w-xs bg-white rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4 text-left">
             <h5 class="text-base font-extrabold text-slate-900 leading-snug">Eliminar material de referencia</h5>
             <p class="text-xs text-slate-500 leading-relaxed">
@@ -5445,7 +5446,7 @@ function formatVideoEmbedUrl(rawUrl) {
 
       return `
         <div onclick="m2SimState.aiModalOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-             class="fixed inset-0 bg-slate-950/55 z-50 flex items-center justify-center p-4">
+             class="absolute inset-0 bg-slate-950/55 z-50 flex items-center justify-center p-4">
           <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="w-full max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <h4 class="text-base font-extrabold text-slate-900">Enviar aprendizaje personalizado con IA</h4>
