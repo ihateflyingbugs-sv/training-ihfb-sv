@@ -4793,101 +4793,198 @@ const DEFAULT_AUDIENCE_CATALOG = [
     function downloadOfficialWordTemplate() {
       const htmlDoc = `
         <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-        <head><meta charset='utf-8'><title>Plantilla Oficial de Evaluación IHFB</title>
+        <head><meta charset='utf-8'><title>Plantilla Oficial de Evaluación — 14 Tipos IHFB</title>
         <style>
-          body { font-family: Arial, sans-serif; font-size: 11pt; line-height: 1.45; color: #111827; }
-          table.qbox { width: 100%; border-collapse: collapse; margin-bottom: 14pt; }
-          table.qbox td { border: 1px solid #CBD5E1; padding: 10pt; vertical-align: top; }
+          body { font-family: Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #111827; }
+          table.qmaster { width: 100%; border-collapse: collapse; margin-bottom: 12pt; }
+          table.qmaster td { border: 1px solid #94A3B8; padding: 8pt 10pt; vertical-align: top; }
+          table.qmaster td.qnum { width: 34pt; text-align: center; font-weight: bold; background: #F1F5F9; }
           table.gridtbl { width: 100%; border-collapse: collapse; margin-top: 6pt; margin-bottom: 6pt; }
           table.gridtbl th, table.gridtbl td { border: 1px solid #94A3B8; padding: 5pt; text-align: center; }
           table.gridtbl td:first-child, table.gridtbl th:first-child { text-align: left; }
         </style>
         </head>
         <body>
-          <h2>Plantilla Oficial de Evaluación — IHFB Training Studio</h2>
-          <p>Mantén las etiquetas <b>Tipo :[...]</b>, <b>Pregunta:</b>, <b>Opciones de respuesta:</b> y <b>Respuesta correcta:</b> para que el sistema genere cada tarjeta automáticamente.</p>
-
-          <table class="qbox"><tr><td>
-            <p><b>Tipo :[Opción múltiple]</b></p>
-            <p><b>Pregunta:</b> ¿Qué botón debes presionar en la pantalla de inicio para ingresar con tu cuenta institucional?</p>
-            <p><b>Opciones de respuesta:</b></p>
-            <p>Iniciar sesión con Google</p>
-            <p>Iniciar sesión manual</p>
-            <p>Crear cuenta local</p>
-            <p>Recuperar contraseña</p>
-            <p><b>Respuesta correcta:</b> A.</p>
-          </td></tr></table>
-
-          <table class="qbox"><tr><td>
-            <p><b>Tipo :[Casillas de verificación]</b></p>
-            <p><b>Pregunta:</b> Selecciona los dos elementos que se visualizan dentro de cada tarjeta de clase:</p>
-            <p><b>Opciones de respuesta:</b></p>
-            <p>Botón «Ir al aula &gt;» en el extremo derecho.</p>
-            <p>Datos de grado, sección, asignatura y modalidad debajo del título.</p>
-            <p>Porcentaje de asistencia diaria del grupo.</p>
-            <p>Estado de conexión en tiempo real de los estudiantes.</p>
-            <p><b>Respuestas correctas:</b> Botón «Ir al aula &gt;» y datos de grado/sección/asignatura.</p>
-          </td></tr></table>
-
-          <table class="qbox"><tr><td>
-            <p><b>Tipo :[Verdadero / Falso]</b></p>
-            <p><b>Pregunta:</b> En la pantalla de inicio de sesión, el único método disponible es mediante una cuenta de Google.</p>
-            <p><b>Opciones de respuesta:</b></p>
-            <p>Verdadero</p>
-            <p>Falso</p>
-            <p><b>Respuesta correcta:</b> Falso</p>
-          </td></tr></table>
-
-          <table class="qbox"><tr><td>
-            <p><b>Tipo :[Ordenamiento / Secuencia]</b></p>
-            <p><b>Pregunta:</b> Ordena los pasos del flujo estándar para acceder a un aula específica:</p>
-            <p><b>Opciones de respuesta:</b></p>
-            <p>Iniciar el navegador web Google Chrome.</p>
-            <p>Ingresar a la dirección web proporcionada.</p>
-            <p>Hacer clic en «Iniciar sesión con Google».</p>
-            <p>Presionar el botón «Ir al aula &gt;».</p>
-            <p><b>Respuesta correcta:</b> 1 → 2 → 3 → 4</p>
-          </td></tr></table>
-
-          <table class="qbox"><tr><td>
-            <p><b>Tipo :[Cuadrícula de varias opciones]</b></p>
-            <p><b>Pregunta:</b> Relaciona cada elemento de la interfaz con la acción que ejecuta:</p>
-            <p><b>Opciones de respuesta:</b></p>
-            <p>Filas / Enunciados:</p>
-            <p>Criterio 1: Botón «Iniciar sesión con Google»</p>
-            <p>Criterio 2: Selector desplegable de año</p>
-            <p>Criterio 3: Botón «Ir al aula &gt;»</p>
-            <p>Columnas / Opciones:</p>
-            <p>Columna A: Abre el espacio de trabajo de la clase</p>
-            <p>Columna B: Filtra las clases por ciclo lectivo</p>
-            <p>Columna C: Autentica al usuario con credenciales guardadas</p>
-            <p>CLAVE DE RESPUESTAS CORRECTAS (1 POR FILA)</p>
-            <table class="gridtbl">
-              <tr><th>Fila</th><th>Columna A</th><th>Columna B</th><th>Columna C</th></tr>
-              <tr><td>Criterio 1</td><td>○</td><td>○</td><td>◉</td></tr>
-              <tr><td>Criterio 2</td><td>○</td><td>◉</td><td>○</td></tr>
-              <tr><td>Criterio 3</td><td>◉</td><td>○</td><td>○</td></tr>
-            </table>
-            <p><b>Respuestas correctas:</b> Indicadas con (◉).</p>
-          </td></tr></table>
-
-          <table class="qbox"><tr><td>
-            <p><b>Tipo :[Zona activa (Hotspot) - Visual]</b></p>
-            <p><b>Pregunta:</b> Haz clic sobre el botón correspondiente para iniciar sesión con tu cuenta institucional.</p>
-            <p><b>Opciones de respuesta:</b></p>
-            <p><b>Respuesta correcta:</b> Clic en el botón “Iniciar sesión con Google”</p>
-          </td></tr></table>
+          <h2>Quiz modelo de preguntas — Plantilla Oficial (14 Tipos)</h2>
+          <table class="qmaster">
+            <tr>
+              <td class="qnum">1</td>
+              <td>
+                <p><b>Tipo :[Ordenamiento / Secuencia]</b></p>
+                <p><b>Pregunta:</b> Ordena los pasos del flujo estándar para acceder a un aula específica desde el escritorio de la computadora:</p>
+                <p><b>Opciones de respuesta:</b></p>
+                <p>Ingresar a la dirección web proporcionada (aidt.app o dominio institucional).</p>
+                <p>Iniciar el navegador web Google Chrome.</p>
+                <p>Presionar el botón «Ir al aula &gt;» en la tarjeta de la asignatura correspondiente.</p>
+                <p>Hacer clic en «Iniciar sesión con Google» y seleccionar la cuenta autorizada.</p>
+                <p><b>Respuesta correcta:</b> 1 → 2 → 3 → 4 (en ese orden lógico).</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">2</td>
+              <td>
+                <p><b>Tipo :[Verdadero / Falso]</b></p>
+                <p><b>Pregunta:</b> En la pantalla de inicio de sesión de la plataforma, el único método de autenticación disponible es mediante una cuenta de Google; no existe opción para ingresar correo electrónico y contraseña manualmente.</p>
+                <p><b>Opciones de respuesta:</b></p>
+                <p>Verdadero</p>
+                <p>Falso</p>
+                <p><b>Respuesta correcta:</b> Falso (también está disponible el ingreso manual con correo electrónico y contraseña).</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">3</td>
+              <td>
+                <p><b>Tipo :[Casillas de verificación]</b></p>
+                <p><b>Pregunta:</b> Selecciona los dos elementos que se visualizan dentro de cada tarjeta de clase en la pantalla principal «Lista de Aula» (ejemplo: 6A Clase de Matemática):</p>
+                <p><b>Opciones de respuesta:</b></p>
+                <p>Botón «Ir al aula &gt;» en el extremo derecho.</p>
+                <p>Datos de grado, sección, asignatura y modalidad debajo del título.</p>
+                <p>Porcentaje de asistencia diaria del grupo.</p>
+                <p>Estado de conexión en tiempo real de los estudiantes.</p>
+                <p><b>Respuestas correctas:</b></p>
+                <p>Botón «Ir al aula &gt;» en el extremo derecho.</p>
+                <p>Datos de grado, sección, asignatura y modalidad debajo del título.</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">4</td>
+              <td>
+                <p><b>Tipo :[Cuadrícula de varias opciones]</b></p>
+                <p><b>Pregunta:</b> Relaciona cada elemento de la interfaz de acceso con la acción que ejecuta:</p>
+                <p><b>Opciones de respuestas:</b></p>
+                <p>Filas / Enunciados:</p>
+                <p>Criterio 1: Botón «Iniciar sesión con Google»</p>
+                <p>Criterio 2: Selector desplegable de año (ej. 2026)</p>
+                <p>Criterio 3: Botón «Ir al aula &gt;»</p>
+                <p>Columnas / Opciones:</p>
+                <p>Columna A: Abre el espacio de trabajo de la clase</p>
+                <p>Columna B: Filtra las clases por ciclo lectivo</p>
+                <p>Columna C: Autentica al usuario con credenciales guardadas</p>
+                <p>CLAVE DE RESPUESTAS CORRECTAS (1 POR FILA)</p>
+                <table class="gridtbl">
+                  <tr><th>Fila</th><th>Columna A (Abre el espacio de trabajo de la clase)</th><th>Columna B (Filtra las clases por ciclo lectivo)</th><th>Columna C (Autentica al usuario con credenciales guardadas)</th></tr>
+                  <tr><td>Criterio 1 (Botón «Iniciar sesión con Google»)</td><td>○</td><td>○</td><td>◉</td></tr>
+                  <tr><td>Criterio 2 (Selector desplegable de año (ej. 2026))</td><td>○</td><td>◉</td><td>○</td></tr>
+                  <tr><td>Criterio 3 (Botón «Ir al aula &gt;»)</td><td>◉</td><td>○</td><td>○</td></tr>
+                </table>
+                <p><b>Respuestas correctas:</b> Indicadas con (◉).</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">5</td>
+              <td>
+                <p><b>Tipo: [Zona activa (Hotspot) - Visual]</b></p>
+                <p><b>Pregunta:</b> Un docente ingresa por primera vez a la plataforma y debe acceder utilizando el método principal de autenticación vinculado a su correo institucional. Haz clic sobre el botón correspondiente en la imagen.</p>
+                <p><b>Opciones de respuestas:</b></p>
+                <p><b>Respuesta correcta:</b> Clic en el botón “Iniciar sesión con Google”</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">6</td>
+              <td>
+                <p><b>Tipo: [Opción múltiple]</b></p>
+                <p><b>Pregunta:</b> ¿Qué visualiza el usuario inmediatamente después de completar el inicio de sesión?</p>
+                <p><b>Opciones de respuesta:</b></p>
+                <p>El historial completo de calificaciones del año anterior.</p>
+                <p>El formulario de configuración de su perfil institucional.</p>
+                <p>La lista de aulas disponibles en la plataforma.</p>
+                <p>La ventana de descarga de los manuales de usuario.</p>
+                <p><b>Respuesta correcta:</b> C.</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">7</td>
+              <td>
+                <p><b>Tipo :[Rellenar espacios en blanco (Cloze)]</b></p>
+                <p><b>Pregunta:</b> Completa la regla sobre la gestión de visibilidad en Lista de clases regulares: «La visibilidad de los contenidos puede modificarse de forma masiva para toda la clase, por bloques de [unidad*|estudiante|turno], o de manera individual; para que una lección pueda impartirse, debe aparecer con el indicador verde en estado [En público*|Privado|Solo lectura]».</p>
+                <p><b>Opciones de respuesta:</b></p>
+                <p><b>Respuesta correcta:</b> unidad | En público</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">8</td>
+              <td>
+                <p><b>Tipo :[Emparejamiento (Relación de columnas)]</b></p>
+                <p><b>Pregunta:</b> Relaciona cada herramienta de la barra superior de «Modo Clase» con su efecto en la sesión:</p>
+                <p><b>Opciones de respuesta:</b></p>
+                <p>Sincronización: ON | Alinea automáticamente las pantallas de los estudiantes con la diapositiva del docente.</p>
+                <p>Bloqueo de pantalla: ON | Suspende la interacción en los equipos de los alumnos para centrar su atención.</p>
+                <p>Pizarra: ON | Habilita herramientas de dibujo, texto y puntero sobre la actividad proyectada.</p>
+                <p><b>Respuestas correctas:</b> Relación exacta izquierda ↔ derecha.</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">9</td>
+              <td>
+                <p><b>Tipo :[Subir archivos]</b></p>
+                <p><b>Pregunta:</b> Descarga el archivo Excel del control de asistencia de la fecha “Miércoles 25 de noviembre”, y adjunta el archivo descargado como evidencia práctica.</p>
+                <p><b>Opciones de respuesta:</b></p>
+                <p><b>Respuesta correcta:</b> Formatos: PDF, JPG, PNG, XLSX | Máx: 10 MB | Archivos: 2</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">10</td>
+              <td>
+                <p><b>Tipo :[Respuesta corta]</b></p>
+                <p><b>Pregunta:</b> Además del nombre del estudiante y su estado de respuesta en la actividad actual, ¿qué otro dato cronometrado se registra en la tercera columna del panel derecho «Detalle por estudiante»?</p>
+                <p><b>Opciones de respuesta:</b></p>
+                <p><b>Respuesta correcta:</b> Tiempo de aprendizaje, tiempo de aprendizaje, Tiempo de Aprendizaje, TIEMPO DE APRENDIZAJE, El tiempo de aprendizaje, El Tiempo de Aprendizaje.</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">11</td>
+              <td>
+                <p><b>Tipo :[Desplegable]</b></p>
+                <p><b>Pregunta:</b> En la sección Estado de aprendizaje por unidad dentro de «Mi progreso», las barras de cada actividad se colorean según el porcentaje de respuestas correctas del grupo. Selecciona qué rango porcentual corresponde al color verde (Alta tasa de respuestas correctas):</p>
+                <p><b>Opciones de respuesta:</b></p>
+                <p>70% – 100%</p>
+                <p>30% a 70%</p>
+                <p>0% a 30%</p>
+                <p>50% a 80%</p>
+                <p><b>Respuesta correcta:</b> A.</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">12</td>
+              <td>
+                <p><b>Tipo :[Párrafo]</b></p>
+                <p><b>Pregunta:</b> Explica brevemente el procedimiento que debe seguir un docente cuando detecta que sus aulas asignadas no aparecen en la pantalla principal «Lista de Aula» debido al filtro de ciclo lectivo:</p>
+                <p><b>Opciones de respuesta:</b></p>
+                <p><b>Respuesta correcta:</b> Criterio de evaluación: El participante debe indicar que se debe ubicar el selector desplegable de año debajo de las pestañas «Aulas con clases» y «Todo», cambiarlo al año lectivo vigente y verificar que se carguen sus grupos.</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">13</td>
+              <td>
+                <p><b>Tipo :[Escala lineal]</b></p>
+                <p><b>Pregunta:</b> En una escala del 1 al 5, ¿qué nivel de prioridad tiene activar «Modo Clase» antes de impartir una sesión regular para que quede registrada en las estadísticas de supervisión?</p>
+                <p><b>Opciones de respuesta:</b></p>
+                <p>1 = Nada prioritario | 5 = Totalmente indispensable</p>
+                <p><b>Respuesta correcta:</b> 5</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="qnum">14</td>
+              <td>
+                <p><b>Tipo :[Fecha y Hora]</b></p>
+                <p><b>Pregunta:</b> Selecciona la fecha y hora programada para el cierre de la auditoría semanal de asistencia en la consola de supervisión:</p>
+                <p><b>Opciones de respuesta:</b></p>
+                <p>Fecha y Hora (AAAA-MM-DD HH:MM)</p>
+                <p><b>Respuesta correcta:</b> 2026-11-27 17:00</p>
+              </td>
+            </tr>
+          </table>
         </body>
         </html>
       `;
-      const blob = new Blob(['﻿' + htmlDoc], { type: 'application/msword;charset=utf-8' });
+      const blob = new Blob(['\ufeff' + htmlDoc], { type: 'application/msword;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Plantilla_Evaluacion_IHFB.doc';
+      a.download = 'Plantilla_Evaluacion_14_Tipos_IHFB.doc';
       a.click();
       URL.revokeObjectURL(url);
-      showAdmToast("Plantilla Word (.doc) descargada");
+      showAdmToast("Plantilla completa de 14 tipos descargada");
     }
 
     function downloadSampleQuizTemplateCSV() {
@@ -4982,16 +5079,29 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const maxCols = Math.max(...trs.map(tr => Array.from(tr.childNodes).filter(n => n.nodeName === 'w:tc').length));
 
           if (maxCols <= 1) {
-            // 1-column layout container table (used in Word to box each question block):
-            // Recurse into each cell so every paragraph and nested data table keeps its exact structure!
             trs.forEach(tr => {
               const tcs = Array.from(tr.childNodes).filter(n => n.nodeName === 'w:tc');
               tcs.forEach(tc => extractDocxContainerLines(tc, outLines));
             });
           } else {
-            // Multi-column data table (such as Cuadrícula de varias opciones / casillas):
             trs.forEach(tr => {
               const tcs = Array.from(tr.childNodes).filter(n => n.nodeName === 'w:tc');
+              if (tcs.length === 2) {
+                const col0Lines = [];
+                extractDocxContainerLines(tcs[0], col0Lines);
+                const col0Txt = col0Lines.join(' ').trim();
+                if (/^\d+$/.test(col0Txt)) {
+                  const col1Lines = [];
+                  extractDocxContainerLines(tcs[1], col1Lines);
+                  if (col1Lines.length > 0) {
+                    outLines.push(col0Txt + ' | ' + col1Lines[0]);
+                    for (let k = 1; k < col1Lines.length; k++) {
+                      outLines.push(col1Lines[k]);
+                    }
+                  }
+                  return;
+                }
+              }
               const rowCells = tcs.map(tc => {
                 const cellLines = [];
                 extractDocxContainerLines(tc, cellLines);
@@ -5188,12 +5298,25 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const inlineOptMarker = work.match(/^(.*?)\s*opciones\s+de\s+respuestas?\s*:?\s*(.*)$/i);
           if (inlineOptMarker) {
             const beforeOpt = inlineOptMarker[1].replace(/^(?:pregunta|enunciado)\s*:\s*/i, '').trim();
-            const afterOpt = inlineOptMarker[2].replace(/^\[[^\]]+\]\s*(?:pregunta\s*:\s*)?.*$/i, '').trim();
+            let afterOpt = inlineOptMarker[2].trim();
+            // Ignore duplicated header like `[Cuadrícula de varias opciones]Pregunta: ...`
+            if (/^\[[^\]]+\]\s*pregunta\s*:/i.test(afterOpt)) afterOpt = '';
             if (beforeOpt) promptLines.push(beforeOpt);
             sectionPhase = 'options';
             if (afterOpt) {
-              if (afterOpt.includes('|')) tableRows.push(afterOpt.split('|').map(c => c.trim()));
-              else optionLines.push(afterOpt);
+              const splitAns = afterOpt.split(/\s*\|?\s*(?:respuestas?\s+correctas?|correctas?|respuesta|answer)\s*:\s*/i);
+              const optChunk = splitAns[0].trim();
+              if (optChunk) {
+                if (optChunk.includes('|')) {
+                  optChunk.split('|').map(c => c.trim()).filter(Boolean).forEach(c => optionLines.push(c));
+                } else {
+                  optionLines.push(optChunk);
+                }
+              }
+              if (splitAns.length > 1 && splitAns[1].trim()) {
+                sectionPhase = 'answer';
+                explicitCorrectLines.push(splitAns[1].trim());
+              }
             }
             return;
           }
