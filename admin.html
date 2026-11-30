@@ -229,6 +229,11 @@
       visibility: visible !important;
       transform: translateX(0) !important;
     }
+    .ed-q-rich:empty:before {
+      content: attr(data-placeholder);
+      color: #94A3B8;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="bg-[#F3F5F8] text-slate-900 antialiased overflow-x-hidden">
@@ -3089,6 +3094,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
         ).join('');
         const qFont = qItem.fontFamily || 'Plus Jakarta Sans';
         const qFontSize = qItem.fontSize || '14px';
+        const qTextAlign = qItem.textAlign || 'left';
+        const qLineHeight = qItem.lineHeight || '1.5';
 
         return `
           <div id="quizCardBlock_${qIdx}"
@@ -3106,6 +3113,9 @@ const DEFAULT_AUDIENCE_CATALOG = [
                         title="Arrastra desde aquí para mover esta pregunta a cualquier posición"
                         class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#1A64FF] text-slate-600 hover:text-white font-bold text-xs cursor-grab active:cursor-grabbing select-none transition">⋮⋮ Mover</span>
                   <span class="px-2.5 py-1 rounded-lg bg-[#090D16] text-white font-mono text-[11px] font-bold">Pregunta #${qIdx + 1}</span>
+                  <button type="button" onclick="insertEmptyQuestionAfter('${modId}', ${qIdx})" title="Agregar nueva pregunta vacía debajo de esta" class="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shadow-2xs transition cursor-pointer">
+                    <i class="fa-solid fa-plus"></i>
+                  </button>
                   <select onchange="moveQuizQuestionToIndex('${modId}', ${qIdx}, Number(this.value))" title="Mover directamente a otra posición" class="exec-input px-2 py-1 text-[11px] font-bold text-slate-700 bg-slate-50 cursor-pointer">
                     ${positionOptions}
                   </select>
@@ -3119,7 +3129,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                   </span>
                 </div>
 
-                <!-- Rich Text Formatting Toolbar: All Fonts + Font Size + Bold, Italic, Underline -->
+                <!-- Rich Text Formatting Toolbar: Font, Size, B/I/U, All Alignments & Line Spacing -->
                 <div class="rounded-xl border border-slate-200 bg-white overflow-hidden focus-within:border-[#1A64FF] focus-within:ring-2 focus-within:ring-[#1A64FF]/15 transition">
                   <div class="px-2.5 py-1.5 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center gap-1.5">
                     <div class="flex items-center gap-1.5 pr-2 border-r border-slate-200">
@@ -3136,16 +3146,30 @@ const DEFAULT_AUDIENCE_CATALOG = [
                       </select>
                       <button type="button" onmousedown="event.preventDefault(); stepQuizPromptFontSize('${modId}', ${qIdx}, 1)" title="Aumentar tamaño de letra" class="w-6 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-bold text-[10.5px] flex items-center justify-center transition cursor-pointer">A+</button>
                     </div>
-                    <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('bold', ${qIdx})" title="Negrita (Ctrl+B)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-extrabold text-xs flex items-center justify-center transition cursor-pointer">B</button>
-                    <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('italic', ${qIdx})" title="Cursiva (Ctrl+I)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 italic font-serif font-bold text-xs flex items-center justify-center transition cursor-pointer">I</button>
-                    <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('underline', ${qIdx})" title="Subrayado (Ctrl+U)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 underline font-bold text-xs flex items-center justify-center transition cursor-pointer">U</button>
-                    <span class="text-[10px] text-slate-400 ml-auto hidden sm:inline">Autoguardado al escribir</span>
+                    <div class="flex items-center gap-0.5 pr-2 border-r border-slate-200">
+                      <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('bold', ${qIdx})" title="Negrita (Ctrl+B)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 font-extrabold text-xs flex items-center justify-center transition cursor-pointer">B</button>
+                      <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('italic', ${qIdx})" title="Cursiva (Ctrl+I)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 italic font-serif font-bold text-xs flex items-center justify-center transition cursor-pointer">I</button>
+                      <button type="button" onmousedown="event.preventDefault(); execQuizRichCmd('underline', ${qIdx})" title="Subrayado (Ctrl+U)" class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 underline font-bold text-xs flex items-center justify-center transition cursor-pointer">U</button>
+                    </div>
+                    <div class="flex items-center gap-0.5 pr-2 border-r border-slate-200">
+                      <button type="button" id="edQAlignBtn_${qIdx}_left" onmousedown="event.preventDefault(); applyQuizPromptAlign('${modId}', ${qIdx}, 'left')" title="Alinear a la izquierda" class="w-7 h-7 rounded-lg ${qTextAlign === 'left' ? 'bg-[#090D16] text-white' : 'hover:bg-slate-200/80 text-slate-700'} text-[11px] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-align-left"></i></button>
+                      <button type="button" id="edQAlignBtn_${qIdx}_center" onmousedown="event.preventDefault(); applyQuizPromptAlign('${modId}', ${qIdx}, 'center')" title="Centrar texto" class="w-7 h-7 rounded-lg ${qTextAlign === 'center' ? 'bg-[#090D16] text-white' : 'hover:bg-slate-200/80 text-slate-700'} text-[11px] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-align-center"></i></button>
+                      <button type="button" id="edQAlignBtn_${qIdx}_right" onmousedown="event.preventDefault(); applyQuizPromptAlign('${modId}', ${qIdx}, 'right')" title="Alinear a la derecha" class="w-7 h-7 rounded-lg ${qTextAlign === 'right' ? 'bg-[#090D16] text-white' : 'hover:bg-slate-200/80 text-slate-700'} text-[11px] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-align-right"></i></button>
+                      <button type="button" id="edQAlignBtn_${qIdx}_justify" onmousedown="event.preventDefault(); applyQuizPromptAlign('${modId}', ${qIdx}, 'justify')" title="Justificar texto" class="w-7 h-7 rounded-lg ${qTextAlign === 'justify' ? 'bg-[#090D16] text-white' : 'hover:bg-slate-200/80 text-slate-700'} text-[11px] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-align-justify"></i></button>
+                    </div>
+                    <div class="flex items-center gap-1" title="Interlineado (espaciado entre líneas)">
+                      <i class="fa-solid fa-arrows-up-down text-[10px] text-slate-400"></i>
+                      <select id="edQLineHeightSel_${qIdx}" data-qidx="${qIdx}" onchange="applyQuizPromptLineHeight('${modId}', ${qIdx}, this.value)" title="Interlineado" class="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg px-1.5 py-1 focus:outline-none focus:border-[#1A64FF] cursor-pointer">
+                        ${buildLineHeightOptionsHTML(qLineHeight)}
+                      </select>
+                    </div>
                   </div>
                   <div id="edQRich_${qIdx}"
                        contenteditable="true"
                        data-qidx="${qIdx}"
-                       style="font-family: '${escapeHtml(qFont)}', sans-serif; font-size: ${escapeHtml(qFontSize)};"
-                       class="ed-q-rich w-full px-3.5 py-2.5 text-slate-900 min-h-[42px] focus:outline-none leading-relaxed">${sanitizeRichQuizHtml(qItem.q || '')}</div>
+                       data-placeholder="Escribe aquí el enunciado de la pregunta..."
+                       style="font-family: '${escapeHtml(qFont)}', sans-serif; font-size: ${escapeHtml(qFontSize)}; text-align: ${escapeHtml(qTextAlign)}; line-height: ${escapeHtml(qLineHeight)};"
+                       class="ed-q-rich w-full px-3.5 py-2.5 text-slate-900 min-h-[42px] focus:outline-none">${sanitizeRichQuizHtml(qItem.q || '')}</div>
                 </div>
               </div>
 
@@ -3427,6 +3451,84 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const idx = QUIZ_FONT_SIZES.indexOf(cur);
       const nextIdx = Math.max(0, Math.min(QUIZ_FONT_SIZES.length - 1, (idx === -1 ? 2 : idx) + delta));
       applyQuizPromptFontSize(modId, qIdx, QUIZ_FONT_SIZES[nextIdx]);
+    }
+
+    const QUIZ_LINE_HEIGHTS = [
+      { val: "1.0",  label: "1.0" },
+      { val: "1.15", label: "1.15" },
+      { val: "1.35", label: "1.35" },
+      { val: "1.5",  label: "1.5" },
+      { val: "1.75", label: "1.75" },
+      { val: "2.0",  label: "2.0" },
+      { val: "2.5",  label: "2.5" }
+    ];
+
+    function buildLineHeightOptionsHTML(selectedLh) {
+      return QUIZ_LINE_HEIGHTS.map(lh =>
+        `<option value="${lh.val}" ${String(selectedLh) === lh.val ? 'selected' : ''}>${lh.label}</option>`
+      ).join('');
+    }
+
+    function applyQuizPromptAlign(modId, qIdx, alignVal) {
+      const box = document.getElementById(`edQRich_${qIdx}`);
+      if (box) {
+        box.style.textAlign = alignVal;
+      }
+      ['left', 'center', 'right', 'justify'].forEach(al => {
+        const btn = document.getElementById(`edQAlignBtn_${qIdx}_${al}`);
+        if (btn) {
+          btn.className = (al === alignVal)
+            ? "w-7 h-7 rounded-lg bg-[#090D16] text-white text-[11px] flex items-center justify-center transition cursor-pointer"
+            : "w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-700 text-[11px] flex items-center justify-center transition cursor-pointer";
+        }
+      });
+      if (quizzesBank[modId]?.questions[qIdx]) {
+        quizzesBank[modId].questions[qIdx].textAlign = alignVal;
+      }
+      handleQuizLiveInput();
+    }
+
+    function applyQuizPromptLineHeight(modId, qIdx, lhVal) {
+      const box = document.getElementById(`edQRich_${qIdx}`);
+      if (box) {
+        box.style.lineHeight = lhVal;
+      }
+      const sel = document.getElementById(`edQLineHeightSel_${qIdx}`);
+      if (sel) sel.value = lhVal;
+      if (quizzesBank[modId]?.questions[qIdx]) {
+        quizzesBank[modId].questions[qIdx].lineHeight = lhVal;
+      }
+      handleQuizLiveInput();
+    }
+
+    function insertEmptyQuestionAfter(modId, qIdx) {
+      if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 80, maxScore: 100, questions: [] };
+      if (isQuizEditorDirty) {
+        captureQuizDomToObject(modId);
+      }
+      const newBlankQuestion = {
+        type: 'mcq',
+        points: 10,
+        q: '',
+        fontFamily: 'Plus Jakarta Sans',
+        fontSize: '14px',
+        textAlign: 'left',
+        lineHeight: '1.5',
+        options: ['', ''],
+        correct: 0
+      };
+      const insertAt = qIdx + 1;
+      quizzesBank[modId].questions.splice(insertAt, 0, newBlankQuestion);
+      isQuizEditorDirty = true;
+      saveCmsState(false, false);
+      renderAdminQuizEditor();
+      const newCard = document.getElementById(`quizCardBlock_${insertAt}`);
+      if (newCard) {
+        newCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const richInput = document.getElementById(`edQRich_${insertAt}`);
+        if (richInput) richInput.focus();
+      }
+      showAdmToast(`Nueva pregunta #${insertAt + 1} agregada`);
     }
 
     function updateQuizAutoSaveBadge(state) {
@@ -4049,7 +4151,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <input type="text" id="prevShort_${idx}" maxlength="${maxC}" placeholder="${escapeHtml(qItem.placeholderText || 'Escribe tu respuesta breve...')}" class="exec-input w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium">
@@ -4061,7 +4163,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">Revisión manual</span>
                 ${ptsBadge}
               </div>
@@ -4074,7 +4176,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="text-[11px] font-semibold text-[#1A64FF]">Selecciona todas las opciones que apliquen:</div>
@@ -4094,7 +4196,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <select id="prevDrop_${idx}" class="exec-input w-full px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800">
@@ -4113,7 +4215,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="p-4 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -4134,7 +4236,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
@@ -4158,7 +4260,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">Revisión manual</span>
                 ${ptsBadge}
               </div>
@@ -4178,7 +4280,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
@@ -4193,7 +4295,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="grid grid-cols-2 gap-3">
@@ -4208,7 +4310,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div id="prevMatchHost_${idx}">${buildPrevMatchHTML(idx, qItem)}</div>
@@ -4220,7 +4322,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div id="prevOrderHost_${idx}">${buildPrevOrderHTML(idx, qItem)}</div>
@@ -4242,7 +4344,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               <div class="p-4 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-800 leading-loose">${htmlSentence}</div>
@@ -4254,7 +4356,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+                <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
               ${qItem.hotspotImg ? `
@@ -4273,7 +4375,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
             <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
               <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#090D16] text-white shrink-0">${idx + 1}</span>
-              <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')};">${sanitizeRichQuizHtml(qItem.q)}</span>
+              <span style="font-family:'${escapeHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeHtml(qItem.fontSize || '14px')}; text-align:${escapeHtml(qItem.textAlign || 'left')}; line-height:${escapeHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
               ${ptsBadge}
             </div>
             <div class="space-y-2">
@@ -4722,7 +4824,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const inlineOptMarker = work.match(/^(.*?)\s*opciones\s+de\s+respuestas?\s*:?\s*(.*)$/i);
           if (inlineOptMarker) {
             const beforeOpt = inlineOptMarker[1].replace(/^(?:pregunta|enunciado)\s*:\s*/i, '').trim();
-            const afterOpt = inlineOptMarker[2].trim();
+            const afterOpt = inlineOptMarker[2].replace(/^\[[^\]]+\]\s*(?:pregunta\s*:\s*)?.*$/i, '').trim();
             if (beforeOpt) promptLines.push(beforeOpt);
             sectionPhase = 'options';
             if (afterOpt) {
@@ -4852,13 +4954,37 @@ const DEFAULT_AUDIENCE_CATALOG = [
           qObj.correctMultiple = correctIndices.length ? correctIndices : [0];
           qObj.gradingMode = 'all_or_nothing';
         } else if (detectedType === 'grid_radio' || detectedType === 'grid_checkbox') {
+          // Support pipe-separated rows (`|`), tab-separated rows (`	`), AND explicit `Filas / Enunciados:` + `Columnas / Opciones:` sections!
+          const explicitRows = [];
+          const explicitCols = [];
+          let subGridMode = '';
+          optionLines.forEach(ol => {
+            if (/^filas\s*\/?\s*enunciados?\s*:?$/i.test(ol)) { subGridMode = 'rows'; return; }
+            if (/^columnas?\s*\/?\s*opciones?\s*:?$/i.test(ol)) { subGridMode = 'cols'; return; }
+            if (/^clave\s+de\s+respuestas/i.test(ol)) { subGridMode = 'key'; return; }
+            if (ol.includes('	')) {
+              tableRows.push(ol.split('	').map(c => c.trim()));
+              return;
+            }
+            if (subGridMode === 'rows') {
+              explicitRows.push(ol.replace(/^criterio\s*\d+\s*:\s*/i, '').trim());
+            } else if (subGridMode === 'cols') {
+              explicitCols.push(ol.replace(/^columna\s*[a-zA-Z0-9]+\s*:\s*/i, '').trim());
+            }
+          });
+
           if (tableRows.length >= 2) {
             const headerCells = tableRows[0];
-            const cols = headerCells.slice(1).filter(Boolean);
+            const parsedCols = headerCells.slice(1).filter(Boolean).map(c => {
+              const m = c.match(/^columna\s*[a-zA-Z0-9]+\s*\((.+)\)$/i);
+              return m ? m[1].trim() : c.replace(/^columna\s*[a-zA-Z0-9]+\s*:\s*/i, '').trim();
+            });
             const rows = [];
             const gridAnswers = {};
             tableRows.slice(1).forEach((rCells, rIdx) => {
-              const rowLabel = rCells[0] || `Fila ${rIdx + 1}`;
+              const rawRowLbl = rCells[0] || `Fila ${rIdx + 1}`;
+              const mRow = rawRowLbl.match(/^criterio\s*\d+\s*\((.+)\)$/i);
+              const rowLabel = mRow ? mRow[1].trim() : rawRowLbl.replace(/^criterio\s*\d+\s*:\s*/i, '').trim();
               rows.push(rowLabel);
               const ansCols = [];
               rCells.slice(1).forEach((cellVal, cIdx) => {
@@ -4866,8 +4992,14 @@ const DEFAULT_AUDIENCE_CATALOG = [
               });
               gridAnswers[rIdx] = ansCols.length ? ansCols : [0];
             });
-            qObj.gridRows = rows.length ? rows : ['Criterio 1', 'Criterio 2'];
-            qObj.gridCols = cols.length >= 2 ? cols : ['Columna A', 'Columna B'];
+            qObj.gridRows = explicitRows.length ? explicitRows : (rows.length ? rows : ['Criterio 1', 'Criterio 2']);
+            qObj.gridCols = explicitCols.length >= 2 ? explicitCols : (parsedCols.length >= 2 ? parsedCols : ['Columna A', 'Columna B']);
+            qObj.gridAnswers = gridAnswers;
+          } else if (explicitRows.length >= 1 && explicitCols.length >= 2) {
+            qObj.gridRows = explicitRows;
+            qObj.gridCols = explicitCols;
+            const gridAnswers = {};
+            explicitRows.forEach((_, idx) => { gridAnswers[idx] = [idx % explicitCols.length]; });
             qObj.gridAnswers = gridAnswers;
           } else {
             qObj.gridRows = ['Criterio 1', 'Criterio 2'];
