@@ -1880,14 +1880,25 @@
       lowestScatterClicked: false,
       selectedObsTab: 'revisión',
       lowestEvalStudentClicked: false,
-      // Clase regular en tiempo real (with all slides from PDF 6 + Pasar Lista modal + Web Speech Audio!)
+      // Clase regular en tiempo real (all slides + collapsible Recreo table + Material de Referencia + Detalle por estudiante toggle + Pasar Lista)
       realtimeLessonNum: 1, // 1..4
-      realtimeSlideIdx: 1,  // 1..15
+      realtimeSlideIdx: 1,  // 1..14
       rtStage1Open: true,
       rtStage2Open: true,
       rtStage3Open: true,
       rtStage4Open: true,
       rtSelectedStudentId: null,
+      rtRecreoTableOpen: true,
+      rtRefMaterialOpen: false,
+      rtStudentDetailOpen: true,
+      rtRefAddingMode: false,
+      rtRefDraftTitle: '',
+      rtRefDraftBody: '',
+      rtRefDraftFileName: '',
+      rtRefDraftFileSize: '',
+      rtRefDraftFileType: '',
+      rtRefDraftDataUrl: '',
+      rtRefMaterialsList: [],
       rtAudioPlaying: false,
       rtTranscriptOpen: false,
       rtRollCallModalOpen: false,
@@ -1920,6 +1931,7 @@
       unit1Open: true,
       unit2Open: true,
       openConfigDropdown: null,
+      classCoverPreviewDataUrl: '',
       lessonVisibility: {
         u1l1: 'En público',
         u1l2: 'En público',
@@ -3175,14 +3187,16 @@
         step: 1, activeNav: 'hoy', sidebarCollapsed: false, profileMenuOpen: false, visitedHoy: false,
         lowestScatterClicked: false, selectedObsTab: 'revisión', lowestEvalStudentClicked: false,
         realtimeLessonNum: 1, realtimeSlideIdx: 1, rtStage1Open: true, rtStage2Open: true, rtStage3Open: true, rtStage4Open: true,
-        rtSelectedStudentId: null, rtAudioPlaying: false, rtTranscriptOpen: false,
+        rtSelectedStudentId: null, rtRecreoTableOpen: true, rtRefMaterialOpen: false, rtStudentDetailOpen: true,
+        rtRefAddingMode: false, rtRefDraftTitle: '', rtRefDraftBody: '', rtRefDraftFileName: '', rtRefDraftFileSize: '', rtRefDraftFileType: '', rtRefDraftDataUrl: '', rtRefMaterialsList: [],
+        rtAudioPlaying: false, rtTranscriptOpen: false,
         rtRollCallModalOpen: false, rtRollCallActive: false, rtRollCallFilter: 'todo', rtRollCallOpenMenuId: null, rtRollCallNote: '',
         progressStudentFilter: 'Toda la clase', progressUnitSelected: 'Repaso', progressLesson1Open: true, progressLesson2Open: true,
         stuLesson1Open: true, stuLesson2Open: true, stuChartMetric: 'Clases completadas', stuResultsTab: 'etapa',
         stuOnlyAccuracyToggle: false, stuKnowledgeFilter: 'Adquisición completada', stuMapZoom: 100,
         aiModalOpen: false, aiModalContextLesson: '(2) Las tablas de doble entrada', aiModalTargetStudent: null,
         aiConfigDetailsOpen: false, aiTaskTitle: '[Refuerzo] Aprendizaje personalizado', aiTaskStartDate: '2026-11-29', aiTaskNoEndDate: true, aiToastVisible: false,
-        regularClassesTab: 'editar', unit1Open: true, unit2Open: true, openConfigDropdown: null,
+        regularClassesTab: 'editar', unit1Open: true, unit2Open: true, openConfigDropdown: null, classCoverPreviewDataUrl: '',
         lessonVisibility: { u1l1: 'En público', u1l2: 'En público', u2l1: 'En público', u2l2: 'En público' },
         taskPage: 1, taskContentChoice: 'u1l1', taskTitleDraft: '', taskAudienceMode: 'all', taskSelectedStudentIds: ['hernandez'],
         taskStartDate: '2026-11-29', taskEndDate: '', taskNoEndDate: false, deletedTaskIndices: [], extraCreatedTasks: [],
@@ -4077,8 +4091,9 @@
       return `${dias[dObj.getDay()]}, ${day} de noviembre`;
     }
 
+    // Natural Spanish female voice picker (prefers Microsoft Sabina/Dalia/Helena or Google español natural voices)
     function playM2RecreosAudio() {
-      const textToRead = "En el recreo, cada grado juega en un lugar diferente. Primer grado juega con pelota en el Patio Central, usa los columpios y el tobogán en el Patio de Recreo y ve una película en el Salón de Clases. Segundo grado juega al escondite, también usa los columpios y el tobogán, y juega juegos de mesa. Tercer grado juega fútbol, practica tiros libres en la Cancha de Básquet y juega juegos de mesa. Cuarto grado juega fútbol, un partido corto en la cancha y ve una película. Quinto grado juega un partido corto en la cancha y juegos de mesa en el Salón de Clases.";
+      const textToRead = "En el recreo, cada grado juega en un lugar diferente. Primer grado juega con pelota en el Patio Central, usa los columpios y el tobogán en el Patio de Recreo, y ve una película en el Salón de Clases. Segundo grado juega al escondite, también usa los columpios y el tobogán, y juega juegos de mesa. Tercer grado juega fútbol, practica tiros libres en la Cancha de Básquet, y juega juegos de mesa. Cuarto grado juega fútbol, un partido corto en la cancha, y ve una película. Quinto grado juega un partido corto en la cancha, y juegos de mesa en el Salón de Clases.";
       if ('speechSynthesis' in window) {
         if (window.speechSynthesis.speaking) {
           window.speechSynthesis.cancel();
@@ -4086,24 +4101,114 @@
           renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
           return;
         }
-        const utter = new SpeechSynthesisUtterance(textToRead);
-        utter.lang = 'es-ES';
-        utter.rate = 0.98;
-        utter.onend = () => {
-          m2SimState.rtAudioPlaying = false;
-          const vp = document.getElementById('practiceStudioViewport');
-          if (vp) renderM2NavigationSimulator(vp);
+        const speakWithBestVoice = () => {
+          const voices = window.speechSynthesis.getVoices() || [];
+          const esVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('es'));
+          const preferredVoice =
+            esVoices.find(v => /natural|online|sabina|dalia|helena|paulina|monica|laura|google español/i.test(v.name)) ||
+            esVoices.find(v => /es-mx|es-us|es-es|es-419/i.test(v.lang)) ||
+            esVoices[0] ||
+            null;
+
+          const utter = new SpeechSynthesisUtterance(textToRead);
+          if (preferredVoice) {
+            utter.voice = preferredVoice;
+            utter.lang = preferredVoice.lang;
+          } else {
+            utter.lang = 'es-MX';
+          }
+          utter.rate = 0.94;
+          utter.pitch = 1.04;
+          utter.onend = () => {
+            m2SimState.rtAudioPlaying = false;
+            const vp = document.getElementById('practiceStudioViewport');
+            if (vp) renderM2NavigationSimulator(vp);
+          };
+          m2SimState.rtAudioPlaying = true;
+          renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+          window.speechSynthesis.speak(utter);
         };
-        m2SimState.rtAudioPlaying = true;
-        renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
-        window.speechSynthesis.speak(utter);
+
+        if ((window.speechSynthesis.getVoices() || []).length === 0) {
+          window.speechSynthesis.onvoiceschanged = () => {
+            window.speechSynthesis.onvoiceschanged = null;
+            speakWithBestVoice();
+          };
+        } else {
+          speakWithBestVoice();
+        }
       } else {
         m2SimState.rtAudioPlaying = !m2SimState.rtAudioPlaying;
         renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
       }
     }
 
-    // Shared 100% faithful 3-Column "Clase regular en tiempo real" builder (PDF 6: all 14 activities, audio + transcript, Pasar Lista modal, zero wasted gap!)
+    function handleM2ClassCoverUpload(inputEl) {
+      if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
+      const file = inputEl.files[0];
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        m2SimState.classCoverPreviewDataUrl = ev.target.result || '';
+        renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function formatM2FileBytes(bytes) {
+      if (!bytes && bytes !== 0) return '';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function handleM2RefFileUpload(inputEl, kind) {
+      if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
+      const file = inputEl.files[0];
+      m2SimState.rtRefDraftFileName = file.name;
+      m2SimState.rtRefDraftFileSize = formatM2FileBytes(file.size);
+      m2SimState.rtRefDraftFileType = kind || (file.type && file.type.startsWith('image/') ? 'image' : 'file');
+      if (!m2SimState.rtRefDraftTitle.trim()) {
+        m2SimState.rtRefDraftTitle = file.name.replace(/\.[^/.]+$/, '');
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        m2SimState.rtRefDraftDataUrl = ev.target.result || '';
+        renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveM2ReferenceMaterial() {
+      const title = (m2SimState.rtRefDraftTitle || '').trim();
+      const hasFile = !!m2SimState.rtRefDraftFileName;
+      const hasBody = !!(m2SimState.rtRefDraftBody || '').trim();
+      if (!title || (!hasFile && !hasBody)) return;
+
+      m2SimState.rtRefMaterialsList.unshift({
+        id: 'ref_' + Date.now(),
+        title: title,
+        body: (m2SimState.rtRefDraftBody || '').trim(),
+        fileName: m2SimState.rtRefDraftFileName || '',
+        fileSize: m2SimState.rtRefDraftFileSize || '',
+        fileType: m2SimState.rtRefDraftFileType || 'text',
+        dataUrl: m2SimState.rtRefDraftDataUrl || ''
+      });
+      m2SimState.rtRefAddingMode = false;
+      m2SimState.rtRefDraftTitle = '';
+      m2SimState.rtRefDraftBody = '';
+      m2SimState.rtRefDraftFileName = '';
+      m2SimState.rtRefDraftFileSize = '';
+      m2SimState.rtRefDraftFileType = '';
+      m2SimState.rtRefDraftDataUrl = '';
+      renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+    }
+
+    function deleteM2ReferenceMaterial(refId) {
+      m2SimState.rtRefMaterialsList = (m2SimState.rtRefMaterialsList || []).filter(item => item.id !== refId);
+      renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+    }
+
+    // Shared 100% faithful 3-Column "Clase regular en tiempo real" builder
     function renderM2RealtimeClassroomWorkspace() {
       const lNum = m2SimState.realtimeLessonNum || 1;
       const rtIdx = m2SimState.realtimeSlideIdx || 1;
@@ -4142,61 +4247,126 @@
       const allRtItems = [...stage1Items, ...stage2Items, ...stage3Items, ...stage4Items];
       const curSlideObj = allRtItems.find(s => s.idx === rtIdx) || allRtItems[0];
 
+      // Student list in Right Panel (with individual selected answer per student!)
+      const rtStudentRows = [
+        { id: "hernandez", n: 1, name: "Hernández A...", fullName: "Hernández Aguilar, Carlos", dot: "bg-slate-300", status: "", choiceIdx: -1, ans: "Sin responder", time: "00:00:00" },
+        { id: "alvarado", n: 2, name: "Alvarado Gu...", fullName: "Alvarado Guerrero, Jake Santiago", dot: "bg-emerald-500", status: "○ C", choiceIdx: -2, ans: "Correcta", time: "00:01:45" },
+        { id: "bonilla", n: 3, name: "Bonilla Castr...", fullName: "Bonilla Castro, María Fernanda", dot: "bg-slate-300", status: "", choiceIdx: -1, ans: "Inactivo", time: "00:00:00" },
+        { id: "cruz", n: 4, name: "Cruz Hernán...", fullName: "Cruz Hernández, Diego Alejandro", dot: "bg-emerald-500", status: "○ C", choiceIdx: -2, ans: "Correcta", time: "00:01:15" },
+        { id: "escobar", n: 5, name: "Escobar Mejí...", fullName: "Escobar Mejía, Valeria Sofía", dot: "bg-rose-500", status: "× B", choiceIdx: 1, ans: "Incorrecta (B)", time: "00:01:16" },
+        { id: "flores", n: 6, name: "Flores Ramír...", fullName: "Flores Ramírez, José Daniel", dot: "bg-slate-300", status: "", choiceIdx: -1, ans: "Inactivo", time: "00:00:00" },
+        { id: "garcia", n: 7, name: "García López...", fullName: "García López, Camila Andrea", dot: "bg-emerald-500", status: "○ C", choiceIdx: -2, ans: "Correcta", time: "00:01:17" },
+        { id: "henriquez", n: 8, name: "Henríquez Po...", fullName: "Henríquez Portillo, Luis Fernando", dot: "bg-emerald-500", status: "○ C", choiceIdx: -2, ans: "Correcta", time: "00:01:00" },
+        { id: "iraheta", n: 9, name: "Iraheta Molin...", fullName: "Iraheta Molina, Ana Gabriela", dot: "bg-slate-300", status: "", choiceIdx: -1, ans: "Inactivo", time: "00:00:00" },
+        { id: "juarez", n: 10, name: "Juárez Rivas...", fullName: "Juárez Rivas, Carlos Eduardo", dot: "bg-emerald-500", status: "○ C", choiceIdx: -2, ans: "Correcta", time: "00:01:10" }
+      ];
+      const selDetailStu = rtStudentRows.find(s => s.id === m2SimState.rtSelectedStudentId);
+
+      // Image 4 & Image 5: Collapsible "La tabla del recreo" matching exact warm yellow, teal, and orange colors!
       const recreoTableHTML = `
-        <div class="rounded-xl border border-slate-200 overflow-hidden bg-white">
-          <div class="px-3 py-1.5 bg-[#F8FAFC] border-b border-slate-200 text-[11px] font-extrabold text-slate-800 text-center">¿Dónde jugamos en el recreo?</div>
-          <table class="w-full text-left text-[9.5px] border-collapse">
-            <thead>
-              <tr class="bg-[#F1F5F9] text-slate-700 font-bold border-b border-slate-200">
-                <th class="p-1.5 border-r border-slate-200">Grado</th>
-                <th class="p-1.5 border-r border-slate-200">Patio Central</th>
-                <th class="p-1.5 border-r border-slate-200">Cancha de Básquet</th>
-                <th class="p-1.5 border-r border-slate-200">Patio de Recreo</th>
-                <th class="p-1.5">Salón de Clases</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-200 text-slate-700">
-              <tr><td class="p-1.5 font-bold border-r border-slate-200 bg-slate-50">1.° grado</td><td class="p-1.5 border-r border-slate-200">Juegos con pelota</td><td class="p-1.5 border-r border-slate-200"></td><td class="p-1.5 border-r border-slate-200">Columpios y tobogán</td><td class="p-1.5">Ver una película</td></tr>
-              <tr><td class="p-1.5 font-bold border-r border-slate-200 bg-slate-50">2.° grado</td><td class="p-1.5 border-r border-slate-200">Escondite</td><td class="p-1.5 border-r border-slate-200"></td><td class="p-1.5 border-r border-slate-200">Columpios y tobogán</td><td class="p-1.5">Juegos de mesa</td></tr>
-              <tr><td class="p-1.5 font-bold border-r border-slate-200 bg-slate-50">3.° grado</td><td class="p-1.5 border-r border-slate-200">Fútbol</td><td class="p-1.5 border-r border-slate-200">Tiros libres</td><td class="p-1.5 border-r border-slate-200"></td><td class="p-1.5">Juegos de mesa</td></tr>
-              <tr><td class="p-1.5 font-bold border-r border-slate-200 bg-slate-50">4.° grado</td><td class="p-1.5 border-r border-slate-200">Fútbol</td><td class="p-1.5 border-r border-slate-200">Partido corto</td><td class="p-1.5 border-r border-slate-200"></td><td class="p-1.5">Ver una película</td></tr>
-              <tr><td class="p-1.5 font-bold border-r border-slate-200 bg-slate-50">5.° grado</td><td class="p-1.5 border-r border-slate-200"></td><td class="p-1.5 border-r border-slate-200">Partido corto</td><td class="p-1.5 border-r border-slate-200"></td><td class="p-1.5">Juegos de mesa</td></tr>
-            </tbody>
-          </table>
+        <div class="space-y-2">
+          <button type="button" onclick="m2SimState.rtRecreoTableOpen=!m2SimState.rtRecreoTableOpen; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                  class="flex items-center gap-2 text-xs font-extrabold text-slate-900 hover:text-slate-700 cursor-pointer focus:outline-none">
+            <span class="w-5 h-5 rounded-full border border-slate-400 text-slate-700 flex items-center justify-center text-[9px]">
+              <i class="fa-solid fa-chevron-${m2SimState.rtRecreoTableOpen ? 'down' : 'right'}"></i>
+            </span>
+            <span>La tabla del recreo</span>
+          </button>
+
+          ${m2SimState.rtRecreoTableOpen ? `
+            <div class="rounded-2xl border border-slate-200 p-2.5 bg-white">
+              <div style="background-color:#FDE68A;" class="rounded-xl p-3 space-y-2">
+                <div class="text-center text-sm font-extrabold text-[#0284C7]">¿Dónde jugamos en el recreo? <span class="text-[#F43F5E]">♫</span></div>
+                <div class="overflow-x-auto bg-white border border-slate-700">
+                  <table class="w-full text-center text-[9.5px] border-collapse">
+                    <thead>
+                      <tr class="font-bold border-b border-slate-700">
+                        <th style="background-color:#FDE68A;" class="p-1.5 border-r border-slate-700 text-slate-800">Grado</th>
+                        <th style="background-color:#F97316;" class="p-1.5 border-r border-slate-700 text-slate-900">Patio Central</th>
+                        <th style="background-color:#F97316;" class="p-1.5 border-r border-slate-700 text-slate-900">Cancha de Básquet</th>
+                        <th style="background-color:#F97316;" class="p-1.5 border-r border-slate-700 text-slate-900">Patio de Recreo</th>
+                        <th style="background-color:#F97316;" class="p-1.5 text-slate-900">Salón de Clases</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700 text-slate-900 font-medium">
+                      <tr><td style="background-color:#5EEAD4;" class="p-1.5 font-bold border-r border-slate-700">1.° grado</td><td class="p-1.5 border-r border-slate-700">Juegos con pelota</td><td class="p-1.5 border-r border-slate-700"></td><td class="p-1.5 border-r border-slate-700">Columpios y<br>tobogán</td><td class="p-1.5">Ver una película</td></tr>
+                      <tr><td style="background-color:#5EEAD4;" class="p-1.5 font-bold border-r border-slate-700">2.° grado</td><td class="p-1.5 border-r border-slate-700">Escondite</td><td class="p-1.5 border-r border-slate-700"></td><td class="p-1.5 border-r border-slate-700">Columpios y<br>tobogán</td><td class="p-1.5">Juegos de mesa</td></tr>
+                      <tr><td style="background-color:#5EEAD4;" class="p-1.5 font-bold border-r border-slate-700">3.° grado</td><td class="p-1.5 border-r border-slate-700">Fútbol</td><td class="p-1.5 border-r border-slate-700">Tiros libres</td><td class="p-1.5 border-r border-slate-700"></td><td class="p-1.5">Juegos de mesa</td></tr>
+                      <tr><td style="background-color:#5EEAD4;" class="p-1.5 font-bold border-r border-slate-700">4.° grado</td><td class="p-1.5 border-r border-slate-700">Fútbol</td><td class="p-1.5 border-r border-slate-700">Partido corto</td><td class="p-1.5 border-r border-slate-700"></td><td class="p-1.5">Ver una película</td></tr>
+                      <tr><td style="background-color:#5EEAD4;" class="p-1.5 font-bold border-r border-slate-700">5.° grado</td><td class="p-1.5 border-r border-slate-700"></td><td class="p-1.5 border-r border-slate-700">Partido corto</td><td class="p-1.5 border-r border-slate-700"></td><td class="p-1.5">Juegos de mesa</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
 
-      const renderMcqSlide = (qText, opts, correctIdx, expText) => `
-        <div class="space-y-2.5">
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10.5px] font-bold">
-            <i class="fa-solid fa-table-cells text-[#059669]"></i> La tabla del recreo
-          </div>
-          ${recreoTableHTML}
-          <div class="text-xs font-extrabold text-slate-900 pt-1">${qText}</div>
-          <div class="space-y-1.5 text-[11px]">
-            ${opts.map((opt, idx) => {
-              const letters = ['A', 'B', 'C', 'D'];
-              const isCorr = idx === correctIdx;
-              return `
-                <div class="px-3 py-2 rounded-xl border flex items-center justify-between ${isCorr ? 'bg-[#ECFDF5] border-[#34D399] font-bold text-slate-900' : 'bg-white border-slate-200 text-slate-700'}">
-                  <div class="flex items-center gap-2.5">
-                    <span class="w-5 h-5 rounded-full border flex items-center justify-center text-[10px] font-bold ${isCorr ? 'bg-[#059669] border-[#059669] text-white' : 'border-slate-300 text-slate-500'}">${letters[idx]}</span>
-                    <span>${opt}</span>
+      // Shows BOTH the student's wrong selected option (red ×) AND the correct answer (green ✓) when a student is clicked!
+      const renderMcqSlide = (qText, opts, correctIdx, expText) => {
+        const stuWrongIdx = (selDetailStu && selDetailStu.choiceIdx >= 0 && selDetailStu.choiceIdx !== correctIdx)
+          ? selDetailStu.choiceIdx
+          : -1;
+        const stuPickedCorrect = selDetailStu && selDetailStu.choiceIdx === -2;
+        const stuUnanswered = selDetailStu && selDetailStu.choiceIdx === -1;
+
+        return `
+          <div class="space-y-2.5">
+            ${recreoTableHTML}
+            <div class="text-xs font-extrabold text-slate-900 pt-1">${qText}</div>
+            ${selDetailStu ? `
+              <div class="px-3 py-1.5 rounded-lg text-[10.5px] font-semibold flex items-center justify-between ${stuWrongIdx !== -1 ? 'bg-rose-50 border border-rose-200 text-rose-800' : (stuPickedCorrect ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-slate-100 border border-slate-200 text-slate-700')}">
+                <span>Vista de: <strong>${selDetailStu.fullName}</strong></span>
+                <span>${stuWrongIdx !== -1 ? 'Seleccionó opción B (Incorrecta)' : (stuPickedCorrect ? 'Seleccionó la respuesta correcta' : 'Aún sin responder')}</span>
+              </div>
+            ` : ''}
+            <div class="space-y-1.5 text-[11px]">
+              ${opts.map((opt, idx) => {
+                const letters = ['A', 'B', 'C', 'D'];
+                const isCorr = idx === correctIdx;
+                const isStuWrong = idx === stuWrongIdx;
+                let rowCls = 'bg-white border-slate-200 text-slate-700';
+                let badgeCls = 'border-slate-300 text-slate-500';
+                let statusTag = '';
+                if (isStuWrong) {
+                  rowCls = 'bg-[#FFF1F2] border-[#FB7185] font-bold text-rose-950';
+                  badgeCls = 'bg-[#E11D48] border-[#E11D48] text-white';
+                  statusTag = `<span class="text-[10px] font-bold text-[#E11D48]">× Seleccionada por ${selDetailStu.fullName.split(',')[0]}</span>`;
+                } else if (isCorr) {
+                  rowCls = 'bg-[#ECFDF5] border-[#34D399] font-bold text-slate-900';
+                  badgeCls = 'bg-[#059669] border-[#059669] text-white';
+                  statusTag = stuPickedCorrect
+                    ? `<span class="text-[10px] font-bold text-[#059669]">✓ Seleccionada (Correcta)</span>`
+                    : `<span class="text-[10px] font-bold text-[#059669]">✓ Respuesta correcta</span>`;
+                }
+                return `
+                  <div class="px-3 py-2 rounded-xl border flex items-center justify-between gap-2 ${rowCls}">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-5 h-5 rounded-full border flex items-center justify-center text-[10px] font-bold shrink-0 ${badgeCls}">${letters[idx]}</span>
+                      <span>${opt}</span>
+                    </div>
+                    ${statusTag}
                   </div>
-                  ${isCorr ? '<span class="text-[10px] font-bold text-[#059669]">✓ Respuesta correcta</span>' : ''}
-                </div>
-              `;
-            }).join('')}
+                `;
+              }).join('')}
+            </div>
+            <div class="p-2.5 rounded-xl bg-[#ECFDF5]/80 border border-[#A7F3D0] text-[10.5px] text-slate-700">
+              <strong class="text-slate-900 block mb-0.5">Explicación</strong>
+              ${expText}
+            </div>
           </div>
-          <div class="p-2.5 rounded-xl bg-[#ECFDF5]/80 border border-[#A7F3D0] text-[10.5px] text-slate-700">
-            <strong class="text-slate-900 block mb-0.5">Explicación</strong>
-            ${expText}
-          </div>
-        </div>
-      `;
+        `;
+      };
 
       let slideBodyHTML = '';
       if (rtIdx === 1) {
+        // Exact Image 2 replica: White cards with subtle borders (no unnecessary background colors!) + Royal Blue A/B/C badges!
+        const stuChoiceLetter = !selDetailStu
+          ? 'C'
+          : (selDetailStu.choiceIdx === 1 ? 'B' : (selDetailStu.choiceIdx === -2 ? 'C' : '—'));
+        const isStuWrongSlide1 = selDetailStu && selDetailStu.choiceIdx === 1;
+
         slideBodyHTML = `
           <div class="space-y-2.5">
             <div class="text-xs sm:text-sm font-extrabold text-slate-900">Observemos las imágenes.</div>
@@ -4204,39 +4374,45 @@
               La opción que me ayuda a saber a qué hora se realiza una actividad en particular es …
             </div>
             <div class="grid grid-cols-3 gap-2 pt-0.5">
-              <div class="rounded-xl border border-slate-200/90 bg-[#F8F5FF] p-2 space-y-1 text-center">
+              <!-- Card A (Clean white, no tint!) -->
+              <div class="rounded-xl border border-slate-200 bg-white p-2 space-y-1 text-center">
                 <div class="text-[9.5px] text-slate-500"><i class="fa-regular fa-circle-play mr-1"></i>Escucha <i class="fa-solid fa-headphones ml-0.5"></i></div>
-                <span class="inline-block px-2 py-0.2 rounded bg-[#3730A3] text-white text-[9.5px] font-extrabold">A</span>
-                <div class="text-[10px] font-extrabold text-[#DB2777]">Invitados para el cumple</div>
-                <div class="text-left text-[9px] text-slate-700 space-y-0.5 bg-white/90 p-1.5 rounded-lg border border-purple-100">
+                <span style="background-color:#2F36D8;" class="inline-block px-2 py-0.2 rounded text-white text-[9.5px] font-extrabold">A</span>
+                <div class="text-[10px] font-extrabold text-[#EA580C]">Invitados para el cumple</div>
+                <div class="text-left text-[9px] text-slate-700 space-y-0.5 bg-white p-1.5 rounded-lg border border-slate-100">
                   <div>☑ Marco</div><div>☐ Isabella</div><div>☑ Diego</div>
                 </div>
               </div>
-              <div class="rounded-xl border border-slate-200/90 bg-[#FFF8EB] p-2 space-y-1 text-center">
+              <!-- Card B (Clean white, highlighted red ONLY if Escobar Mejía is selected) -->
+              <div class="rounded-xl border ${isStuWrongSlide1 ? 'border-2 border-rose-500' : 'border-slate-200'} bg-white p-2 space-y-1 text-center">
                 <div class="text-[9.5px] text-slate-500"><i class="fa-regular fa-circle-play mr-1"></i>Escucha <i class="fa-solid fa-headphones ml-0.5"></i></div>
-                <span class="inline-block px-2 py-0.2 rounded bg-[#3730A3] text-white text-[9.5px] font-extrabold">B</span>
-                <div class="text-[10px] font-extrabold text-[#BE123C]">Menú</div>
-                <div class="text-left text-[8.5px] text-slate-700 space-y-0.5 bg-white/90 p-1.5 rounded-lg border border-amber-100">
+                <span style="background-color:#2F36D8;" class="inline-block px-2 py-0.2 rounded text-white text-[9.5px] font-extrabold">B</span>
+                <div class="text-[10px] font-extrabold text-[#DC2626]">Menú</div>
+                <div class="text-left text-[8.5px] text-slate-700 space-y-0.5 bg-white p-1.5 rounded-lg border border-slate-100">
                   <div class="flex justify-between"><span>Hamburguesa</span><strong class="text-rose-600">$3.50</strong></div>
                   <div class="flex justify-between"><span>Con queso</span><strong class="text-rose-600">$4.00</strong></div>
                   <div class="flex justify-between"><span>Papas fritas</span><strong class="text-rose-600">$1.50</strong></div>
                 </div>
               </div>
-              <div class="rounded-xl border-2 border-[#34D399] bg-[#FFFBEB] p-2 space-y-1 text-center">
+              <!-- Card C (Clean white card, Royal Blue C badge) -->
+              <div class="rounded-xl border ${!isStuWrongSlide1 ? 'border-2 border-[#34D399]' : 'border-slate-200'} bg-white p-2 space-y-1 text-center">
                 <div class="text-[9.5px] text-slate-500"><i class="fa-regular fa-circle-play mr-1"></i>Escucha <i class="fa-solid fa-headphones ml-0.5"></i></div>
-                <span class="inline-block px-2 py-0.2 rounded bg-[#3730A3] text-white text-[9.5px] font-extrabold">C</span>
+                <span style="background-color:#2F36D8;" class="inline-block px-2 py-0.2 rounded text-white text-[9.5px] font-extrabold">C</span>
                 <div class="text-[9.5px] font-extrabold text-[#92400E] leading-tight">Horario de Actividades</div>
-                <div class="text-[8px] bg-white rounded overflow-hidden border border-amber-200">
-                  <div class="grid grid-cols-3 bg-[#059669] text-white font-bold"><span>Hora</span><span>Sáb</span><span>Dom</span></div>
+                <div class="text-[8px] bg-white rounded overflow-hidden border border-slate-200">
+                  <div class="grid grid-cols-3 bg-[#78B13F] text-white font-bold"><span>Hora</span><span>Sáb</span><span>Dom</span></div>
                   <div class="grid grid-cols-3 border-b border-slate-100"><span>9:00</span><span>Carpas</span><span>Caminata</span></div>
                   <div class="grid grid-cols-3"><span>11:00</span><span>Juegos</span><span>Tesoro</span></div>
                 </div>
               </div>
             </div>
-            <div class="p-2.5 rounded-xl border border-slate-200 bg-[#F9FAFB] flex items-center gap-2 text-xs">
-              <span class="text-slate-400 font-bold">[</span>
-              <span class="px-4 py-0.5 rounded bg-white border border-slate-200 font-extrabold text-slate-900">C</span>
-              <span class="text-slate-400 font-bold">]</span>
+            <div class="p-2.5 rounded-xl border ${isStuWrongSlide1 ? 'border-rose-300 bg-rose-50/60' : 'border-slate-200 bg-[#F9FAFB]'} flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2">
+                <span class="text-slate-400 font-bold">[</span>
+                <span class="px-4 py-0.5 rounded bg-white border ${isStuWrongSlide1 ? 'border-rose-400 text-rose-700' : 'border-slate-200 text-slate-900'} font-extrabold">${stuChoiceLetter}</span>
+                <span class="text-slate-400 font-bold">]</span>
+              </div>
+              ${isStuWrongSlide1 ? `<span class="text-[10.5px] font-bold text-rose-600">× Respuesta incorrecta seleccionada por ${selDetailStu.fullName.split(',')[0]} (Correcta: C)</span>` : ''}
             </div>
             <div class="p-2.5 rounded-xl bg-[#ECFDF5]/80 border border-[#A7F3D0] text-[10.5px] text-slate-700">
               <strong class="text-slate-900 block mb-0.5">Explicación</strong>
@@ -4245,7 +4421,6 @@
           </div>
         `;
       } else if (rtIdx === 2) {
-        // Page 2 of PDF 6: ¡Entendamos las tablas! (1)
         slideBodyHTML = `
           <div class="space-y-3">
             <div class="text-xs font-extrabold text-slate-900">Observemos la imagen del horario.</div>
@@ -4283,59 +4458,93 @@
           </div>
         `;
       } else if (rtIdx === 3) {
-        // Page 3 of PDF 6: ¡Entendamos las tablas! (2)
+        // Exact Image 3 replica: Horario de deportes with periwinkle #C7CEEA Hora column, peach #F5CBA7 day headers, green #E2F7EC pills, and (A)/(B)/(C) cards!
         slideBodyHTML = `
           <div class="space-y-3">
             <div class="text-xs font-extrabold text-slate-900">Selecciona las palabras correctas para completar la tabla.</div>
-            <div class="rounded-xl border border-slate-200 overflow-hidden bg-white">
-              <div class="px-3 py-1.5 bg-[#F8FAFC] border-b border-slate-200 text-xs font-extrabold text-slate-800 text-center">Horario de deportes</div>
-              <table class="w-full text-center text-[10.5px] border-collapse">
+            <div class="rounded-2xl border border-slate-200 p-3 bg-white space-y-2.5">
+              <div class="text-center text-sm font-extrabold text-slate-900">Horario de deportes</div>
+              <table class="w-full text-center text-[10.5px] border-collapse border border-slate-900">
                 <thead>
-                  <tr class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
-                    <th class="p-2 border-r border-slate-200">Hora</th>
-                    <th class="p-2 border-r border-slate-200">Miércoles</th>
-                    <th class="p-2 border-r border-slate-200">Viernes</th>
-                    <th class="p-2"><span class="px-2 py-0.5 rounded bg-blue-50 border border-blue-300 text-[#2563EB] font-extrabold">(C) Sábado</span></th>
+                  <tr class="font-extrabold border-b border-slate-900 text-slate-900">
+                    <th style="background-color:#C7CEEA;" class="p-2 border-r border-slate-900">Hora</th>
+                    <th style="background-color:#F5CBA7;" class="p-2 border-r border-slate-900">Miércoles</th>
+                    <th style="background-color:#F5CBA7;" class="p-2 border-r border-slate-900">Viernes</th>
+                    <th style="background-color:#F5CBA7;" class="p-2"><span style="background-color:#E2F7EC; color:#1E7E4E;" class="px-2.5 py-0.5 rounded-md font-extrabold">Sábado</span></th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200">
-                  <tr><td class="p-2 border-r border-slate-200"><span class="px-2 py-0.5 rounded bg-blue-50 border border-blue-300 text-[#2563EB] font-extrabold">(A) 2:00 PM</span></td><td class="p-2 border-r border-slate-200">Fútbol</td><td class="p-2 border-r border-slate-200">Baloncesto</td><td class="p-2">Natación</td></tr>
-                  <tr><td class="p-2 border-r border-slate-200 font-bold">3:00 PM</td><td class="p-2 border-r border-slate-200">Baloncesto</td><td class="p-2 border-r border-slate-200"><span class="px-2 py-0.5 rounded bg-blue-50 border border-blue-300 text-[#2563EB] font-extrabold">(B) Voleibol</span></td><td class="p-2">Fútbol</td></tr>
-                  <tr><td class="p-2 border-r border-slate-200 font-bold">4:00 PM</td><td class="p-2 border-r border-slate-200">Voleibol</td><td class="p-2 border-r border-slate-200">Fútbol</td><td class="p-2">Baloncesto</td></tr>
+                <tbody class="divide-y divide-slate-900 font-bold text-slate-800">
+                  <tr>
+                    <td style="background-color:#C7CEEA;" class="p-2 border-r border-slate-900"><span style="background-color:#E2F7EC; color:#1E7E4E;" class="px-2.5 py-0.5 rounded-md font-extrabold">2:00 PM</span></td>
+                    <td class="p-2 border-r border-slate-900">Fútbol</td>
+                    <td class="p-2 border-r border-slate-900">Baloncesto</td>
+                    <td class="p-2">Natación</td>
+                  </tr>
+                  <tr>
+                    <td style="background-color:#C7CEEA;" class="p-2 border-r border-slate-900">3:00 PM</td>
+                    <td class="p-2 border-r border-slate-900">Baloncesto</td>
+                    <td class="p-2 border-r border-slate-900"><span style="background-color:#E2F7EC; color:#1E7E4E;" class="px-2.5 py-0.5 rounded-md font-extrabold">Voleibol</span></td>
+                    <td class="p-2">Fútbol</td>
+                  </tr>
+                  <tr>
+                    <td style="background-color:#C7CEEA;" class="p-2 border-r border-slate-900">4:00 PM</td>
+                    <td class="p-2 border-r border-slate-900">Voleibol</td>
+                    <td class="p-2 border-r border-slate-900">Fútbol</td>
+                    <td class="p-2">Baloncesto</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
-            <div class="p-3 rounded-xl bg-[#ECFDF5]/80 border border-[#A7F3D0] text-[10.5px] text-slate-700 space-y-1">
+
+            <div class="grid grid-cols-3 gap-3 text-center text-[11px]">
+              <div class="space-y-1">
+                <span style="background-color:#D8B4FE;" class="inline-block px-2 py-0.5 rounded font-extrabold text-slate-900">(A)</span>
+                <div class="py-1.5 px-3 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 shadow-2xs">2:00 PM</div>
+              </div>
+              <div class="space-y-1">
+                <span style="background-color:#E7E5E4;" class="inline-block px-2 py-0.5 rounded font-extrabold text-slate-900">(B)</span>
+                <div class="py-1.5 px-3 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 shadow-2xs">Voleibol</div>
+              </div>
+              <div class="space-y-1">
+                <span style="background-color:#FED7AA;" class="inline-block px-2 py-0.5 rounded font-extrabold text-slate-900">(C)</span>
+                <div class="py-1.5 px-3 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 shadow-2xs">Sábado</div>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-[#ECFDF5]/80 border border-[#A7F3D0] text-[10.5px] text-slate-700 space-y-0.5">
               <div class="font-extrabold text-slate-900">Explicación</div>
-              <div>• <strong>(A)</strong> está en la columna «Hora», así que es una hora: <strong>2:00 PM</strong>.</div>
-              <div>• <strong>(C)</strong> es el título de una columna junto a Miércoles y Viernes, así que es un día: <strong>Sábado</strong>.</div>
-              <div>• <strong>(B)</strong> es una celda, así que es un deporte: <strong>Voleibol</strong>.</div>
+              <div>• <strong>(A)</strong> está en la columna «Hora»: <strong>2:00 PM</strong>. • <strong>(B)</strong> es una celda: <strong>Voleibol</strong>. • <strong>(C)</strong> es un día: <strong>Sábado</strong>.</div>
             </div>
           </div>
         `;
       } else if (rtIdx === 4) {
-        // Pages 4–5 of PDF 6: La tabla del recreo (Working Audio + Transcripción!)
+        // Exact Image 1 Audio Player (#EAF7EE pill + headphones icon + green play triangle) + Image 4 Recreo Table!
         slideBodyHTML = `
           <div class="space-y-3">
             <div class="text-xs font-extrabold text-slate-900">Escuchemos el audio.</div>
-            <div class="p-3 rounded-xl border border-slate-200 bg-[#F8FAFC] flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 flex-1">
-                <button type="button" onclick="playM2RecreosAudio()"
-                        class="w-8 h-8 rounded-full bg-[#3B5BDB] hover:bg-indigo-700 text-white flex items-center justify-center text-xs shadow-2xs cursor-pointer shrink-0">
-                  <i class="fa-solid ${m2SimState.rtAudioPlaying ? 'fa-pause' : 'fa-play ml-0.5'}"></i>
+            <div class="flex items-center gap-3">
+              <i class="fa-solid fa-headphones text-slate-400 text-base shrink-0"></i>
+              <div style="background-color:#EAF7EE;" class="flex-1 px-4 py-2.5 rounded-full flex items-center justify-between gap-3">
+                <button type="button" onclick="playM2RecreosAudio()" class="text-[#16A34A] hover:text-emerald-700 text-sm cursor-pointer shrink-0">
+                  <i class="fa-solid ${m2SimState.rtAudioPlaying ? 'fa-pause' : 'fa-play'}"></i>
                 </button>
-                <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
-                  <div class="h-full bg-[#3B5BDB] transition-all duration-500 ${m2SimState.rtAudioPlaying ? 'w-2/3 animate-pulse' : 'w-0'}"></div>
+                <div class="flex-1 flex items-center justify-center">
+                  ${m2SimState.rtAudioPlaying
+                    ? '<div class="w-full h-1.5 rounded-full bg-emerald-200 overflow-hidden"><div class="h-full bg-[#16A34A] w-2/3 animate-pulse"></div></div>'
+                    : '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>'}
                 </div>
-                <span class="font-mono text-[10.5px] text-slate-500">${m2SimState.rtAudioPlaying ? 'Reproduciendo...' : '0:00'}</span>
+                <div class="flex items-center gap-2 text-slate-500 text-[11px] font-mono shrink-0">
+                  <span>${m2SimState.rtAudioPlaying ? 'Leyendo...' : '0:00'}</span>
+                  <button type="button" onclick="m2SimState.rtTranscriptOpen=!m2SimState.rtTranscriptOpen; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" title="Ver transcripción" class="hover:text-slate-800 cursor-pointer">•••</button>
+                </div>
               </div>
               <button type="button" onclick="m2SimState.rtTranscriptOpen=!m2SimState.rtTranscriptOpen; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-                      class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[10.5px] font-bold text-slate-700 cursor-pointer shrink-0">
+                      class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[10.5px] font-bold text-slate-700 cursor-pointer shrink-0">
                 Transcripción <i class="fa-solid fa-chevron-${m2SimState.rtTranscriptOpen ? 'up' : 'down'} ml-1 text-[9px]"></i>
               </button>
             </div>
             ${m2SimState.rtTranscriptOpen ? `
-              <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-200/80 text-[10.5px] text-slate-700 leading-relaxed">
+              <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80 text-[10.5px] text-slate-700 leading-relaxed">
                 <strong class="text-slate-900 block mb-0.5">Transcripción</strong>
                 En el recreo, cada grado juega en un lugar diferente. Primer grado juega con pelota en el Patio Central, usa los columpios y el tobogán en el Patio de Recreo y ve una película en el Salón de Clases. Segundo grado juega al escondite, también usa los columpios y el tobogán, y juega juegos de mesa. Tercer grado juega fútbol, practica tiros libres en la Cancha de Básquet y juega juegos de mesa. Cuarto grado juega fútbol, un partido corto en la cancha y ve una película. Quinto grado juega un partido corto en la cancha y juegos de mesa en el Salón de Clases.
               </div>
@@ -4360,25 +4569,12 @@
         slideBodyHTML = renderMcqSlide("Refuerzo posterior: ¿Qué elemento de una tabla representa el cruce entre una fila y una columna?", ["El título.", "La celda.", "La columna.", "El encabezado."], 1, "Cuando una fila y una columna se cruzan, forman una celda con un dato específico.");
       }
 
-      const rtStudentRows = [
-        { id: "hernandez", n: 1, name: "Hernández A...", fullName: "Hernández Aguilar, Carlos", dot: "bg-emerald-500", status: "", ans: "Sin responder", time: "00:00:00" },
-        { id: "alvarado", n: 2, name: "Alvarado Gu...", fullName: "Alvarado Guerrero, Jake Santiago", dot: "bg-emerald-500", status: "○ C", ans: "Correcta (C)", time: "00:01:45" },
-        { id: "bonilla", n: 3, name: "Bonilla Castr...", fullName: "Bonilla Castro, María Fernanda", dot: "bg-slate-300", status: "", ans: "Inactivo", time: "00:00:00" },
-        { id: "cruz", n: 4, name: "Cruz Hernán...", fullName: "Cruz Hernández, Diego Alejandro", dot: "bg-emerald-500", status: "○ C", ans: "Correcta (C)", time: "00:01:15" },
-        { id: "escobar", n: 5, name: "Escobar Mejí...", fullName: "Escobar Mejía, Valeria Sofía", dot: "bg-rose-500", status: "× B", ans: "Incorrecta (B)", time: "00:01:16" },
-        { id: "flores", n: 6, name: "Flores Ramír...", fullName: "Flores Ramírez, José Daniel", dot: "bg-slate-300", status: "", ans: "Inactivo", time: "00:00:00" },
-        { id: "garcia", n: 7, name: "García López...", fullName: "García López, Camila Andrea", dot: "bg-emerald-500", status: "○ C", ans: "Correcta (C)", time: "00:01:17" },
-        { id: "henriquez", n: 8, name: "Henríquez Po...", fullName: "Henríquez Portillo, Luis Fernando", dot: "bg-emerald-500", status: "○ C", ans: "Correcta (C)", time: "00:01:00" },
-        { id: "iraheta", n: 9, name: "Iraheta Molin...", fullName: "Iraheta Molina, Ana Gabriela", dot: "bg-slate-300", status: "", ans: "Inactivo", time: "00:00:00" },
-        { id: "juarez", n: 10, name: "Juárez Rivas...", fullName: "Juárez Rivas, Carlos Eduardo", dot: "bg-emerald-500", status: "○ C", ans: "Correcta (C)", time: "00:01:10" }
-      ];
-      const selDetailStu = rtStudentRows.find(s => s.id === m2SimState.rtSelectedStudentId);
-
-      // Roll Call Modal ("Lista de asistencia" + "Pasar lista: APAGADO / ENCENDIDO", Pages 13–14 of PDF 6!)
+      // Roll Call Modal ("Lista de asistencia" + "Pasar lista: APAGADO / ENCENDIDO"):
+      // The green/blue toggle button stays clickable by the user (toggles ENCENDIDO <-> APAGADO),
+      // while the TOP button above Detalle por estudiante turns white with blue border & text when all attendance is completed!
       const recordsToday = getM2AttendanceRecords('2026-11-29');
       const rcComprobarCount = recordsToday.filter(r => r.status === 'Comprobar').length;
       const rcAusenteCount = recordsToday.filter(r => r.status === 'Ausente').length;
-      const rcAllCompleted = rcComprobarCount === 0;
       const rcVisibleRecords = recordsToday.filter(r => {
         if (m2SimState.rtRollCallFilter === 'comprobar') return r.status === 'Comprobar';
         if (m2SimState.rtRollCallFilter === 'ausente') return r.status === 'Ausente';
@@ -4405,11 +4601,11 @@
               <div class="text-base font-extrabold text-slate-900">Lista de asistencia</div>
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-slate-700">29 de noviembre de 2026</span>
-                <button type="button" ${rcAllCompleted ? 'disabled' : ''}
-                        onclick="toggleM2RealtimeRollCallSwitch()"
-                        class="px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition ${rcAllCompleted ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : (m2SimState.rtRollCallActive ? 'bg-[#16A34A] hover:bg-emerald-700 text-white cursor-pointer' : 'bg-[#3B5BDB] hover:bg-indigo-700 text-white cursor-pointer')}">
+                <button type="button" onclick="toggleM2RealtimeRollCallSwitch()"
+                        style="background-color:${m2SimState.rtRollCallActive ? '#169C53' : '#3256D4'};"
+                        class="px-4 py-1.5 rounded-full font-bold text-xs text-white flex items-center gap-1.5 shadow-2xs transition cursor-pointer">
                   <i class="fa-solid fa-rotate text-[10px]"></i>
-                  <span>${rcAllCompleted ? 'Asistencia completada' : (m2SimState.rtRollCallActive ? 'Pasar lista: ENCENDIDO' : 'Pasar lista: APAGADO')}</span>
+                  <span>${m2SimState.rtRollCallActive ? 'Pasar lista: ENCENDIDO' : 'Pasar lista: APAGADO'}</span>
                 </button>
               </div>
               <div class="flex items-center gap-4 border-b border-slate-100 text-xs font-bold pt-1">
@@ -4495,6 +4691,10 @@
         </div>
       `;
 
+      // Center column expands dynamically only when BOTH right panels are closed!
+      const isRightPanelOpen = m2SimState.rtStudentDetailOpen || m2SimState.rtRefMaterialOpen;
+      const centerColSpanClass = isRightPanelOpen ? 'lg:col-span-6' : 'lg:col-span-9';
+
       return `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 pb-4 items-stretch">
           <!-- LEFT PANEL (3 Cols): Lista de clases 1 / 4 -->
@@ -4524,14 +4724,32 @@
             </div>
           </div>
 
-          <!-- CENTER PANEL (6 Cols): Tightly proportioned Slide View (NO wasted blank space!) -->
-          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] p-3.5 flex flex-col justify-between space-y-2.5">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2 text-xs">
+          <!-- CENTER PANEL (6 or 9 Cols): Slide View + Image 9 Toolbar (Modo Clase + Puzzle Material de Referencia + Detalle por estudiante toggle) -->
+          <div class="${centerColSpanClass} bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] p-3.5 flex flex-col justify-between space-y-2.5 relative">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2 text-xs gap-2 flex-wrap">
               <span class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 flex items-center gap-1.5 shadow-2xs">
                 <i class="fa-solid fa-chalkboard-user text-[#10B981]"></i>
                 <span>${selDetailStu ? selDetailStu.fullName.split(',')[0] : 'Profesor'}</span>
               </span>
-              <span class="px-3 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold shadow-2xs"><i class="fa-solid fa-rotate mr-1 text-slate-400"></i>Modo Clase</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="px-3 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold shadow-2xs flex items-center gap-1.5">
+                  <i class="fa-solid fa-rotate text-slate-400"></i>
+                  <span>Modo Clase</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-400"></i>
+                </span>
+                <!-- Puzzle Piece Icon: Material de referencia (Exact Image 1 & 2 Right Panel) -->
+                <button type="button" onclick="m2SimState.rtRefMaterialOpen=!m2SimState.rtRefMaterialOpen; if(m2SimState.rtRefMaterialOpen){m2SimState.rtStudentDetailOpen=false;} renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                        title="Material de referencia"
+                        class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition cursor-pointer ${m2SimState.rtRefMaterialOpen ? 'bg-[#ECFDF5] border-[#34D399] text-[#059669]' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}">
+                  <i class="fa-solid fa-puzzle-piece"></i>
+                </button>
+                <!-- People Outline Icon: Toggle Detalle por estudiante -->
+                <button type="button" onclick="m2SimState.rtStudentDetailOpen=!m2SimState.rtStudentDetailOpen; if(m2SimState.rtStudentDetailOpen){m2SimState.rtRefMaterialOpen=false;} renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                        title="Mostrar u ocultar Detalle por estudiante"
+                        class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition cursor-pointer ${m2SimState.rtStudentDetailOpen ? 'bg-[#ECFDF5] border-[#34D399] text-[#059669]' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}">
+                  <i class="fa-solid fa-user-group"></i>
+                </button>
+              </div>
             </div>
 
             <div class="space-y-2 flex-1">
@@ -4546,69 +4764,186 @@
             </div>
           </div>
 
-          <!-- RIGHT PANEL (3 Cols): Detalle por estudiante 10 -->
-          <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] p-3.5 space-y-2.5 flex flex-col">
-            <div class="flex items-center justify-between pb-1">
-              <span class="text-xs font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#059669] ml-0.5">10</span></span>
-              <span class="text-slate-400 text-xs">×</span>
-            </div>
-
-            <div class="grid grid-cols-2 rounded-xl border border-slate-200/90 bg-white divide-x divide-slate-100 text-left">
-              <div class="p-2.5 space-y-1">
-                <div class="text-[9.5px] font-semibold text-slate-700 leading-tight">Tasa de finalización de entrega de clase</div>
-                <div class="text-[8.5px] text-slate-400 leading-tight">De 10 estudiantes 6 personas</div>
-                <div class="text-lg font-extrabold text-slate-900 pt-0.5">60<span class="text-[10px] font-bold">%</span></div>
-              </div>
-              <div class="p-2.5 space-y-1">
-                <div class="text-[9.5px] font-semibold text-slate-700 leading-tight flex items-center justify-between">
-                  <span>Tasa de respuesta correcta de la clase</span>
-                  <i class="fa-regular fa-circle-question text-slate-400 text-[9px]"></i>
-                </div>
-                <div class="text-[8.5px] text-slate-400 leading-tight">6 personas Promedio</div>
-                <div class="text-lg font-extrabold text-slate-900 pt-0.5">83<span class="text-[10px] font-bold">%</span></div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-12 text-[9.5px] font-semibold text-slate-400 px-1.5 pt-1">
-              <div class="col-span-6 text-center">Nombre</div>
-              <div class="col-span-3 text-center">Estado</div>
-              <div class="col-span-3 text-right leading-tight">Tiempo de aprendizaje</div>
-            </div>
-
-            <div onclick="m2SimState.rtSelectedStudentId=null; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-                 class="px-2.5 py-2 rounded-xl border transition cursor-pointer flex items-center justify-between text-[11px] font-bold ${!m2SimState.rtSelectedStudentId ? 'bg-[#ECFDF5] border-[#A7F3D0] text-slate-900' : 'bg-slate-50 border-slate-200/70 text-slate-600 hover:bg-slate-100'}">
-              <div class="flex items-center gap-2.5">
-                <span class="text-slate-400 font-mono">#</span>
-                <span>Pantalla del profesor</span>
-              </div>
-              <i class="fa-solid fa-desktop text-[#059669]"></i>
-            </div>
-
-            <div class="divide-y divide-slate-100 text-[10.5px] flex-1 overflow-y-auto custom-scroll">
-              ${rtStudentRows.map(sr => {
-                const isStuSel = m2SimState.rtSelectedStudentId === sr.id;
-                return `
-                  <div onclick="m2SimState.rtSelectedStudentId='${sr.id}'; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-                       title="${sr.fullName} — ${sr.ans}"
-                       class="py-2 px-1.5 grid grid-cols-12 items-center transition cursor-pointer rounded-lg ${isStuSel ? 'bg-blue-50/90 ring-1 ring-blue-300' : 'hover:bg-slate-50'}">
-                    <div class="col-span-6 flex items-center gap-1.5 min-w-0">
-                      <span class="text-slate-400 font-mono w-3.5 text-[10px] shrink-0">${sr.n}</span>
-                      <span class="w-2 h-2 rounded-full ${sr.dot} shrink-0"></span>
-                      <span class="truncate font-normal text-slate-800">${sr.name}</span>
-                    </div>
-                    <div class="col-span-3 text-center font-mono text-[10px] font-bold ${sr.status.includes('×') ? 'text-rose-500' : 'text-[#2563EB]'}">${sr.status}</div>
-                    <div class="col-span-3 text-right font-mono text-[9.5px] text-slate-500">${sr.time}</div>
+          <!-- RIGHT PANEL (3 Cols): Material de referencia (Exact Image 1 & Image 2) -->
+          ${m2SimState.rtRefMaterialOpen ? (() => {
+            const refList = m2SimState.rtRefMaterialsList || [];
+            const canSaveRef = !!(m2SimState.rtRefDraftTitle || '').trim() && (!!m2SimState.rtRefDraftFileName || !!(m2SimState.rtRefDraftBody || '').trim());
+            return `
+              <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] p-4 flex flex-col justify-between space-y-3">
+                <div class="space-y-3 flex-1 flex flex-col min-h-0">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-slate-900">Material de referencia</span>
+                    <button type="button" onclick="m2SimState.rtRefMaterialOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" title="Cerrar Material de referencia" class="w-6 h-6 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-800 flex items-center justify-center text-base cursor-pointer">×</button>
                   </div>
-                `;
-              }).join('')}
+
+                  <div class="border-b border-slate-200 flex items-center gap-4 text-xs font-bold">
+                    <span class="pb-2 border-b-2 border-[#2563EB] text-[#2563EB]">Mi material</span>
+                  </div>
+
+                  ${refList.length === 0 ? `
+                    <div class="flex-1 rounded-2xl border border-dashed border-slate-200 bg-white p-5 flex flex-col items-center justify-center text-center space-y-3 min-h-[240px]">
+                      <div class="relative w-16 h-16 flex items-center justify-center text-slate-300">
+                        <i class="fa-regular fa-file-lines text-4xl text-slate-200"></i>
+                        <i class="fa-solid fa-magnifying-glass text-2xl text-slate-400 absolute -left-0.5 top-2"></i>
+                      </div>
+                      <p class="text-[11px] text-slate-500 leading-relaxed max-w-[205px]">
+                        No se han añadido materiales de referencias.<br>
+                        <strong class="font-semibold text-slate-600">[Agregar material de referencia]</strong> Presiona el botón para registrar.
+                      </p>
+                    </div>
+                  ` : `
+                    <div class="flex-1 overflow-y-auto custom-scroll space-y-2.5 pr-0.5">
+                      ${refList.map(item => `
+                        <div class="p-3 rounded-xl border border-slate-200/90 bg-[#F8FAFC] hover:bg-white transition space-y-2 text-xs">
+                          <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                              <span class="w-7 h-7 rounded-lg ${item.fileType === 'image' ? 'bg-purple-100 text-purple-600' : 'bg-emerald-100 text-[#059669]'} flex items-center justify-center shrink-0">
+                                <i class="fa-solid ${item.fileType === 'image' ? 'fa-image' : 'fa-file-arrow-up'} text-xs"></i>
+                              </span>
+                              <div class="min-w-0">
+                                <div class="font-extrabold text-slate-900 truncate">${item.title}</div>
+                                ${item.fileName ? `<div class="text-[10px] text-slate-500 truncate">${item.fileName} ${item.fileSize ? `(${item.fileSize})` : ''}</div>` : ''}
+                              </div>
+                            </div>
+                            <button type="button" onclick="deleteM2ReferenceMaterial('${item.id}')" title="Eliminar material" class="text-slate-400 hover:text-rose-600 cursor-pointer shrink-0">
+                              <i class="fa-regular fa-trash-can text-xs"></i>
+                            </button>
+                          </div>
+                          ${item.body ? `<p class="text-[11px] text-slate-600 leading-snug">${item.body}</p>` : ''}
+                          ${item.fileType === 'image' && item.dataUrl ? `<img src="${item.dataUrl}" alt="${item.title}" class="w-full h-24 object-cover rounded-lg border border-slate-200">` : ''}
+                          ${item.dataUrl ? `
+                            <a href="${item.dataUrl}" download="${item.fileName || (item.title + '.txt')}" class="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-[#2563EB] hover:underline">
+                              <i class="fa-solid fa-download text-[9.5px]"></i>
+                              <span>Abrir / Descargar archivo</span>
+                            </a>
+                          ` : ''}
+                        </div>
+                      `).join('')}
+                    </div>
+                  `}
+                </div>
+
+                ${m2SimState.rtRefAddingMode ? `
+                  <div class="pt-1 space-y-2.5 text-xs">
+                    <input type="text" value="${m2SimState.rtRefDraftTitle || ''}" oninput="m2SimState.rtRefDraftTitle=this.value; const btn=document.getElementById('btnSaveM2RefMat'); if(btn){ const ok=!!this.value.trim() && (!!m2SimState.rtRefDraftFileName || !!(m2SimState.rtRefDraftBody||'').trim()); btn.disabled=!ok; btn.style.backgroundColor=ok?'#0CB971':'#B8D4FE'; btn.className=ok?'px-4 py-2 rounded-xl text-white font-bold text-xs shadow-2xs transition cursor-pointer':'px-4 py-2 rounded-xl text-white font-bold text-xs transition cursor-not-allowed'; }"
+                           placeholder="Ingrese título"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-900 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none">
+
+                    <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5">
+                      <textarea rows="2" oninput="m2SimState.rtRefDraftBody=this.value; const btn=document.getElementById('btnSaveM2RefMat'); if(btn){ const ok=!!(m2SimState.rtRefDraftTitle||'').trim() && (!!m2SimState.rtRefDraftFileName || !!this.value.trim()); btn.disabled=!ok; btn.style.backgroundColor=ok?'#0CB971':'#B8D4FE'; btn.className=ok?'px-4 py-2 rounded-xl text-white font-bold text-xs shadow-2xs transition cursor-pointer':'px-4 py-2 rounded-xl text-white font-bold text-xs transition cursor-not-allowed'; }"
+                                placeholder="Por favor, ingrese el contenido."
+                                class="w-full text-xs text-slate-800 placeholder:text-slate-400 resize-none focus:outline-none">${m2SimState.rtRefDraftBody || ''}</textarea>
+
+                      ${m2SimState.rtRefDraftFileName ? `
+                        <div class="px-2.5 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[10.5px] text-[#065F46] flex items-center justify-between gap-2">
+                          <span class="truncate font-semibold"><i class="fa-solid fa-paperclip mr-1"></i>${m2SimState.rtRefDraftFileName}</span>
+                          <button type="button" onclick="m2SimState.rtRefDraftFileName=''; m2SimState.rtRefDraftFileSize=''; m2SimState.rtRefDraftDataUrl=''; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="text-rose-600 font-bold cursor-pointer">×</button>
+                        </div>
+                      ` : ''}
+
+                      <div class="flex items-center gap-4 pt-1 text-[11px] font-semibold text-slate-600">
+                        <label class="flex items-center gap-1.5 hover:text-slate-900 cursor-pointer">
+                          <input type="file" accept="image/*" onchange="handleM2RefFileUpload(this, 'image')" class="hidden">
+                          <i class="fa-regular fa-image text-slate-500"></i>
+                          <span>Agregar imagen</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 hover:text-slate-900 cursor-pointer">
+                          <input type="file" onchange="handleM2RefFileUpload(this, 'file')" class="hidden">
+                          <i class="fa-solid fa-arrow-up-from-bracket text-slate-500"></i>
+                          <span>Subir archivo</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3 pt-1">
+                      <button type="button" onclick="m2SimState.rtRefAddingMode=false; m2SimState.rtRefDraftTitle=''; m2SimState.rtRefDraftBody=''; m2SimState.rtRefDraftFileName=''; m2SimState.rtRefDraftDataUrl=''; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                              class="px-3 py-2 text-xs font-semibold text-slate-700 hover:text-slate-950 cursor-pointer">
+                        Cancelar
+                      </button>
+                      <button type="button" id="btnSaveM2RefMat" ${canSaveRef ? '' : 'disabled'} onclick="saveM2ReferenceMaterial()"
+                              style="background-color:${canSaveRef ? '#0CB971' : '#B8D4FE'};"
+                              class="px-4 py-2 rounded-xl text-white font-bold text-xs transition ${canSaveRef ? 'shadow-2xs cursor-pointer' : 'cursor-not-allowed'}">
+                        Guardar Material
+                      </button>
+                    </div>
+                  </div>
+                ` : `
+                  <button type="button" onclick="m2SimState.rtRefAddingMode=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                          style="background-color:#0CB971;"
+                          class="w-full py-2.5 px-4 rounded-xl hover:opacity-95 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-2xs transition cursor-pointer shrink-0">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Agregar material de referencia</span>
+                  </button>
+                `}
+              </div>
+            `;
+          })() : ''}
+
+          <!-- RIGHT PANEL (3 Cols): Detalle por estudiante 10 (Collapsible via People icon AND X button!) -->
+          ${m2SimState.rtStudentDetailOpen ? `
+            <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] p-3.5 space-y-2.5 flex flex-col">
+              <div class="flex items-center justify-between pb-1">
+                <span class="text-xs font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#059669] ml-0.5">10</span></span>
+                <button type="button" onclick="m2SimState.rtStudentDetailOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" title="Cerrar Detalle por estudiante" class="w-6 h-6 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-800 flex items-center justify-center text-sm cursor-pointer">×</button>
+              </div>
+
+              <div class="grid grid-cols-2 rounded-xl border border-slate-200/90 bg-white divide-x divide-slate-100 text-left">
+                <div class="p-2.5 space-y-1">
+                  <div class="text-[9.5px] font-semibold text-slate-700 leading-tight">Tasa de finalización de entrega de clase</div>
+                  <div class="text-[8.5px] text-slate-400 leading-tight">De 10 estudiantes 6 personas</div>
+                  <div class="text-lg font-extrabold text-slate-900 pt-0.5">60<span class="text-[10px] font-bold">%</span></div>
+                </div>
+                <div class="p-2.5 space-y-1">
+                  <div class="text-[9.5px] font-semibold text-slate-700 leading-tight flex items-center justify-between">
+                    <span>Tasa de respuesta correcta de la clase</span>
+                    <i class="fa-regular fa-circle-question text-slate-400 text-[9px]"></i>
+                  </div>
+                  <div class="text-[8.5px] text-slate-400 leading-tight">6 personas Promedio</div>
+                  <div class="text-lg font-extrabold text-slate-900 pt-0.5">83<span class="text-[10px] font-bold">%</span></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 text-[9.5px] font-semibold text-slate-400 px-1.5 pt-1">
+                <div class="col-span-6 text-center">Nombre</div>
+                <div class="col-span-3 text-center">Estado</div>
+                <div class="col-span-3 text-right leading-tight">Tiempo de aprendizaje</div>
+              </div>
+
+              <div onclick="m2SimState.rtSelectedStudentId=null; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                   class="px-2.5 py-2 rounded-xl border transition cursor-pointer flex items-center justify-between text-[11px] font-bold ${!m2SimState.rtSelectedStudentId ? 'bg-[#ECFDF5] border-[#A7F3D0] text-slate-900' : 'bg-slate-50 border-slate-200/70 text-slate-600 hover:bg-slate-100'}">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-slate-400 font-mono">#</span>
+                  <span>Pantalla del profesor</span>
+                </div>
+                <i class="fa-solid fa-desktop text-[#059669]"></i>
+              </div>
+
+              <div class="divide-y divide-slate-100 text-[10.5px] flex-1 overflow-y-auto custom-scroll">
+                ${rtStudentRows.map(sr => {
+                  const isStuSel = m2SimState.rtSelectedStudentId === sr.id;
+                  return `
+                    <div onclick="m2SimState.rtSelectedStudentId='${sr.id}'; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                         title="${sr.fullName} — ${sr.ans}"
+                         class="py-2 px-1.5 grid grid-cols-12 items-center transition cursor-pointer rounded-lg ${isStuSel ? 'bg-blue-50/90 ring-1 ring-blue-300' : 'hover:bg-slate-50'}">
+                      <div class="col-span-6 flex items-center gap-1.5 min-w-0">
+                        <span class="text-slate-400 font-mono w-3.5 text-[10px] shrink-0">${sr.n}</span>
+                        <span class="w-2 h-2 rounded-full ${sr.dot} shrink-0"></span>
+                        <span class="truncate font-normal text-slate-800">${sr.name}</span>
+                      </div>
+                      <div class="col-span-3 text-center font-mono text-[10px] font-bold ${sr.status.includes('×') ? 'text-rose-500' : 'text-[#2563EB]'}">${sr.status}</div>
+                      <div class="col-span-3 text-right font-mono text-[9.5px] text-slate-500">${sr.time}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
             </div>
-          </div>
+          ` : ''}
         </div>
         ${rollCallModalHTML}
       `;
     }
 
-    // Centered Modal for "Enviar aprendizaje personalizado con IA" (Images 3 & 4: Grupo Excelente orange warning box + stays in Mi progreso!)
+    // Centered Modal for "Enviar aprendizaje personalizado con IA"
     function renderM2AiPersonalizedModal() {
       if (!m2SimState.aiModalOpen) return '';
       const targetStu = m2SimState.aiModalTargetStudent;
@@ -4779,7 +5114,7 @@
         5: "https://aidt.app/class-room/6A-lang/real-time/lesson-1"
       };
 
-      const logoutToLoginJs = "m2SimState.profileMenuOpen=false; m2SimState.step=1; m2SimState.activeNav='hoy'; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))";
+      const logoutToLoginJs = "m2SimState.profileMenuOpen=false; m2SimState.step=1; m2SimState.activeNav='hoy'; m2SimState.progressStudentFilter='Toda la clase'; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))";
       const toggleProfileJs = "m2SimState.profileMenuOpen=!m2SimState.profileMenuOpen; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))";
 
       let viewportHTML = "";
@@ -4788,17 +5123,25 @@
       } else if (m2SimState.step === 2) {
         viewportHTML = renderSharedGoogleAccountChooser("m2SimState.step=3; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))");
       } else if (m2SimState.step === 3) {
+        // Lista de Aulas (Image 8): reflects selected classroomTheme accent color (Básico / Azul / Morado)!
+        const listThemeMap = {
+          basico: { pageBg: 'bg-white', tabBorder: 'border-slate-900 text-slate-900', countText: 'text-emerald-600', btnBorder: 'border-slate-300 text-slate-800 hover:bg-slate-50', orgBadge: 'bg-[#0B0F17] text-white' },
+          azul: { pageBg: 'bg-[#F4F7FF]', tabBorder: 'border-[#3B5BDB] text-[#3B5BDB]', countText: 'text-[#3B5BDB]', btnBorder: 'border-[#3B5BDB] text-[#3B5BDB] hover:bg-blue-50', orgBadge: 'bg-[#3B5BDB] text-white' },
+          morado: { pageBg: 'bg-[#F7F3FC]', tabBorder: 'border-[#9333EA] text-[#9333EA]', countText: 'text-[#9333EA]', btnBorder: 'border-[#9333EA] text-[#9333EA] hover:bg-purple-50', orgBadge: 'bg-[#9333EA] text-white' }
+        };
+        const curListTheme = listThemeMap[m2SimState.classroomTheme] || listThemeMap.basico;
+
         const classes = [
           { id: "6A-math", title: "6A Clase de Matemática", meta: "6 / - / - / A / Matemática / Clase", color: "bg-[#F43F5E]" },
-          { id: "6A-lang", title: "6A Clase de Lenguaje", meta: "6 / - / - / A / Lenguaje / Clase", color: "bg-[#2563EB]" },
+          { id: "6A-lang", title: "6A Clase de Lenguaje", meta: "6 / - / - / A / Lenguaje / Clase", color: m2SimState.classroomTheme === 'morado' ? "bg-[#9333EA]" : "bg-[#2563EB]" },
           { id: "2A-math", title: "2A Clase de Matemática", meta: "2 / - / - / A / Matemática / Clase", color: "bg-[#F43F5E]" },
           { id: "2A-lang", title: "2A Clase de Lenguaje", meta: "2 / - / - / A / Lenguaje / Clase", color: "bg-[#2563EB]" }
         ];
         viewportHTML = `
-          <div onclick="if(m2SimState.profileMenuOpen){m2SimState.profileMenuOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));}" class="bg-white flex-1 min-h-full flex flex-col">
+          <div onclick="if(m2SimState.profileMenuOpen){m2SimState.profileMenuOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));}" class="${curListTheme.pageBg} flex-1 min-h-full flex flex-col transition-colors">
             <div class="px-6 py-3 border-b border-slate-200/80 flex items-center justify-between text-xs sticky top-0 bg-white z-20">
               <div class="flex items-center gap-2">
-                <span class="w-6 h-6 rounded-md bg-[#0B0F17] text-white flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg></span>
+                <span class="w-6 h-6 rounded-md ${curListTheme.orgBadge} flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg></span>
                 <span class="font-extrabold text-slate-900">Organización</span>
                 <span class="text-slate-400">Gestión de Aula / <strong class="text-slate-800">Lista de Aula</strong></span>
               </div>
@@ -4817,7 +5160,7 @@
               </div>
 
               <div class="flex items-center gap-6 border-b border-slate-200 text-xs font-bold">
-                <span class="pb-2.5 border-b-2 border-slate-900 text-slate-900">Aulas con clases <span class="text-emerald-600 ml-0.5">4</span></span>
+                <span class="pb-2.5 border-b-2 ${curListTheme.tabBorder}">Aulas con clases <span class="${curListTheme.countText} ml-0.5">4</span></span>
                 <span class="pb-2.5 text-slate-400">Todo 4</span>
               </div>
 
@@ -4841,7 +5184,7 @@
                         </div>
                       </div>
                       <button type="button" onclick="${isTarget ? "clearSimMistakeToast(); m2SimState.step=4; m2SimState.activeNav='hoy'; m2SimState.visitedHoy=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" : "showSimMistakeToast('Para esta práctica debes ingresar al aula 6A Clase de Lenguaje.')"}"
-                              class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold shrink-0 transition cursor-pointer">
+                              class="px-4 py-2 rounded-xl border ${isTarget ? curListTheme.btnBorder : 'border-slate-300 text-slate-800 hover:bg-slate-50'} bg-white text-xs font-bold shrink-0 transition cursor-pointer">
                         Ir al aula ›
                       </button>
                     </div>
@@ -4908,7 +5251,7 @@
                 </button>
               `).join('')}
             </div>
-            <button type="button" onclick="m2SimState.step=3; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" title="Ir a Lista de Aulas" class="w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 flex items-center justify-center text-xs cursor-pointer">
+            <button type="button" onclick="m2SimState.step=3; m2SimState.progressStudentFilter='Toda la clase'; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" title="Ir a Lista de Aulas" class="w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 flex items-center justify-center text-xs cursor-pointer">
               <i class="fa-solid fa-house"></i>
             </button>
           </div>
@@ -4942,7 +5285,7 @@
             </div>
 
             <div class="p-3 border-t border-slate-200/70 shrink-0">
-              <button type="button" onclick="m2SimState.step=3; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer">
+              <button type="button" onclick="m2SimState.step=3; m2SimState.progressStudentFilter='Toda la clase'; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer">
                 <i class="fa-solid fa-house text-[10px] text-slate-500"></i>
                 <span>Ir a Lista de Aulas</span>
               </button>
@@ -5234,7 +5577,6 @@
             { x: 97, y: 30, name: "Henríquez Portillo, Luis Fernando", fin: "97.2%", acc: "70.0%" }
           ];
 
-          // Each activity box links directly to its exact slide in Clase regular en tiempo real (Image 6!)
           const lesson1Activities = [
             { slideIdx: 1, label: 'Detectives de i...', val: '80%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
             { slideIdx: 2, label: '¡Entendamos l...', val: '✓', style: 'bg-[#DDD6FE] border-[#A78BFA] text-purple-900' },
@@ -5557,7 +5899,7 @@
                   </div>
                 </div>
 
-                <!-- BLOCK 3: Ver detalles por unidad de currículo (clickable activity boxes jump to exact question!) -->
+                <!-- BLOCK 3: Ver detalles por unidad de currículo -->
                 <div class="space-y-3">
                   <h4 class="text-base font-extrabold text-slate-900">Ver detalles por unidad de currículo</h4>
                   <select class="w-full max-w-md px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800">
@@ -5751,7 +6093,6 @@
               </div>
             `;
           } else {
-            // WHOLE CLASS VIEW ("Toda la clase") with Exact Royal-Blue Underlined Student Links (Image 1 & 2) + Clickable Activity Boxes (Image 6)!
             centerWorkspaceHTML = `
               <div class="max-w-5xl mx-auto space-y-5 pb-16">
                 <div class="flex items-center justify-between flex-wrap gap-3">
@@ -5855,7 +6196,7 @@
                   </div>
                 </div>
 
-                <!-- Image 1: AI Insights Purple Banner with Real Royal-Blue Bold Underlined Student Links -->
+                <!-- AI Insights Purple Banner -->
                 <div class="p-4 rounded-2xl bg-[#FAF8FF] border border-[#C084FC] flex items-start gap-3.5 text-[11px] text-slate-800 leading-relaxed">
                   <div class="w-10 h-10 rounded-full bg-gradient-to-br from-[#A855F7] to-[#3B82F6] text-white flex items-center justify-center text-base shrink-0 shadow-2xs mt-0.5">
                     <i class="fa-solid fa-wand-magic-sparkles"></i>
@@ -5866,7 +6207,7 @@
                   </div>
                 </div>
 
-                <!-- Estado de aprendizaje por unidad (Image 2 & Image 6: Clickable Activity Boxes!) -->
+                <!-- Estado de aprendizaje por unidad -->
                 <div class="space-y-3">
                   <h4 class="text-base font-extrabold text-slate-900">Estado de aprendizaje por unidad</h4>
                   <div>
@@ -5949,7 +6290,7 @@
                     ` : ''}
                   </div>
 
-                  <!-- Lesson 2 Card (Image 2 & Image 6: Exact Royal Blue AI Button + Clickable Activity Boxes!) -->
+                  <!-- Lesson 2 Card -->
                   <div class="rounded-2xl bg-white border border-slate-200/90 overflow-hidden">
                     <div onclick="m2SimState.progressLesson2Open=!m2SimState.progressLesson2Open; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="px-4 py-3.5 flex items-center justify-between cursor-pointer hover:bg-slate-50">
                       <div class="flex items-center gap-2 text-xs font-extrabold text-slate-900">
@@ -6010,7 +6351,6 @@
                             </div>
                           </div>
 
-                          <!-- Image 2: Comentarios del profesor asistente de IA + Royal Blue #3B82F6 Button -->
                           <div class="space-y-2 pt-1">
                             <div class="text-xs font-extrabold text-slate-900">Comentarios del profesor asistente de IA</div>
                             <div class="p-4 rounded-xl bg-white border border-[#C084FC] flex items-start gap-3.5 text-[11px] text-slate-800 leading-relaxed">
@@ -6187,10 +6527,17 @@
                       ${renderConfigMenu('global', 'setM2AllLessonsVisibility')}
                     </div>
                   </div>
-                  <div class="w-48 h-28 rounded-2xl border border-dashed border-slate-300 bg-white flex flex-col items-center justify-center text-center p-3 shrink-0">
-                    <div class="text-xs font-bold text-slate-700">Imagen de vista previa</div>
-                    <div class="text-[10.5px] text-slate-400 mt-1">Sube un PNG o JPG</div>
-                  </div>
+                  <!-- Functional Cover Image Upload Box -->
+                  <label class="w-48 h-28 rounded-2xl border border-dashed border-slate-300 hover:border-[#3B5BDB] bg-white flex flex-col items-center justify-center text-center p-2 shrink-0 cursor-pointer overflow-hidden relative group transition">
+                    <input type="file" accept="image/png, image/jpeg, image/webp" onchange="handleM2ClassCoverUpload(this)" class="hidden">
+                    ${m2SimState.classCoverPreviewDataUrl ? `
+                      <img src="${m2SimState.classCoverPreviewDataUrl}" alt="Vista previa de clase" class="w-full h-full object-cover rounded-xl">
+                      <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-slate-900/75 text-white text-[9.5px] font-semibold opacity-0 group-hover:opacity-100 transition">Cambiar</span>
+                    ` : `
+                      <div class="text-xs font-bold text-slate-700 group-hover:text-[#3B5BDB]">Imagen de vista previa</div>
+                      <div class="text-[10.5px] text-slate-400 mt-1">Sube un PNG o JPG</div>
+                    `}
+                  </label>
                 </div>
 
                 <div class="rounded-2xl border border-slate-200/90 bg-white overflow-visible shadow-2xs">
@@ -6428,14 +6775,15 @@
                   </div>
                 </div>
 
+                <!-- Miembro 11: Slightly more breathing room (py-3.5) between each member row -->
                 <div class="p-5 rounded-2xl bg-white border border-slate-200/90 space-y-3">
                   <div class="text-sm font-extrabold text-slate-900">Miembro <span class="text-[#2563EB] ml-1">11</span></div>
                   <div class="text-[11px] font-semibold text-slate-400 border-b border-slate-100 pb-2 pl-8">Nombre</div>
                   <div class="divide-y divide-slate-100 text-xs">
-                    <div class="py-2.5 flex items-center gap-3">
+                    <div class="py-3.5 flex items-center gap-3.5">
                       <span class="font-mono text-[11px] text-slate-400 w-5">1</span>
                       <span class="w-8 h-8 rounded-full bg-[#3B5BDB] text-white font-bold text-[11px] flex items-center justify-center shrink-0">${uInitials}</span>
-                      <div>
+                      <div class="space-y-0.5">
                         <div class="flex items-center gap-2">
                           <span class="font-semibold text-slate-900">${uName}</span>
                           <span class="px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] text-[10px] font-bold">Profesor</span>
@@ -6445,10 +6793,10 @@
                     </div>
 
                     ${all10StudentsPerf.map((s, idx) => `
-                      <div class="py-2.5 flex items-center gap-3">
+                      <div class="py-3.5 flex items-center gap-3.5">
                         <span class="font-mono text-[11px] text-slate-400 w-5">${idx + 2}</span>
                         <span class="w-8 h-8 rounded-full ${s.avatarBg} text-white font-bold text-[11px] flex items-center justify-center shrink-0">${s.initials}</span>
-                        <div>
+                        <div class="space-y-0.5">
                           <div class="font-normal text-slate-900">${s.name}</div>
                           <div class="text-[11px] text-slate-400">${s.email}</div>
                         </div>
@@ -6460,7 +6808,7 @@
                 <div class="rounded-2xl bg-white border border-slate-200/90 overflow-hidden">
                   <div class="px-5 py-3.5 border-b border-slate-100 text-sm font-extrabold text-slate-900">Tema del aula</div>
                   <div class="p-5 space-y-4">
-                    <p class="text-xs text-slate-500">Elige el tema de color que verán estudiantes y docentes en esta aula.</p>
+                    <p class="text-xs text-slate-500">Elige el tema de color que verán estudiantes y docentes en esta aula y en la Lista de Aulas.</p>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
                       <button type="button" onclick="m2SimState.classroomTheme='basico'; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
@@ -6503,7 +6851,7 @@
                       </button>
                     </div>
 
-                    <div class="text-[11px] text-slate-400 pt-1">El tema se aplica de inmediato.</div>
+                    <div class="text-[11px] text-slate-400 pt-1">El tema se aplica de inmediato tanto en esta aula como en la Lista de Aulas.</div>
                   </div>
                 </div>
               `}
@@ -6653,7 +7001,6 @@
           `;
         }
 
-        // Image 5: Green Top-Right Toast Notification ("Envio completado: Puede verificar el aprendizaje recomendado enviado en la Lista de tareas.")
         const aiSuccessToastHTML = m2SimState.aiToastVisible ? `
           <div style="background-color:#ECFDF5;" class="fixed top-14 right-6 z-50 max-w-xs p-3.5 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] shadow-[0_12px_30px_rgba(6,95,70,0.18)] text-xs space-y-1">
             <div class="font-extrabold text-[#047857]">Envio completado</div>
@@ -6661,14 +7008,22 @@
           </div>
         ` : '';
 
-        // Image 7: Purple-to-Blue Gradient "Pasar lista" button in top-right of Clase regular en tiempo real!
-        const pasarListaTopBtnHTML = effectiveActiveNav === 'realtime' ? `
-          <button type="button" onclick="m2SimState.rtRollCallModalOpen=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-                  style="background:linear-gradient(90deg,#A855F7 0%,#3B82F6 100%);"
-                  class="px-3.5 py-1.5 rounded-xl text-white font-bold text-xs shadow-2xs hover:opacity-95 transition cursor-pointer shrink-0">
-            Pasar lista
-          </button>
-        ` : '';
+        // Top button above Detalle por estudiante:
+        // Turns white with blue text & blue border ("Asistencia completada" / disabled state) once all students are checked!
+        const recordsTodayTop = getM2AttendanceRecords('2026-11-29');
+        const allAttendanceCompletedTop = recordsTodayTop.every(r => r.status !== 'Comprobar');
+        const pasarListaTopBtnHTML = effectiveActiveNav === 'realtime' ? (
+          allAttendanceCompletedTop
+            ? `<button type="button" onclick="m2SimState.rtRollCallModalOpen=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                       class="px-3.5 py-1.5 rounded-xl bg-white border-2 border-[#3B5BDB] text-[#3B5BDB] font-bold text-xs shadow-2xs transition cursor-pointer shrink-0">
+                 Pasar lista
+               </button>`
+            : `<button type="button" onclick="m2SimState.rtRollCallModalOpen=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                       style="background:linear-gradient(90deg,#A855F7 0%,#3B82F6 100%);"
+                       class="px-3.5 py-1.5 rounded-xl text-white font-bold text-xs shadow-2xs hover:opacity-95 transition cursor-pointer shrink-0">
+                 Pasar lista
+               </button>`
+        ) : '';
 
         viewportHTML = `
           <div onclick="if(m2SimState.profileMenuOpen){m2SimState.profileMenuOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));}" class="flex flex-1 h-full overflow-hidden bg-white relative">
@@ -6718,9 +7073,6 @@
     }
 
     function toggleM2RealtimeRollCallSwitch() {
-      const recordsToday = getM2AttendanceRecords('2026-11-29');
-      const allDone = recordsToday.every(r => r.status !== 'Comprobar');
-      if (allDone) return;
       m2SimState.rtRollCallActive = !m2SimState.rtRollCallActive;
       renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
     }
@@ -6770,7 +7122,6 @@
       renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
     }
 
-    // Saves task in Lista de tareas, auto-closes modal, stays in Mi progreso, and shows top-right green toast (Image 5!)
     function submitM2AiPersonalizedTask() {
       const targetStu = m2SimState.aiModalTargetStudent;
       if (targetStu && (targetStu.progAcc === '100%' || targetStu.progAcc === '100')) return;
@@ -6953,6 +7304,8 @@
     function onM2SidebarNav(key) {
       if (m2SimState.step === 5) m2SimState.step = 4;
       m2SimState.activeNav = key;
+      // Reset student filter back to "Toda la clase" whenever changing menu options!
+      m2SimState.progressStudentFilter = 'Toda la clase';
       m2SimState.profileMenuOpen = false;
       m2SimState.calendarOpen = false;
       m2SimState.openRowStatusMenu = null;
