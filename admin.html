@@ -72,9 +72,9 @@
                 <span>Formato Inteligente Reconocido Automáticamente</span>
               </div>
               <ul class="space-y-1 text-[11px] text-slate-600 list-disc pl-4">
-                <li><strong>Tipos soportados:</strong> <code>[Tipo: Opción múltiple]</code>, <code>[Tipo: Casillas]</code>, <code>[Tipo: Verdadero/Falso]</code>, <code>[Tipo: Respuesta corta]</code>, <code>[Tipo: Párrafo]</code>, <code>[Tipo: Desplegable]</code>, <code>[Tipo: Escala lineal]</code>, <code>[Tipo: Emparejamiento]</code>, <code>[Tipo: Ordenamiento]</code>, <code>[Tipo: Cloze]</code>, <code>[Tipo: Hotspot]</code>.</li>
-                <li><strong>Respuestas correctas:</strong> Márcalas con asterisco <code>*</code> al inicio o final (ej. <code>*a) Iniciar sesión con Google</code>) o escribe <code>Correcta: a</code>.</li>
-                <li><strong>Preguntas Hotspot:</strong> Se crean listas con su enunciado y descripción de zona; luego solo subes la captura en la tarjeta generada.</li>
+                <li><strong>Encabezado de cada pregunta:</strong> Inicia con <code>Tipo :[Opción múltiple]</code>, <code>Tipo :[Casillas de verificación]</code>, <code>Tipo :[Verdadero / Falso]</code>, <code>Tipo :[Ordenamiento / Secuencia]</code>, <code>Tipo :[Cuadrícula de varias opciones]</code> o <code>Tipo :[Zona activa (Hotspot) - Visual]</code>, seguido del enunciado (con o sin <code>Pregunta:</code>).</li>
+                <li><strong>Opciones y Respuestas correctas:</strong> Escribe <code>Opciones de respuesta:</code>, lista las opciones y cierra con <code>Respuesta correcta: ...</code> (letra <code>A/B/C/D</code>, texto, <code>Verdadero/Falso</code>, orden <code>1 → 2 → 3 → 4</code> o tabla con <code>●</code>).</li>
+                <li><strong>Preguntas Hotspot:</strong> Se crean automáticamente con su enunciado y zona objetivo; luego solo subes la captura de pantalla en la tarjeta generada.</li>
               </ul>
             </div>
 
@@ -4428,9 +4428,9 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const rows = [
         ["Tipo", "Pregunta", "Opciones (separadas por |)", "Respuesta Correcta", "Puntos", "Nota / Zona Hotspot"],
         ["Opción múltiple", "¿Qué botón debes presionar para ingresar con tu cuenta institucional?", "Iniciar sesión con Google|Iniciar sesión manual|Crear cuenta local", "Iniciar sesión con Google", "25", ""],
-        ["Casillas", "Selecciona las herramientas disponibles en Modo Clase:", "Sincronización: ON|Bloqueo de pantalla: ON|Eliminar estudiantes|Pizarra en vivo", "Sincronización: ON|Bloqueo de pantalla: ON|Pizarra en vivo", "25", ""],
-        ["Verdadero/Falso", "Las lecciones en estado Privado son visibles para los estudiantes.", "Verdadero|Falso", "Falso", "25", ""],
-        ["Hotspot", "Haz clic en el botón Pasar lista dentro de la barra superior del aula.", "", "", "25", "Botón Pasar lista (el usuario subirá la imagen)"]
+        ["Casillas de verificación", "Selecciona los dos elementos visibles en cada tarjeta de clase:", "Botón «Ir al aula >»|Datos de grado y sección|Porcentaje de asistencia|Estado de conexión", "Botón «Ir al aula >»|Datos de grado y sección", "25", ""],
+        ["Verdadero / Falso", "El único método de autenticación disponible es Google.", "Verdadero|Falso", "Falso", "25", ""],
+        ["Zona activa (Hotspot) - Visual", "Haz clic sobre el botón correspondiente en la imagen.", "", "", "25", "Clic en el botón “Iniciar sesión con Google”"]
       ];
       const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -4445,21 +4445,39 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
     function insertSampleQuizDocText() {
       const sample = [
-        "1. [Tipo: Opción múltiple] (25 pts) ¿Qué botón debes presionar en la pantalla de inicio para autenticarte?",
-        "*a) Iniciar sesión con Google",
-        "b) Iniciar sesión manual",
-        "c) Crear cuenta local",
+        "Tipo :[Ordenamiento / Secuencia]Pregunta: Ordena los pasos del flujo estándar para acceder a un aula específica:",
+        "Opciones de respuesta:",
+        "Iniciar el navegador web Google Chrome.",
+        "Ingresar a la dirección web proporcionada (aidt.app o dominio institucional).",
+        "Hacer clic en «Iniciar sesión con Google» y seleccionar la cuenta autorizada.",
+        "Presionar el botón «Ir al aula >» en la tarjeta de la asignatura correspondiente.",
+        "Respuesta correcta: 1 → 2 → 3 → 4",
         "",
-        "2. [Tipo: Casillas] (25 pts) Selecciona las funciones activables en la barra superior de Modo Clase:",
-        "*a) Sincronización: ON",
-        "*b) Bloqueo de pantalla: ON",
-        "c) Borrar historial del grupo",
+        "Tipo :[Zona activa (Hotspot) - Visual]Un docente ingresa por primera vez a la plataforma y debe acceder utilizando su correo institucional. Haz clic sobre el botón correspondiente en la imagen.",
+        "Opciones de respuesta:",
+        "Respuesta correcta: Clic en el botón “Iniciar sesión con Google”",
         "",
-        "3. [Tipo: Verdadero/Falso] (25 pts) Al activar 'Pasar lista: ENCENDIDO', la asistencia se registra en tiempo real.",
-        "Correcta: Verdadero",
+        "Tipo :[Verdadero / Falso]Pregunta: En la pantalla de inicio de sesión, el único método disponible es Google.",
+        "Opciones de respuesta:",
+        "Verdadero",
+        "Falso",
+        "Respuesta correcta: Falso",
         "",
-        "4. [Tipo: Hotspot] (25 pts) Identifica y haz clic en el botón 'Pasar lista' en la interfaz del aula.",
-        "Zona: Botón Pasar lista"
+        "Tipo :[Casillas de verificación]Pregunta: Selecciona los dos elementos que se visualizan dentro de cada tarjeta de clase:",
+        "Opciones de respuesta:",
+        "Botón «Ir al aula >» en el extremo derecho.",
+        "Datos de grado, sección, asignatura y modalidad debajo del título.",
+        "Porcentaje de asistencia diaria del grupo.",
+        "Estado de conexión en tiempo real de los estudiantes.",
+        "Respuestas correctas: Botón «Ir al aula >» y datos de grado/sección/asignatura.",
+        "",
+        "Tipo :[Opción múltiple]Pregunta: ¿Qué visualiza el usuario inmediatamente después de completar el inicio de sesión?",
+        "Opciones de respuesta:",
+        "El historial completo de calificaciones del año anterior.",
+        "El formulario de configuración de su perfil institucional.",
+        "La lista de aulas disponibles en la plataforma.",
+        "La ventana de descarga de los manuales de usuario.",
+        "Respuesta correcta: C."
       ].join('\n');
       document.getElementById('quizDocRawTextarea').value = sample;
       parseQuizDocumentPreview();
@@ -4485,11 +4503,31 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const xmlStr = await xmlFile.async('string');
           const parser = new DOMParser();
           const xmlDoc = parser.parseFromString(xmlStr, 'application/xml');
-          const paragraphs = Array.from(xmlDoc.getElementsByTagName('w:p'));
-          extractedText = paragraphs.map(p => {
-            const runs = Array.from(p.getElementsByTagName('w:t'));
-            return runs.map(t => t.textContent).join('');
-          }).filter(line => line.trim().length > 0).join('\n');
+          const body = xmlDoc.getElementsByTagName('w:body')[0];
+          const outLines = [];
+
+          if (body) {
+            Array.from(body.childNodes).forEach(node => {
+              if (node.nodeName === 'w:p') {
+                const runs = Array.from(node.getElementsByTagName('w:t'));
+                const txt = runs.map(t => t.textContent).join('').trim();
+                if (txt) outLines.push(txt);
+              } else if (node.nodeName === 'w:tbl') {
+                const trs = Array.from(node.getElementsByTagName('w:tr'));
+                trs.forEach(tr => {
+                  const tcs = Array.from(tr.getElementsByTagName('w:tc'));
+                  const rowCells = tcs.map(tc => {
+                    const ps = Array.from(tc.getElementsByTagName('w:p'));
+                    return ps.map(p => Array.from(p.getElementsByTagName('w:t')).map(t => t.textContent).join('')).join(' ').trim();
+                  });
+                  if (rowCells.some(c => c.length > 0)) {
+                    outLines.push(rowCells.join(' | '));
+                  }
+                });
+              }
+            });
+          }
+          extractedText = outLines.join('\n');
         } else if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
           if (typeof XLSX !== 'undefined') {
             const buf = await file.arrayBuffer();
@@ -4497,24 +4535,19 @@ const DEFAULT_AUDIENCE_CATALOG = [
             const sheet = wb.Sheets[wb.SheetNames[0]];
             const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
             if (rows.length > 0 && (rows[0].Pregunta || rows[0].pregunta || rows[0].Question)) {
-              extractedText = rows.map((r, i) => {
+              extractedText = rows.map(r => {
                 const tipo = r.Tipo || r.tipo || r.Type || 'Opción múltiple';
                 const preg = r.Pregunta || r.pregunta || r.Question || '';
                 const optsRaw = r['Opciones (separadas por |)'] || r.Opciones || r.opciones || r.Options || '';
                 const corrRaw = String(r['Respuesta Correcta'] || r.Correcta || r.correcta || r.Answer || '').trim();
-                const pts = r.Puntos || r.puntos || r.Points || 10;
                 const zona = r['Nota / Zona Hotspot'] || r.Zona || r.Hotspot || '';
-                let block = `${i + 1}. [Tipo: ${tipo}] (${pts} pts) ${preg}\n`;
+                let block = `Tipo :[${tipo}] Pregunta: ${preg}\nOpciones de respuesta:\n`;
                 if (optsRaw) {
-                  const corrList = corrRaw.split('|').map(s => s.trim().toLowerCase());
-                  String(optsRaw).split('|').forEach((op, oIdx) => {
-                    const cleanOp = op.trim();
-                    const isCorr = corrList.includes(cleanOp.toLowerCase()) || corrList.includes(String.fromCharCode(97 + oIdx)) || corrList.includes(String(oIdx + 1));
-                    block += `${isCorr ? '*' : ''}${String.fromCharCode(97 + oIdx)}) ${cleanOp}\n`;
+                  String(optsRaw).split('|').forEach(op => {
+                    if (op.trim()) block += `${op.trim()}\n`;
                   });
-                } else if (corrRaw) {
-                  block += `Correcta: ${corrRaw}\n`;
                 }
+                if (corrRaw) block += `Respuesta correcta: ${corrRaw}\n`;
                 if (zona) block += `Zona: ${zona}\n`;
                 return block;
               }).join('\n');
@@ -4539,6 +4572,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
     function mapDocTypeLabelToCode(rawType) {
       const s = normalizePrevText(rawType);
       if (s.includes('hotspot') || s.includes('zona activa')) return 'hotspot';
+      if (s.includes('cuadricula de casilla') || s.includes('grid_checkbox')) return 'grid_checkbox';
+      if (s.includes('cuadricula') || s.includes('grid_radio')) return 'grid_radio';
       if (s.includes('casilla') || s.includes('checkbox') || s.includes('multiple respuesta') || s.includes('varias respuestas')) return 'checkboxes';
       if (s.includes('verdadero') || s.includes('falso') || s === 'tf' || s === 'v/f') return 'tf';
       if (s.includes('corta') || s === 'short') return 'short';
@@ -4567,85 +4602,131 @@ const DEFAULT_AUDIENCE_CATALOG = [
         return;
       }
 
-      const lines = raw.replace(/\r\n/g, '\n').split('\n');
-      const blocks = [];
-      let currentBlock = [];
+      const normalizedRaw = raw.replace(/\r\n/g, '\n');
 
-      lines.forEach(line => {
-        const trimmed = line.trim();
-        if (!trimmed) {
-          if (currentBlock.length > 0) {
-            blocks.push(currentBlock);
-            currentBlock = [];
+      // Check if document uses the explicit `Tipo :[...]` template syntax
+      const hasTipoBlocks = /tipo\s*:\s*\[[^\]]+\]/i.test(normalizedRaw);
+      let blocks = [];
+
+      if (hasTipoBlocks) {
+        // Split strictly on every `Tipo :[...]` marker (ignoring any introductory titles before the first `Tipo :[...]`)
+        const rawSegments = normalizedRaw.split(/(?=(?:^|\n)\s*(?:\d+[\.\)\-:]\s*)?tipo\s*:\s*\[[^\]]+\])/i);
+        rawSegments.forEach(seg => {
+          const cleanSeg = seg.trim();
+          if (!/^(?:\d+[\.\)\-:]\s*)?tipo\s*:\s*\[[^\]]+\]/i.test(cleanSeg)) return;
+          const segLines = cleanSeg.split('\n').map(l => l.trim()).filter(Boolean);
+          if (segLines.length > 0) blocks.push(segLines);
+        });
+      } else {
+        // Fallback: split by numbered headers (1., 2., Pregunta 1:)
+        const lines = normalizedRaw.split('\n');
+        let currentBlock = [];
+        lines.forEach(line => {
+          const trimmed = line.trim();
+          if (!trimmed) {
+            if (currentBlock.length > 0) { blocks.push(currentBlock); currentBlock = []; }
+            return;
           }
-          return;
-        }
-        const isNewQuestionHeader = /^(\d+[\.\)\-:]|pregunta\s*\d+[\.\)\-:]|q\d+[\.\)\-:])\s+/i.test(trimmed);
-        if (isNewQuestionHeader && currentBlock.length > 0) {
-          blocks.push(currentBlock);
-          currentBlock = [trimmed];
-        } else {
-          currentBlock.push(trimmed);
-        }
-      });
-      if (currentBlock.length > 0) blocks.push(currentBlock);
+          const isNewHeader = /^(\d+[\.\)\-:]|pregunta\s*\d+[\.\)\-:]|q\d+[\.\)\-:])\s+/i.test(trimmed);
+          if (isNewHeader && currentBlock.length > 0) {
+            blocks.push(currentBlock);
+            currentBlock = [trimmed];
+          } else {
+            currentBlock.push(trimmed);
+          }
+        });
+        if (currentBlock.length > 0) blocks.push(currentBlock);
+      }
 
       parsedDocQuestionsBuffer = blocks.map(blk => {
-        let headerLine = blk[0].replace(/^(\d+[\.\)\-:]|pregunta\s*\d+[\.\)\-:]|q\d+[\.\)\-:])\s+/i, '').trim();
-
         let detectedType = null;
-        const typeMatch = headerLine.match(/\[(?:tipo|type)\s*:\s*([^\]]+)\]/i);
-        if (typeMatch) {
-          detectedType = mapDocTypeLabelToCode(typeMatch[1]);
-          headerLine = headerLine.replace(typeMatch[0], '').trim();
-        }
-
         let pts = 10;
-        const ptsMatch = headerLine.match(/[\(\[]\s*(\d+)\s*(?:pts?|puntos?)\s*[\)\]]/i);
-        if (ptsMatch) {
-          pts = Number(ptsMatch[1]) || 10;
-          headerLine = headerLine.replace(ptsMatch[0], '').trim();
-        }
-
-        const options = [];
-        const correctIndices = [];
+        let promptLines = [];
+        let inOptionsSection = false;
+        const optionLines = [];
+        const tableRows = [];
         let explicitCorrectText = '';
-        let hotspotZoneText = '';
-        const pairs = [];
-        const orderSteps = [];
 
-        blk.slice(1).forEach(subLine => {
-          const subTypeMatch = subLine.match(/^(?:tipo|type)\s*:\s*(.+)$/i);
-          if (subTypeMatch) {
-            detectedType = mapDocTypeLabelToCode(subTypeMatch[1]);
-            return;
-          }
-          const zoneMatch = subLine.match(/^(?:zona|hotspot|objetivo)\s*:\s*(.+)$/i);
-          if (zoneMatch) {
-            hotspotZoneText = zoneMatch[1].trim();
-            if (!detectedType) detectedType = 'hotspot';
-            return;
-          }
-          const corrLineMatch = subLine.match(/^(?:respuesta\s*correcta|correcta|respuesta|answer)\s*:\s*(.+)$/i);
-          if (corrLineMatch) {
-            explicitCorrectText = corrLineMatch[1].trim();
-            return;
-          }
-          if (subLine.includes('<->') || subLine.includes('↔') || subLine.includes('=>')) {
-            const sep = subLine.includes('<->') ? '<->' : (subLine.includes('↔') ? '↔' : '=>');
-            const parts = subLine.split(sep);
-            if (parts.length >= 2) {
-              pairs.push({ left: parts[0].replace(/^[\-\*\d\.\)]+\s*/, '').trim(), right: parts[1].trim() });
-              return;
+        blk.forEach((line, lIdx) => {
+          let work = line;
+
+          // 1. Extract `Tipo :[...]` or `[Tipo: ...]` if present on this line
+          const tipoPrefixMatch = work.match(/^(?:\d+[\.\)\-:]\s*)?tipo\s*:\s*\[([^\]]+)\]\s*(.*)$/i);
+          if (tipoPrefixMatch) {
+            detectedType = mapDocTypeLabelToCode(tipoPrefixMatch[1]);
+            work = tipoPrefixMatch[2].trim();
+          } else {
+            const bracketTypeMatch = work.match(/\[(?:tipo|type)\s*:\s*([^\]]+)\]/i);
+            if (bracketTypeMatch) {
+              detectedType = mapDocTypeLabelToCode(bracketTypeMatch[1]);
+              work = work.replace(bracketTypeMatch[0], '').trim();
+            } else if (lIdx === 0) {
+              work = work.replace(/^(\d+[\.\)\-:]|pregunta\s*\d+[\.\)\-:]|q\d+[\.\)\-:])\s+/i, '').trim();
             }
           }
 
-          let isStarred = false;
-          let cleanOpt = subLine;
-          if (/^\*/.test(cleanOpt) || /\*$/.test(cleanOpt) || /\(correcta\)/i.test(cleanOpt) || /^\[x\]/i.test(cleanOpt)) {
-            isStarred = true;
+          // Extract optional points like (25 pts)
+          const ptsMatch = work.match(/[\(\[]\s*(\d+)\s*(?:pts?|puntos?)\s*[\)\]]/i);
+          if (ptsMatch) {
+            pts = Number(ptsMatch[1]) || 10;
+            work = work.replace(ptsMatch[0], '').trim();
           }
-          cleanOpt = cleanOpt
+
+          if (!work) return;
+
+          // 2. Check if line is `Respuestas correctas:` / `Respuesta correcta:`
+          const corrMatch = work.match(/^(?:respuestas?\s+correctas?|correctas?|respuesta|answer)\s*:\s*(.*)$/i);
+          if (corrMatch) {
+            explicitCorrectText = corrMatch[1].trim();
+            inOptionsSection = false;
+            return;
+          }
+
+          // 3. Check if `Opciones de respuesta` marker appears at the END of a question line or on its own line
+          const inlineOptMarker = work.match(/^(.*?)\s*opciones\s+de\s+respuestas?\s*:?\s*(.*)$/i);
+          if (inlineOptMarker) {
+            const beforeOpt = inlineOptMarker[1].replace(/^(?:pregunta|enunciado)\s*:\s*/i, '').trim();
+            const afterOpt = inlineOptMarker[2].trim();
+            if (beforeOpt) promptLines.push(beforeOpt);
+            inOptionsSection = true;
+            if (afterOpt) {
+              if (afterOpt.includes('|')) tableRows.push(afterOpt.split('|').map(c => c.trim()));
+              else optionLines.push(afterOpt);
+            }
+            return;
+          }
+
+          // 4. Strip optional `Pregunta:` prefix without requiring it
+          if (!inOptionsSection) {
+            const strippedPrompt = work.replace(/^(?:pregunta|enunciado)\s*:\s*/i, '').trim();
+            if (strippedPrompt) promptLines.push(strippedPrompt);
+            return;
+          }
+
+          // 5. Inside `Opciones de respuesta`: collect table rows (`|`) or individual options
+          if (work.includes('|')) {
+            tableRows.push(work.split('|').map(c => c.trim()));
+          } else {
+            optionLines.push(work);
+          }
+        });
+
+        const questionText = promptLines.join(' ').trim() || 'Pregunta importada';
+        if (!detectedType) {
+          if (tableRows.length >= 2) detectedType = 'grid_radio';
+          else if (/\[[^\]]+\]/.test(questionText)) detectedType = 'cloze';
+          else if (optionLines.length === 0 && /^(verdadero|falso|true|false)/i.test(explicitCorrectText)) detectedType = 'tf';
+          else if (optionLines.length === 2 && optionLines.some(o => /^verdadero$/i.test(o)) && optionLines.some(o => /^falso$/i.test(o))) detectedType = 'tf';
+          else if (optionLines.length === 0 && explicitCorrectText) detectedType = 'short';
+          else detectedType = 'mcq';
+        }
+
+        // Parse options & starred indicators
+        const cleanOptions = [];
+        const correctIndices = [];
+        optionLines.forEach(rawOpt => {
+          const isStarred = /^\*/.test(rawOpt) || /\*$/.test(rawOpt) || /\(correcta\)/i.test(rawOpt) || /^\[x\]/i.test(rawOpt);
+          const cleaned = rawOpt
             .replace(/^\*+\s*/, '')
             .replace(/\s*\*+$/, '')
             .replace(/\(correcta\)/ig, '')
@@ -4654,83 +4735,132 @@ const DEFAULT_AUDIENCE_CATALOG = [
             .replace(/^[a-zA-Z0-9][\.\)]\s+/, '')
             .replace(/^[\-\•]\s+/, '')
             .trim();
-
-          if (cleanOpt) {
-            const idx = options.length;
-            options.push(cleanOpt);
-            orderSteps.push(cleanOpt);
-            if (isStarred) correctIndices.push(idx);
+          if (cleaned) {
+            if (isStarred) correctIndices.push(cleanOptions.length);
+            cleanOptions.push(cleaned);
           }
         });
 
-        if (explicitCorrectText) {
-          const tokens = explicitCorrectText.split(/[,;|]/).map(s => s.trim()).filter(Boolean);
-          tokens.forEach(tok => {
-            if (/^[a-zA-Z]$/.test(tok) && options.length > 0) {
-              const letterIdx = tok.toLowerCase().charCodeAt(0) - 97;
-              if (letterIdx >= 0 && letterIdx < options.length && !correctIndices.includes(letterIdx)) {
-                correctIndices.push(letterIdx);
-              }
-            } else {
-              const matchIdx = options.findIndex(o => normalizePrevText(o) === normalizePrevText(tok));
-              if (matchIdx !== -1 && !correctIndices.includes(matchIdx)) {
-                correctIndices.push(matchIdx);
-              }
+        // Match `explicitCorrectText` against `cleanOptions` (supports letters A/B/C/D, full text, or `X y Y` phrases)
+        if (explicitCorrectText && cleanOptions.length > 0 && detectedType !== 'ordering' && detectedType !== 'tf') {
+          const cleanedCorr = explicitCorrectText.replace(/\.$/, '').trim();
+          if (/^[a-zA-Z]$/.test(cleanedCorr)) {
+            const lIdx = cleanedCorr.toLowerCase().charCodeAt(0) - 97;
+            if (lIdx >= 0 && lIdx < cleanOptions.length && !correctIndices.includes(lIdx)) {
+              correctIndices.push(lIdx);
             }
-          });
-        }
-
-        if (!detectedType) {
-          if (pairs.length >= 2) detectedType = 'match';
-          else if (/\[[^\]]+\]/.test(headerLine)) detectedType = 'cloze';
-          else if (options.length === 0 && /^(verdadero|falso|true|false)$/i.test(explicitCorrectText)) detectedType = 'tf';
-          else if (options.length === 2 && options.some(o => /^verdadero$/i.test(o)) && options.some(o => /^falso$/i.test(o))) detectedType = 'tf';
-          else if (options.length === 0 && explicitCorrectText) detectedType = 'short';
-          else if (options.length === 0) detectedType = 'paragraph';
-          else if (correctIndices.length > 1) detectedType = 'checkboxes';
-          else detectedType = 'mcq';
+          } else {
+            const letterTokens = cleanedCorr.split(/\s*(?:,|;|\by\b)\s*/i).filter(t => /^[a-zA-Z]$/.test(t));
+            if (letterTokens.length > 0) {
+              letterTokens.forEach(lt => {
+                const lIdx = lt.toLowerCase().charCodeAt(0) - 97;
+                if (lIdx >= 0 && lIdx < cleanOptions.length && !correctIndices.includes(lIdx)) {
+                  correctIndices.push(lIdx);
+                }
+              });
+            } else {
+              const normCorr = normalizePrevText(cleanedCorr);
+              const subPhrases = cleanedCorr.split(/\s*(?:;|,|\by\b)\s*/i).map(s => normalizePrevText(s)).filter(s => s.length >= 4);
+              cleanOptions.forEach((opt, oIdx) => {
+                const normOpt = normalizePrevText(opt);
+                const exactOrSub = normCorr.includes(normOpt) || normOpt.includes(normCorr) ||
+                  subPhrases.some(sp => {
+                    const words = sp.split(' ').filter(w => w.length > 2);
+                    const hits = words.filter(w => normOpt.includes(w)).length;
+                    return words.length > 0 && (hits / words.length) >= 0.6;
+                  });
+                if (exactOrSub && !correctIndices.includes(oIdx)) {
+                  correctIndices.push(oIdx);
+                }
+              });
+            }
+          }
         }
 
         const qObj = {
           type: detectedType,
-          q: headerLine || 'Pregunta importada',
+          q: questionText,
           points: pts,
           fontFamily: 'Plus Jakarta Sans',
           fontSize: '14px'
         };
 
-        if (detectedType === 'tf') {
-          const tfAns = explicitCorrectText || (correctIndices.length ? options[correctIndices[0]] : 'Verdadero');
-          qObj.correctBool = !/falso|false/i.test(tfAns);
+        if (detectedType === 'ordering') {
+          let ordered = [...cleanOptions];
+          const seqNums = (explicitCorrectText.match(/\d+/g) || []).map(n => Number(n) - 1);
+          if (seqNums.length === cleanOptions.length && seqNums.every(idx => idx >= 0 && idx < cleanOptions.length)) {
+            const isIdentity = seqNums.every((val, i) => val === i);
+            if (!isIdentity) {
+              ordered = seqNums.map(idx => cleanOptions[idx]);
+            }
+          }
+          qObj.orderSteps = ordered.length >= 2 ? ordered : ['Paso 1', 'Paso 2', 'Paso 3'];
+        } else if (detectedType === 'hotspot') {
+          qObj.hotspotTarget = explicitCorrectText || 'Zona objetivo (sube la imagen en esta tarjeta)';
+          qObj.hotspotBox = { x: 25, y: 25, w: 50, h: 50 };
+        } else if (detectedType === 'tf') {
+          const firstWord = normalizePrevText(explicitCorrectText).split(/[\s\(\.,;]/)[0];
+          if (firstWord === 'falso' || firstWord === 'false') qObj.correctBool = false;
+          else if (firstWord === 'verdadero' || firstWord === 'true') qObj.correctBool = true;
+          else if (correctIndices.length > 0) qObj.correctBool = !/falso|false/i.test(cleanOptions[correctIndices[0]]);
+          else qObj.correctBool = true;
         } else if (detectedType === 'checkboxes') {
-          qObj.options = options.length >= 2 ? options : ['Opción 1', 'Opción 2'];
+          qObj.options = cleanOptions.length >= 2 ? cleanOptions : ['Opción 1', 'Opción 2'];
           qObj.correctMultiple = correctIndices.length ? correctIndices : [0];
           qObj.gradingMode = 'all_or_nothing';
+        } else if (detectedType === 'grid_radio' || detectedType === 'grid_checkbox') {
+          if (tableRows.length >= 2) {
+            const headerCells = tableRows[0];
+            const cols = headerCells.slice(1).filter(Boolean);
+            const rows = [];
+            const gridAnswers = {};
+            tableRows.slice(1).forEach((rCells, rIdx) => {
+              const rowLabel = rCells[0] || `Fila ${rIdx + 1}`;
+              rows.push(rowLabel);
+              const ansCols = [];
+              rCells.slice(1).forEach((cellVal, cIdx) => {
+                if (/[●◉✔✓xX1\*]/.test(cellVal)) ansCols.push(cIdx);
+              });
+              gridAnswers[rIdx] = ansCols.length ? ansCols : [0];
+            });
+            qObj.gridRows = rows.length ? rows : ['Criterio 1', 'Criterio 2'];
+            qObj.gridCols = cols.length >= 2 ? cols : ['Columna A', 'Columna B'];
+            qObj.gridAnswers = gridAnswers;
+          } else {
+            qObj.gridRows = ['Criterio 1', 'Criterio 2'];
+            qObj.gridCols = ['Columna A', 'Columna B', 'Columna C'];
+            qObj.gridAnswers = { 0: [0], 1: [1] };
+          }
         } else if (detectedType === 'dropdown' || detectedType === 'mcq') {
-          qObj.options = options.length >= 2 ? options : ['Opción correcta', 'Opción incorrecta'];
+          qObj.options = cleanOptions.length >= 2 ? cleanOptions : ['Opción correcta', 'Opción incorrecta'];
           qObj.correct = correctIndices.length ? correctIndices[0] : 0;
         } else if (detectedType === 'short') {
-          qObj.expectedAnswer = explicitCorrectText || (options[0] || 'Respuesta esperada');
+          qObj.expectedAnswer = explicitCorrectText || (cleanOptions[0] || 'Respuesta esperada');
           qObj.placeholderText = 'Escribe tu respuesta breve...';
           qObj.maxChars = 120;
         } else if (detectedType === 'paragraph') {
           qObj.expectedAnswer = explicitCorrectText || 'Criterios de evaluación del instructor';
         } else if (detectedType === 'match') {
-          qObj.pairs = pairs.length >= 2 ? pairs : [{ left: 'Concepto A', right: 'Definición A' }, { left: 'Concepto B', right: 'Definición B' }];
-        } else if (detectedType === 'ordering') {
-          qObj.orderSteps = orderSteps.length >= 2 ? orderSteps : ['Paso 1', 'Paso 2', 'Paso 3'];
+          qObj.pairs = [{ left: 'Concepto A', right: 'Definición A' }, { left: 'Concepto B', right: 'Definición B' }];
         } else if (detectedType === 'cloze') {
-          qObj.clozeTemplate = headerLine;
+          qObj.clozeTemplate = questionText;
         } else if (detectedType === 'linear_scale') {
           qObj.scaleMin = 1; qObj.scaleMax = 5; qObj.scaleCorrect = 5;
           qObj.minLabel = 'Mínimo'; qObj.maxLabel = 'Máximo';
-        } else if (detectedType === 'hotspot') {
-          qObj.hotspotTarget = hotspotZoneText || 'Zona objetivo (subir captura en la tarjeta)';
-          qObj.hotspotBox = { x: 25, y: 25, w: 50, h: 50 };
         }
 
         return qObj;
       }).filter(item => item && item.q);
+
+      // Auto-distribute points evenly to sum 100 if user didn't specify custom points per question
+      const allDefaultPts = parsedDocQuestionsBuffer.every(q => q.points === 10);
+      if (allDefaultPts && parsedDocQuestionsBuffer.length > 0) {
+        const basePt = Math.floor(100 / parsedDocQuestionsBuffer.length);
+        const rem = 100 - (basePt * parsedDocQuestionsBuffer.length);
+        parsedDocQuestionsBuffer.forEach((q, idx) => {
+          q.points = basePt + (idx < rem ? 1 : 0);
+        });
+      }
 
       countBadge.textContent = `${parsedDocQuestionsBuffer.length} pregunta(s)`;
       confirmBtn.disabled = parsedDocQuestionsBuffer.length === 0;
@@ -4742,6 +4872,22 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
       previewEl.innerHTML = parsedDocQuestionsBuffer.map((q, i) => {
         const meta = QUESTION_TYPE_META[q.type] || { label: q.type, icon: 'fa-circle-question' };
+        let detailHtml = '';
+        if (q.type === 'hotspot') {
+          detailHtml = `<div class="text-[10.5px] text-amber-700 font-semibold"><i class="fa-solid fa-image mr-1"></i>Zona: <strong>${escapeHtml(q.hotspotTarget)}</strong> (sube la captura en la tarjeta)</div>`;
+        } else if (q.type === 'tf') {
+          detailHtml = `<div class="text-[10.5px] text-emerald-700 font-bold">✓ Respuesta correcta: ${q.correctBool ? 'Verdadero' : 'Falso'}</div>`;
+        } else if (q.type === 'ordering' && Array.isArray(q.orderSteps)) {
+          detailHtml = `<div class="text-[10.5px] text-slate-600">${q.orderSteps.map((st, si) => `<span class="inline-block mr-2"><strong>${si + 1}.</strong> ${escapeHtml(st)}</span>`).join('')}</div>`;
+        } else if ((q.type === 'grid_radio' || q.type === 'grid_checkbox') && Array.isArray(q.gridRows)) {
+          detailHtml = `<div class="text-[10.5px] text-emerald-700 font-semibold">✓ Cuadrícula ${q.gridRows.length}×${(q.gridCols || []).length} con respuestas marcadas</div>`;
+        } else if (Array.isArray(q.options)) {
+          detailHtml = `<div class="text-[10.5px] text-slate-500">${q.options.map((op, oi) => {
+            const isC = q.type === 'checkboxes' ? (q.correctMultiple || []).includes(oi) : Number(q.correct) === oi;
+            return `<span class="inline-block mr-2 ${isC ? 'text-emerald-700 font-bold' : ''}">${isC ? '✓' : '•'} ${escapeHtml(op)}</span>`;
+          }).join('')}</div>`;
+        }
+
         return `
           <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
             <div class="flex items-center justify-between gap-2">
@@ -4750,11 +4896,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
               <span class="font-mono text-[10px] font-bold text-slate-500 ml-auto">${q.points} pts</span>
             </div>
             <div class="font-bold text-slate-900 text-xs">${escapeHtml(q.q)}</div>
-            ${q.type === 'hotspot' ? `<div class="text-[10.5px] text-amber-700 font-semibold"><i class="fa-solid fa-image mr-1"></i>Listo para subir imagen del Hotspot al crear</div>` : ''}
-            ${Array.isArray(q.options) ? `<div class="text-[10.5px] text-slate-500">${q.options.map((op, oi) => {
-              const isC = q.type === 'checkboxes' ? (q.correctMultiple || []).includes(oi) : Number(q.correct) === oi;
-              return `<span class="inline-block mr-2 ${isC ? 'text-emerald-700 font-bold' : ''}">${isC ? '✓' : '•'} ${escapeHtml(op)}</span>`;
-            }).join('')}</div>` : ''}
+            ${detailHtml}
           </div>
         `;
       }).join('');
