@@ -236,10 +236,13 @@
       position: fixed !important;
       top: -9999px !important;
     }
-    html.gt-pending-paint:not(.translated-ltr):not(.translated-rtl) body { opacity: 0 !important; }
-    body { top: 0px !important; position: static !important; transition: opacity 0.14s ease-out; }
+    body { top: 0px !important; position: static !important; }
     .goog-text-highlight { background-color: transparent !important; box-shadow: none !important; }
     #google_translate_element { display: none !important; }
+  </style>
+  <style>
+    body { transition: opacity 0.16s ease-out; }
+    html.ihfb-gt-loading body { opacity: 0 !important; }
   </style>
   <div id="google_translate_element" style="display:none !important;"></div>
   <script type="text/javascript">
@@ -255,19 +258,24 @@
           document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=' + window.location.hostname + ';';
           document.cookie = 'googtrans=/es/es; path=/;';
         } else {
+          document.documentElement.classList.add('ihfb-gt-loading');
           document.cookie = 'googtrans=/es/' + explicitLang + '; path=/;';
-        }
-      } catch (e) {}
-    })();
-
-    (function() {
-      try {
-        var lang = localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en';
-        if (lang !== 'es') {
-          document.documentElement.classList.add('gt-pending-paint');
+          var revealPage = function() {
+            document.documentElement.classList.remove('ihfb-gt-loading');
+          };
+          var checkDone = setInterval(function() {
+            if (document.documentElement.classList.contains('translated-ltr') ||
+                document.documentElement.classList.contains('translated-rtl') ||
+                document.querySelector('font[style]') ||
+                document.querySelector('.goog-te-combo')) {
+              clearInterval(checkDone);
+              setTimeout(revealPage, 60);
+            }
+          }, 40);
           setTimeout(function() {
-            document.documentElement.classList.remove('gt-pending-paint');
-          }, 650);
+            clearInterval(checkDone);
+            revealPage();
+          }, 750);
         }
       } catch (e) {}
     })();
@@ -461,13 +469,20 @@
     <!-- Right Login Card Column -->
     <div class="lg:w-5/12 bg-[#F3F5F8] p-6 sm:p-12 flex items-center justify-center">
       <div class="w-full max-w-[440px] bg-white rounded-2xl shadow-[0_20px_50px_-12px_rgba(15,23,42,0.12)] border border-slate-200 overflow-hidden">
-        <div class="px-8 pt-8 pb-6 border-b border-slate-100 flex items-center justify-between">
+        <div class="px-8 pt-8 pb-6 border-b border-slate-100 flex items-center justify-between gap-3">
           <div>
             <span class="text-[11px] font-bold uppercase tracking-wider text-[#1A64FF]">Acceso Administrativo</span>
             <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Iniciar Sesión</h2>
           </div>
-          <div class="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center text-base">
-            <i class="fa-solid fa-shield-halved"></i>
+          <div class="flex items-center gap-2">
+            <select id="loginGateLangSelect" onchange="triggerAdmGoogleTranslate(this.value)" aria-label="Select language" translate="no" class="notranslate px-2.5 py-1.5 text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer">
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="ko">한국어</option>
+            </select>
+            <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center text-sm shrink-0">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
           </div>
         </div>
 
@@ -1865,9 +1880,30 @@ const DEFAULT_AUDIENCE_CATALOG = [
       }
     }
 
+    function syncAdmLangSelectors(lang) {
+      ['bottomAdmLangSelect', 'loginGateLangSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value !== lang) el.value = lang;
+      });
+    }
+
+    let _admDynTranslateTimer = null;
+    function requestDynamicUiTranslation() {
+      const curLang = localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en';
+      if (curLang === 'es') return;
+      clearTimeout(_admDynTranslateTimer);
+      _admDynTranslateTimer = setTimeout(() => {
+        const combo = document.querySelector('.goog-te-combo');
+        if (combo) {
+          if (combo.value !== curLang) combo.value = curLang;
+          combo.dispatchEvent(new Event('change'));
+          enforceNoAdmTranslateBanner();
+        }
+      }, 120);
+    }
+
     function triggerAdmGoogleTranslate(lang) {
-      const sel = document.getElementById('bottomAdmLangSelect');
-      if (sel && sel.value !== lang) sel.value = lang;
+      syncAdmLangSelectors(lang);
       localStorage.setItem('ihfb_adm_ui_lang_explicit', lang);
       if (lang === 'es') {
         clearAdmGoogTransCookies();
@@ -1894,69 +1930,27 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
       const explicitLang = localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en';
       localStorage.setItem('ihfb_adm_ui_lang_explicit', explicitLang);
-      const sel = document.getElementById('bottomAdmLangSelect');
-      if (sel) sel.value = explicitLang;
+      syncAdmLangSelectors(explicitLang);
 
-      // Watch for when Google Translate finishes its initial pass to reveal smoothly
-      try {
-        const htmlAttrObs = new MutationObserver(() => {
-          if (document.documentElement.classList.contains('translated-ltr') || document.documentElement.classList.contains('translated-rtl')) {
-            document.documentElement.classList.remove('gt-pending-paint');
-            enforceNoAdmTranslateBanner();
-          }
-        });
-        htmlAttrObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-      } catch (e) {}
-
-      // Trigger Google Translate ONLY when real non-GT nodes are injected (ignore <font> / goog- nodes so it never loops or shakes!)
-      let retranslateDebounce = null;
-      let isRetranslatingNow = false;
-      const scheduleRetranslateForDynamicContent = () => {
-        if (isRetranslatingNow) return;
-        const curLang = localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en';
-        if (curLang === 'es') return;
-        clearTimeout(retranslateDebounce);
-        retranslateDebounce = setTimeout(() => {
+      // Single initial check after Google Translate initializes to guarantee Login Gate & active section are fully translated without loops
+      if (explicitLang !== 'es') {
+        let initTries = 0;
+        const initPoll = setInterval(() => {
+          initTries++;
           const combo = document.querySelector('.goog-te-combo');
           if (combo) {
-            isRetranslatingNow = true;
-            if (combo.value !== curLang) {
-              combo.value = curLang;
+            clearInterval(initPoll);
+            if (!document.documentElement.classList.contains('translated-ltr') &&
+                !document.documentElement.classList.contains('translated-rtl')) {
+              combo.value = explicitLang;
+              combo.dispatchEvent(new Event('change'));
             }
-            combo.dispatchEvent(new Event('change'));
             enforceNoAdmTranslateBanner();
-            setTimeout(() => { isRetranslatingNow = false; }, 500);
+          } else if (initTries > 25) {
+            clearInterval(initPoll);
           }
-        }, 220);
-      };
-
-      try {
-        const dynTargets = [
-          'admAccessTableBody',
-          'admAudienceMatrixGrid',
-          'admModuleEditorContainer',
-          'admQuizQuestionsList',
-          'chartAudienceBreakdownBox',
-          'dashPersonTableBody',
-          'infoAudienceTablesContainer',
-          'modalPartBody',
-          'audModalBody',
-          'quizDocParsedPreviewList'
-        ];
-        const dynObserver = new MutationObserver((mutations) => {
-          if (isRetranslatingNow) return;
-          const hasRealAppContent = mutations.some(m =>
-            Array.from(m.addedNodes || []).some(n =>
-              n.nodeType === 1 && n.tagName !== 'FONT' && !String(n.className || '').includes('goog-')
-            )
-          );
-          if (hasRealAppContent) scheduleRetranslateForDynamicContent();
-        });
-        dynTargets.forEach(id => {
-          const el = document.getElementById(id);
-          if (el) dynObserver.observe(el, { childList: true });
-        });
-      } catch (e) {}
+        }, 120);
+      }
     });
 
     // ==================== AUTHENTICATION (`admin_access`) ====================
@@ -2107,6 +2101,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (tab === 'evaluaciones') renderAdminQuizEditor();
       if (tab === 'dashboard') renderRealtimeDashboardCharts();
       if (tab === 'informacion') renderGeneralInformationTables();
+      requestDynamicUiTranslation();
     }
 
     function populateAdmSelectors() {
@@ -2334,6 +2329,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       document.getElementById('audModalTitle').textContent = `${aud.role} • ${aud.title || aud.role}`;
       renderAudienceModalContent();
       const m = document.getElementById('audienceModulesModal');
+      requestDynamicUiTranslation();
       m.classList.remove('hidden');
       m.classList.add('flex');
     }
@@ -4443,6 +4439,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (!modId) return;
       saveAdminQuizChanges(modId, true);
       const modal = document.getElementById('adminQuizPreviewModal');
+      requestDynamicUiTranslation();
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       renderAdminQuizPreviewContent();
@@ -5074,6 +5071,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (ta) ta.value = '';
       parseQuizDocumentPreview();
       const modal = document.getElementById('quizDocImportModal');
+      requestDynamicUiTranslation();
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
@@ -6728,6 +6726,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       `;
 
       const modal = document.getElementById('participantDetailModal');
+      requestDynamicUiTranslation();
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
