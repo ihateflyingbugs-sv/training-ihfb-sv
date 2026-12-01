@@ -13,113 +13,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lato:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:ital,wght@0,400;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=Poppins:ital,wght@0,400;0,600;0,700;1,400&family=Roboto:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 
-  <!-- ======================================================================== -->
-  <!-- MODAL: IMPORTADOR AUTOMÁTICO DE EVALUACIONES DESDE DOCUMENTO             -->
-  <!-- ======================================================================== -->
-  <div id="quizDocImportModal" translate="no" onclick="if(event.target===this) closeQuizDocImportModal()" class="fixed inset-0 bg-slate-950/75 modal-glass z-[65] hidden items-center justify-center p-4 sm:p-6">
-    <div class="bg-white rounded-2xl max-w-5xl w-[94vw] max-h-[90vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
-      <!-- Header -->
-      <div class="px-7 py-5 bg-[#090D16] text-white flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-3.5">
-          <span class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-base shrink-0">
-            <i class="fa-solid fa-file-import"></i>
-          </span>
-          <div>
-            <div class="text-[10.5px] font-bold uppercase tracking-wider text-emerald-400">Generador Automático & Híbrido</div>
-            <h4 class="text-base sm:text-lg font-extrabold tracking-tight">Importar Preguntas desde Documento</h4>
-          </div>
-        </div>
-        <button type="button" onclick="closeQuizDocImportModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <!-- Body -->
-      <div class="p-6 sm:p-8 overflow-y-auto custom-scroll space-y-6 flex-1 text-xs">
-        <!-- Top Template Download Banner -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="text-xs font-extrabold text-slate-900 flex items-center gap-2">
-              <i class="fa-solid fa-file-word text-[#1A64FF]"></i>
-              <span>¿Necesitas la plantilla oficial para redactar tu evaluación?</span>
-            </div>
-            <p class="text-[11.5px] text-slate-500">Descarga la plantilla lista con ejemplos de todos los tipos de preguntas (Opción múltiple, Casillas, Verdadero/Falso, Ordenamiento, Cuadrícula y Hotspot).</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button type="button" onclick="downloadOfficialWordTemplate()" class="px-3.5 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-[11.5px] font-bold transition flex items-center gap-2 cursor-pointer">
-              <i class="fa-solid fa-file-arrow-down"></i>
-              <span>Plantilla Word (.doc)</span>
-            </button>
-            <button type="button" onclick="downloadSampleQuizTemplateCSV()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11.5px] font-bold transition flex items-center gap-2 cursor-pointer">
-              <i class="fa-solid fa-file-csv"></i>
-              <span>Plantilla CSV</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Left Column: Upload & Paste -->
-          <div class="lg:col-span-6 space-y-5">
-            <div class="space-y-2.5">
-              <label class="block text-xs font-extrabold text-slate-900">1. Subir archivo (.docx, .xlsx, .csv, .txt)</label>
-              <label class="p-6 rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#1A64FF] bg-slate-50/60 hover:bg-blue-50/30 flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition">
-                <span class="w-11 h-11 rounded-2xl bg-blue-50 text-[#1A64FF] flex items-center justify-center text-xl">
-                  <i class="fa-solid fa-cloud-arrow-up"></i>
-                </span>
-                <span class="font-bold text-slate-800 text-xs">Haz clic para seleccionar tu documento</span>
-                <span class="text-[11px] text-slate-400">Soporta Word (.docx), Excel (.xlsx), CSV y texto plano</span>
-                <input type="file" id="quizDocFileInput" accept=".docx,.doc,.xlsx,.xls,.csv,.txt,.md,.json" onchange="handleQuizDocFileUpload(this)" class="hidden">
-              </label>
-              <div id="quizDocFileStatus" class="hidden text-[11.5px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-xl"></div>
-            </div>
-
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <label class="font-extrabold text-slate-900">2. O pega el texto estructurado aquí</label>
-                <button type="button" onclick="insertSampleQuizDocText()" class="text-[11px] font-bold text-[#1A64FF] hover:underline cursor-pointer">
-                  Insertar ejemplo rápido
-                </button>
-              </div>
-              <textarea id="quizDocRawTextarea" oninput="parseQuizDocumentPreview()" rows="8" placeholder="Tipo :[Opción múltiple]&#10;Pregunta: Escribe aquí tu pregunta...&#10;Opciones de respuesta:&#10;Opción A&#10;Opción B&#10;Respuesta correcta: A." class="exec-input w-full p-4 text-xs font-mono leading-relaxed"></textarea>
-            </div>
-          </div>
-
-          <!-- Right Column: Live Detected Preview -->
-          <div class="lg:col-span-6 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="font-extrabold text-slate-900">3. Vista previa de preguntas detectadas</span>
-              <span id="quizDocParsedCountBadge" class="font-mono text-[11px] font-bold px-3 py-1 rounded-lg bg-slate-100 text-slate-700">0 preguntas</span>
-            </div>
-            <div id="quizDocParsedPreviewList" class="h-[340px] overflow-y-auto custom-scroll space-y-2.5 p-4 rounded-2xl bg-slate-50 border border-slate-200">
-              <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 gap-2">
-                <i class="fa-regular fa-file-lines text-2xl text-slate-300"></i>
-                <span>Sube tu documento o pega el texto a la izquierda para previsualizar las preguntas antes de crearlas.</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Footer -->
-      <div class="px-7 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 shrink-0 text-xs">
-        <div class="flex items-center gap-2.5">
-          <span class="font-bold text-slate-700">Al importar:</span>
-          <select id="quizDocImportMode" class="exec-input px-3.5 py-2 text-xs font-bold text-slate-800 bg-white">
-            <option value="append" selected>Agregar al final de las preguntas existentes</option>
-            <option value="replace">Reemplazar las preguntas actuales de este módulo</option>
-          </select>
-        </div>
-        <div class="flex items-center gap-3">
-          <button type="button" onclick="closeQuizDocImportModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer">Cancelar</button>
-          <button type="button" id="btnConfirmImportQuizDoc" onclick="confirmImportParsedQuestions()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
-            <i class="fa-solid fa-wand-magic-sparkles"></i>
-            <span>Crear Preguntas Automáticamente</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script>
     tailwind.config = {
       theme: {
@@ -383,6 +276,113 @@
   <div id="admToast" class="fixed bottom-5 right-5 z-[80] hidden items-center gap-3 px-4 py-3 rounded-xl bg-[#090D16] text-white text-xs font-semibold shadow-2xl border border-slate-700/80">
     <span id="admToastDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
     <span id="admToastText">Cambios aplicados globalmente</span>
+  </div>
+
+  <!-- ======================================================================== -->
+  <!-- MODAL: IMPORTADOR AUTOMÁTICO DE EVALUACIONES DESDE DOCUMENTO             -->
+  <!-- ======================================================================== -->
+  <div id="quizDocImportModal" onclick="if(event.target===this) closeQuizDocImportModal()" class="fixed inset-0 bg-slate-950/75 modal-glass z-[65] hidden items-center justify-center p-4 sm:p-6">
+    <div class="bg-white rounded-2xl max-w-5xl w-[94vw] max-h-[90vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+      <!-- Header -->
+      <div class="px-7 py-5 bg-[#090D16] text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3.5">
+          <span class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-base shrink-0">
+            <i class="fa-solid fa-file-import"></i>
+          </span>
+          <div>
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-emerald-400">Generador Automático & Híbrido</div>
+            <h4 class="text-base sm:text-lg font-extrabold tracking-tight">Importar Preguntas desde Documento</h4>
+          </div>
+        </div>
+        <button type="button" onclick="closeQuizDocImportModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-6 sm:p-8 overflow-y-auto custom-scroll space-y-6 flex-1 text-xs">
+        <!-- Top Template Download Banner -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="text-xs font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-file-word text-[#1A64FF]"></i>
+              <span>¿Necesitas la plantilla oficial para redactar tu evaluación?</span>
+            </div>
+            <p class="text-[11.5px] text-slate-500">Descarga la plantilla lista con ejemplos de todos los tipos de preguntas (Opción múltiple, Casillas, Verdadero/Falso, Ordenamiento, Cuadrícula y Hotspot).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="downloadOfficialWordTemplate()" class="px-3.5 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-[11.5px] font-bold transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-file-arrow-down"></i>
+              <span>Plantilla Word (.doc)</span>
+            </button>
+            <button type="button" onclick="downloadSampleQuizTemplateCSV()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11.5px] font-bold transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-file-csv"></i>
+              <span>Plantilla CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Column: Upload & Paste -->
+          <div class="lg:col-span-6 space-y-5">
+            <div class="space-y-2.5">
+              <label class="block text-xs font-extrabold text-slate-900">1. Subir archivo (.docx, .xlsx, .csv, .txt)</label>
+              <label class="p-6 rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#1A64FF] bg-slate-50/60 hover:bg-blue-50/30 flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition">
+                <span class="w-11 h-11 rounded-2xl bg-blue-50 text-[#1A64FF] flex items-center justify-center text-xl">
+                  <i class="fa-solid fa-cloud-arrow-up"></i>
+                </span>
+                <span class="font-bold text-slate-800 text-xs">Haz clic para seleccionar tu documento</span>
+                <span class="text-[11px] text-slate-400">Soporta Word (.docx), Excel (.xlsx), CSV y texto plano</span>
+                <input type="file" id="quizDocFileInput" accept=".docx,.doc,.xlsx,.xls,.csv,.txt,.md,.json" onchange="handleQuizDocFileUpload(this)" class="hidden">
+              </label>
+              <div id="quizDocFileStatus" class="hidden text-[11.5px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-xl"></div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="font-extrabold text-slate-900">2. O pega el texto estructurado aquí</label>
+                <button type="button" onclick="insertSampleQuizDocText()" class="text-[11px] font-bold text-[#1A64FF] hover:underline cursor-pointer">
+                  Insertar ejemplo rápido
+                </button>
+              </div>
+              <textarea id="quizDocRawTextarea" translate="no" oninput="parseQuizDocumentPreview()" rows="8" placeholder="Tipo :[Opción múltiple]&#10;Pregunta: Escribe aquí tu pregunta...&#10;Opciones de respuesta:&#10;Opción A&#10;Opción B&#10;Respuesta correcta: A." class="notranslate exec-input w-full p-4 text-xs font-mono leading-relaxed"></textarea>
+            </div>
+          </div>
+
+          <!-- Right Column: Live Detected Preview -->
+          <div class="lg:col-span-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-slate-900">3. Vista previa de preguntas detectadas</span>
+              <span id="quizDocParsedCountBadge" class="font-mono text-[11px] font-bold px-3 py-1 rounded-lg bg-slate-100 text-slate-700">0 preguntas</span>
+            </div>
+            <div id="quizDocParsedPreviewList" translate="no" class="notranslate h-[340px] overflow-y-auto custom-scroll space-y-2.5 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 gap-2">
+                <i class="fa-regular fa-file-lines text-2xl text-slate-300"></i>
+                <span>Sube tu documento o pega el texto a la izquierda para previsualizar las preguntas antes de crearlas.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-7 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 shrink-0 text-xs">
+        <div class="flex items-center gap-2.5">
+          <span class="font-bold text-slate-700">Al importar:</span>
+          <select id="quizDocImportMode" class="exec-input px-3.5 py-2 text-xs font-bold text-slate-800 bg-white">
+            <option value="append" selected>Agregar al final de las preguntas existentes</option>
+            <option value="replace">Reemplazar las preguntas actuales de este módulo</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="closeQuizDocImportModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer">Cancelar</button>
+          <button type="button" id="btnConfirmImportQuizDoc" onclick="confirmImportParsedQuestions()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Crear Preguntas Automáticamente</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ======================================================================== -->
@@ -844,9 +844,6 @@
               </button>
               <button type="button" id="btnToggleQuizHidden" onclick="toggleSelectedQuizHidden()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
                 Ocultar Quiz
-              </button>
-              <button type="button" onclick="restoreCorruptedEnglishQuestionsToSpanish()" title="Restaura preguntas predeterminadas que hayan quedado guardadas en inglés" class="px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white text-xs font-semibold transition cursor-pointer">
-                Restaurar Español
               </button>
               <button type="button" onclick="clearSelectedQuizQuestions()" class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white text-xs font-semibold transition cursor-pointer">
                 Vaciar Quiz
@@ -1886,7 +1883,44 @@ const DEFAULT_AUDIENCE_CATALOG = [
       localStorage.setItem('ihfb_adm_ui_lang_explicit', explicitLang);
       const sel = document.getElementById('bottomAdmLangSelect');
       if (sel) sel.value = explicitLang;
-      // Google Translate reads `googtrans` cookie set synchronously in <head> and translates the entire page automatically on load without double-triggering!
+
+      // Ensure Google Translate also translates dynamically injected sections/modals/dropdowns whenever DOM updates
+      let retranslateDebounce = null;
+      const scheduleRetranslateForDynamicContent = () => {
+        const curLang = localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en';
+        if (curLang === 'es') return;
+        clearTimeout(retranslateDebounce);
+        retranslateDebounce = setTimeout(() => {
+          const combo = document.querySelector('.goog-te-combo');
+          if (combo) {
+            if (combo.value !== curLang) {
+              combo.value = curLang;
+            }
+            combo.dispatchEvent(new Event('change'));
+            enforceNoAdmTranslateBanner();
+          }
+        }, 180);
+      };
+
+      try {
+        const dynTargets = [
+          'adminConsoleApp',
+          'participantDetailModal',
+          'createModuleModal',
+          'execConfirmModal',
+          'audienceModulesModal',
+          'adminQuizPreviewModal',
+          'quizDocImportModal'
+        ];
+        const dynObserver = new MutationObserver((mutations) => {
+          const hasAddedNodes = mutations.some(m => m.addedNodes && m.addedNodes.length > 0);
+          if (hasAddedNodes) scheduleRetranslateForDynamicContent();
+        });
+        dynTargets.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) dynObserver.observe(el, { childList: true, subtree: true });
+        });
+      } catch (e) {}
     });
 
     // ==================== AUTHENTICATION (`admin_access`) ====================
@@ -4196,58 +4230,6 @@ const DEFAULT_AUDIENCE_CATALOG = [
       renderAdminQuizEditor();
     }
 
-
-    const ENGLISH_TO_SPANISH_RECOVERY_MAP = [
-      {
-        matchEn: "A teacher is accessing the platform for the first time",
-        es: "Un docente ingresa por primera vez a la plataforma y debe acceder utilizando el método principal de autenticación vinculado a su correo institucional. Haz clic sobre el botón correspondiente en la imagen."
-      },
-      {
-        matchEn: "Order the steps of the standard flow to access a specific classroom",
-        es: "Ordena los pasos del flujo estándar para acceder a un aula específica desde el escritorio de la computadora:"
-      },
-      {
-        matchEn: "On the platform's login screen, the only available authentication method",
-        es: "En la pantalla de inicio de sesión de la plataforma, el único método de autenticación disponible es mediante una cuenta de Google; no existe opción para ingresar correo electrónico y contraseña manualmente."
-      },
-      {
-        matchEn: "Select the two elements displayed inside each class card",
-        es: "Selecciona los dos elementos que se visualizan dentro de cada tarjeta de clase en la pantalla principal «Lista de Aula» (ejemplo: 6A Clase de Matemática):"
-      },
-      {
-        matchEn: "Match each element of the access interface with the action it performs",
-        es: "Relaciona cada elemento de la interfaz de acceso con la acción que ejecuta:"
-      },
-      {
-        matchEn: "What does the user see immediately after completing login",
-        es: "¿Qué visualiza el usuario inmediatamente después de completar el inicio de sesión?"
-      },
-      {
-        matchEn: "What button should you press on the home screen to authenticate",
-        es: "¿Qué botón debes presionar en la pantalla de inicio para autenticarte?"
-      }
-    ];
-
-    function restoreCorruptedEnglishQuestionsToSpanish() {
-      const modId = document.getElementById('admQuizModSelect')?.value;
-      if (!modId || !quizzesBank[modId]) return;
-      let fixedCount = 0;
-      (quizzesBank[modId].questions || []).forEach(qItem => {
-        const plain = String(qItem.q || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-        const found = ENGLISH_TO_SPANISH_RECOVERY_MAP.find(item => plain.toLowerCase().includes(item.matchEn.toLowerCase()));
-        if (found) {
-          qItem.q = found.es;
-          fixedCount++;
-        }
-      });
-      if (fixedCount > 0) {
-        saveCmsState(true, false);
-        renderAdminQuizEditor();
-        showAdmToast(`Se restauraron ${fixedCount} pregunta(s) a español en ${modId}`);
-      } else {
-        showAdmToast("Las preguntas de este módulo ya están en español o son personalizadas");
-      }
-    }
 
     function clearSelectedQuizQuestions() {
       const modId = document.getElementById('admQuizModSelect').value;
