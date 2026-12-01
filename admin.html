@@ -321,6 +321,60 @@
       pointer-events: none;
     }
   </style>
+  <style>
+    .goog-te-banner-frame,
+    .goog-te-banner-frame.skiptranslate,
+    iframe.goog-te-banner-frame,
+    iframe.skiptranslate,
+    .VIpgJd-ZVi9od-ORHb-OEVmcd,
+    .VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+    .VIpgJd-ZVi9od-l4eHX-hSRGPd,
+    #goog-gt-tt,
+    .goog-te-balloon-frame,
+    .goog-tooltip,
+    .goog-tooltip:hover {
+      display: none !important;
+      visibility: hidden !important;
+      height: 0px !important;
+      width: 0px !important;
+      max-height: 0px !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      position: fixed !important;
+      top: -9999px !important;
+    }
+    body { top: 0px !important; position: static !important; }
+    .goog-text-highlight { background-color: transparent !important; box-shadow: none !important; }
+    #google_translate_element { display: none !important; }
+  </style>
+  <div id="google_translate_element" style="display:none !important;"></div>
+  <script type="text/javascript">
+    (function() {
+      try {
+        var explicitLang = localStorage.getItem('ihfb_adm_ui_lang_explicit');
+        if (!explicitLang) {
+          explicitLang = 'en';
+          localStorage.setItem('ihfb_adm_ui_lang_explicit', 'en');
+        }
+        if (explicitLang === 'es') {
+          document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+          document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=' + window.location.hostname + ';';
+          document.cookie = 'googtrans=/es/es; path=/;';
+        } else {
+          document.cookie = 'googtrans=/es/' + explicitLang + '; path=/;';
+        }
+      } catch (e) {}
+    })();
+
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({
+        pageLanguage: 'es',
+        includedLanguages: 'en,es,ko',
+        autoDisplay: false
+      }, 'google_translate_element');
+    }
+  </script>
+  <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </head>
 <body class="bg-[#F3F5F8] text-slate-900 antialiased overflow-x-hidden">
 
@@ -761,7 +815,7 @@
             </div>
           </div>
 
-          <div id="admModuleEditorContainer" class="space-y-5 notranslate" translate="no"></div>
+          <div id="admModuleEditorContainer" class="space-y-5"></div>
         </section>
 
         <!-- ================================================================ -->
@@ -848,7 +902,7 @@
             </div>
           </div>
 
-          <div id="admQuizQuestionsList" oninput="handleQuizLiveInput()" onchange="handleQuizLiveInput()" class="w-full max-w-5xl mx-auto space-y-4 notranslate" translate="no"></div>
+          <div id="admQuizQuestionsList" oninput="handleQuizLiveInput()" onchange="handleQuizLiveInput()" class="w-full max-w-5xl mx-auto space-y-4"></div>
         </section>
 
         <!-- ================================================================ -->
@@ -1631,15 +1685,12 @@ const DEFAULT_AUDIENCE_CATALOG = [
       }
 
       renderAdminAudienceMatrix();
-      applyAdminUiLanguage(localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en');
       renderAdminModuleEditor();
       if (!skipQuizRerender && !isQuizEditorDirty) {
         renderAdminQuizEditor();
       }
       renderRealtimeDashboardCharts();
-      applyAdminUiLanguage(localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en');
       renderGeneralInformationTables();
-      applyAdminUiLanguage(localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en');
     }
 
     async function hydrateCmsFromSupabase(seedIfEmpty = false) {
@@ -1786,295 +1837,56 @@ const DEFAULT_AUDIENCE_CATALOG = [
     }
 
     
-    // ==================== INSTANT ZERO-FLICKER NATIVE UI I18N (EN DEFAULT / ES / KO) ====================
-    // Translates ONLY the Admin UI chrome. User-authored questions, options, and module content stay untouched in Spanish!
-    const ADM_UI_DICT = {
-      en: {
-        // Login Gate
-        "Plataforma Ejecutiva de Administración": "Executive Administration Platform",
-        "Gobernanza Curricular & Sincronización Global": "Curricular Governance & Global Synchronization",
-        "Control centralizado.": "Centralized control.",
-        "Actualización instantánea en toda la red.": "Instant network-wide updates.",
-        "Administra permisos ejecutivos, estructura rutas de aprendizaje por audiencia, publica recursos multimedia y supervisa el progreso real de cada participante desde una sola consola.": "Manage executive permissions, structure audience learning paths, publish multimedia resources, and monitor real participant progress from a single console.",
-        "Currículo Global": "Global Curriculum",
-        "Módulos, manuales y evaluaciones publicados en tiempo real.": "Modules, manuals, and assessments published in real time.",
-        "Analítica Precisa": "Precision Analytics",
-        "Métricas consolidadas por estudio, práctica y evaluación.": "Consolidated metrics across study, practice, and assessment.",
-        "Auditoría por Rol": "Role-Based Auditing",
-        "Seguimiento individualizado por cada audiencia activa.": "Individualized tracking across every active audience.",
-        "Acceso Restringido": "Restricted Access",
-        "Acceso Administrativo": "Administrative Access",
-        "Iniciar Sesión": "Sign In",
-        "Correo Institucional": "Institutional Email",
-        "Contraseña": "Password",
-        "Ingresar a la Consola": "Enter Console",
-        "Portal de Capacitación": "Training Portal",
-        "Conectado": "Connected",
-
-        // Sidebar & Navigation
-        "Consola Ejecutiva": "Executive Console",
-        "Navegación": "Navigation",
-        "1. Accesos": "1. Access Control",
-        "2. Asignaciones": "2. Assignments",
-        "3. Módulos": "3. Modules",
-        "4. Evaluaciones": "4. Assessments",
-        "5. Dashboard": "5. Dashboard",
-        "6. Información general": "6. General Information",
-        "Ver Portal Público": "Open Public Portal",
-        "Salir": "Sign Out",
-
-        // Section 1: Accesos
-        "Seguridad & Gobernanza": "Security & Governance",
-        "Accesos de Administradores": "Administrator Access Control",
-        "Sincronizar": "Sync",
-        "Otorgar Acceso": "Grant Access",
-        "Editar Acceso Administrativo": "Edit Administrative Access",
-        "Registra o actualiza credenciales administrativas.": "Register or update administrative credentials.",
-        "Nombre Completo": "Full Name",
-        "Departamento / Cargo": "Department / Role",
-        "Contraseña de Acceso": "Access Password",
-        "Estado de la Cuenta": "Account Status",
-        "Habilita el acceso inmediato": "Enable immediate login access",
-        "Activa": "Active",
-        "Inactiva": "Inactive",
-        "Limpiar": "Clear",
-        "Guardar Credenciales": "Save Credentials",
-        "Directorio de Administradores": "Administrator Directory",
-        "Cuentas autorizadas para gestionar el portal de capacitación.": "Authorized accounts to manage the training portal.",
-        "Administrador": "Administrator",
-        "Estado": "Status",
-        "Acciones": "Actions",
-        "Los cambios de estado o contraseña aplican al instante en el próximo inicio de sesión.": "Status or password changes take effect immediately upon next sign-in.",
-        "Sincronización activa": "Live synchronization active",
-
-        // Section 2: Asignaciones
-        "Matriz Curricular": "Curricular Matrix",
-        "Asignación de Módulos por Audiencia": "Module Assignment by Audience",
-        "Asignar Todos Globalmente": "Assign All Globally",
-        "Restaurar Predeterminados": "Restore Defaults",
-        "Publicar Cambios": "Publish Changes",
-        "Configurar": "Configure",
-        "Todos": "All",
-
-        // Section 3: Módulos
-        "Arquitectura de Contenidos": "Content Architecture",
-        "Gestión de Módulos": "Module Management",
-        "+ Nuevo Módulo": "+ New Module",
-        "Ocultar": "Hide",
-        "Ocultar Módulo": "Hide Module",
-        "Mostrar al Público": "Show to Public",
-        "Eliminar": "Delete",
-        "Ficha del Módulo": "Module Profile",
-        "Identidad y Apariencia": "Identity & Appearance",
-        "Visible": "Visible",
-        "Oculto": "Hidden",
-        "Código": "Code",
-        "Título Oficial del Módulo": "Official Module Title",
-        "Propósito y Descripción Operativa": "Purpose & Operational Description",
-        "Personaje / Ilustración": "Character / Illustration",
-        "Subir Imagen": "Upload Image",
-        "Ícono del Módulo": "Module Icon",
-        "Contenido Multimedia": "Multimedia Content",
-        "Lecciones, Miniaturas HD y Manuales PDF": "Lessons, HD Thumbnails & PDF Manuals",
-        "Agregar Lección": "Add Lesson",
-        "Título de la Lección": "Lesson Title",
-        "Enlace del Video (YouTube / Google Drive)": "Video Link (YouTube / Google Drive)",
-        "Objetivos de Aprendizaje (uno por línea)": "Learning Objectives (one per line)",
-        "Miniatura HD (16:9)": "HD Thumbnail (16:9)",
-        "Subir Miniatura": "Upload Thumbnail",
-        "+ Agregar Manual": "+ Add Manual",
-        "Guardar y Sincronizar Módulo": "Save & Sync Module",
-
-        // Section 4: Evaluaciones
-        "Evaluación & Acreditación": "Assessment & Accreditation",
-        "Autoguardado activo": "Auto-save active",
-        "Autoguardado sincronizado": "Auto-save synced",
-        "Evaluaciones Modulares": "Modular Assessments",
-        "Importar Documento": "Import Document",
-        "Vista Previa": "Preview",
-        "Ocultar Quiz": "Hide Quiz",
-        "Mostrar Quiz": "Show Quiz",
-        "Vaciar Quiz": "Clear Quiz",
-        "Nota Mínima (%):": "Passing Score (%):",
-        "Puntaje Máximo:": "Max Score:",
-        "Repartir Puntaje Igual": "Distribute Points Equally",
-        "Agregar Pregunta": "Add Question",
-        "Obligatoria": "Required",
-        "Duplicar": "Duplicate",
-        "Guardar y Sincronizar Evaluación": "Save & Sync Assessment",
-        "Restaurar Español": "Restore Spanish",
-
-        // Section 5: Dashboard
-        "Inteligencia Operativa": "Operational Intelligence",
-        "Dashboard Ejecutivo de Capacitación": "Executive Training Dashboard",
-        "Todo": "All Time",
-        "Hoy": "Today",
-        "7 días": "7 Days",
-        "30 días": "30 Days",
-        "Buscar Participante o Centro": "Search Participant or School",
-        "Audiencia": "Audience",
-        "Módulo": "Module",
-        "Desde": "From",
-        "Hasta": "To",
-        "Participantes": "Participants",
-        "En selección actual": "In current filter",
-        "Paso 1 • Manuales y Videos": "Step 1 • Manuals & Videos",
-        "Paso 2 • Práctica en Vivo": "Step 2 • Live Practice",
-        "Paso 3 • Evaluación Quiz": "Step 3 • Quiz Assessment",
-        "Totales y Avance por Audiencia": "Totals & Progress by Audience",
-        "Calculado según los módulos asignados específicamente a cada rol.": "Calculated according to the modules specifically assigned to each role.",
-        "Embudo de Avance y Acreditación": "Progress & Accreditation Funnel",
-        "Conversión por etapa curricular y estado de certificación.": "Conversion by curricular stage and certification status.",
-        "Comparativa de Etapas por Módulo": "Stage Comparison by Module",
-        "Seguimiento Individual por Persona": "Individual Participant Tracking",
-        "Participante": "Participant",
-        "Audiencia / Ruta": "Audience / Path",
-        "Etapa Actual": "Current Stage",
-        "Manuales / Videos": "Manuals / Videos",
-        "Práctica": "Practice",
-        "Avance Global": "Global Progress",
-        "Expediente": "Record",
-        "Ver Ficha": "View Record",
-
-        // Section 6: Información General
-        "Expediente Consolidado": "Consolidated Records",
-        "Información General por Audiencia": "General Information by Audience",
-        "Exportar CSV": "Export CSV",
-        "Todas las Audiencias": "All Audiences",
-        "Centro / Institución": "School / Institution",
-        "Progreso": "Progress",
-        "Ver Detalle": "View Details",
-        "Reiniciar": "Reset",
-        "Acreditado": "Certified",
-        "En Progreso": "In Progress",
-        "Sin Iniciar": "Not Started"
-      },
-      ko: {
-        "Plataforma Ejecutiva de Administración": "경영진 관리 플랫폼",
-        "Gobernanza Curricular & Sincronización Global": "커리큘럼 거버넌스 및 글로벌 동기화",
-        "Control centralizado.": "중앙 집중식 제어.",
-        "Actualización instantánea en toda la red.": "전체 네트워크 즉시 업데이트.",
-        "Iniciar Sesión": "로그인",
-        "Correo Institucional": "기관 이메일",
-        "Contraseña": "비밀번호",
-        "Ingresar a la Consola": "콘솔 접속",
-        "Portal de Capacitación": "교육 포털",
-        "Conectado": "연결됨",
-        "Consola Ejecutiva": "관리자 콘솔",
-        "Navegación": "메뉴",
-        "1. Accesos": "1. 접근 권한",
-        "2. Asignaciones": "2. 모듈 배정",
-        "3. Módulos": "3. 모듈 관리",
-        "4. Evaluaciones": "4. 평가 관리",
-        "5. Dashboard": "5. 대시보드",
-        "6. Información general": "6. 전체 현황",
-        "Ver Portal Público": "공개 포털 열기",
-        "Sincronizar": "동기화",
-        "Accesos de Administradores": "관리자 접근 관리",
-        "Asignación de Módulos por Audiencia": "대상별 모듈 배정",
-        "Gestión de Módulos": "모듈 관리",
-        "Evaluaciones Modulares": "모듈별 평가",
-        "Importar Documento": "문서 가져오기",
-        "Vista Previa": "미리보기",
-        "Agregar Pregunta": "질문 추가",
-        "Guardar y Sincronizar Evaluación": "평가 저장 및 동기화",
-        "Dashboard Ejecutivo de Capacitación": "교육 현황 대시보드",
-        "Información General por Audiencia": "대상별 전체 정보",
-        "Exportar CSV": "CSV 내보내기",
-        "Ver Detalle": "상세 보기",
-        "Reiniciar": "초기화",
-        "Restaurar Español": "스페인어 복원"
+    function enforceNoAdmTranslateBanner() {
+      if (document.body && document.body.style.top !== '0px') {
+        document.body.style.top = '0px';
       }
-    };
-
-    const ADM_PLACEHOLDER_DICT = {
-      en: {
-        "nombre@ihateflyingbugs.com": "name@ihateflyingbugs.com",
-        "Buscar administrador o correo...": "Search administrator or email...",
-        "Ej. Rebeca Callejas": "e.g. Rebeca Callejas",
-        "Ej. Coordinación Académica": "e.g. Academic Coordination",
-        "Asigna una contraseña": "Assign a password",
-        "Filtrar audiencia o módulo...": "Filter audience or module...",
-        "Filtrar módulo...": "Filter module...",
-        "Filtrar preguntas...": "Filter questions...",
-        "Nombre, correo, centro o código...": "Name, email, school or code...",
-        "Buscar nombre, correo o centro...": "Search name, email or school..."
-      },
-      ko: {
-        "Buscar administrador o correo...": "관리자 또는 이메일 검색...",
-        "Filtrar audiencia o módulo...": "대상 또는 모듈 필터...",
-        "Filtrar módulo...": "모듈 필터...",
-        "Filtrar preguntas...": "질문 필터...",
-        "Nombre, correo, centro o código...": "이름, 이메일, 학교 또는 코드...",
-        "Buscar nombre, correo o centro...": "이름, 이메일 또는 학교 검색..."
+      if (document.documentElement && document.documentElement.style.top !== '0px') {
+        document.documentElement.style.top = '0px';
       }
-    };
+    }
 
-    function applyAdminUiLanguage(lang) {
-      const targetLang = (lang === 'es' || lang === 'ko') ? lang : 'en';
-      localStorage.setItem('ihfb_adm_ui_lang_explicit', targetLang);
-      const sel = document.getElementById('bottomAdmLangSelect');
-      if (sel && sel.value !== targetLang) sel.value = targetLang;
-
-      const dict = ADM_UI_DICT[targetLang] || {};
-      const phDict = ADM_PLACEHOLDER_DICT[targetLang] || {};
-
-      // Walk text nodes ONLY outside `.notranslate` / `[translate="no"]` so user questions & module content NEVER change!
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-        acceptNode(node) {
-          if (!node.parentElement) return NodeFilter.FILTER_REJECT;
-          if (node.parentElement.closest('.notranslate, [translate="no"], script, style, textarea, input[type="text"], input[type="email"]')) {
-            return NodeFilter.FILTER_REJECT;
-          }
-          const txt = node.nodeValue.trim();
-          if (!txt) return NodeFilter.FILTER_REJECT;
-          return NodeFilter.FILTER_ACCEPT;
-        }
-      });
-
-      const textNodes = [];
-      let cur;
-      while ((cur = walker.nextNode())) textNodes.push(cur);
-
-      textNodes.forEach(node => {
-        if (!node._origEsText) {
-          node._origEsText = node.nodeValue;
-        }
-        const raw = node._origEsText;
-        const trimmed = raw.trim();
-        if (targetLang === 'es') {
-          if (node.nodeValue !== raw) node.nodeValue = raw;
-        } else if (dict[trimmed]) {
-          node.nodeValue = raw.replace(trimmed, dict[trimmed]);
-        } else if (node.nodeValue !== raw) {
-          node.nodeValue = raw;
-        }
-      });
-
-      document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
-        if (el.closest('.notranslate, [translate="no"]')) return;
-        if (!el.dataset.origEsPlaceholder) {
-          el.dataset.origEsPlaceholder = el.getAttribute('placeholder') || '';
-        }
-        const origPh = el.dataset.origEsPlaceholder;
-        if (targetLang === 'es') {
-          el.setAttribute('placeholder', origPh);
-        } else if (phDict[origPh]) {
-          el.setAttribute('placeholder', phDict[origPh]);
-        } else {
-          el.setAttribute('placeholder', origPh);
-        }
-      });
+    function clearAdmGoogTransCookies() {
+      document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+      document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=' + window.location.hostname + ';';
+      const parts = window.location.hostname.split('.');
+      if (parts.length >= 2) {
+        document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.' + parts.slice(-2).join('.') + ';';
+      }
     }
 
     function triggerAdmGoogleTranslate(lang) {
-      applyAdminUiLanguage(lang);
+      const sel = document.getElementById('bottomAdmLangSelect');
+      if (sel && sel.value !== lang) sel.value = lang;
+      localStorage.setItem('ihfb_adm_ui_lang_explicit', lang);
+      if (lang === 'es') {
+        clearAdmGoogTransCookies();
+        location.reload();
+        return;
+      }
+      document.cookie = 'googtrans=/es/' + lang + '; path=/;';
+      const combo = document.querySelector('.goog-te-combo');
+      if (combo) {
+        combo.value = lang;
+        combo.dispatchEvent(new Event('change'));
+        enforceNoAdmTranslateBanner();
+      } else {
+        location.reload();
+      }
     }
 
-    // Apply saved/default language immediately once DOM is parsed (zero flash, zero external network call!)
     window.addEventListener('DOMContentLoaded', () => {
+      enforceNoAdmTranslateBanner();
+      try {
+        const obs = new MutationObserver(() => enforceNoAdmTranslateBanner());
+        obs.observe(document.body, { attributes: true, attributeFilter: ['style'] });
+      } catch (e) {}
+
       const explicitLang = localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en';
-      applyAdminUiLanguage(explicitLang);
+      localStorage.setItem('ihfb_adm_ui_lang_explicit', explicitLang);
+      const sel = document.getElementById('bottomAdmLangSelect');
+      if (sel) sel.value = explicitLang;
+      // Google Translate reads `googtrans` cookie set synchronously in <head> and translates the entire page automatically on load without double-triggering!
     });
 
     // ==================== AUTHENTICATION (`admin_access`) ====================
@@ -2280,7 +2092,6 @@ const DEFAULT_AUDIENCE_CATALOG = [
         const rows = res.ok ? await res.json() : [];
         cachedAdminRows = Array.isArray(rows) ? rows : [];
         filterAdminAccessTable();
-      applyAdminUiLanguage(localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en');
         if (notify) showAdmToast("Directorio de accesos sincronizado");
       } catch (e) {
         showAdmToast("Error al consultar accesos", true);
@@ -3305,16 +3116,16 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-4 rounded-xl bg-slate-50/90 border border-slate-200/90 grid grid-cols-1 md:grid-cols-12 gap-3.5">
               <div class="md:col-span-6">
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Palabras clave o respuestas aceptadas (separadas por coma) <span class="text-rose-600">*</span></label>
-                <input type="text" data-qidx="${qIdx}" data-gfield="expectedAnswer" value="${escapeHtml(qItem.expectedAnswer || '')}" placeholder="Ej. Google Workspace, cuenta institucional" class="ed-q-gen exec-input w-full px-3.5 py-2 text-xs font-semibold">
+                <input type="text" data-qidx="${qIdx}" data-gfield="expectedAnswer" value="${escapeHtml(qItem.expectedAnswer || '')}" placeholder="Ej. Google Workspace, cuenta institucional" translate="no" class="notranslate ed-q-gen exec-input w-full px-3.5 py-2 text-xs font-semibold">
                 <span class="text-[10.5px] text-slate-400 mt-1 block">Ignora mayúsculas, tildes y espacios adicionales al calificar.</span>
               </div>
               <div class="md:col-span-4">
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Texto de ayuda (Placeholder)</label>
-                <input type="text" data-qidx="${qIdx}" data-gfield="placeholderText" value="${escapeHtml(qItem.placeholderText || 'Escribe tu respuesta breve...')}" class="ed-q-gen exec-input w-full px-3 py-2 text-xs">
+                <input type="text" data-qidx="${qIdx}" data-gfield="placeholderText" value="${escapeHtml(qItem.placeholderText || 'Escribe tu respuesta breve...')}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-2 text-xs">
               </div>
               <div class="md:col-span-2">
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Máx. caracteres</label>
-                <input type="number" data-qidx="${qIdx}" data-gfield="maxChars" min="10" max="500" value="${qItem.maxChars || 120}" class="ed-q-gen exec-input w-full px-2.5 py-2 text-xs font-mono font-bold text-center">
+                <input type="number" data-qidx="${qIdx}" data-gfield="maxChars" min="10" max="500" value="${qItem.maxChars || 120}" translate="no" class="notranslate ed-q-gen exec-input w-full px-2.5 py-2 text-xs font-mono font-bold text-center">
               </div>
             </div>
           `;
@@ -3325,7 +3136,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                 <span class="text-[11px] font-bold text-slate-700">Criterio / Guía de Evaluación para el Instructor</span>
                 <span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10.5px] font-bold">Revisión Manual</span>
               </div>
-              <textarea data-qidx="${qIdx}" data-gfield="expectedAnswer" rows="3" placeholder="Describe los puntos clave que el instructor evaluará en esta respuesta extensa..." class="ed-q-gen exec-input w-full px-3.5 py-2 text-xs">${escapeHtml(qItem.expectedAnswer || '')}</textarea>
+              <textarea data-qidx="${qIdx}" data-gfield="expectedAnswer" rows="3" placeholder="Describe los puntos clave que el instructor evaluará en esta respuesta extensa..." translate="no" class="notranslate ed-q-gen exec-input w-full px-3.5 py-2 text-xs">${escapeHtml(qItem.expectedAnswer || '')}</textarea>
             </div>
           `;
         } else if (t === 'checkboxes') {
@@ -3338,7 +3149,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                 <span class="text-[11px] font-bold text-slate-600">Marca todas las casillas correctas:</span>
                 <div class="flex items-center gap-2 text-xs">
                   <span class="text-[11px] font-semibold text-slate-500">Regla de calificación:</span>
-                  <select data-qidx="${qIdx}" data-gfield="gradingMode" class="ed-q-gen exec-input px-2.5 py-1 text-xs font-bold text-slate-800">
+                  <select data-qidx="${qIdx}" data-gfield="gradingMode" translate="no" class="notranslate ed-q-gen exec-input px-2.5 py-1 text-xs font-bold text-slate-800">
                     <option value="all_or_nothing" ${gMode === 'all_or_nothing' ? 'selected' : ''}>Todo o nada (Exacta)</option>
                     <option value="partial" ${gMode === 'partial' ? 'selected' : ''}>Puntuación parcial proporcional</option>
                   </select>
@@ -3348,7 +3159,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                 ${opts.map((opt, oIdx) => `
                   <div class="flex items-center gap-2.5">
                     <input type="checkbox" data-qidx="${qIdx}" data-oidx="${oIdx}" ${corrArr.includes(oIdx) ? 'checked' : ''} class="ed-q-chk-corr w-4 h-4 accent-[#1A64FF] rounded cursor-pointer" title="Marcar como correcta">
-                    <input type="text" data-qidx="${qIdx}" data-oidx="${oIdx}" value="${escapeHtml(opt)}" class="ed-q-opt exec-input flex-1 px-3 py-1.5 text-xs">
+                    <input type="text" data-qidx="${qIdx}" data-oidx="${oIdx}" value="${escapeHtml(opt)}" translate="no" class="notranslate ed-q-opt exec-input flex-1 px-3 py-1.5 text-xs">
                     ${opts.length > 2 ? `<button type="button" onclick="removeOptionFromQuestion('${modId}', ${qIdx}, ${oIdx})" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer">✕</button>` : ''}
                   </div>
                 `).join('')}
@@ -3365,7 +3176,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                 <div class="flex items-center gap-2.5">
                   <span class="font-mono text-xs font-bold text-slate-400 w-5 text-right">${oIdx + 1}.</span>
                   <input type="radio" name="ed_mcq_${qIdx}" value="${oIdx}" ${Number(qItem.correct) === oIdx ? 'checked' : ''} class="w-4 h-4 accent-[#1A64FF] cursor-pointer" title="Respuesta correcta">
-                  <input type="text" data-qidx="${qIdx}" data-oidx="${oIdx}" value="${escapeHtml(opt)}" class="ed-q-opt exec-input flex-1 px-3 py-1.5 text-xs">
+                  <input type="text" data-qidx="${qIdx}" data-oidx="${oIdx}" value="${escapeHtml(opt)}" translate="no" class="notranslate ed-q-opt exec-input flex-1 px-3 py-1.5 text-xs">
                   ${opts.length > 2 ? `<button type="button" onclick="removeOptionFromQuestion('${modId}', ${qIdx}, ${oIdx})" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer">✕</button>` : ''}
                 </div>
               `).join('')}
@@ -3380,26 +3191,26 @@ const DEFAULT_AUDIENCE_CATALOG = [
             <div class="p-4 rounded-xl bg-slate-50/90 border border-slate-200/90 grid grid-cols-1 sm:grid-cols-5 gap-3">
               <div>
                 <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Inicio (0 o 1)</label>
-                <select data-qidx="${qIdx}" data-gfield="scaleMin" class="ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold">
+                <select data-qidx="${qIdx}" data-gfield="scaleMin" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold">
                   <option value="0" ${sMin === 0 ? 'selected' : ''}>0</option>
                   <option value="1" ${sMin === 1 ? 'selected' : ''}>1</option>
                 </select>
               </div>
               <div>
                 <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Fin (2 a 10)</label>
-                <input type="number" data-qidx="${qIdx}" data-gfield="scaleMax" min="2" max="10" value="${sMax}" class="ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold text-center">
+                <input type="number" data-qidx="${qIdx}" data-gfield="scaleMax" min="2" max="10" value="${sMax}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold text-center">
               </div>
               <div>
                 <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Valor Esperado</label>
-                <input type="number" data-qidx="${qIdx}" data-gfield="scaleCorrect" min="0" max="10" value="${sCorr}" class="ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold text-center text-[#1A64FF]">
+                <input type="number" data-qidx="${qIdx}" data-gfield="scaleCorrect" min="0" max="10" value="${sCorr}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold text-center text-[#1A64FF]">
               </div>
               <div>
                 <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Etiqueta Izquierda</label>
-                <input type="text" data-qidx="${qIdx}" data-gfield="minLabel" value="${escapeHtml(qItem.minLabel || 'Totalmente en desacuerdo')}" class="ed-q-gen exec-input w-full px-3 py-1.5 text-xs">
+                <input type="text" data-qidx="${qIdx}" data-gfield="minLabel" value="${escapeHtml(qItem.minLabel || 'Totalmente en desacuerdo')}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs">
               </div>
               <div>
                 <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Etiqueta Derecha</label>
-                <input type="text" data-qidx="${qIdx}" data-gfield="maxLabel" value="${escapeHtml(qItem.maxLabel || 'Totalmente de acuerdo')}" class="ed-q-gen exec-input w-full px-3 py-1.5 text-xs">
+                <input type="text" data-qidx="${qIdx}" data-gfield="maxLabel" value="${escapeHtml(qItem.maxLabel || 'Totalmente de acuerdo')}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs">
               </div>
             </div>
           `;
@@ -3417,7 +3228,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                   </div>
                   ${rows.map((rTxt, rIdx) => `
                     <div class="flex items-center gap-1.5">
-                      <input type="text" data-qidx="${qIdx}" data-ridx="${rIdx}" value="${escapeHtml(rTxt)}" class="ed-q-grid-row exec-input flex-1 px-2.5 py-1.5 text-xs">
+                      <input type="text" data-qidx="${qIdx}" data-ridx="${rIdx}" value="${escapeHtml(rTxt)}" translate="no" class="notranslate ed-q-grid-row exec-input flex-1 px-2.5 py-1.5 text-xs">
                       ${rows.length > 1 ? `<button type="button" onclick="removeGridRowOrCol('${modId}', ${qIdx}, 'row', ${rIdx})" class="px-2 py-1 text-slate-400 hover:text-rose-600 cursor-pointer">✕</button>` : ''}
                     </div>
                   `).join('')}
@@ -3430,7 +3241,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                   </div>
                   ${cols.map((cTxt, cIdx) => `
                     <div class="flex items-center gap-1.5">
-                      <input type="text" data-qidx="${qIdx}" data-cidx="${cIdx}" value="${escapeHtml(cTxt)}" class="ed-q-grid-col exec-input flex-1 px-2.5 py-1.5 text-xs">
+                      <input type="text" data-qidx="${qIdx}" data-cidx="${cIdx}" value="${escapeHtml(cTxt)}" translate="no" class="notranslate ed-q-grid-col exec-input flex-1 px-2.5 py-1.5 text-xs">
                       ${cols.length > 2 ? `<button type="button" onclick="removeGridRowOrCol('${modId}', ${qIdx}, 'col', ${cIdx})" class="px-2 py-1 text-slate-400 hover:text-rose-600 cursor-pointer">✕</button>` : ''}
                     </div>
                   `).join('')}
@@ -3482,15 +3293,15 @@ const DEFAULT_AUDIENCE_CATALOG = [
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label class="block text-[11px] font-bold text-slate-600 mb-1">Formatos Permitidos</label>
-                  <input type="text" data-qidx="${qIdx}" data-gfield="allowedFormats" value="${escapeHtml(qItem.allowedFormats || 'PDF, JPG, PNG')}" class="ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-mono">
+                  <input type="text" data-qidx="${qIdx}" data-gfield="allowedFormats" value="${escapeHtml(qItem.allowedFormats || 'PDF, JPG, PNG')}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-mono">
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-600 mb-1">Peso Máximo (MB)</label>
-                  <input type="number" data-qidx="${qIdx}" data-gfield="maxSizeMb" min="1" max="100" value="${qItem.maxSizeMb || 10}" class="ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold text-center">
+                  <input type="number" data-qidx="${qIdx}" data-gfield="maxSizeMb" min="1" max="100" value="${qItem.maxSizeMb || 10}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold text-center">
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-600 mb-1">Máx. de Archivos</label>
-                  <input type="number" data-qidx="${qIdx}" data-gfield="maxFiles" min="1" max="5" value="${qItem.maxFiles || 2}" class="ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold text-center">
+                  <input type="number" data-qidx="${qIdx}" data-gfield="maxFiles" min="1" max="5" value="${qItem.maxFiles || 2}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold text-center">
                 </div>
               </div>
             </div>
@@ -3502,7 +3313,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">Campos Solicitados</label>
-                  <select data-qidx="${qIdx}" data-gfield="dateTimeMode" onchange="saveAdminQuizChanges('${modId}', true); renderAdminQuizEditor();" class="ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold">
+                  <select data-qidx="${qIdx}" data-gfield="dateTimeMode" onchange="saveAdminQuizChanges('${modId}', true); renderAdminQuizEditor();" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold">
                     <option value="date" ${dtMode === 'date' ? 'selected' : ''}>Solo Fecha (AAAA/MM/DD)</option>
                     <option value="time" ${dtMode === 'time' ? 'selected' : ''}>Solo Hora (HH:MM)</option>
                     <option value="datetime" ${dtMode === 'datetime' ? 'selected' : ''}>Fecha y Hora</option>
@@ -3510,11 +3321,11 @@ const DEFAULT_AUDIENCE_CATALOG = [
                 </div>
                 <div class="${dtMode === 'time' ? 'opacity-40 pointer-events-none' : ''}">
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">Fecha Exacta Esperada</label>
-                  <input type="date" data-qidx="${qIdx}" data-gfield="expectedDate" value="${escapeHtml(qItem.expectedDate || '')}" class="ed-q-gen exec-input w-full px-3 py-1.5 text-xs">
+                  <input type="date" data-qidx="${qIdx}" data-gfield="expectedDate" value="${escapeHtml(qItem.expectedDate || '')}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs">
                 </div>
                 <div class="${dtMode === 'date' ? 'opacity-40 pointer-events-none' : ''}">
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">Hora Exacta Esperada</label>
-                  <input type="time" data-qidx="${qIdx}" data-gfield="expectedTime" value="${escapeHtml(qItem.expectedTime || '')}" class="ed-q-gen exec-input w-full px-3 py-1.5 text-xs">
+                  <input type="time" data-qidx="${qIdx}" data-gfield="expectedTime" value="${escapeHtml(qItem.expectedTime || '')}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs">
                 </div>
               </div>
             </div>
@@ -3542,11 +3353,11 @@ const DEFAULT_AUDIENCE_CATALOG = [
               ${pairs.map((pr, pIdx) => `
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                   <div class="sm:col-span-5">
-                    <input type="text" data-qidx="${qIdx}" data-pidx="${pIdx}" data-side="left" value="${escapeHtml(pr.left)}" placeholder="Premisa izquierda #${pIdx + 1}" class="ed-q-pair exec-input w-full px-3 py-1.5 text-xs font-medium">
+                    <input type="text" data-qidx="${qIdx}" data-pidx="${pIdx}" data-side="left" value="${escapeHtml(pr.left)}" placeholder="Premisa izquierda #${pIdx + 1}" translate="no" class="notranslate ed-q-pair exec-input w-full px-3 py-1.5 text-xs font-medium">
                   </div>
                   <div class="sm:col-span-1 text-center text-slate-400 font-bold">↔</div>
                   <div class="sm:col-span-5">
-                    <input type="text" data-qidx="${qIdx}" data-pidx="${pIdx}" data-side="right" value="${escapeHtml(pr.right)}" placeholder="Respuesta pareja #${pIdx + 1}" class="ed-q-pair exec-input w-full px-3 py-1.5 text-xs font-medium">
+                    <input type="text" data-qidx="${qIdx}" data-pidx="${pIdx}" data-side="right" value="${escapeHtml(pr.right)}" placeholder="Respuesta pareja #${pIdx + 1}" translate="no" class="notranslate ed-q-pair exec-input w-full px-3 py-1.5 text-xs font-medium">
                   </div>
                   <div class="sm:col-span-1 text-right">
                     ${pairs.length > 2 ? `<button type="button" onclick="removeMatchPair('${modId}', ${qIdx}, ${pIdx})" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer">✕</button>` : ''}
@@ -3567,7 +3378,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                 ${steps.map((st, sIdx) => `
                   <div class="flex items-center gap-2">
                     <span class="w-6 h-6 rounded-lg bg-[#090D16] text-white font-mono text-[11px] font-bold flex items-center justify-center shrink-0">${sIdx + 1}</span>
-                    <input type="text" data-qidx="${qIdx}" data-sidx="${sIdx}" value="${escapeHtml(st)}" class="ed-q-order-step exec-input flex-1 px-3 py-1.5 text-xs font-medium">
+                    <input type="text" data-qidx="${qIdx}" data-sidx="${sIdx}" value="${escapeHtml(st)}" translate="no" class="notranslate ed-q-order-step exec-input flex-1 px-3 py-1.5 text-xs font-medium">
                     ${steps.length > 2 ? `<button type="button" onclick="removeOrderingStep('${modId}', ${qIdx}, ${sIdx})" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer">✕</button>` : ''}
                   </div>
                 `).join('')}
@@ -3580,7 +3391,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           bodyFields = `
             <div class="p-4 rounded-xl bg-slate-50/90 border border-slate-200/90 space-y-2.5">
               <label class="block text-[11px] font-bold text-slate-700">Párrafo con espacios entre corchetes <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[#1A64FF]">[palabra]</code> o desplegables <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[#1A64FF]">[correcta*|opción2|opción3]</code></label>
-              <textarea data-qidx="${qIdx}" data-gfield="clozeTemplate" rows="3" class="ed-q-gen exec-input w-full px-3.5 py-2 text-xs leading-relaxed">${escapeHtml(tpl)}</textarea>
+              <textarea data-qidx="${qIdx}" data-gfield="clozeTemplate" rows="3" translate="no" class="notranslate ed-q-gen exec-input w-full px-3.5 py-2 text-xs leading-relaxed">${escapeHtml(tpl)}</textarea>
               <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                 <span class="font-semibold text-slate-500">Huecos detectados (${detected.length}):</span>
                 ${detected.length ? detected.map((d, i) => `<span class="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-[#1A64FF] font-mono font-bold">#${i + 1}: ${escapeHtml(d)}</span>`).join('') : '<span class="text-rose-600 font-semibold">Usa [corchetes] para definir al menos un hueco.</span>'}
@@ -3594,7 +3405,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
               <div class="lg:col-span-5 space-y-3">
                 <div>
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">Nombre / Descripción de la Zona Activa</label>
-                  <input type="text" data-qidx="${qIdx}" data-gfield="hotspotTarget" value="${escapeHtml(qItem.hotspotTarget || 'Botón de acción principal')}" class="ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-semibold">
+                  <input type="text" data-qidx="${qIdx}" data-gfield="hotspotTarget" value="${escapeHtml(qItem.hotspotTarget || 'Botón de acción principal')}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-semibold">
                 </div>
                 <label class="w-full py-2 px-3 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer">
                   <i class="fa-solid fa-image"></i>
@@ -3639,7 +3450,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
               ${opts.map((opt, oIdx) => `
                 <div class="flex items-center gap-2.5">
                   <input type="radio" name="ed_mcq_${qIdx}" value="${oIdx}" ${Number(qItem.correct) === oIdx ? 'checked' : ''} class="w-4 h-4 accent-[#1A64FF] cursor-pointer" title="Respuesta correcta">
-                  <input type="text" data-qidx="${qIdx}" data-oidx="${oIdx}" value="${escapeHtml(opt)}" class="ed-q-opt exec-input flex-1 px-3 py-1.5 text-xs">
+                  <input type="text" data-qidx="${qIdx}" data-oidx="${oIdx}" value="${escapeHtml(opt)}" translate="no" class="notranslate ed-q-opt exec-input flex-1 px-3 py-1.5 text-xs">
                   ${opts.length > 2 ? `<button type="button" onclick="removeOptionFromQuestion('${modId}', ${qIdx}, ${oIdx})" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer">✕</button>` : ''}
                 </div>
               `).join('')}
@@ -3757,7 +3568,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                      data-qidx="${qIdx}"
                      data-placeholder="Escribe aquí el enunciado de la pregunta..."
                      style="font-family: '${escapeHtml(qFont)}', sans-serif; font-size: ${escapeHtml(qFontSize)}; text-align: ${escapeHtml(qTextAlign)}; line-height: ${escapeHtml(qLineHeight)};"
-                     class="ed-q-rich w-full px-4 py-3 text-slate-900 min-h-[54px] focus:outline-none">${sanitizeRichQuizHtml(qItem.q || '')}</div>
+                     translate="no" class="notranslate ed-q-rich w-full px-4 py-3 text-slate-900 min-h-[54px] focus:outline-none">${sanitizeRichQuizHtml(qItem.q || '')}</div>
               </div>
 
             ${bodyFields}
