@@ -236,7 +236,8 @@
       position: fixed !important;
       top: -9999px !important;
     }
-    body { top: 0px !important; position: static !important; }
+    html.gt-pending-paint:not(.translated-ltr):not(.translated-rtl) body { opacity: 0 !important; }
+    body { top: 0px !important; position: static !important; transition: opacity 0.14s ease-out; }
     .goog-text-highlight { background-color: transparent !important; box-shadow: none !important; }
     #google_translate_element { display: none !important; }
   </style>
@@ -255,6 +256,18 @@
           document.cookie = 'googtrans=/es/es; path=/;';
         } else {
           document.cookie = 'googtrans=/es/' + explicitLang + '; path=/;';
+        }
+      } catch (e) {}
+    })();
+
+    (function() {
+      try {
+        var lang = localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en';
+        if (lang !== 'es') {
+          document.documentElement.classList.add('gt-pending-paint');
+          setTimeout(function() {
+            document.documentElement.classList.remove('gt-pending-paint');
+          }, 650);
         }
       } catch (e) {}
     })();
@@ -1884,41 +1897,64 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const sel = document.getElementById('bottomAdmLangSelect');
       if (sel) sel.value = explicitLang;
 
-      // Ensure Google Translate also translates dynamically injected sections/modals/dropdowns whenever DOM updates
+      // Watch for when Google Translate finishes its initial pass to reveal smoothly
+      try {
+        const htmlAttrObs = new MutationObserver(() => {
+          if (document.documentElement.classList.contains('translated-ltr') || document.documentElement.classList.contains('translated-rtl')) {
+            document.documentElement.classList.remove('gt-pending-paint');
+            enforceNoAdmTranslateBanner();
+          }
+        });
+        htmlAttrObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      } catch (e) {}
+
+      // Trigger Google Translate ONLY when real non-GT nodes are injected (ignore <font> / goog- nodes so it never loops or shakes!)
       let retranslateDebounce = null;
+      let isRetranslatingNow = false;
       const scheduleRetranslateForDynamicContent = () => {
+        if (isRetranslatingNow) return;
         const curLang = localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en';
         if (curLang === 'es') return;
         clearTimeout(retranslateDebounce);
         retranslateDebounce = setTimeout(() => {
           const combo = document.querySelector('.goog-te-combo');
           if (combo) {
+            isRetranslatingNow = true;
             if (combo.value !== curLang) {
               combo.value = curLang;
             }
             combo.dispatchEvent(new Event('change'));
             enforceNoAdmTranslateBanner();
+            setTimeout(() => { isRetranslatingNow = false; }, 500);
           }
-        }, 180);
+        }, 220);
       };
 
       try {
         const dynTargets = [
-          'adminConsoleApp',
-          'participantDetailModal',
-          'createModuleModal',
-          'execConfirmModal',
-          'audienceModulesModal',
-          'adminQuizPreviewModal',
-          'quizDocImportModal'
+          'admAccessTableBody',
+          'admAudienceMatrixGrid',
+          'admModuleEditorContainer',
+          'admQuizQuestionsList',
+          'chartAudienceBreakdownBox',
+          'dashPersonTableBody',
+          'infoAudienceTablesContainer',
+          'modalPartBody',
+          'audModalBody',
+          'quizDocParsedPreviewList'
         ];
         const dynObserver = new MutationObserver((mutations) => {
-          const hasAddedNodes = mutations.some(m => m.addedNodes && m.addedNodes.length > 0);
-          if (hasAddedNodes) scheduleRetranslateForDynamicContent();
+          if (isRetranslatingNow) return;
+          const hasRealAppContent = mutations.some(m =>
+            Array.from(m.addedNodes || []).some(n =>
+              n.nodeType === 1 && n.tagName !== 'FONT' && !String(n.className || '').includes('goog-')
+            )
+          );
+          if (hasRealAppContent) scheduleRetranslateForDynamicContent();
         });
         dynTargets.forEach(id => {
           const el = document.getElementById(id);
-          if (el) dynObserver.observe(el, { childList: true, subtree: true });
+          if (el) dynObserver.observe(el, { childList: true });
         });
       } catch (e) {}
     });
