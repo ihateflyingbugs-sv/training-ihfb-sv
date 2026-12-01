@@ -321,8 +321,74 @@
       pointer-events: none;
     }
   </style>
+  <style>
+    .goog-te-banner-frame,
+    .goog-te-banner-frame.skiptranslate,
+    iframe.goog-te-banner-frame,
+    iframe.skiptranslate,
+    .VIpgJd-ZVi9od-ORHb-OEVmcd,
+    .VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+    .VIpgJd-ZVi9od-l4eHX-hSRGPd,
+    #goog-gt-tt,
+    .goog-te-balloon-frame,
+    .goog-tooltip,
+    .goog-tooltip:hover {
+      display: none !important;
+      visibility: hidden !important;
+      height: 0px !important;
+      width: 0px !important;
+      max-height: 0px !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      position: fixed !important;
+      top: -9999px !important;
+    }
+    body { top: 0px !important; position: static !important; }
+    .goog-text-highlight { background-color: transparent !important; box-shadow: none !important; }
+    #google_translate_element { display: none !important; }
+  </style>
+  <div id="google_translate_element" style="display:none !important;"></div>
+  <script type="text/javascript">
+    (function() {
+      try {
+        var explicitLang = localStorage.getItem('ihfb_adm_ui_lang_explicit');
+        if (!explicitLang) {
+          explicitLang = 'en';
+          localStorage.setItem('ihfb_adm_ui_lang_explicit', 'en');
+        }
+        if (explicitLang === 'es') {
+          document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+          document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=' + window.location.hostname + ';';
+          document.cookie = 'googtrans=/es/es; path=/;';
+        } else {
+          document.cookie = 'googtrans=/es/' + explicitLang + '; path=/;';
+        }
+      } catch (e) {}
+    })();
+
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({
+        pageLanguage: 'es',
+        includedLanguages: 'en,es,ko',
+        autoDisplay: false
+      }, 'google_translate_element');
+    }
+  </script>
+  <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </head>
 <body class="bg-[#F3F5F8] text-slate-900 antialiased overflow-x-hidden">
+
+  <!-- DISCREET BOTTOM-LEFT LANGUAGE DROPDOWN (ENGLISH DEFAULT, USER-CONTROLLED ONLY) -->
+  <div id="discreetAdmLangSwitcher" class="fixed bottom-4 left-4 z-50">
+    <div class="flex items-center gap-2 bg-[#090D16]/95 backdrop-blur-md text-slate-200 border border-slate-700/80 rounded-xl px-3 py-1.5 shadow-xl hover:border-slate-500 transition">
+      <i class="fa-solid fa-globe text-[#60A5FA] text-xs"></i>
+      <select id="bottomAdmLangSelect" onchange="triggerAdmGoogleTranslate(this.value)" aria-label="Select language" class="!bg-transparent !border-0 !shadow-none !text-xs !font-bold !text-white !pr-6 !py-0 outline-none cursor-pointer">
+        <option value="en" class="bg-[#090D16] text-white">English</option>
+        <option value="es" class="bg-[#090D16] text-white">Español</option>
+        <option value="ko" class="bg-[#090D16] text-white">한국어</option>
+      </select>
+    </div>
+  </div>
 
   <!-- TOAST NOTIFICATION -->
   <div id="admToast" class="fixed bottom-5 right-5 z-[80] hidden items-center gap-3 px-4 py-3 rounded-xl bg-[#090D16] text-white text-xs font-semibold shadow-2xl border border-slate-700/80">
@@ -1764,6 +1830,70 @@ const DEFAULT_AUDIENCE_CATALOG = [
         icon.className = 'fa-regular fa-eye';
       }
     }
+
+    
+    function enforceNoAdmTranslateBanner() {
+      document.body.style.top = '0px';
+      document.documentElement.style.top = '0px';
+      document.querySelectorAll('iframe.goog-te-banner-frame, .goog-te-banner-frame, .VIpgJd-ZVi9od-ORHb-OEVmcd').forEach(el => {
+        el.style.display = 'none';
+      });
+    }
+
+    function clearAdmGoogTransCookies() {
+      document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+      document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=' + window.location.hostname + ';';
+      const parts = window.location.hostname.split('.');
+      if (parts.length >= 2) {
+        document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.' + parts.slice(-2).join('.') + ';';
+      }
+    }
+
+    function triggerAdmGoogleTranslate(lang) {
+      const sel = document.getElementById('bottomAdmLangSelect');
+      if (sel && sel.value !== lang) sel.value = lang;
+      localStorage.setItem('ihfb_adm_ui_lang_explicit', lang);
+      if (lang === 'es') {
+        clearAdmGoogTransCookies();
+        document.cookie = 'googtrans=/es/es; path=/;';
+      } else {
+        document.cookie = 'googtrans=/es/' + lang + '; path=/;';
+      }
+      const combo = document.querySelector('.goog-te-combo');
+      if (combo) {
+        combo.value = lang;
+        combo.dispatchEvent(new Event('change'));
+        setTimeout(enforceNoAdmTranslateBanner, 150);
+        setTimeout(enforceNoAdmTranslateBanner, 600);
+      } else {
+        location.reload();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setInterval(enforceNoAdmTranslateBanner, 400);
+      const explicitLang = localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en';
+      localStorage.setItem('ihfb_adm_ui_lang_explicit', explicitLang);
+      const sel = document.getElementById('bottomAdmLangSelect');
+      if (sel) sel.value = explicitLang;
+      if (explicitLang !== 'es') {
+        let tries = 0;
+        const applyInitialTranslate = setInterval(() => {
+          tries++;
+          const combo = document.querySelector('.goog-te-combo');
+          if (combo) {
+            if (combo.value !== explicitLang) {
+              combo.value = explicitLang;
+              combo.dispatchEvent(new Event('change'));
+            }
+            enforceNoAdmTranslateBanner();
+            clearInterval(applyInitialTranslate);
+          } else if (tries > 25) {
+            clearInterval(applyInitialTranslate);
+          }
+        }, 250);
+      }
+    });
 
     // ==================== AUTHENTICATION (`admin_access`) ====================
     window.addEventListener('DOMContentLoaded', () => {
@@ -3360,9 +3490,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                         title="Arrastra desde aquí para reordenar"
                         class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#1A64FF] text-slate-600 hover:text-white font-bold text-[11px] cursor-grab active:cursor-grabbing select-none transition">⋮⋮</span>
                   <span class="px-3 py-1 rounded-lg bg-[#090D16] text-white font-mono text-xs font-extrabold">Pregunta #${qIdx + 1}</span>
-                  <span id="edQReqPill_${qIdx}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold tracking-wide ${isReq ? 'bg-rose-50 text-rose-700 border border-rose-200/90' : 'bg-slate-100 text-slate-500 border border-slate-200/80'}">
-                    ${isReq ? '<span class="text-rose-600 text-xs leading-none">*</span> Obligatoria' : 'Opcional'}
-                  </span>
+                  ${isReq ? `<span id="edQReqPill_${qIdx}" title="Pregunta obligatoria" class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-rose-50 text-rose-600 border border-rose-200/90 font-extrabold text-sm leading-none">*</span>` : `<span id="edQReqPill_${qIdx}" class="hidden"></span>`}
                   <select onchange="moveQuizQuestionToIndex('${modId}', ${qIdx}, Number(this.value))" title="Cambiar posición" class="exec-input px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-slate-50 cursor-pointer">
                     ${positionOptions}
                   </select>
@@ -3392,7 +3520,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                       </span>
                       <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
                     </button>
-                    <div id="cardQTypeMenu_${qIdx}" class="hidden absolute right-0 mt-2 w-[340px] sm:w-[370px] max-h-[390px] overflow-y-auto custom-scroll rounded-2xl bg-white border border-slate-200 shadow-2xl z-50 p-2 space-y-2"></div>
+                    <div id="cardQTypeMenu_${qIdx}" class="hidden absolute right-0 xl:right-auto xl:left-full xl:top-0 xl:ml-2.5 mt-2 xl:mt-0 w-[330px] sm:w-[360px] max-h-[410px] overflow-y-auto custom-scroll rounded-2xl bg-white border border-slate-200 shadow-2xl z-50 p-2 space-y-2"></div>
                   </div>
                 </div>
               </div>
@@ -4503,7 +4631,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         const t = qItem.type || 'mcq';
         const isReq = qItem.required !== false;
         const qPtsDisplay = (qItem.points !== undefined && qItem.points !== '') ? Number(qItem.points) : 0;
-        const ptsBadge = `<span class="inline-flex items-center gap-1.5 ml-auto shrink-0">${isReq ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">* Obligatoria</span>' : '<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500">Opcional</span>'}<span class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">${qPtsDisplay} pts</span></span>`;
+        const ptsBadge = `<span class="inline-flex items-center gap-1.5 ml-auto shrink-0">${isReq ? '<span title="Obligatoria" class="text-xs font-extrabold px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200 leading-none">*</span>' : ''}<span class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">${qPtsDisplay} pts</span></span>`;
 
         if (t === 'short') {
           const maxC = Number(qItem.maxChars || 120);
@@ -4773,8 +4901,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const corr = Array.isArray(qItem.correctMultiple) ? qItem.correctMultiple.map(Number) : [0];
           const hits = picked.filter(v => corr.includes(v)).length;
           const wrong = picked.filter(v => !corr.includes(v)).length;
-          if ((qItem.gradingMode || 'all_or_nothing') === 'partial') earned += Math.max(0, (hits - wrong) / (corr.length || 1)) * qPts;
-          else if (hits === corr.length && wrong === 0) earned += qPts;
+          if (hits === corr.length && wrong === 0) earned += qPts;
         } else if (t === 'dropdown') {
           const v = document.getElementById(`prevDrop_${idx}`)?.value;
           if (v !== '' && Number(v) === Number(qItem.correct)) earned += qPts;
@@ -4783,18 +4910,19 @@ const DEFAULT_AUDIENCE_CATALOG = [
         } else if (t === 'grid_radio' || t === 'grid_checkbox') {
           const rows = qItem.gridRows || [];
           const gAns = qItem.gridAnswers || {};
-          let rSum = 0;
+          let allRowsExact = rows.length > 0;
           rows.forEach((_, rIdx) => {
             const picked = Array.from(document.querySelectorAll(`input[name="prev_grid_${idx}_${rIdx}"]:checked`)).map(el => Number(el.value));
             const exp = Array.isArray(gAns[rIdx]) ? gAns[rIdx].map(Number) : [0];
-            if (t === 'grid_radio') { if (picked[0] === exp[0]) rSum += 1; }
-            else {
+            if (t === 'grid_radio') {
+              if (picked.length !== 1 || picked[0] !== exp[0]) allRowsExact = false;
+            } else {
               const h = picked.filter(v => exp.includes(v)).length;
               const w = picked.filter(v => !exp.includes(v)).length;
-              rSum += Math.max(0, (h - w) / (exp.length || 1));
+              if (h !== exp.length || w !== 0) allRowsExact = false;
             }
           });
-          if (rows.length > 0) earned += (rSum / rows.length) * qPts;
+          if (allRowsExact) earned += qPts;
         } else if (t === 'date_time') {
           const dtMode = qItem.dateTimeMode || 'datetime';
           const dV = document.getElementById(`prevDate_${idx}`)?.value || '';
@@ -4809,13 +4937,13 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const links = admPrevRuntimeState[idx]?.links || {};
           let hits = 0;
           pairs.forEach((_, pIdx) => { if (Number(links[pIdx]) === pIdx) hits++; });
-          if (pairs.length > 0) earned += (hits / pairs.length) * qPts;
+          if (pairs.length > 0 && hits === pairs.length) earned += qPts;
         } else if (t === 'ordering') {
           const steps = qItem.orderSteps || [];
           const cur = admPrevRuntimeState[idx]?.currentOrder || [];
           let hits = 0;
           steps.forEach((_, sIdx) => { if (Number(cur[sIdx]) === sIdx) hits++; });
-          if (steps.length > 0) earned += (hits / steps.length) * qPts;
+          if (steps.length > 0 && hits === steps.length) earned += qPts;
         } else if (t === 'cloze') {
           const tpl = qItem.clozeTemplate || '';
           const expBlanks = (tpl.match(/\[([^\]]+)\]/g) || []).map(m => {
@@ -4830,7 +4958,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const inputs = Array.from(document.querySelectorAll(`.prev-cloze-inp[data-qidx="${idx}"]`));
           let hits = 0;
           expBlanks.forEach((exp, bIdx) => { if (normalizePrevText(inputs[bIdx]?.value) === normalizePrevText(exp)) hits++; });
-          if (expBlanks.length > 0) earned += (hits / expBlanks.length) * qPts;
+          if (expBlanks.length > 0 && hits === expBlanks.length) earned += qPts;
         } else if (t === 'hotspot') {
           const st = admPrevRuntimeState[idx] || {};
           const box = qItem.hotspotBox || { x: 25, y: 25, w: 50, h: 50 };
@@ -6415,11 +6543,37 @@ const DEFAULT_AUDIENCE_CATALOG = [
       }).join('');
     }
 
+    function toggleAdminDetailQuizAccordion(modId) {
+      const body = document.getElementById(`admPartQuizDetail_${modId}`);
+      const icon = document.getElementById(`admPartQuizIcon_${modId}`);
+      if (!body) return;
+      const isHidden = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !isHidden);
+      if (icon) icon.className = isHidden ? 'fa-solid fa-chevron-up text-[10px]' : 'fa-solid fa-chevron-down text-[10px]';
+    }
+
     function openParticipantDetailModal(email) {
-      const u = realtimeParticipantsList.find(item => item.email === email.toLowerCase());
+      const cleanEmail = email.toLowerCase();
+      const u = realtimeParticipantsList.find(item => item.email === cleanEmail);
       if (!u) return;
       const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(u.role || '').toLowerCase()) || AUDIENCE_CATALOG[0];
       const assignedMods = (aud.modules || []).map(mId => ALL_MODULES_MASTER.find(m => m.id === mId)).filter(Boolean);
+
+      // Load saved quiz attempts (from localStorage `ihfb_quiz_attempts_v1_<email>` and/or `ihfb_prog_v4_<email>`)
+      let attemptsMap = {};
+      try {
+        attemptsMap = JSON.parse(localStorage.getItem(`ihfb_quiz_attempts_v1_${cleanEmail}`) || '{}') || {};
+      } catch (e) {}
+      try {
+        const localProg = JSON.parse(localStorage.getItem(`ihfb_prog_v4_${cleanEmail}`) || 'null');
+        if (localProg && typeof localProg === 'object') {
+          Object.keys(localProg).forEach(mId => {
+            if (localProg[mId]?.quizAttempt && !attemptsMap[mId]) {
+              attemptsMap[mId] = localProg[mId].quizAttempt;
+            }
+          });
+        }
+      } catch (e) {}
 
       document.getElementById('modalPartTitle').textContent = `${u.name || u.email} (${u.role})`;
       document.getElementById('modalPartBody').innerHTML = `
@@ -6438,23 +6592,70 @@ const DEFAULT_AUDIENCE_CATALOG = [
           </div>
         </div>
 
-        <div class="space-y-2.5">
-          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Desglose por Módulo Asignado</div>
+        <div class="space-y-3">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Desglose por Módulo Asignado y Respuestas de Evaluación</div>
           ${assignedMods.map(m => {
             const st = (u.modBreakdown && u.modBreakdown[m.id]) ? u.modBreakdown[m.id] : { step1: false, step2: false, step3: false, score: 0 };
+            const attempt = attemptsMap[m.id] || null;
+            const hasAnswers = attempt && Array.isArray(attempt.answers) && attempt.answers.length > 0;
+
             return `
-              <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div class="font-extrabold text-slate-900">${escapeHtml(m.code)}: ${escapeHtml(m.title)}</div>
-                  <div class="flex items-center gap-3 mt-1.5 text-[11px]">
-                    <span class="${st.step1 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step1 ? '✓' : '○'} Paso 1: Manuales/Videos</span>
-                    <span class="${st.step2 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step2 ? '✓' : '○'} Paso 2: Práctica en Vivo</span>
-                    <span class="${st.step3 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step3 ? '✓' : '○'} Paso 3: Quiz</span>
+              <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                <div class="p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div class="font-extrabold text-slate-900">${escapeHtml(m.code)}: ${escapeHtml(m.title)}</div>
+                    <div class="flex flex-wrap items-center gap-3 mt-1.5 text-[11px]">
+                      <span class="${st.step1 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step1 ? '✓' : '○'} Paso 1: Manuales/Videos</span>
+                      <span class="${st.step2 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step2 ? '✓' : '○'} Paso 2: Práctica en Vivo</span>
+                      <span class="${st.step3 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step3 ? '✓' : '○'} Paso 3: Quiz</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2.5">
+                    <span class="font-mono text-sm font-extrabold ${st.step3 ? 'text-emerald-600' : 'text-slate-400'}">
+                      ${st.step3 ? (st.score || 100) + '%' : 'Pendiente'}
+                    </span>
+                    ${hasAnswers ? `
+                      <button type="button" onclick="toggleAdminDetailQuizAccordion('${m.id}')"
+                              class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-[#1A64FF] text-[#1A64FF] hover:text-white border border-blue-200 text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-list-check text-[10px]"></i>
+                        <span>Ver Respuestas (${attempt.answers.length})</span>
+                        <i id="admPartQuizIcon_${m.id}" class="fa-solid fa-chevron-down text-[10px]"></i>
+                      </button>
+                    ` : (st.step3 ? `<span class="text-[10.5px] text-slate-400 italic">Sin detalle registrado</span>` : '')}
                   </div>
                 </div>
-                <div class="font-mono text-sm font-extrabold ${st.step3 ? 'text-emerald-600' : 'text-slate-400'}">
-                  ${st.step3 ? (st.score || 100) + '%' : 'Pendiente'}
-                </div>
+
+                ${hasAnswers ? `
+                  <div id="admPartQuizDetail_${m.id}" class="hidden p-4 bg-slate-50 border-t border-slate-200 space-y-2.5">
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 pb-1">
+                      <span><strong>Puntaje obtenido:</strong> ${attempt.earnedPts} / ${attempt.totalPts} pts (${attempt.score}%)</span>
+                      ${attempt.submittedAt ? `<span class="font-mono">${escapeHtml(attempt.submittedAt)}</span>` : ''}
+                    </div>
+                    ${attempt.answers.map((ans, aIdx) => `
+                      <div class="p-3 rounded-xl border ${ans.isCorrect ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/70 border-rose-200'} space-y-1.5">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="font-bold text-slate-900">
+                            <span class="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-slate-900 text-white mr-1.5">#${aIdx + 1}</span>
+                            <span>${escapeHtml(ans.q)}</span>
+                          </div>
+                          <span class="px-2 py-0.5 rounded-md font-mono text-[10.5px] font-extrabold shrink-0 ${ans.isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                            ${ans.isCorrect ? `✓ Correcta (+${ans.earnedPts}/${ans.maxPts} pts)` : `✗ Incorrecta (0/${ans.maxPts} pts)`}
+                          </span>
+                        </div>
+                        <div class="text-[11.5px] pl-1 space-y-0.5">
+                          <div class="${ans.isCorrect ? 'text-emerald-900' : 'text-rose-900'}">
+                            <strong>Respuesta del participante:</strong> ${escapeHtml(ans.userAnswer || 'Sin responder')}
+                          </div>
+                          ${!ans.isCorrect && ans.correctAnswer ? `
+                            <div class="text-emerald-800">
+                              <strong>Respuesta correcta esperada:</strong> ${escapeHtml(ans.correctAnswer)}
+                            </div>
+                          ` : ''}
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
               </div>
             `;
           }).join('')}
@@ -6480,27 +6681,40 @@ const DEFAULT_AUDIENCE_CATALOG = [
         variant: "danger",
         onConfirm: async () => {
           const cleanEmail = email.trim().toLowerCase();
-      localStorage.removeItem(`ihfb_prog_v4_${cleanEmail}`);
+          localStorage.removeItem(`ihfb_prog_v4_${cleanEmail}`);
+          localStorage.removeItem(`ihfb_quiz_attempts_v1_${cleanEmail}`);
 
-      const payload = {
-        progress: 0,
-        completed_modules: '0/6',
-        last_event: 'Progreso Reiniciado por Administrador',
-        updated_at: new Date().toISOString()
-      };
+          try {
+            const db = JSON.parse(localStorage.getItem('ihfb_participants_db_v4') || '[]');
+            const idx = db.findIndex(u => String(u.email || '').toLowerCase() === cleanEmail);
+            if (idx !== -1) {
+              db[idx].progress = 0;
+              db[idx].completedModules = 0;
+              db[idx].lastEvent = 'Progreso Reiniciado por Administrador';
+              localStorage.setItem('ihfb_participants_db_v4', JSON.stringify(db));
+            }
+          } catch (e) {}
 
-      await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?email=ilike.${encodeURIComponent(cleanEmail)}`, {
-        method: 'PATCH',
-        headers: getSbHeaders(),
-        body: JSON.stringify(payload)
-      }).catch(() => {});
+          const roleMods = getUserRoleModules(role);
+          const payload = {
+            progress: 0,
+            completed_modules: `0/${roleMods.length || 6}`,
+            last_event: 'Progreso Reiniciado por Administrador',
+            updated_at: new Date().toISOString()
+          };
 
-      const roleSlug = String(role || 'docente').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
-      await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/progress_${roleSlug || 'docente'}?email=ilike.${encodeURIComponent(cleanEmail)}`, {
-        method: 'PATCH',
-        headers: getSbHeaders(),
-        body: JSON.stringify(Object.assign({}, payload, { modules_detail: '' }))
-      }).catch(() => {});
+          await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?email=ilike.${encodeURIComponent(cleanEmail)}`, {
+            method: 'PATCH',
+            headers: getSbHeaders(),
+            body: JSON.stringify(payload)
+          }).catch(() => {});
+
+          const roleSlug = String(role || 'docente').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+          await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/progress_${roleSlug || 'docente'}?email=ilike.${encodeURIComponent(cleanEmail)}`, {
+            method: 'PATCH',
+            headers: getSbHeaders(),
+            body: JSON.stringify(Object.assign({}, payload, { modules_detail: '' }))
+          }).catch(() => {});
 
           showAdmToast(`Progreso reiniciado para ${cleanEmail}`);
           syncAllRealtimeData(false);
