@@ -16,7 +16,7 @@
   <!-- ======================================================================== -->
   <!-- MODAL: IMPORTADOR AUTOMÁTICO DE EVALUACIONES DESDE DOCUMENTO             -->
   <!-- ======================================================================== -->
-  <div id="quizDocImportModal" onclick="if(event.target===this) closeQuizDocImportModal()" class="fixed inset-0 bg-slate-950/75 modal-glass z-[65] hidden items-center justify-center p-4 sm:p-6">
+  <div id="quizDocImportModal" translate="no" onclick="if(event.target===this) closeQuizDocImportModal()" class="fixed inset-0 bg-slate-950/75 modal-glass z-[65] hidden items-center justify-center p-4 sm:p-6">
     <div class="bg-white rounded-2xl max-w-5xl w-[94vw] max-h-[90vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
       <!-- Header -->
       <div class="px-7 py-5 bg-[#090D16] text-white flex items-center justify-between shrink-0">
@@ -378,17 +378,6 @@
 </head>
 <body class="bg-[#F3F5F8] text-slate-900 antialiased overflow-x-hidden">
 
-  <!-- DISCREET BOTTOM-LEFT LANGUAGE DROPDOWN (ENGLISH DEFAULT, USER-CONTROLLED ONLY) -->
-  <div id="discreetAdmLangSwitcher" class="fixed bottom-4 left-4 z-50">
-    <div class="flex items-center gap-2 bg-[#090D16]/95 backdrop-blur-md text-slate-200 border border-slate-700/80 rounded-xl px-3 py-1.5 shadow-xl hover:border-slate-500 transition">
-      <i class="fa-solid fa-globe text-[#60A5FA] text-xs"></i>
-      <select id="bottomAdmLangSelect" onchange="triggerAdmGoogleTranslate(this.value)" aria-label="Select language" class="!bg-transparent !border-0 !shadow-none !text-xs !font-bold !text-white !pr-6 !py-0 outline-none cursor-pointer">
-        <option value="en" class="bg-[#090D16] text-white">English</option>
-        <option value="es" class="bg-[#090D16] text-white">Español</option>
-        <option value="ko" class="bg-[#090D16] text-white">한국어</option>
-      </select>
-    </div>
-  </div>
 
   <!-- TOAST NOTIFICATION -->
   <div id="admToast" class="fixed bottom-5 right-5 z-[80] hidden items-center gap-3 px-4 py-3 rounded-xl bg-[#090D16] text-white text-xs font-semibold shadow-2xl border border-slate-700/80">
@@ -609,9 +598,22 @@
         </div>
       </div>
 
-      <!-- Bottom Admin Dossier -->
-      <div class="p-3.5 border-t border-white/[0.08] bg-black/20">
-        <div class="flex items-center gap-3 sb-center">
+      <!-- Bottom Language Selector + Admin Dossier (Cleanly Docked, Zero Overlap) -->
+      <div class="border-t border-white/[0.08] bg-black/25">
+        <div class="px-3.5 pt-2.5 pb-1 sb-hide">
+          <div class="flex items-center justify-between gap-2 bg-white/[0.05] border border-white/10 rounded-xl px-2.5 py-1.5">
+            <span class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+              <i class="fa-solid fa-globe text-[#60A5FA] text-xs"></i>
+              <span class="notranslate" translate="no">Language</span>
+            </span>
+            <select id="bottomAdmLangSelect" onchange="triggerAdmGoogleTranslate(this.value)" aria-label="Select language" class="notranslate !bg-transparent !border-0 !shadow-none !text-xs !font-bold !text-white !pr-5 !py-0 outline-none cursor-pointer" translate="no">
+              <option value="en" class="bg-[#090D16] text-white">English</option>
+              <option value="es" class="bg-[#090D16] text-white">Español</option>
+              <option value="ko" class="bg-[#090D16] text-white">한국어</option>
+            </select>
+          </div>
+        </div>
+        <div class="p-3.5 flex items-center gap-3 sb-center">
           <div id="admAvatarBadge" class="w-9 h-9 rounded-xl bg-white/10 text-white font-bold text-xs flex items-center justify-center shrink-0">A</div>
           <div class="min-w-0 flex-1 sb-hide">
             <div id="admLoggedUserName" class="text-[13px] font-semibold text-slate-100 truncate">Administrador</div>
@@ -813,7 +815,7 @@
             </div>
           </div>
 
-          <div id="admModuleEditorContainer" class="space-y-5"></div>
+          <div id="admModuleEditorContainer" class="space-y-5 notranslate" translate="no"></div>
         </section>
 
         <!-- ================================================================ -->
@@ -897,7 +899,7 @@
             </div>
           </div>
 
-          <div id="admQuizQuestionsList" oninput="handleQuizLiveInput()" onchange="handleQuizLiveInput()" class="w-full max-w-5xl mx-auto space-y-4"></div>
+          <div id="admQuizQuestionsList" oninput="handleQuizLiveInput()" onchange="handleQuizLiveInput()" class="w-full max-w-5xl mx-auto space-y-4 notranslate" translate="no"></div>
         </section>
 
         <!-- ================================================================ -->
@@ -1287,7 +1289,7 @@
           <div id="prevQuizResultBanner" class="hidden p-5 rounded-2xl border text-xs space-y-2"></div>
 
           <form id="prevQuizForm" onsubmit="submitAdminQuizPreview(event)" class="space-y-5">
-            <div id="prevQuizQuestionsContainer" class="space-y-5"></div>
+            <div id="prevQuizQuestionsContainer" class="space-y-5 notranslate" translate="no"></div>
             <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
               <span class="text-xs text-slate-500">Prueba responder las preguntas como lo hará el participante.</span>
               <button type="submit" class="px-6 py-2.5 bg-[#090D16] hover:bg-[#1A64FF] text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-2 cursor-pointer">
@@ -1833,11 +1835,12 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
     
     function enforceNoAdmTranslateBanner() {
-      document.body.style.top = '0px';
-      document.documentElement.style.top = '0px';
-      document.querySelectorAll('iframe.goog-te-banner-frame, .goog-te-banner-frame, .VIpgJd-ZVi9od-ORHb-OEVmcd').forEach(el => {
-        el.style.display = 'none';
-      });
+      if (document.body && document.body.style.top !== '0px') {
+        document.body.style.top = '0px';
+      }
+      if (document.documentElement && document.documentElement.style.top !== '0px') {
+        document.documentElement.style.top = '0px';
+      }
     }
 
     function clearAdmGoogTransCookies() {
@@ -1855,23 +1858,27 @@ const DEFAULT_AUDIENCE_CATALOG = [
       localStorage.setItem('ihfb_adm_ui_lang_explicit', lang);
       if (lang === 'es') {
         clearAdmGoogTransCookies();
-        document.cookie = 'googtrans=/es/es; path=/;';
-      } else {
-        document.cookie = 'googtrans=/es/' + lang + '; path=/;';
+        location.reload();
+        return;
       }
+      document.cookie = 'googtrans=/es/' + lang + '; path=/;';
       const combo = document.querySelector('.goog-te-combo');
       if (combo) {
         combo.value = lang;
         combo.dispatchEvent(new Event('change'));
-        setTimeout(enforceNoAdmTranslateBanner, 150);
-        setTimeout(enforceNoAdmTranslateBanner, 600);
+        enforceNoAdmTranslateBanner();
       } else {
         location.reload();
       }
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      setInterval(enforceNoAdmTranslateBanner, 400);
+      enforceNoAdmTranslateBanner();
+      try {
+        const obs = new MutationObserver(() => enforceNoAdmTranslateBanner());
+        obs.observe(document.body, { attributes: true, attributeFilter: ['style'] });
+      } catch (e) {}
+
       const explicitLang = localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en';
       localStorage.setItem('ihfb_adm_ui_lang_explicit', explicitLang);
       const sel = document.getElementById('bottomAdmLangSelect');
@@ -1888,10 +1895,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
             }
             enforceNoAdmTranslateBanner();
             clearInterval(applyInitialTranslate);
-          } else if (tries > 25) {
+          } else if (tries > 20) {
             clearInterval(applyInitialTranslate);
           }
-        }, 250);
+        }, 300);
       }
     });
 
