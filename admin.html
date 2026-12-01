@@ -321,60 +321,6 @@
       pointer-events: none;
     }
   </style>
-  <style>
-    .goog-te-banner-frame,
-    .goog-te-banner-frame.skiptranslate,
-    iframe.goog-te-banner-frame,
-    iframe.skiptranslate,
-    .VIpgJd-ZVi9od-ORHb-OEVmcd,
-    .VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
-    .VIpgJd-ZVi9od-l4eHX-hSRGPd,
-    #goog-gt-tt,
-    .goog-te-balloon-frame,
-    .goog-tooltip,
-    .goog-tooltip:hover {
-      display: none !important;
-      visibility: hidden !important;
-      height: 0px !important;
-      width: 0px !important;
-      max-height: 0px !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
-      position: fixed !important;
-      top: -9999px !important;
-    }
-    body { top: 0px !important; position: static !important; }
-    .goog-text-highlight { background-color: transparent !important; box-shadow: none !important; }
-    #google_translate_element { display: none !important; }
-  </style>
-  <div id="google_translate_element" style="display:none !important;"></div>
-  <script type="text/javascript">
-    (function() {
-      try {
-        var explicitLang = localStorage.getItem('ihfb_adm_ui_lang_explicit');
-        if (!explicitLang) {
-          explicitLang = 'en';
-          localStorage.setItem('ihfb_adm_ui_lang_explicit', 'en');
-        }
-        if (explicitLang === 'es') {
-          document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-          document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=' + window.location.hostname + ';';
-          document.cookie = 'googtrans=/es/es; path=/;';
-        } else {
-          document.cookie = 'googtrans=/es/' + explicitLang + '; path=/;';
-        }
-      } catch (e) {}
-    })();
-
-    function googleTranslateElementInit() {
-      new google.translate.TranslateElement({
-        pageLanguage: 'es',
-        includedLanguages: 'en,es,ko',
-        autoDisplay: false
-      }, 'google_translate_element');
-    }
-  </script>
-  <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </head>
 <body class="bg-[#F3F5F8] text-slate-900 antialiased overflow-x-hidden">
 
@@ -844,6 +790,9 @@
               </button>
               <button type="button" id="btnToggleQuizHidden" onclick="toggleSelectedQuizHidden()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
                 Ocultar Quiz
+              </button>
+              <button type="button" onclick="restoreCorruptedEnglishQuestionsToSpanish()" title="Restaura preguntas predeterminadas que hayan quedado guardadas en inglés" class="px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white text-xs font-semibold transition cursor-pointer">
+                Restaurar Español
               </button>
               <button type="button" onclick="clearSelectedQuizQuestions()" class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white text-xs font-semibold transition cursor-pointer">
                 Vaciar Quiz
@@ -1682,12 +1631,15 @@ const DEFAULT_AUDIENCE_CATALOG = [
       }
 
       renderAdminAudienceMatrix();
+      applyAdminUiLanguage(localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en');
       renderAdminModuleEditor();
       if (!skipQuizRerender && !isQuizEditorDirty) {
         renderAdminQuizEditor();
       }
       renderRealtimeDashboardCharts();
+      applyAdminUiLanguage(localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en');
       renderGeneralInformationTables();
+      applyAdminUiLanguage(localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en');
     }
 
     async function hydrateCmsFromSupabase(seedIfEmpty = false) {
@@ -1834,72 +1786,295 @@ const DEFAULT_AUDIENCE_CATALOG = [
     }
 
     
-    function enforceNoAdmTranslateBanner() {
-      if (document.body && document.body.style.top !== '0px') {
-        document.body.style.top = '0px';
-      }
-      if (document.documentElement && document.documentElement.style.top !== '0px') {
-        document.documentElement.style.top = '0px';
-      }
-    }
+    // ==================== INSTANT ZERO-FLICKER NATIVE UI I18N (EN DEFAULT / ES / KO) ====================
+    // Translates ONLY the Admin UI chrome. User-authored questions, options, and module content stay untouched in Spanish!
+    const ADM_UI_DICT = {
+      en: {
+        // Login Gate
+        "Plataforma Ejecutiva de Administración": "Executive Administration Platform",
+        "Gobernanza Curricular & Sincronización Global": "Curricular Governance & Global Synchronization",
+        "Control centralizado.": "Centralized control.",
+        "Actualización instantánea en toda la red.": "Instant network-wide updates.",
+        "Administra permisos ejecutivos, estructura rutas de aprendizaje por audiencia, publica recursos multimedia y supervisa el progreso real de cada participante desde una sola consola.": "Manage executive permissions, structure audience learning paths, publish multimedia resources, and monitor real participant progress from a single console.",
+        "Currículo Global": "Global Curriculum",
+        "Módulos, manuales y evaluaciones publicados en tiempo real.": "Modules, manuals, and assessments published in real time.",
+        "Analítica Precisa": "Precision Analytics",
+        "Métricas consolidadas por estudio, práctica y evaluación.": "Consolidated metrics across study, practice, and assessment.",
+        "Auditoría por Rol": "Role-Based Auditing",
+        "Seguimiento individualizado por cada audiencia activa.": "Individualized tracking across every active audience.",
+        "Acceso Restringido": "Restricted Access",
+        "Acceso Administrativo": "Administrative Access",
+        "Iniciar Sesión": "Sign In",
+        "Correo Institucional": "Institutional Email",
+        "Contraseña": "Password",
+        "Ingresar a la Consola": "Enter Console",
+        "Portal de Capacitación": "Training Portal",
+        "Conectado": "Connected",
 
-    function clearAdmGoogTransCookies() {
-      document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-      document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=' + window.location.hostname + ';';
-      const parts = window.location.hostname.split('.');
-      if (parts.length >= 2) {
-        document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.' + parts.slice(-2).join('.') + ';';
+        // Sidebar & Navigation
+        "Consola Ejecutiva": "Executive Console",
+        "Navegación": "Navigation",
+        "1. Accesos": "1. Access Control",
+        "2. Asignaciones": "2. Assignments",
+        "3. Módulos": "3. Modules",
+        "4. Evaluaciones": "4. Assessments",
+        "5. Dashboard": "5. Dashboard",
+        "6. Información general": "6. General Information",
+        "Ver Portal Público": "Open Public Portal",
+        "Salir": "Sign Out",
+
+        // Section 1: Accesos
+        "Seguridad & Gobernanza": "Security & Governance",
+        "Accesos de Administradores": "Administrator Access Control",
+        "Sincronizar": "Sync",
+        "Otorgar Acceso": "Grant Access",
+        "Editar Acceso Administrativo": "Edit Administrative Access",
+        "Registra o actualiza credenciales administrativas.": "Register or update administrative credentials.",
+        "Nombre Completo": "Full Name",
+        "Departamento / Cargo": "Department / Role",
+        "Contraseña de Acceso": "Access Password",
+        "Estado de la Cuenta": "Account Status",
+        "Habilita el acceso inmediato": "Enable immediate login access",
+        "Activa": "Active",
+        "Inactiva": "Inactive",
+        "Limpiar": "Clear",
+        "Guardar Credenciales": "Save Credentials",
+        "Directorio de Administradores": "Administrator Directory",
+        "Cuentas autorizadas para gestionar el portal de capacitación.": "Authorized accounts to manage the training portal.",
+        "Administrador": "Administrator",
+        "Estado": "Status",
+        "Acciones": "Actions",
+        "Los cambios de estado o contraseña aplican al instante en el próximo inicio de sesión.": "Status or password changes take effect immediately upon next sign-in.",
+        "Sincronización activa": "Live synchronization active",
+
+        // Section 2: Asignaciones
+        "Matriz Curricular": "Curricular Matrix",
+        "Asignación de Módulos por Audiencia": "Module Assignment by Audience",
+        "Asignar Todos Globalmente": "Assign All Globally",
+        "Restaurar Predeterminados": "Restore Defaults",
+        "Publicar Cambios": "Publish Changes",
+        "Configurar": "Configure",
+        "Todos": "All",
+
+        // Section 3: Módulos
+        "Arquitectura de Contenidos": "Content Architecture",
+        "Gestión de Módulos": "Module Management",
+        "+ Nuevo Módulo": "+ New Module",
+        "Ocultar": "Hide",
+        "Ocultar Módulo": "Hide Module",
+        "Mostrar al Público": "Show to Public",
+        "Eliminar": "Delete",
+        "Ficha del Módulo": "Module Profile",
+        "Identidad y Apariencia": "Identity & Appearance",
+        "Visible": "Visible",
+        "Oculto": "Hidden",
+        "Código": "Code",
+        "Título Oficial del Módulo": "Official Module Title",
+        "Propósito y Descripción Operativa": "Purpose & Operational Description",
+        "Personaje / Ilustración": "Character / Illustration",
+        "Subir Imagen": "Upload Image",
+        "Ícono del Módulo": "Module Icon",
+        "Contenido Multimedia": "Multimedia Content",
+        "Lecciones, Miniaturas HD y Manuales PDF": "Lessons, HD Thumbnails & PDF Manuals",
+        "Agregar Lección": "Add Lesson",
+        "Título de la Lección": "Lesson Title",
+        "Enlace del Video (YouTube / Google Drive)": "Video Link (YouTube / Google Drive)",
+        "Objetivos de Aprendizaje (uno por línea)": "Learning Objectives (one per line)",
+        "Miniatura HD (16:9)": "HD Thumbnail (16:9)",
+        "Subir Miniatura": "Upload Thumbnail",
+        "+ Agregar Manual": "+ Add Manual",
+        "Guardar y Sincronizar Módulo": "Save & Sync Module",
+
+        // Section 4: Evaluaciones
+        "Evaluación & Acreditación": "Assessment & Accreditation",
+        "Autoguardado activo": "Auto-save active",
+        "Autoguardado sincronizado": "Auto-save synced",
+        "Evaluaciones Modulares": "Modular Assessments",
+        "Importar Documento": "Import Document",
+        "Vista Previa": "Preview",
+        "Ocultar Quiz": "Hide Quiz",
+        "Mostrar Quiz": "Show Quiz",
+        "Vaciar Quiz": "Clear Quiz",
+        "Nota Mínima (%):": "Passing Score (%):",
+        "Puntaje Máximo:": "Max Score:",
+        "Repartir Puntaje Igual": "Distribute Points Equally",
+        "Agregar Pregunta": "Add Question",
+        "Obligatoria": "Required",
+        "Duplicar": "Duplicate",
+        "Guardar y Sincronizar Evaluación": "Save & Sync Assessment",
+        "Restaurar Español": "Restore Spanish",
+
+        // Section 5: Dashboard
+        "Inteligencia Operativa": "Operational Intelligence",
+        "Dashboard Ejecutivo de Capacitación": "Executive Training Dashboard",
+        "Todo": "All Time",
+        "Hoy": "Today",
+        "7 días": "7 Days",
+        "30 días": "30 Days",
+        "Buscar Participante o Centro": "Search Participant or School",
+        "Audiencia": "Audience",
+        "Módulo": "Module",
+        "Desde": "From",
+        "Hasta": "To",
+        "Participantes": "Participants",
+        "En selección actual": "In current filter",
+        "Paso 1 • Manuales y Videos": "Step 1 • Manuals & Videos",
+        "Paso 2 • Práctica en Vivo": "Step 2 • Live Practice",
+        "Paso 3 • Evaluación Quiz": "Step 3 • Quiz Assessment",
+        "Totales y Avance por Audiencia": "Totals & Progress by Audience",
+        "Calculado según los módulos asignados específicamente a cada rol.": "Calculated according to the modules specifically assigned to each role.",
+        "Embudo de Avance y Acreditación": "Progress & Accreditation Funnel",
+        "Conversión por etapa curricular y estado de certificación.": "Conversion by curricular stage and certification status.",
+        "Comparativa de Etapas por Módulo": "Stage Comparison by Module",
+        "Seguimiento Individual por Persona": "Individual Participant Tracking",
+        "Participante": "Participant",
+        "Audiencia / Ruta": "Audience / Path",
+        "Etapa Actual": "Current Stage",
+        "Manuales / Videos": "Manuals / Videos",
+        "Práctica": "Practice",
+        "Avance Global": "Global Progress",
+        "Expediente": "Record",
+        "Ver Ficha": "View Record",
+
+        // Section 6: Información General
+        "Expediente Consolidado": "Consolidated Records",
+        "Información General por Audiencia": "General Information by Audience",
+        "Exportar CSV": "Export CSV",
+        "Todas las Audiencias": "All Audiences",
+        "Centro / Institución": "School / Institution",
+        "Progreso": "Progress",
+        "Ver Detalle": "View Details",
+        "Reiniciar": "Reset",
+        "Acreditado": "Certified",
+        "En Progreso": "In Progress",
+        "Sin Iniciar": "Not Started"
+      },
+      ko: {
+        "Plataforma Ejecutiva de Administración": "경영진 관리 플랫폼",
+        "Gobernanza Curricular & Sincronización Global": "커리큘럼 거버넌스 및 글로벌 동기화",
+        "Control centralizado.": "중앙 집중식 제어.",
+        "Actualización instantánea en toda la red.": "전체 네트워크 즉시 업데이트.",
+        "Iniciar Sesión": "로그인",
+        "Correo Institucional": "기관 이메일",
+        "Contraseña": "비밀번호",
+        "Ingresar a la Consola": "콘솔 접속",
+        "Portal de Capacitación": "교육 포털",
+        "Conectado": "연결됨",
+        "Consola Ejecutiva": "관리자 콘솔",
+        "Navegación": "메뉴",
+        "1. Accesos": "1. 접근 권한",
+        "2. Asignaciones": "2. 모듈 배정",
+        "3. Módulos": "3. 모듈 관리",
+        "4. Evaluaciones": "4. 평가 관리",
+        "5. Dashboard": "5. 대시보드",
+        "6. Información general": "6. 전체 현황",
+        "Ver Portal Público": "공개 포털 열기",
+        "Sincronizar": "동기화",
+        "Accesos de Administradores": "관리자 접근 관리",
+        "Asignación de Módulos por Audiencia": "대상별 모듈 배정",
+        "Gestión de Módulos": "모듈 관리",
+        "Evaluaciones Modulares": "모듈별 평가",
+        "Importar Documento": "문서 가져오기",
+        "Vista Previa": "미리보기",
+        "Agregar Pregunta": "질문 추가",
+        "Guardar y Sincronizar Evaluación": "평가 저장 및 동기화",
+        "Dashboard Ejecutivo de Capacitación": "교육 현황 대시보드",
+        "Información General por Audiencia": "대상별 전체 정보",
+        "Exportar CSV": "CSV 내보내기",
+        "Ver Detalle": "상세 보기",
+        "Reiniciar": "초기화",
+        "Restaurar Español": "스페인어 복원"
       }
+    };
+
+    const ADM_PLACEHOLDER_DICT = {
+      en: {
+        "nombre@ihateflyingbugs.com": "name@ihateflyingbugs.com",
+        "Buscar administrador o correo...": "Search administrator or email...",
+        "Ej. Rebeca Callejas": "e.g. Rebeca Callejas",
+        "Ej. Coordinación Académica": "e.g. Academic Coordination",
+        "Asigna una contraseña": "Assign a password",
+        "Filtrar audiencia o módulo...": "Filter audience or module...",
+        "Filtrar módulo...": "Filter module...",
+        "Filtrar preguntas...": "Filter questions...",
+        "Nombre, correo, centro o código...": "Name, email, school or code...",
+        "Buscar nombre, correo o centro...": "Search name, email or school..."
+      },
+      ko: {
+        "Buscar administrador o correo...": "관리자 또는 이메일 검색...",
+        "Filtrar audiencia o módulo...": "대상 또는 모듈 필터...",
+        "Filtrar módulo...": "모듈 필터...",
+        "Filtrar preguntas...": "질문 필터...",
+        "Nombre, correo, centro o código...": "이름, 이메일, 학교 또는 코드...",
+        "Buscar nombre, correo o centro...": "이름, 이메일 또는 학교 검색..."
+      }
+    };
+
+    function applyAdminUiLanguage(lang) {
+      const targetLang = (lang === 'es' || lang === 'ko') ? lang : 'en';
+      localStorage.setItem('ihfb_adm_ui_lang_explicit', targetLang);
+      const sel = document.getElementById('bottomAdmLangSelect');
+      if (sel && sel.value !== targetLang) sel.value = targetLang;
+
+      const dict = ADM_UI_DICT[targetLang] || {};
+      const phDict = ADM_PLACEHOLDER_DICT[targetLang] || {};
+
+      // Walk text nodes ONLY outside `.notranslate` / `[translate="no"]` so user questions & module content NEVER change!
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (!node.parentElement) return NodeFilter.FILTER_REJECT;
+          if (node.parentElement.closest('.notranslate, [translate="no"], script, style, textarea, input[type="text"], input[type="email"]')) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          const txt = node.nodeValue.trim();
+          if (!txt) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+
+      const textNodes = [];
+      let cur;
+      while ((cur = walker.nextNode())) textNodes.push(cur);
+
+      textNodes.forEach(node => {
+        if (!node._origEsText) {
+          node._origEsText = node.nodeValue;
+        }
+        const raw = node._origEsText;
+        const trimmed = raw.trim();
+        if (targetLang === 'es') {
+          if (node.nodeValue !== raw) node.nodeValue = raw;
+        } else if (dict[trimmed]) {
+          node.nodeValue = raw.replace(trimmed, dict[trimmed]);
+        } else if (node.nodeValue !== raw) {
+          node.nodeValue = raw;
+        }
+      });
+
+      document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+        if (el.closest('.notranslate, [translate="no"]')) return;
+        if (!el.dataset.origEsPlaceholder) {
+          el.dataset.origEsPlaceholder = el.getAttribute('placeholder') || '';
+        }
+        const origPh = el.dataset.origEsPlaceholder;
+        if (targetLang === 'es') {
+          el.setAttribute('placeholder', origPh);
+        } else if (phDict[origPh]) {
+          el.setAttribute('placeholder', phDict[origPh]);
+        } else {
+          el.setAttribute('placeholder', origPh);
+        }
+      });
     }
 
     function triggerAdmGoogleTranslate(lang) {
-      const sel = document.getElementById('bottomAdmLangSelect');
-      if (sel && sel.value !== lang) sel.value = lang;
-      localStorage.setItem('ihfb_adm_ui_lang_explicit', lang);
-      if (lang === 'es') {
-        clearAdmGoogTransCookies();
-        location.reload();
-        return;
-      }
-      document.cookie = 'googtrans=/es/' + lang + '; path=/;';
-      const combo = document.querySelector('.goog-te-combo');
-      if (combo) {
-        combo.value = lang;
-        combo.dispatchEvent(new Event('change'));
-        enforceNoAdmTranslateBanner();
-      } else {
-        location.reload();
-      }
+      applyAdminUiLanguage(lang);
     }
 
+    // Apply saved/default language immediately once DOM is parsed (zero flash, zero external network call!)
     window.addEventListener('DOMContentLoaded', () => {
-      enforceNoAdmTranslateBanner();
-      try {
-        const obs = new MutationObserver(() => enforceNoAdmTranslateBanner());
-        obs.observe(document.body, { attributes: true, attributeFilter: ['style'] });
-      } catch (e) {}
-
       const explicitLang = localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en';
-      localStorage.setItem('ihfb_adm_ui_lang_explicit', explicitLang);
-      const sel = document.getElementById('bottomAdmLangSelect');
-      if (sel) sel.value = explicitLang;
-      if (explicitLang !== 'es') {
-        let tries = 0;
-        const applyInitialTranslate = setInterval(() => {
-          tries++;
-          const combo = document.querySelector('.goog-te-combo');
-          if (combo) {
-            if (combo.value !== explicitLang) {
-              combo.value = explicitLang;
-              combo.dispatchEvent(new Event('change'));
-            }
-            enforceNoAdmTranslateBanner();
-            clearInterval(applyInitialTranslate);
-          } else if (tries > 20) {
-            clearInterval(applyInitialTranslate);
-          }
-        }, 300);
-      }
+      applyAdminUiLanguage(explicitLang);
     });
 
     // ==================== AUTHENTICATION (`admin_access`) ====================
@@ -2105,6 +2280,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         const rows = res.ok ? await res.json() : [];
         cachedAdminRows = Array.isArray(rows) ? rows : [];
         filterAdminAccessTable();
+      applyAdminUiLanguage(localStorage.getItem('ihfb_adm_ui_lang_explicit') || 'en');
         if (notify) showAdmToast("Directorio de accesos sincronizado");
       } catch (e) {
         showAdmToast("Error al consultar accesos", true);
@@ -4207,6 +4383,59 @@ const DEFAULT_AUDIENCE_CATALOG = [
       quizzesBank[modId].hidden = !quizzesBank[modId].hidden;
       saveCmsState(true);
       renderAdminQuizEditor();
+    }
+
+
+    const ENGLISH_TO_SPANISH_RECOVERY_MAP = [
+      {
+        matchEn: "A teacher is accessing the platform for the first time",
+        es: "Un docente ingresa por primera vez a la plataforma y debe acceder utilizando el método principal de autenticación vinculado a su correo institucional. Haz clic sobre el botón correspondiente en la imagen."
+      },
+      {
+        matchEn: "Order the steps of the standard flow to access a specific classroom",
+        es: "Ordena los pasos del flujo estándar para acceder a un aula específica desde el escritorio de la computadora:"
+      },
+      {
+        matchEn: "On the platform's login screen, the only available authentication method",
+        es: "En la pantalla de inicio de sesión de la plataforma, el único método de autenticación disponible es mediante una cuenta de Google; no existe opción para ingresar correo electrónico y contraseña manualmente."
+      },
+      {
+        matchEn: "Select the two elements displayed inside each class card",
+        es: "Selecciona los dos elementos que se visualizan dentro de cada tarjeta de clase en la pantalla principal «Lista de Aula» (ejemplo: 6A Clase de Matemática):"
+      },
+      {
+        matchEn: "Match each element of the access interface with the action it performs",
+        es: "Relaciona cada elemento de la interfaz de acceso con la acción que ejecuta:"
+      },
+      {
+        matchEn: "What does the user see immediately after completing login",
+        es: "¿Qué visualiza el usuario inmediatamente después de completar el inicio de sesión?"
+      },
+      {
+        matchEn: "What button should you press on the home screen to authenticate",
+        es: "¿Qué botón debes presionar en la pantalla de inicio para autenticarte?"
+      }
+    ];
+
+    function restoreCorruptedEnglishQuestionsToSpanish() {
+      const modId = document.getElementById('admQuizModSelect')?.value;
+      if (!modId || !quizzesBank[modId]) return;
+      let fixedCount = 0;
+      (quizzesBank[modId].questions || []).forEach(qItem => {
+        const plain = String(qItem.q || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const found = ENGLISH_TO_SPANISH_RECOVERY_MAP.find(item => plain.toLowerCase().includes(item.matchEn.toLowerCase()));
+        if (found) {
+          qItem.q = found.es;
+          fixedCount++;
+        }
+      });
+      if (fixedCount > 0) {
+        saveCmsState(true, false);
+        renderAdminQuizEditor();
+        showAdmToast(`Se restauraron ${fixedCount} pregunta(s) a español en ${modId}`);
+      } else {
+        showAdmToast("Las preguntas de este módulo ya están en español o son personalizadas");
+      }
     }
 
     function clearSelectedQuizQuestions() {
