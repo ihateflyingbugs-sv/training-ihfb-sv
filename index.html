@@ -2251,6 +2251,14 @@
       if (savedSession && savedSession.email) {
         currentUser = savedSession;
         loadProgressMap(currentUser.email);
+        try {
+          const remoteRec = await hydrateUserFromSupabase(currentUser.email);
+          if (remoteRec && (remoteRec.last_event === 'Progreso Reiniciado por Administrador' || (Number(remoteRec.progress || 0) === 0 && remoteRec._modulesDetail === ''))) {
+            resetLocalProgressMapClean(currentUser.email);
+          } else if (remoteRec && remoteRec._modulesDetail) {
+            mergeRemoteModulesDetailIntoLocal(currentUser.email, remoteRec._modulesDetail, false);
+          }
+        } catch (e) {}
         if (savedSession.audienceConfirmed) {
           enterWorkspaceShell();
         } else {
@@ -2389,7 +2397,7 @@
               });
               if (r2.ok) {
                 const r2Rows = await r2.json();
-                if (Array.isArray(r2Rows) && r2Rows.length > 0 && r2Rows[0].modules_detail) {
+                if (Array.isArray(r2Rows) && r2Rows.length > 0 && r2Rows[0].modules_detail !== undefined && r2Rows[0].modules_detail !== null) {
                   rec._modulesDetail = r2Rows[0].modules_detail;
                 }
               }
@@ -2401,8 +2409,23 @@
       return null;
     }
 
-    function mergeRemoteModulesDetailIntoLocal(email, detailStr) {
-      if (!email || !detailStr) return;
+    function resetLocalProgressMapClean(email) {
+      if (!email) return;
+      const cleanEmail = email.toLowerCase();
+      moduleProgressMap = {};
+      ALL_MODULES_MASTER.forEach(m => ensureProgressEntry(m.id));
+      localStorage.setItem(`ihfb_prog_v4_${cleanEmail}`, JSON.stringify(moduleProgressMap));
+      localStorage.removeItem(`ihfb_quiz_attempts_v1_${cleanEmail}`);
+      currentSelectedModuleId = null;
+    }
+
+    function mergeRemoteModulesDetailIntoLocal(email, detailStr, isExplicitAdminReset = false) {
+      if (!email) return;
+      if (isExplicitAdminReset || detailStr === '') {
+        resetLocalProgressMapClean(email);
+        return;
+      }
+      if (!detailStr) return;
       loadProgressMap(email);
       // Parse tokens like "M1:100%" or "M1:67%" or "M1:33%"
       String(detailStr).split('|').forEach(part => {
@@ -2414,14 +2437,23 @@
         const num = Number(valRaw);
         if (!mId || isNaN(num)) return;
         const entry = ensureProgressEntry(mId);
-        if (num >= 33) entry.materialConfirmed = true;
-        if (num >= 67) entry.practiceCompleted = true;
-        if (num >= 80) {
-          entry.quizCompleted = true;
-          if (entry.score === null) entry.score = num;
+        if (num === 0) {
+          entry.materialConfirmed = false;
+          entry.practiceCompleted = false;
+          entry.quizCompleted = false;
+          entry.score = null;
+          entry.needsReinforcement = false;
+          entry.reinforcementCompleted = false;
+        } else {
+          if (num >= 33) entry.materialConfirmed = true;
+          if (num >= 67) entry.practiceCompleted = true;
+          if (num >= 80) {
+            entry.quizCompleted = true;
+            if (entry.score === null) entry.score = num;
+          }
         }
       });
-      saveProgressMap();
+      localStorage.setItem(`ihfb_prog_v4_${email.toLowerCase()}`, JSON.stringify(moduleProgressMap));
     }
 
     async function finalizeAuthenticatedGoogleEmail(googleEmail, googleDisplayName, mode, regDraft) {
@@ -2505,8 +2537,10 @@
           return;
         }
         currentUser = Object.assign({}, existing, { audienceConfirmed: false });
-        if (remoteRecord && remoteRecord._modulesDetail) {
-          mergeRemoteModulesDetailIntoLocal(currentUser.email, remoteRecord._modulesDetail);
+        if (remoteRecord && (remoteRecord.last_event === 'Progreso Reiniciado por Administrador' || (Number(remoteRecord.progress || 0) === 0 && remoteRecord._modulesDetail === ''))) {
+          resetLocalProgressMapClean(currentUser.email);
+        } else if (remoteRecord && remoteRecord._modulesDetail) {
+          mergeRemoteModulesDetailIntoLocal(currentUser.email, remoteRecord._modulesDetail, false);
         } else {
           loadProgressMap(currentUser.email);
         }
@@ -10165,7 +10199,7 @@ function formatVideoEmbedUrl(rawUrl) {
         const t = qItem.type || 'mcq';
         const isReq = qItem.required !== false;
         const qPtsShow = (qItem.points !== undefined && qItem.points !== '') ? Number(qItem.points) : 0;
-        const ptsBadge = `<span class="inline-flex items-center gap-1.5 ml-auto shrink-0">${isReq ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">* Obligatoria</span>' : '<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500">Opcional</span>'}<span class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">${qPtsShow} pts</span></span>`;
+        const ptsBadge = `<span class="inline-flex items-center gap-1.5 ml-auto shrink-0">${isReq ? '<span title="Obligatoria" class="text-xs font-extrabold px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200 leading-none">*</span>' : ''}<span class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">${qPtsShow} pts</span></span>`;
 
         // 1. RESPUESTA CORTA
         if (t === 'short') {
@@ -10505,141 +10539,187 @@ function formatVideoEmbedUrl(rawUrl) {
       let earnedPts = 0;
       let totalAutoPts = 0;
       let hasManualReviewItems = false;
+      const attemptAnswers = [];
 
-      // Validate completeness (only for required questions) and compute exact score per question type
+      // Validate completeness (only for required questions) and compute 100% ALL-OR-NOTHING exact score
       for (let idx = 0; idx < questions.length; idx++) {
         const qItem = questions[idx];
         const t = qItem.type || 'mcq';
         const isReq = qItem.required !== false;
         const qPts = (qItem.points !== undefined && qItem.points !== '') ? Number(qItem.points) : 0;
+        const cleanPrompt = String(qItem.q || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
         if (t === 'short') {
           const val = document.getElementById(`qShortInp_${idx}`)?.value || '';
+          const acceptedList = String(qItem.expectedAnswer || '').split(',').map(s => s.trim()).filter(Boolean);
           if (!val.trim()) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Completa la pregunta obligatoria #${idx + 1} antes de enviar.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Completa la pregunta #${idx + 1} antes de enviar.`, false); return; }
             totalAutoPts += qPts;
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: acceptedList.join(' / '), isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
           }
           totalAutoPts += qPts;
-          const accepted = String(qItem.expectedAnswer || '').split(',').map(s => normalizeQuizText(s)).filter(Boolean);
-          if (accepted.includes(normalizeQuizText(val))) earnedPts += qPts;
+          const acceptedNorm = acceptedList.map(s => normalizeQuizText(s));
+          const isOk = acceptedNorm.includes(normalizeQuizText(val));
+          if (isOk) earnedPts += qPts;
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: val.trim(), correctAnswer: acceptedList.join(' / '), isCorrect: isOk, earnedPts: isOk ? qPts : 0, maxPts: qPts });
 
         } else if (t === 'paragraph') {
           const val = document.getElementById(`qParaInp_${idx}`)?.value || '';
           if (!val.trim()) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Redacta tu respuesta en la pregunta obligatoria #${idx + 1} antes de enviar.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Redacta tu respuesta en la pregunta #${idx + 1} antes de enviar.`, false); return; }
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: qItem.expectedAnswer || 'Revisión manual', isCorrect: true, earnedPts: 0, maxPts: qPts });
             continue;
           }
           hasManualReviewItems = true;
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: val.trim(), correctAnswer: qItem.expectedAnswer || 'Revisión manual', isCorrect: true, earnedPts: 0, maxPts: qPts });
 
         } else if (t === 'checkboxes') {
+          const opts = qItem.options || [];
           const checked = Array.from(document.querySelectorAll(`input[name="q_chk_${idx}"]:checked`)).map(el => Number(el.value));
+          const correctSet = Array.isArray(qItem.correctMultiple) ? qItem.correctMultiple.map(Number) : [0];
+          const corrText = correctSet.map(i => opts[i] || `Opción ${i + 1}`).join(' | ');
           if (!checked.length) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona al menos una casilla en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona al menos una casilla en la pregunta #${idx + 1}.`, false); return; }
             totalAutoPts += qPts;
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: corrText, isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
           }
           totalAutoPts += qPts;
-          const correctSet = Array.isArray(qItem.correctMultiple) ? qItem.correctMultiple.map(Number) : [0];
           const hits = checked.filter(v => correctSet.includes(v)).length;
           const wrong = checked.filter(v => !correctSet.includes(v)).length;
-          if ((qItem.gradingMode || 'all_or_nothing') === 'partial') {
-            const ratio = Math.max(0, (hits - wrong) / (correctSet.length || 1));
-            earnedPts += ratio * qPts;
-          } else if (hits === correctSet.length && wrong === 0) {
-            earnedPts += qPts;
-          }
+          const isOk = (hits === correctSet.length && wrong === 0);
+          if (isOk) earnedPts += qPts;
+          const userText = checked.map(i => opts[i] || `Opción ${i + 1}`).join(' | ');
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: userText, correctAnswer: corrText, isCorrect: isOk, earnedPts: isOk ? qPts : 0, maxPts: qPts });
 
         } else if (t === 'dropdown') {
+          const opts = qItem.options || [];
           const val = document.getElementById(`qDropSel_${idx}`)?.value;
+          const corrIdx = Number(qItem.correct);
+          const corrText = opts[corrIdx] || `Opción ${corrIdx + 1}`;
           if (val === undefined || val === '') {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Elige una opción del desplegable en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Elige una opción del desplegable en la pregunta #${idx + 1}.`, false); return; }
             totalAutoPts += qPts;
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: corrText, isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
           }
           totalAutoPts += qPts;
-          if (Number(val) === Number(qItem.correct)) earnedPts += qPts;
+          const isOk = (Number(val) === corrIdx);
+          if (isOk) earnedPts += qPts;
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: opts[Number(val)] || val, correctAnswer: corrText, isCorrect: isOk, earnedPts: isOk ? qPts : 0, maxPts: qPts });
 
         } else if (t === 'linear_scale') {
           const selVal = quizRuntimeState[idx]?.selectedVal;
+          const expVal = Number(qItem.scaleCorrect ?? qItem.scaleMax ?? 5);
           if (selVal === null || selVal === undefined) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona un valor en la escala lineal de la pregunta obligatoria #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona un valor en la escala lineal de la pregunta #${idx + 1}.`, false); return; }
             totalAutoPts += qPts;
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: String(expVal), isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
           }
           totalAutoPts += qPts;
-          if (Number(selVal) === Number(qItem.scaleCorrect ?? qItem.scaleMax ?? 5)) earnedPts += qPts;
+          const isOk = (Number(selVal) === expVal);
+          if (isOk) earnedPts += qPts;
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: String(selVal), correctAnswer: String(expVal), isCorrect: isOk, earnedPts: isOk ? qPts : 0, maxPts: qPts });
 
         } else if (t === 'grid_radio' || t === 'grid_checkbox') {
           const rows = qItem.gridRows || [];
+          const cols = qItem.gridCols || [];
           const gAns = qItem.gridAnswers || {};
           totalAutoPts += qPts;
-          let rowScoreSum = 0;
+          let allRowsExact = rows.length > 0;
           let anyMissing = false;
+          const userGridSummary = [];
+          const corrGridSummary = [];
+
           for (let rIdx = 0; rIdx < rows.length; rIdx++) {
             const picked = Array.from(document.querySelectorAll(`input[name="q_grid_${idx}_${rIdx}"]:checked`)).map(el => Number(el.value));
+            const expectedCols = Array.isArray(gAns[rIdx]) ? gAns[rIdx].map(Number) : [0];
+            corrGridSummary.push(`${rows[rIdx]} → ${expectedCols.map(c => cols[c] || c).join(', ')}`);
             if (!picked.length) {
-              if (isReq) { showProAlert("Respuesta Incompleta", `Marca una respuesta en cada fila de la cuadrícula en la pregunta obligatoria #${idx + 1}.`, false); return; }
+              if (isReq) { showProAlert("Respuesta Incompleta", `Marca una respuesta en cada fila de la cuadrícula en la pregunta #${idx + 1}.`, false); return; }
               anyMissing = true;
+              allRowsExact = false;
+              userGridSummary.push(`${rows[rIdx]} → (Sin marcar)`);
               continue;
             }
-            const expectedCols = Array.isArray(gAns[rIdx]) ? gAns[rIdx].map(Number) : [0];
+            userGridSummary.push(`${rows[rIdx]} → ${picked.map(c => cols[c] || c).join(', ')}`);
             if (t === 'grid_radio') {
-              if (picked[0] === expectedCols[0]) rowScoreSum += 1;
+              if (picked.length !== 1 || picked[0] !== expectedCols[0]) allRowsExact = false;
             } else {
               const rHits = picked.filter(v => expectedCols.includes(v)).length;
               const rWrong = picked.filter(v => !expectedCols.includes(v)).length;
-              rowScoreSum += Math.max(0, (rHits - rWrong) / (expectedCols.length || 1));
+              if (rHits !== expectedCols.length || rWrong !== 0) allRowsExact = false;
             }
           }
-          if (!anyMissing && rows.length > 0) earnedPts += (rowScoreSum / rows.length) * qPts;
+          const isOk = (!anyMissing && allRowsExact);
+          if (isOk) earnedPts += qPts;
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: userGridSummary.join(' ; '), correctAnswer: corrGridSummary.join(' ; '), isCorrect: isOk, earnedPts: isOk ? qPts : 0, maxPts: qPts });
 
         } else if (t === 'file_upload') {
           const files = quizRuntimeState[idx]?.files || [];
           if (!files.length) {
-            if (isReq) { showProAlert("Archivo Requerido", `Adjunta al menos un archivo en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Archivo Requerido", `Adjunta al menos un archivo en la pregunta #${idx + 1}.`, false); return; }
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin archivo)', correctAnswer: 'Archivo adjunto', isCorrect: true, earnedPts: 0, maxPts: qPts });
             continue;
           }
           hasManualReviewItems = true;
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: files.map(f => f.name).join(', '), correctAnswer: 'Revisión manual de archivo', isCorrect: true, earnedPts: 0, maxPts: qPts });
 
         } else if (t === 'date_time') {
           const dtMode = qItem.dateTimeMode || 'datetime';
           const dVal = document.getElementById(`qDateInp_${idx}`)?.value || '';
           const tVal = document.getElementById(`qTimeInp_${idx}`)?.value || '';
+          const expStr = [qItem.expectedDate, qItem.expectedTime].filter(Boolean).join(' ');
           if ((dtMode !== 'time' && !dVal) || (dtMode !== 'date' && !tVal)) {
-            if (isReq) { showProAlert("Fecha u Hora Incompleta", `Completa los campos solicitados en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Fecha u Hora Incompleta", `Completa los campos solicitados en la pregunta #${idx + 1}.`, false); return; }
             totalAutoPts += qPts;
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: expStr, isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
           }
           totalAutoPts += qPts;
           const dateOk = (dtMode === 'time') || (!qItem.expectedDate || dVal === qItem.expectedDate);
           const timeOk = (dtMode === 'date') || (!qItem.expectedTime || tVal === qItem.expectedTime);
-          if (dateOk && timeOk) earnedPts += qPts;
+          const isOk = (dateOk && timeOk);
+          if (isOk) earnedPts += qPts;
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: [dVal, tVal].filter(Boolean).join(' '), correctAnswer: expStr, isCorrect: isOk, earnedPts: isOk ? qPts : 0, maxPts: qPts });
 
         } else if (t === 'tf') {
           const selBool = quizRuntimeState[idx]?.selectedBool;
+          const expBool = Boolean(qItem.correctBool);
           if (selBool === null || selBool === undefined) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona Verdadero o Falso en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona Verdadero o Falso en la pregunta #${idx + 1}.`, false); return; }
             totalAutoPts += qPts;
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: expBool ? 'Verdadero' : 'Falso', isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
           }
           totalAutoPts += qPts;
-          if (Boolean(selBool) === Boolean(qItem.correctBool)) earnedPts += qPts;
+          const isOk = (Boolean(selBool) === expBool);
+          if (isOk) earnedPts += qPts;
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: selBool ? 'Verdadero' : 'Falso', correctAnswer: expBool ? 'Verdadero' : 'Falso', isCorrect: isOk, earnedPts: isOk ? qPts : 0, maxPts: qPts });
 
         } else if (t === 'match') {
           const pairs = qItem.pairs || [];
           const links = quizRuntimeState[idx]?.links || {};
+          const corrStr = pairs.map(pr => `${pr.left} ↔ ${pr.right}`).join(' | ');
           if (Object.keys(links).length < pairs.length) {
-            if (isReq) { showProAlert("Emparejamiento Incompleto", `Conecta todas las parejas de columnas en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Emparejamiento Incompleto", `Conecta todas las parejas de columnas en la pregunta #${idx + 1}.`, false); return; }
             totalAutoPts += qPts;
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Incompleto)', correctAnswer: corrStr, isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
           }
           totalAutoPts += qPts;
           let pairHits = 0;
-          pairs.forEach((_, pIdx) => {
-            if (Number(links[pIdx]) === pIdx) pairHits++;
+          const userPairs = [];
+          pairs.forEach((pr, pIdx) => {
+            const linkedIdx = Number(links[pIdx]);
+            if (linkedIdx === pIdx) pairHits++;
+            userPairs.push(`${pr.left} ↔ ${(pairs[linkedIdx]?.right) || '—'}`);
           });
-          if (pairs.length > 0) earnedPts += (pairHits / pairs.length) * qPts;
+          const isOk = (pairs.length > 0 && pairHits === pairs.length);
+          if (isOk) earnedPts += qPts;
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: userPairs.join(' | '), correctAnswer: corrStr, isCorrect: isOk, earnedPts: isOk ? qPts : 0, maxPts: qPts });
 
         } else if (t === 'ordering') {
           const steps = qItem.orderSteps || [];
@@ -10649,7 +10729,11 @@ function formatVideoEmbedUrl(rawUrl) {
           steps.forEach((_, sIdx) => {
             if (Number(curOrder[sIdx]) === sIdx) orderHits++;
           });
-          if (steps.length > 0) earnedPts += (orderHits / steps.length) * qPts;
+          const isOk = (steps.length > 0 && orderHits === steps.length);
+          if (isOk) earnedPts += qPts;
+          const userSeqStr = curOrder.map((origI, posI) => `${posI + 1}. ${steps[origI] || ''}`).join(' → ');
+          const corrSeqStr = steps.map((st, i) => `${i + 1}. ${st}`).join(' → ');
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: userSeqStr, correctAnswer: corrSeqStr, isCorrect: isOk, earnedPts: isOk ? qPts : 0, maxPts: qPts });
 
         } else if (t === 'cloze') {
           const tpl = qItem.clozeTemplate || '';
@@ -10664,8 +10748,9 @@ function formatVideoEmbedUrl(rawUrl) {
           });
           const inputs = Array.from(document.querySelectorAll(`.q-cloze-inp[data-qidx="${idx}"]`));
           if (inputs.some(el => !el.value.trim())) {
-            if (isReq) { showProAlert("Espacios Incompletos", `Completa todos los espacios en blanco de la pregunta obligatoria #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Espacios Incompletos", `Completa todos los espacios en blanco de la pregunta #${idx + 1}.`, false); return; }
             totalAutoPts += qPts;
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Incompleto)', correctAnswer: expectedBlanks.join(' | '), isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
           }
           totalAutoPts += qPts;
@@ -10674,30 +10759,40 @@ function formatVideoEmbedUrl(rawUrl) {
             const actual = inputs[bIdx]?.value || '';
             if (normalizeQuizText(actual) === normalizeQuizText(exp)) blankHits++;
           });
-          if (expectedBlanks.length > 0) earnedPts += (blankHits / expectedBlanks.length) * qPts;
+          const isOk = (expectedBlanks.length > 0 && blankHits === expectedBlanks.length);
+          if (isOk) earnedPts += qPts;
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: inputs.map(el => el.value.trim()).join(' | '), correctAnswer: expectedBlanks.join(' | '), isCorrect: isOk, earnedPts: isOk ? qPts : 0, maxPts: qPts });
 
         } else if (t === 'hotspot') {
           const st = quizRuntimeState[idx] || {};
           if (st.pinX === null || st.pinY === null) {
-            if (isReq) { showProAlert("Selección en Imagen Requerida", `Haz clic sobre la zona correcta de la imagen en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Selección en Imagen Requerida", `Haz clic sobre la zona correcta de la imagen en la pregunta #${idx + 1}.`, false); return; }
             totalAutoPts += qPts;
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin clic)', correctAnswer: qItem.hotspotTarget || 'Zona objetivo', isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
           }
           totalAutoPts += qPts;
           const box = qItem.hotspotBox || { x: 25, y: 25, w: 50, h: 50 };
-          const inside = st.pinX >= box.x && st.pinX <= (box.x + box.w) && st.pinY >= box.y && st.pinY <= (box.y + box.h);
-          if (inside) earnedPts += qPts;
+          const isOk = (st.pinX >= box.x && st.pinX <= (box.x + box.w) && st.pinY >= box.y && st.pinY <= (box.y + box.h));
+          if (isOk) earnedPts += qPts;
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: `Clic en X:${Math.round(st.pinX)}%, Y:${Math.round(st.pinY)}%`, correctAnswer: qItem.hotspotTarget || 'Zona objetivo', isCorrect: isOk, earnedPts: isOk ? qPts : 0, maxPts: qPts });
 
         } else {
           // Default: mcq
+          const opts = qItem.options || [];
           const sel = document.querySelector(`input[name="q_${idx}"]:checked`);
+          const corrIdx = Number(qItem.correct);
+          const corrText = opts[corrIdx] || `Opción ${corrIdx + 1}`;
           if (!sel) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona una opción en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona una opción en la pregunta #${idx + 1}.`, false); return; }
             totalAutoPts += qPts;
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: corrText, isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
           }
           totalAutoPts += qPts;
-          if (Number(sel.value) === Number(qItem.correct)) earnedPts += qPts;
+          const isOk = (Number(sel.value) === corrIdx);
+          if (isOk) earnedPts += qPts;
+          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: opts[Number(sel.value)] || sel.value, correctAnswer: corrText, isCorrect: isOk, earnedPts: isOk ? qPts : 0, maxPts: qPts });
         }
       }
 
@@ -10707,6 +10802,22 @@ function formatVideoEmbedUrl(rawUrl) {
       const p = ensureProgressEntry(modId);
       p.score = score;
       p.pendingManualReview = hasManualReviewItems;
+      p.quizAttempt = {
+        score: score,
+        earnedPts: exactEarned,
+        totalPts: exactTotalAuto,
+        submittedAt: new Date().toLocaleString('es-SV'),
+        answers: attemptAnswers
+      };
+      if (currentUser && currentUser.email) {
+        try {
+          const attKey = `ihfb_quiz_attempts_v1_${currentUser.email.toLowerCase()}`;
+          const prevAttempts = JSON.parse(localStorage.getItem(attKey) || '{}') || {};
+          prevAttempts[modId] = p.quizAttempt;
+          localStorage.setItem(attKey, JSON.stringify(prevAttempts));
+        } catch (err) {}
+      }
+
       quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
 
       if (score < 60) {
@@ -10754,9 +10865,7 @@ function formatVideoEmbedUrl(rawUrl) {
             const correctSet = Array.isArray(qItem.correctMultiple) ? qItem.correctMultiple.map(Number) : [0];
             const hits = checked.filter(v => correctSet.includes(v)).length;
             const wrong = checked.filter(v => !correctSet.includes(v)).length;
-            if ((qItem.gradingMode || 'all_or_nothing') === 'partial') {
-              earnedPts += Math.max(0, (hits - wrong) / (correctSet.length || 1)) * qPts;
-            } else if (hits === correctSet.length && wrong === 0) {
+            if (hits === correctSet.length && wrong === 0) {
               earnedPts += qPts;
             }
           }
@@ -10777,15 +10886,15 @@ function formatVideoEmbedUrl(rawUrl) {
             const picked = Array.from(document.querySelectorAll(`input[name="q_grid_${idx}_${rIdx}"]:checked`)).map(el => Number(el.value));
             const expectedCols = Array.isArray(gAns[rIdx]) ? gAns[rIdx].map(Number) : [0];
             if (picked.length) {
-              if (t === 'grid_radio' && picked[0] === expectedCols[0]) rowScoreSum += 1;
+              if (t === 'grid_radio' && picked.length === 1 && picked[0] === expectedCols[0]) rowScoreSum += 1;
               if (t === 'grid_checkbox') {
                 const rHits = picked.filter(v => expectedCols.includes(v)).length;
                 const rWrong = picked.filter(v => !expectedCols.includes(v)).length;
-                rowScoreSum += Math.max(0, (rHits - rWrong) / (expectedCols.length || 1));
+                if (rHits === expectedCols.length && rWrong === 0) rowScoreSum += 1;
               }
             }
           }
-          if (rows.length > 0) earnedPts += (rowScoreSum / rows.length) * qPts;
+          if (rows.length > 0 && rowScoreSum === rows.length) earnedPts += qPts;
         } else if (t === 'file_upload') {
           hasManualReviewItems = true;
         } else if (t === 'date_time') {
@@ -10810,7 +10919,7 @@ function formatVideoEmbedUrl(rawUrl) {
           pairs.forEach((_, pIdx) => {
             if (links[pIdx] !== undefined && Number(links[pIdx]) === pIdx) pairHits++;
           });
-          if (pairs.length > 0) earnedPts += (pairHits / pairs.length) * qPts;
+          if (pairs.length > 0 && pairHits === pairs.length) earnedPts += qPts;
         } else if (t === 'ordering') {
           const steps = qItem.orderSteps || [];
           const curOrder = quizRuntimeState[idx]?.currentOrder || [];
@@ -10819,7 +10928,7 @@ function formatVideoEmbedUrl(rawUrl) {
           steps.forEach((_, sIdx) => {
             if (Number(curOrder[sIdx]) === sIdx) orderHits++;
           });
-          if (steps.length > 0) earnedPts += (orderHits / steps.length) * qPts;
+          if (steps.length > 0 && orderHits === steps.length) earnedPts += qPts;
         } else if (t === 'cloze') {
           const tpl = qItem.clozeTemplate || '';
           const expectedBlanks = (tpl.match(/\[([^\]]+)\]/g) || []).map(m => {
@@ -10838,7 +10947,7 @@ function formatVideoEmbedUrl(rawUrl) {
             const actual = inputs[bIdx]?.value || '';
             if (actual.trim() && normalizeQuizText(actual) === normalizeQuizText(exp)) blankHits++;
           });
-          if (expectedBlanks.length > 0) earnedPts += (blankHits / expectedBlanks.length) * qPts;
+          if (expectedBlanks.length > 0 && blankHits === expectedBlanks.length) earnedPts += qPts;
         } else if (t === 'hotspot') {
           const st = quizRuntimeState[idx] || {};
           totalAutoPts += qPts;
