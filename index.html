@@ -10164,11 +10164,8 @@ function formatVideoEmbedUrl(rawUrl) {
       container.innerHTML = questions.map((qItem, idx) => {
         const t = qItem.type || 'mcq';
         const isReq = qItem.required !== false;
-        const reqTag = isReq
-          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200/70 shrink-0">* Obligatoria</span>`
-          : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">Opcional</span>`;
-        const cleanPts = Number.isInteger(Number(qItem.points ?? 0)) ? String(qItem.points ?? 0) : (Math.round(Number(qItem.points ?? 0) * 100) / 100).toFixed(2).replace(/\.?0+$/, '');
-        const ptsBadge = `<div class="ml-auto flex items-center gap-1.5 shrink-0">${reqTag}<span class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">${cleanPts} pts</span></div>`;
+        const qPtsShow = (qItem.points !== undefined && qItem.points !== '') ? Number(qItem.points) : 0;
+        const ptsBadge = `<span class="inline-flex items-center gap-1.5 ml-auto shrink-0">${isReq ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">* Obligatoria</span>' : '<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500">Opcional</span>'}<span class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">${qPtsShow} pts</span></span>`;
 
         // 1. RESPUESTA CORTA
         if (t === 'short') {
@@ -10513,13 +10510,14 @@ function formatVideoEmbedUrl(rawUrl) {
       for (let idx = 0; idx < questions.length; idx++) {
         const qItem = questions[idx];
         const t = qItem.type || 'mcq';
-        const qPts = Number(qItem.points ?? 10);
         const isReq = qItem.required !== false;
+        const qPts = (qItem.points !== undefined && qItem.points !== '') ? Number(qItem.points) : 0;
 
         if (t === 'short') {
           const val = document.getElementById(`qShortInp_${idx}`)?.value || '';
           if (!val.trim()) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Completa la pregunta #${idx + 1} antes de enviar.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Completa la pregunta obligatoria #${idx + 1} antes de enviar.`, false); return; }
+            totalAutoPts += qPts;
             continue;
           }
           totalAutoPts += qPts;
@@ -10529,7 +10527,7 @@ function formatVideoEmbedUrl(rawUrl) {
         } else if (t === 'paragraph') {
           const val = document.getElementById(`qParaInp_${idx}`)?.value || '';
           if (!val.trim()) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Redacta tu respuesta en la pregunta #${idx + 1} antes de enviar.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Redacta tu respuesta en la pregunta obligatoria #${idx + 1} antes de enviar.`, false); return; }
             continue;
           }
           hasManualReviewItems = true;
@@ -10537,7 +10535,8 @@ function formatVideoEmbedUrl(rawUrl) {
         } else if (t === 'checkboxes') {
           const checked = Array.from(document.querySelectorAll(`input[name="q_chk_${idx}"]:checked`)).map(el => Number(el.value));
           if (!checked.length) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona al menos una casilla en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona al menos una casilla en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            totalAutoPts += qPts;
             continue;
           }
           totalAutoPts += qPts;
@@ -10554,7 +10553,8 @@ function formatVideoEmbedUrl(rawUrl) {
         } else if (t === 'dropdown') {
           const val = document.getElementById(`qDropSel_${idx}`)?.value;
           if (val === undefined || val === '') {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Elige una opción del desplegable en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Elige una opción del desplegable en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            totalAutoPts += qPts;
             continue;
           }
           totalAutoPts += qPts;
@@ -10563,7 +10563,8 @@ function formatVideoEmbedUrl(rawUrl) {
         } else if (t === 'linear_scale') {
           const selVal = quizRuntimeState[idx]?.selectedVal;
           if (selVal === null || selVal === undefined) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona un valor en la escala lineal de la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona un valor en la escala lineal de la pregunta obligatoria #${idx + 1}.`, false); return; }
+            totalAutoPts += qPts;
             continue;
           }
           totalAutoPts += qPts;
@@ -10572,13 +10573,16 @@ function formatVideoEmbedUrl(rawUrl) {
         } else if (t === 'grid_radio' || t === 'grid_checkbox') {
           const rows = qItem.gridRows || [];
           const gAns = qItem.gridAnswers || {};
-          const anyPicked = rows.some((_, rIdx) => document.querySelectorAll(`input[name="q_grid_${idx}_${rIdx}"]:checked`).length > 0);
-          if (!anyPicked && !isReq) continue;
           totalAutoPts += qPts;
           let rowScoreSum = 0;
+          let anyMissing = false;
           for (let rIdx = 0; rIdx < rows.length; rIdx++) {
             const picked = Array.from(document.querySelectorAll(`input[name="q_grid_${idx}_${rIdx}"]:checked`)).map(el => Number(el.value));
-            if (!picked.length) { showProAlert("Respuesta Incompleta", `Marca una respuesta en cada fila de la cuadrícula en la pregunta #${idx + 1}.`, false); return; }
+            if (!picked.length) {
+              if (isReq) { showProAlert("Respuesta Incompleta", `Marca una respuesta en cada fila de la cuadrícula en la pregunta obligatoria #${idx + 1}.`, false); return; }
+              anyMissing = true;
+              continue;
+            }
             const expectedCols = Array.isArray(gAns[rIdx]) ? gAns[rIdx].map(Number) : [0];
             if (t === 'grid_radio') {
               if (picked[0] === expectedCols[0]) rowScoreSum += 1;
@@ -10588,12 +10592,12 @@ function formatVideoEmbedUrl(rawUrl) {
               rowScoreSum += Math.max(0, (rHits - rWrong) / (expectedCols.length || 1));
             }
           }
-          if (rows.length > 0) earnedPts += (rowScoreSum / rows.length) * qPts;
+          if (!anyMissing && rows.length > 0) earnedPts += (rowScoreSum / rows.length) * qPts;
 
         } else if (t === 'file_upload') {
           const files = quizRuntimeState[idx]?.files || [];
           if (!files.length) {
-            if (isReq) { showProAlert("Archivo Requerido", `Adjunta al menos un archivo en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Archivo Requerido", `Adjunta al menos un archivo en la pregunta obligatoria #${idx + 1}.`, false); return; }
             continue;
           }
           hasManualReviewItems = true;
@@ -10602,10 +10606,10 @@ function formatVideoEmbedUrl(rawUrl) {
           const dtMode = qItem.dateTimeMode || 'datetime';
           const dVal = document.getElementById(`qDateInp_${idx}`)?.value || '';
           const tVal = document.getElementById(`qTimeInp_${idx}`)?.value || '';
-          if (!dVal && !tVal && !isReq) continue;
           if ((dtMode !== 'time' && !dVal) || (dtMode !== 'date' && !tVal)) {
-            showProAlert("Fecha u Hora Incompleta", `Completa los campos solicitados en la pregunta #${idx + 1}.`, false);
-            return;
+            if (isReq) { showProAlert("Fecha u Hora Incompleta", `Completa los campos solicitados en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            totalAutoPts += qPts;
+            continue;
           }
           totalAutoPts += qPts;
           const dateOk = (dtMode === 'time') || (!qItem.expectedDate || dVal === qItem.expectedDate);
@@ -10615,7 +10619,8 @@ function formatVideoEmbedUrl(rawUrl) {
         } else if (t === 'tf') {
           const selBool = quizRuntimeState[idx]?.selectedBool;
           if (selBool === null || selBool === undefined) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona Verdadero o Falso en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona Verdadero o Falso en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            totalAutoPts += qPts;
             continue;
           }
           totalAutoPts += qPts;
@@ -10624,10 +10629,10 @@ function formatVideoEmbedUrl(rawUrl) {
         } else if (t === 'match') {
           const pairs = qItem.pairs || [];
           const links = quizRuntimeState[idx]?.links || {};
-          if (Object.keys(links).length === 0 && !isReq) continue;
           if (Object.keys(links).length < pairs.length) {
-            showProAlert("Emparejamiento Incompleto", `Conecta todas las parejas de columnas en la pregunta #${idx + 1}.`, false);
-            return;
+            if (isReq) { showProAlert("Emparejamiento Incompleto", `Conecta todas las parejas de columnas en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            totalAutoPts += qPts;
+            continue;
           }
           totalAutoPts += qPts;
           let pairHits = 0;
@@ -10658,10 +10663,10 @@ function formatVideoEmbedUrl(rawUrl) {
             return inner.trim();
           });
           const inputs = Array.from(document.querySelectorAll(`.q-cloze-inp[data-qidx="${idx}"]`));
-          if (inputs.every(el => !el.value.trim()) && !isReq) continue;
           if (inputs.some(el => !el.value.trim())) {
-            showProAlert("Espacios Incompletos", `Completa todos los espacios en blanco de la pregunta #${idx + 1}.`, false);
-            return;
+            if (isReq) { showProAlert("Espacios Incompletos", `Completa todos los espacios en blanco de la pregunta obligatoria #${idx + 1}.`, false); return; }
+            totalAutoPts += qPts;
+            continue;
           }
           totalAutoPts += qPts;
           let blankHits = 0;
@@ -10674,7 +10679,8 @@ function formatVideoEmbedUrl(rawUrl) {
         } else if (t === 'hotspot') {
           const st = quizRuntimeState[idx] || {};
           if (st.pinX === null || st.pinY === null) {
-            if (isReq) { showProAlert("Selección en Imagen Requerida", `Haz clic sobre la zona correcta de la imagen en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Selección en Imagen Requerida", `Haz clic sobre la zona correcta de la imagen en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            totalAutoPts += qPts;
             continue;
           }
           totalAutoPts += qPts;
@@ -10686,7 +10692,8 @@ function formatVideoEmbedUrl(rawUrl) {
           // Default: mcq
           const sel = document.querySelector(`input[name="q_${idx}"]:checked`);
           if (!sel) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona una opción en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona una opción en la pregunta obligatoria #${idx + 1}.`, false); return; }
+            totalAutoPts += qPts;
             continue;
           }
           totalAutoPts += qPts;
@@ -10694,7 +10701,9 @@ function formatVideoEmbedUrl(rawUrl) {
         }
       }
 
-      const score = totalAutoPts > 0 ? Math.round((earnedPts / totalAutoPts) * 100) : 100;
+      const exactEarned = Math.round((earnedPts + Number.EPSILON) * 100) / 100;
+      const exactTotalAuto = Math.round((totalAutoPts + Number.EPSILON) * 100) / 100;
+      const score = exactTotalAuto > 0 ? Math.round(((exactEarned / exactTotalAuto) * 100 + Number.EPSILON) * 100) / 100 : 100;
       const p = ensureProgressEntry(modId);
       p.score = score;
       p.pendingManualReview = hasManualReviewItems;
