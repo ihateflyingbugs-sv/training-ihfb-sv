@@ -4932,7 +4932,7 @@ function formatVideoEmbedUrl(rawUrl) {
               <table class="w-full text-[10.5px] border-collapse">
                 <thead>
                   <tr class="bg-[#F8FAFC] text-slate-700 font-bold border-b border-slate-200">
-                    <th rowspan="2" class="p-2.5 border-r border-slate-200 min-w-[145px] text-left bg-[#F8FAFC] relative">
+                    <th rowspan="2" class="p-2.5 border-r border-slate-200 w-[168px] max-w-[168px] text-left bg-[#F8FAFC] relative">
                       <div class="w-full h-full border-b border-slate-200/0"></div>
                     </th>
                     ${uniqueGroups.map(g => `<th colspan="${grpCounts[g]}" class="py-1.5 px-2 border-r border-slate-200 text-left font-extrabold text-slate-800">${g}</th>`).join('')}
@@ -4944,8 +4944,8 @@ function formatVideoEmbedUrl(rawUrl) {
                 <tbody class="divide-y divide-slate-200">
                   ${stuList.map((st, sIdx) => `
                     <tr class="hover:bg-slate-50/70">
-                      <td class="px-2.5 py-2 border-r border-slate-200 bg-white">
-                        <div class="flex items-center justify-between gap-2">
+                      <td class="px-2.5 py-2 border-r border-slate-200 bg-white w-[168px] max-w-[168px]">
+                        <div class="flex items-center justify-between gap-1.5">
                           <span class="text-slate-900 font-medium leading-tight">${st.name}</span>
                           <button type="button" onclick="openM2SummaryAiSenderModal('${st.id}', '${st.name}')"
                                   title="Enviar aprendizaje personalizado con IA a ${st.name}"
@@ -4961,7 +4961,7 @@ function formatVideoEmbedUrl(rawUrl) {
                         const statusColor = code === 'ok' || code === 'chk' ? 'text-[#2563EB]' : (code === 'err' ? 'text-rose-600' : 'text-slate-500');
                         const isClickable = code === 'ok' || code === 'chk' || code === 'err';
                         return `
-                          <td onclick="${isClickable ? `m2SimState.rtSelectedStudentId='${st.id}'; m2SimState.realtimeSlideIdx=${c.slideIdx}; m2SimState.rtStudentDetailOpen=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))` : ''}"
+                          <td onclick="${isClickable ? `m2SimState.rtSelectedStudentId='${st.id}'; m2SimState.realtimeSlideIdx=${c.slideIdx}; m2SimState.rtStudentDetailOpen=true; m2SimState.rtForcedWrongCell=${code === 'err' ? `{stuId:'${st.id}', slideIdx:${c.slideIdx}, qLabel:'${c.qLabel}'}` : 'null'}; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))` : ''}"
                               class="py-2.5 px-1.5 border-r border-slate-200 text-center relative group ${isHi ? 'bg-[#FFF3E8]/80' : ''} ${isClickable ? 'hover:ring-1 hover:ring-[#2563EB] hover:bg-blue-50/40 cursor-pointer' : ''}">
                             ${renderCellIcon(code)}
                             ${isClickable ? `
@@ -4992,10 +4992,11 @@ function formatVideoEmbedUrl(rawUrl) {
       if (curSlideObj.isSummary) {
         slideBodyHTML = renderResumenAprendizajeMatrixHTML(curSlideObj);
       } else if (rtIdx === 1) {
+        const forcedWrongS1 = selDetailStu && m2SimState.rtForcedWrongCell && m2SimState.rtForcedWrongCell.stuId === selDetailStu.id && m2SimState.rtForcedWrongCell.slideIdx === 1;
+        const isStuWrongSlide1 = selDetailStu && (selDetailStu.choiceIdx === 1 || forcedWrongS1);
         const stuChoiceLetter = !selDetailStu
           ? 'C'
-          : (selDetailStu.choiceIdx === 1 ? 'B' : (selDetailStu.choiceIdx === -2 ? 'C' : '—'));
-        const isStuWrongSlide1 = selDetailStu && selDetailStu.choiceIdx === 1;
+          : (isStuWrongSlide1 ? 'B' : (selDetailStu.choiceIdx === -2 ? 'C' : '—'));
 
         slideBodyHTML = `
           <div class="space-y-2.5">
@@ -5345,8 +5346,10 @@ function formatVideoEmbedUrl(rawUrl) {
         };
         const pq = pQuestions[pNum] || pQuestions[1];
         const letters = ["A", "B", "C", "D"];
-        const isStuWrongHere = selDetailStu && selDetailStu.id === 'escobar' && pNum === 3;
-        const wrongChosenIdx = isStuWrongHere ? 0 : -1;
+        const forcedWrongHere = selDetailStu && m2SimState.rtForcedWrongCell && m2SimState.rtForcedWrongCell.stuId === selDetailStu.id && m2SimState.rtForcedWrongCell.slideIdx === rtIdx;
+        const isStuWrongHere = selDetailStu && (forcedWrongHere || (!m2SimState.rtForcedWrongCell && selDetailStu.id === 'escobar' && pNum === 3));
+        const stuWrongOptionByP = { 1: 0, 2: 0, 3: 0, 4: 1, 5: 1, 6: 0 };
+        const wrongChosenIdx = isStuWrongHere ? (stuWrongOptionByP[pNum] ?? 0) : -1;
 
         slideBodyHTML = `
           <div class="space-y-3">
@@ -5859,16 +5862,19 @@ function formatVideoEmbedUrl(rawUrl) {
               <div id="m2RtRightScroll" class="divide-y divide-slate-100 text-[10.5px] flex-1 overflow-y-auto custom-scroll mt-1.5 pr-0.5">
                 ${rtStudentRows.map(sr => {
                   const isStuSel = m2SimState.rtSelectedStudentId === sr.id;
+                  const isForcedErrRow = m2SimState.rtForcedWrongCell && m2SimState.rtForcedWrongCell.stuId === sr.id && m2SimState.rtForcedWrongCell.slideIdx === rtIdx;
+                  const displayStatus = isForcedErrRow ? '× A' : sr.status;
+                  const displayDot = isForcedErrRow ? 'bg-rose-500' : sr.dot;
                   return `
-                    <div onclick="m2SimState.rtSelectedStudentId='${sr.id}'; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
-                         title="${sr.fullName} — ${sr.ans}"
+                    <div onclick="m2SimState.rtSelectedStudentId='${sr.id}'; m2SimState.rtForcedWrongCell=null; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                         title="${sr.fullName} — ${isForcedErrRow ? 'Incorrecta (A)' : sr.ans}"
                          class="py-2 px-1.5 grid grid-cols-12 items-center transition cursor-pointer rounded-lg ${isStuSel ? 'bg-blue-50/90 ring-1 ring-blue-300' : 'hover:bg-slate-50'}">
                       <div class="col-span-6 flex items-center gap-1.5 min-w-0">
                         <span class="text-slate-400 font-mono w-3.5 text-[10px] shrink-0">${sr.n}</span>
-                        <span class="w-2 h-2 rounded-full ${sr.dot} shrink-0"></span>
+                        <span class="w-2 h-2 rounded-full ${displayDot} shrink-0"></span>
                         <span class="truncate font-normal text-slate-800">${sr.name}</span>
                       </div>
-                      <div class="col-span-3 text-center font-mono text-[10px] font-bold ${sr.status.includes('×') ? 'text-rose-500' : 'text-[#2563EB]'}">${sr.status}</div>
+                      <div class="col-span-3 text-center font-mono text-[10px] font-bold ${displayStatus.includes('×') ? 'text-rose-500' : 'text-[#2563EB]'}">${displayStatus}</div>
                       <div class="col-span-3 text-right font-mono text-[9.5px] text-slate-500">${sr.time}</div>
                     </div>
                   `;
@@ -5966,7 +5972,7 @@ function formatVideoEmbedUrl(rawUrl) {
                 <button type="button" onclick="m2SimState.aiModalOpen=false; m2SimState.aiSummaryMode=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="text-slate-400 hover:text-slate-700 text-lg cursor-pointer">×</button>
               </div>
 
-              <div class="p-5 overflow-y-auto custom-scroll space-y-3.5 text-xs flex-1">
+              <div id="m2AiModalScroll" class="p-5 overflow-y-auto custom-scroll space-y-3.5 text-xs flex-1">
                 <!-- Objetivo de aprendizaje -->
                 <div class="rounded-xl border border-slate-200/90 bg-white overflow-visible">
                   <div class="px-4 py-3 bg-[#F8F9FA] border-b border-slate-200/80 flex items-center justify-between font-bold text-slate-800 rounded-t-xl">
@@ -6250,6 +6256,7 @@ function formatVideoEmbedUrl(rawUrl) {
       const prevRtCenterTop = (document.getElementById('m2RtCenterScroll') || {}).scrollTop || 0;
       const prevRtRightTop = (document.getElementById('m2RtRightScroll') || {}).scrollTop || 0;
       const prevRcStudentsTop = (document.getElementById('m2RollCallStudentsScroll') || {}).scrollTop || 0;
+      const prevAiModalTop = (document.getElementById('m2AiModalScroll') || {}).scrollTop || 0;
 
       const mod = ALL_MODULES_MASTER.find(m => m.id === "M2");
       let pct = 0;
@@ -8259,6 +8266,8 @@ function formatVideoEmbedUrl(rawUrl) {
       if (newRtRight && prevRtRightTop > 0) newRtRight.scrollTop = prevRtRightTop;
       const newRcStudents = document.getElementById('m2RollCallStudentsScroll');
       if (newRcStudents && prevRcStudentsTop > 0) newRcStudents.scrollTop = prevRcStudentsTop;
+      const newAiModal = document.getElementById('m2AiModalScroll');
+      if (newAiModal && prevAiModalTop > 0) newAiModal.scrollTop = prevAiModalTop;
     }
 
     function toggleM2RealtimeRollCallSwitch() {
