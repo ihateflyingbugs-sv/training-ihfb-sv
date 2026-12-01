@@ -1918,6 +1918,8 @@
     let m1SimStep = 1; // 1: Desktop Chrome icon, 2: Chrome New Tab URL bar, 3: aidt.app Welcome + Google btn, 4: Google Account Chooser, 5: Lista de Aulas
     let m2SimState = {
       step: 1, // 1: Login, 2: Account, 3: Lista de Aulas, 4: Classroom workspace, 5: Final screen "(1) Construcción - Producto: Un texto instructivo"
+      activeClassId: '6A-lang', // '6A-lang' | '6A-math' | '2A-math' | '2A-lang'
+      classDropdownOpen: false,
       activeNav: 'hoy', // 'hoy' | 'realtime' | 'progreso' | 'lista_clases' | 'lista_tareas' | 'info_aula' | 'asistencia'
       sidebarCollapsed: false,
       profileMenuOpen: false,
@@ -2052,13 +2054,46 @@
       },
       attendanceDownloadedFile: ''
     };
+    let m3StudentTimerInterval = null;
     let m3SimState = {
-      step: 1, // 1: Login, 2: Account, 3: Lista de Aulas, 4: Clase de hoy, 5: Clase regular en tiempo real + Modal Lista de asistencia
+      step: 1, // 1: Login, 2: Account, 3: Lista de Aulas, 4: Clase de hoy, 5: Clase regular en tiempo real + Split Docente/Estudiante + Full Student Workspace
+      rtLessonNum: 1, // 1: (1) 2.8.2.1 Comparemos..., 2: (2) 2.8.2.2 Conozcamos el litro...
+      rtSlideIdx: 1,
+      rtStageOpen: true,
       attendanceModalOpen: false,
       attendanceOn: false,
+      attendanceClosedAfterOn: false,
       deviceReported: false,
       notesWritten: false,
-      notesText: ""
+      notesText: "",
+      // Right-hand Student Workspace state (Carlos Hernández Aguilar - CH)
+      stuView: 'aprender', // 'lista_clases' | 'aprender' | 'progreso' | 'tareas' | 'autonomo' | 'fallos'
+      stuLessonNum: 1,
+      stuSlideIdx: 1,
+      stuSlideTimers: { 1: 57, 2: 0, 3: 2, 4: 3, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 },
+      stuSelectedAnswers: { 2: 'A' },
+      stuShowResults: { 2: true },
+      stuRefOpen: false,
+      stuWhiteboardOpen: false,
+      stuWbTool: 'pencil',
+      stuWbColor: '#0F172A',
+      stuWbSize: 2,
+      stuWbGrid: false,
+      stuWbStrokes: [],
+      stuAutoCards: [
+        { id: 'au1', date: '2026-10-09', pct: 0, title: 'Repaso y anticipación · (1) 2.8.2.1 Comparemos la capacidad de recipientes', slides: [1, 2, 3, 4] },
+        { id: 'au2', date: '2026-10-08', pct: 0, title: 'Comprensión · (2) 2.8.2.2 Conozcamos el litro como unidad de medida', slides: [1, 2] },
+        { id: 'au3', date: '2026-09-18', pct: 50, title: 'Práctica · (1) 2.8.2.1 Comparemos la capacidad de recipientes', slides: [1, 2, 3, 4] },
+        { id: 'au4', date: '2026-09-11', pct: 80, title: 'Repaso y anticipación · (1) 2.8.2.1 Comparemos la capacidad de recipientes', slides: [1, 2, 3, 4, 5] }
+      ],
+      stuActiveAutoId: null,
+      stuSendingAiOverlay: false,
+      stuFallosCards: [
+        { id: 'fa1', date: '2026-10-10', pct: 0, title: 'Repaso y anticipación · (1) 2.8.2.1 Comparemos la capacidad de recipientes', wrongSlides: [1, 5, 8] },
+        { id: 'fa2', date: '2026-10-07', pct: 0, title: 'Práctica · (2) 2.8.2.2 Conozcamos el litro como unidad de medida', wrongSlides: [2, 4] },
+        { id: 'fa3', date: '2026-10-02', pct: 0, title: 'Repaso y anticipación · (1) 2.8.2.1 Comparemos la capacidad de recipientes', wrongSlides: [1, 3] }
+      ],
+      stuActiveFalloId: null
     };
     let m4SimState = {
       step: 1, // 1: Login, 2: Account, 3: Lista de Aulas, 4: Clase de hoy, 5: Clase regular en tiempo real (Modo Clase btn), 6: Modo Clase Interactive Studio
@@ -3428,7 +3463,7 @@ function formatVideoEmbedUrl(rawUrl) {
     function resetAllPracticeStatesForModule(modId) {
       if (modId === "M1") m1SimStep = 1;
       if (modId === "M2") m2SimState = {
-        step: 1, activeNav: 'hoy', sidebarCollapsed: false, profileMenuOpen: false, visitedHoy: false,
+        step: 1, activeClassId: '6A-lang', classDropdownOpen: false, activeNav: 'hoy', sidebarCollapsed: false, profileMenuOpen: false, visitedHoy: false,
         lowestScatterClicked: false, selectedObsTab: 'revisión', lowestEvalStudentClicked: false,
         realtimeLessonNum: 1, realtimeSlideIdx: 1, rtStage1Open: true, rtStage2Open: true, rtStage3Open: true, rtStage4Open: true,
         rtSelectedStudentId: null, rtRecreoTableOpen: true, rtRefMaterialOpen: false, rtStudentDetailOpen: true,
@@ -3488,7 +3523,31 @@ function formatVideoEmbedUrl(rawUrl) {
         },
         attendanceDownloadedFile: ''
       };
-      if (modId === "M3") m3SimState = { step: 1, attendanceModalOpen: false, attendanceOn: false, deviceReported: false, notesWritten: false, notesText: "" };
+      if (modId === "M3") {
+        if (m3StudentTimerInterval) { clearInterval(m3StudentTimerInterval); m3StudentTimerInterval = null; }
+        m3SimState = {
+          step: 1, rtLessonNum: 1, rtSlideIdx: 1, rtStageOpen: true,
+          attendanceModalOpen: false, attendanceOn: false, attendanceClosedAfterOn: false,
+          deviceReported: false, notesWritten: false, notesText: "",
+          stuView: 'aprender', stuLessonNum: 1, stuSlideIdx: 1,
+          stuSlideTimers: { 1: 57, 2: 0, 3: 2, 4: 3, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 },
+          stuSelectedAnswers: { 2: 'A' }, stuShowResults: { 2: true },
+          stuRefOpen: false, stuWhiteboardOpen: false, stuWbTool: 'pencil', stuWbColor: '#0F172A', stuWbSize: 2, stuWbGrid: false, stuWbStrokes: [],
+          stuAutoCards: [
+            { id: 'au1', date: '2026-10-09', pct: 0, title: 'Repaso y anticipación · (1) 2.8.2.1 Comparemos la capacidad de recipientes', slides: [1, 2, 3, 4] },
+            { id: 'au2', date: '2026-10-08', pct: 0, title: 'Comprensión · (2) 2.8.2.2 Conozcamos el litro como unidad de medida', slides: [1, 2] },
+            { id: 'au3', date: '2026-09-18', pct: 50, title: 'Práctica · (1) 2.8.2.1 Comparemos la capacidad de recipientes', slides: [1, 2, 3, 4] },
+            { id: 'au4', date: '2026-09-11', pct: 80, title: 'Repaso y anticipación · (1) 2.8.2.1 Comparemos la capacidad de recipientes', slides: [1, 2, 3, 4, 5] }
+          ],
+          stuActiveAutoId: null, stuSendingAiOverlay: false,
+          stuFallosCards: [
+            { id: 'fa1', date: '2026-10-10', pct: 0, title: 'Repaso y anticipación · (1) 2.8.2.1 Comparemos la capacidad de recipientes', wrongSlides: [1, 5, 8] },
+            { id: 'fa2', date: '2026-10-07', pct: 0, title: 'Práctica · (2) 2.8.2.2 Conozcamos el litro como unidad de medida', wrongSlides: [2, 4] },
+            { id: 'fa3', date: '2026-10-02', pct: 0, title: 'Repaso y anticipación · (1) 2.8.2.1 Comparemos la capacidad de recipientes', wrongSlides: [1, 3] }
+          ],
+          stuActiveFalloId: null
+        };
+      }
       if (modId === "M4") m4SimState = { step: 1, confirmModalOpen: false, syncOn: false, selectedSlide: 1, lockOn: false, whiteboardOn: false, wbTool: 'pencil', wbColor: '#EC4899', wbCircleDrawn: false, refDrawerOpen: false, refAddingForm: false, refTitle: '', refImageAdded: false, refSaved: false, fullscreenOn: false, zoomLevel: 100 };
       if (modId === "M5") m5SimState = { step: 1, subView: 'detalle', selectedStudent: 'Toda la clase', aiModalOpen: false, aiSectionExpanded: false, aiCartSelected: false, aiSent: false };
       if (modId === "M6") m6SimState = { step: 1, visibilityMenuOpen: false, lessonPublic: false, attendanceModalOpen: false, attendanceOn: false, attendanceClosed: false, modeConfirmOpen: false, inClassMode: false, syncOn: false, slide3Selected: false, lockOn: false, detailPanelOpen: false, summaryChecked: false, q1Done: false, q2Done: false, q3Done: false, q4Done: false };
@@ -3517,11 +3576,14 @@ function formatVideoEmbedUrl(rawUrl) {
       }
       if (modId === "M3") {
         return [
-          { text: "Inicia sesión con tu cuenta institucional de Google.", done: m3SimState.step > 2 },
-          { text: "Ingresa al aula 6A Clase de Matemática.", done: m3SimState.step > 3 },
-          { text: "Abre el entorno Clase regular en tiempo real.", done: m3SimState.step > 4 },
-          { text: "Abre Pasar lista y cambia el interruptor a ENCENDIDO.", done: m3SimState.step === 5 && m3SimState.attendanceOn },
-          { text: "Reporta el dispositivo con incidencia de Henríquez Portillo, Luis Fernando y registra una observación en Notas.", done: m3SimState.step === 5 && m3SimState.deviceReported && m3SimState.notesWritten }
+          { text: "El usuario hace clic en el botón «Iniciar sesión con Google».", done: m3SimState.step > 1 },
+          { text: "En la ventana de selección, elige la cuenta institucional o autorizada con la que debe autenticarse.", done: m3SimState.step > 2 },
+          { text: "Ingresa al aula 6A Clase de Matemática haciendo clic en el botón «Ir al aula >».", done: m3SimState.step > 3 },
+          { text: "Previsualiza primero la sección «Clase de hoy» y selecciona con un clic «Clase regular en tiempo real».", done: m3SimState.step > 4 },
+          { text: "Haz clic en el botón «Pasar lista» ubicado en la esquina superior derecha.", done: m3SimState.step === 5 && (m3SimState.attendanceModalOpen || m3SimState.attendanceClosedAfterOn) },
+          { text: "En la ventana emergente de la vista de docente, haz clic en «Pasar lista: APAGADO» para activarlo en «Pasar lista: ENCENDIDO».", done: m3SimState.step === 5 && m3SimState.attendanceOn },
+          { text: "Haz clic en el ícono de dispositivo ubicado junto al estudiante Henríquez Portillo, Luis Fernando para registrar un dispositivo con problemas (color rojo).", done: m3SimState.step === 5 && m3SimState.deviceReported },
+          { text: "Escribe texto de observación en el campo «Notas» y haz clic en el botón «Cerrar».", done: m3SimState.step === 5 && m3SimState.notesWritten && m3SimState.attendanceClosedAfterOn }
         ];
       }
       if (modId === "M4") {
@@ -4564,9 +4626,206 @@ function formatVideoEmbedUrl(rawUrl) {
       triggerM2RefToast('deleted');
     }
 
+
+    // Shared 100% Cloned Math Capacity Lessons ("Comparemos la capacidad de recipientes" T1..T9 & "Conozcamos el litro como unidad de medida" T1, T2, T5, T6, T14, T15)
+    function renderMathBowlsSvg(count, type = 'bowl') {
+      const items = [];
+      for (let i = 0; i < count; i++) {
+        if (type === 'bowl') {
+          items.push(`<span class="inline-block w-3.5 h-2 rounded-b-full bg-slate-500 border-t border-slate-700 m-0.5"></span>`);
+        } else if (type === 'glass') {
+          items.push(`<span class="inline-block w-2 h-3 bg-sky-300 border border-sky-500 rounded-b-xs m-0.5 relative"><span class="block w-full h-1.5 bg-sky-500/60 mt-1"></span></span>`);
+        } else if (type === 'barrel') {
+          items.push(`<span class="inline-block w-2.5 h-3.5 rounded-xs bg-teal-600 border border-teal-800 m-0.5"></span>`);
+        } else if (type === 'pitcher') {
+          items.push(`<span class="inline-block w-2.5 h-3 rounded-xs bg-teal-500 border border-teal-700 m-0.5"></span>`);
+        } else if (type === 'cup') {
+          items.push(`<span class="inline-block w-2.5 h-2.5 rounded-b-md bg-amber-400 border border-amber-600 m-0.5"></span>`);
+        } else if (type === 'bottle') {
+          items.push(`<span class="inline-block w-2.5 h-5 rounded-t-sm bg-sky-100 border border-sky-500 m-0.5 relative"><span class="block w-1.5 h-1 bg-sky-600 mx-auto -mt-1"></span></span>`);
+        } else if (type === 'liter1') {
+          items.push(`<span class="inline-flex items-center justify-center w-4 h-5 rounded-t-sm bg-sky-100 border border-sky-600 m-0.5 text-[7px] font-extrabold text-sky-900">1L</span>`);
+        }
+      }
+      return `<div class="inline-flex flex-wrap items-center justify-center max-w-[165px] px-2.5 py-1.5 rounded-xl border border-slate-400 bg-white relative">${items.join('')}<span class="w-2 h-2 bg-white border-r border-b border-slate-400 rotate-45 absolute -bottom-1 left-1/2 -translate-x-1/2"></span></div>`;
+    }
+
+    function renderMathObjectIllustration(kind) {
+      if (kind === 'thermos') return `<div class="w-11 h-20 mx-auto rounded-t-xl rounded-b-md bg-[#2563EB] relative shadow-xs flex flex-col justify-end"><div class="w-5 h-2 bg-blue-900 mx-auto -mt-2 rounded-t"></div><div class="h-4 bg-sky-300/80 m-1.5 rounded-xs"></div></div>`;
+      if (kind === 'tub') return `<div class="w-20 h-12 mx-auto mt-6 rounded-b-2xl bg-[#67C6D9] relative shadow-xs"><div class="w-1.5 h-6 bg-teal-500 absolute -top-6 left-4 rounded-t"></div><div class="w-4 h-1.5 bg-teal-500 absolute -top-6 left-4"></div><div class="w-3 h-2 bg-amber-400 rounded-full absolute -top-5 left-7"></div></div>`;
+      if (kind === 'yellow_pot') return `<div class="w-16 h-12 mx-auto mt-6 rounded-b-2xl bg-[#D9E86C] relative shadow-xs"><span class="w-2.5 h-1.5 bg-amber-600 rounded-full absolute top-2 -left-2"></span><span class="w-2.5 h-1.5 bg-amber-600 rounded-full absolute top-2 -right-2"></span></div>`;
+      if (kind === 'gray_pot') return `<div class="w-16 h-14 mx-auto mt-4 rounded-b-2xl bg-[#8FA1A6] relative shadow-xs"><div class="w-18 h-1.5 bg-slate-600 -mx-1 rounded-full"></div><span class="w-2.5 h-1.5 bg-slate-600 rounded-full absolute top-3 -left-2"></span><span class="w-2.5 h-1.5 bg-slate-600 rounded-full absolute top-3 -right-2"></span></div>`;
+      if (kind === 'tank_truck') return `<div class="flex items-end justify-center gap-0.5 mt-6"><div class="w-6 h-8 bg-[#3B82F6] rounded-tl-md"></div><div class="w-16 h-10 bg-slate-200 border border-slate-300 rounded-xl flex items-center justify-center"><span class="w-3 h-4 rounded-full bg-[#3B82F6]"></span></div></div>`;
+      if (kind === 'pool') return `<div class="w-20 h-12 mx-auto mt-6 rounded-b-xl bg-[#10B981] border-t-4 border-teal-700 relative"></div>`;
+      if (kind === 'white_jug') return `<div class="w-12 h-20 mx-auto rounded-t-xl rounded-b-md bg-slate-100 border border-slate-300 relative"><div class="w-5 h-2 bg-lime-500 mx-auto -mt-2 rounded-t"></div></div>`;
+      if (kind === 'orange_bucket') return `<div class="w-14 h-14 mx-auto mt-4 rounded-b-xl bg-[#F97316] border-t-4 border-amber-300 relative"></div>`;
+      if (kind === 'red_kettle') return `<div class="w-14 h-14 mx-auto mt-4 rounded-full bg-[#EF4444] relative"><div class="w-8 h-3 border-2 border-slate-700 rounded-t-full mx-auto -mt-3"></div></div>`;
+      if (kind === 'blue_bottle') return `<div class="w-9 h-20 mx-auto rounded-t-lg rounded-b-md bg-[#3B82F6] relative"><div class="w-4 h-2 bg-sky-200 mx-auto -mt-2 rounded-t"></div></div>`;
+      if (kind === 'orange_basin') return `<div class="w-20 h-10 mx-auto mt-6 rounded-b-2xl bg-[#F97316] border-t-4 border-amber-500"></div>`;
+      if (kind === 'red_pan') return `<div class="w-14 h-10 mx-auto mt-6 rounded-b-xl bg-[#EF4444] relative"><div class="w-8 h-1.5 bg-amber-500 absolute top-1 -left-7 rounded-full"></div></div>`;
+      if (kind === 'two_jugs') return `<div class="flex items-center justify-center gap-2 mt-2"><div class="w-9 h-16 rounded-t-lg bg-slate-700 flex items-center justify-center"><span class="w-4 h-4 rounded-full bg-purple-500 text-[6px] text-white flex items-center justify-center font-bold">FULL</span></div><div class="w-9 h-16 rounded-t-lg bg-amber-400 flex items-center justify-center"><span class="w-4 h-4 rounded-full bg-purple-600 text-[6px] text-white flex items-center justify-center font-bold">FULL</span></div></div>`;
+      return `<div class="w-12 h-16 mx-auto rounded-xl bg-blue-500"></div>`;
+    }
+
+    function renderMathCapacitySlideHTML(lessonNum, slideIdx, isStudentInteractive = false, stuSelectedOpt = null, stuShowResult = false, onSelectJs = '') {
+      if (lessonNum === 2) {
+        // Lesson (2) 2.8.2.2 Conozcamos el litro como unidad de medida (T1, T2, T5, T6, T14, T15)
+        const l2Slides = {
+          1: { q: "Observa y elige la capacidad del recipiente.", bowls: renderMathBowlsSvg(7, 'bottle'), obj: renderMathObjectIllustration('orange_basin'), val: "7", unit: "botellas", exp: "El recipiente se llena con 7 botellas.<br>Por lo tanto, su capacidad es de 7 botellas." },
+          2: { q: "Observa y elige la capacidad del recipiente.", bowls: renderMathBowlsSvg(3, 'bottle'), obj: renderMathObjectIllustration('red_pan'), val: "3", unit: "botellas", exp: "El recipiente se llena con 3 botellas.<br>Por lo tanto, su capacidad es de 3 botellas." },
+          3: { q: "Observa el recipiente y une con su capacidad correcta.", isMatch: true, bowls: renderMathBowlsSvg(8, 'liter1'), obj: renderMathObjectIllustration('orange_bucket'), opts: ["8 l", "9 l", "10 l", "11 l"], correct: 0, exp: "El recipiente se llena con 8 litros.<br>Por lo tanto, su capacidad es de 8 litros." },
+          4: { q: "Observa y escribe la capacidad del recipiente.", bowls: renderMathBowlsSvg(2, 'liter1'), obj: renderMathObjectIllustration('white_jug'), val: "2", unit: "l", exp: "El recipiente se llena con 2 litros.<br>Por lo tanto, su capacidad es de 2 litros." },
+          5: { q: "Escribe la capacidad que tiene el recipiente dado.", banner: "3 veces 1", obj: renderMathObjectIllustration('thermos'), val: "3", unit: "litros", exp: "3 veces 1 litro son 3 litros." },
+          6: { q: "Escribe la capacidad que tiene el recipiente dado.", banner: "18 veces 1", obj: renderMathObjectIllustration('two_jugs'), val: "18", unit: "litros", exp: "18 veces 1 litro son 18 litros." }
+        };
+        const s = l2Slides[slideIdx] || l2Slides[1];
+        if (s.isMatch) {
+          return `
+            <div class="space-y-3">
+              <div class="text-xs sm:text-sm font-extrabold text-slate-900">${s.q}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <div class="p-4 rounded-2xl border border-slate-200 bg-white text-center space-y-3">
+                  ${s.bowls}
+                  ${s.obj}
+                </div>
+                <div class="space-y-2 text-xs">
+                  ${s.opts.map((o, idx) => `
+                    <div class="p-2.5 rounded-xl border ${idx===0 ? 'border-[#16A34A] bg-[#ECFDF5]/60 font-extrabold text-slate-900' : 'border-slate-200 bg-white text-slate-700'} flex items-center gap-2.5">
+                      <span class="w-2.5 h-2.5 rounded-full ${idx===0 ? 'bg-[#16A34A]' : 'border border-slate-400'}"></span>
+                      <span>${o}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#ECFDF5]/70 border border-[#A7F3D0] text-[11px] text-slate-700 leading-relaxed">
+                <strong class="text-slate-900 block mb-0.5">Explicación</strong>
+                ${s.exp}
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="space-y-3">
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900">${s.q}</div>
+            <div class="py-2 text-center space-y-3">
+              ${s.banner ? `<div class="inline-block px-6 py-1.5 rounded-lg bg-[#22B8CF] text-slate-900 font-extrabold text-sm shadow-2xs">${s.banner}</div>` : s.bowls}
+              ${s.obj}
+            </div>
+            <div class="p-3 rounded-xl border border-slate-200 bg-[#F9FAFB] flex items-center justify-center gap-2 text-xs">
+              <span class="px-6 py-1.5 rounded-lg bg-white border border-slate-300 font-extrabold text-slate-900">${s.val}</span>
+              <span class="font-semibold text-slate-700">${s.unit}</span>
+            </div>
+            <div class="p-3 rounded-xl bg-[#ECFDF5]/70 border border-[#A7F3D0] text-[11px] text-slate-700 leading-relaxed">
+              <strong class="text-slate-900 block mb-0.5">Explicación</strong>
+              ${s.exp}
+            </div>
+          </div>
+        `;
+      }
+
+      // Lesson (1) 2.8.2.1 Comparemos la capacidad de recipientes (T1..T9)
+      const tSlides = {
+        1: { mode: 'choice', q: "Elige el objeto que tiene mayor capacidad.", bA: renderMathBowlsSvg(9, 'bowl'), oA: renderMathObjectIllustration('thermos'), bB: renderMathBowlsSvg(11, 'bowl'), oB: renderMathObjectIllustration('tub'), correct: 'B', exp: "Ⓐ : 9 huacales<br>Ⓑ : 11 huacales<br>Por lo tanto, Ⓑ tiene mayor capacidad." },
+        2: { mode: 'choice', q: "Elige el objeto que tiene mayor capacidad.", bA: renderMathBowlsSvg(14, 'glass'), oA: renderMathObjectIllustration('yellow_pot'), bB: renderMathBowlsSvg(9, 'glass'), oB: renderMathObjectIllustration('gray_pot'), correct: 'A', exp: "Ⓐ : 14 vasos<br>Ⓑ : 9 vasos<br>Por lo tanto, Ⓐ tiene mayor capacidad." },
+        3: { mode: 'input', q: "Escribe la capacidad de los objetos dados. Después, escribe cuál tiene mayor capacidad entre las opciones A o B. (Escribe con letras mayúsculas del alfabeto.)", bA: renderMathBowlsSvg(24, 'barrel'), oA: renderMathObjectIllustration('tank_truck'), bB: renderMathBowlsSvg(17, 'barrel'), oB: renderMathObjectIllustration('pool'), vA: '24', vB: '17', unit: 'barriles', correct: 'A', exp: "Ⓐ : 24 barriles<br>Ⓑ : 17 barriles<br>Por lo tanto, Ⓐ tiene mayor capacidad." },
+        4: { mode: 'input', q: "Escribe la capacidad de los objetos dados. Después, escribe cuál tiene mayor capacidad entre las opciones A o B. (Escribe con letras mayúsculas del alfabeto.)", bA: renderMathBowlsSvg(21, 'pitcher'), oA: renderMathObjectIllustration('blue_bottle'), bB: renderMathBowlsSvg(24, 'pitcher'), oB: renderMathObjectIllustration('white_jug'), vA: '21', vB: '24', unit: 'picheles', correct: 'B', exp: "Ⓐ : 21 picheles<br>Ⓑ : 24 picheles<br>Por lo tanto, Ⓑ tiene mayor capacidad." },
+        5: { mode: 'choice', q: "Elige el objeto que tiene mayor capacidad.", bA: renderMathBowlsSvg(6, 'glass'), oA: renderMathObjectIllustration('orange_bucket'), bB: renderMathBowlsSvg(8, 'glass'), oB: renderMathObjectIllustration('gray_pot'), correct: 'B', exp: "Ⓐ : 6 vasos<br>Ⓑ : 8 vasos<br>Por lo tanto, Ⓑ tiene mayor capacidad." },
+        6: { mode: 'choice', q: "Elige el objeto que tiene mayor capacidad.", bA: renderMathBowlsSvg(12, 'pitcher'), oA: renderMathObjectIllustration('tub'), bB: renderMathBowlsSvg(7, 'pitcher'), oB: renderMathObjectIllustration('orange_bucket'), correct: 'A', exp: "Ⓐ : 12 picheles<br>Ⓑ : 7 picheles<br>Por lo tanto, Ⓐ tiene mayor capacidad." },
+        7: { mode: 'input', q: "Escribe la capacidad de los objetos dados. Después, escribe cuál tiene mayor capacidad entre las opciones A o B. (Escribe con letras mayúsculas del alfabeto.)", bA: renderMathBowlsSvg(15, 'bowl'), oA: renderMathObjectIllustration('thermos'), bB: renderMathBowlsSvg(19, 'bowl'), oB: renderMathObjectIllustration('pool'), vA: '15', vB: '19', unit: 'huacales', correct: 'B', exp: "Ⓐ : 15 huacales<br>Ⓑ : 19 huacales<br>Por lo tanto, Ⓑ tiene mayor capacidad." },
+        8: { mode: 'choice', q: "Elige el objeto que tiene mayor capacidad.", bA: renderMathBowlsSvg(5, 'cup'), oA: renderMathObjectIllustration('red_kettle'), bB: renderMathBowlsSvg(3, 'cup'), oB: renderMathObjectIllustration('blue_bottle'), correct: 'A', exp: "Ⓐ : 5 tazas<br>Ⓑ : 3 tazas<br>Por lo tanto, Ⓐ tiene mayor capacidad." },
+        9: { mode: 'input', q: "Escribe la capacidad de los objetos dados. Después, escribe cuál tiene mayor capacidad entre las opciones A o B. (Escribe con letras mayúsculas del alfabeto.)", bA: renderMathBowlsSvg(30, 'pitcher'), oA: renderMathObjectIllustration('tank_truck'), bB: renderMathBowlsSvg(18, 'pitcher'), oB: renderMathObjectIllustration('white_jug'), vA: '30', vB: '18', unit: 'picheles', correct: 'A', exp: "Ⓐ : 30 picheles<br>Ⓑ : 18 picheles<br>Por lo tanto, Ⓐ tiene mayor capacidad." }
+      };
+      const item = tSlides[slideIdx] || tSlides[1];
+
+      const visualCompare = `
+        <div class="grid grid-cols-2 gap-4 items-end text-center py-2">
+          <div class="space-y-2">
+            ${item.bA}
+            ${item.oA}
+            <div class="w-6 h-6 rounded-full border-2 border-slate-800 mx-auto text-xs font-extrabold flex items-center justify-center">A</div>
+          </div>
+          <div class="space-y-2">
+            ${item.bB}
+            ${item.oB}
+            <div class="w-6 h-6 rounded-full border-2 border-slate-800 mx-auto text-xs font-extrabold flex items-center justify-center">B</div>
+          </div>
+        </div>
+      `;
+
+      if (item.mode === 'input') {
+        return `
+          <div class="space-y-3">
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug">${item.q}</div>
+            ${visualCompare}
+            <div class="p-3 rounded-xl border border-slate-200 bg-[#F9FAFB] space-y-2 text-xs text-center">
+              <div class="flex items-center justify-center gap-2"><span class="font-bold">Ⓐ :</span><span class="px-4 py-1 rounded bg-white border border-slate-300 font-bold">${isStudentInteractive && !stuShowResult ? (stuSelectedOpt || '') : item.vA}</span><span>${item.unit}</span></div>
+              <div class="flex items-center justify-center gap-2"><span class="font-bold">Ⓑ :</span><span class="px-4 py-1 rounded bg-white border border-slate-300 font-bold">${isStudentInteractive && !stuShowResult ? (stuSelectedOpt || '') : item.vB}</span><span>${item.unit}</span></div>
+              <div class="flex items-center justify-center gap-2 pt-1">
+                <span>Escribe el que tiene más capacidad (A o B):</span>
+                ${isStudentInteractive
+                  ? `<button type="button" onclick="${onSelectJs}('${item.correct}')" class="px-4 py-1 rounded bg-white border border-slate-400 font-extrabold cursor-pointer">${stuSelectedOpt || 'Elegir ' + item.correct}</button>`
+                  : `<span class="px-4 py-1 rounded bg-white border border-slate-300 font-extrabold">${item.correct}</span>`}
+              </div>
+            </div>
+            ${(!isStudentInteractive || stuShowResult) ? `
+              <div class="p-3 rounded-xl bg-[#ECFDF5]/70 border border-[#A7F3D0] text-[11px] text-slate-700 leading-relaxed">
+                <strong class="text-slate-900 block mb-0.5">Explicación</strong>
+                ${item.exp}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-3">
+          <div class="text-xs sm:text-sm font-extrabold text-slate-900">${item.q}</div>
+          ${visualCompare}
+          <div class="space-y-2 text-xs">
+            ${['A', 'B'].map(opt => {
+              const isCorr = opt === item.correct;
+              const isPicked = stuSelectedOpt === opt;
+              let cls = "border-slate-200 bg-white text-slate-800";
+              let tag = "";
+              if (!isStudentInteractive || stuShowResult) {
+                if (isCorr) {
+                  cls = "border-[#22C55E] bg-[#ECFDF5]/70 font-bold text-slate-900";
+                  tag = `<span class="px-2.5 py-0.5 rounded bg-[#DCFCE7] text-[#15803D] text-[10.5px] font-bold">Respuesta correcta</span>`;
+                } else if (isPicked && !isCorr) {
+                  cls = "border-[#EF4444] bg-[#FEF2F2] font-bold text-slate-900";
+                  tag = `<span class="px-2.5 py-0.5 rounded bg-[#FEE2E2] text-[#B91C1C] text-[10.5px] font-bold">Incorrecto</span>`;
+                }
+              } else if (isPicked) {
+                cls = "border-[#2563EB] bg-blue-50/70 font-bold text-[#2563EB]";
+              }
+              return `
+                <div ${isStudentInteractive ? `onclick="${onSelectJs}('${opt}')"` : ''}
+                     class="px-3.5 py-2.5 rounded-xl border ${cls} flex items-center justify-between ${isStudentInteractive ? 'cursor-pointer hover:border-[#2563EB]' : ''}">
+                  <span class="w-5 h-5 rounded-full border border-slate-500 text-[10.5px] font-bold flex items-center justify-center">${opt}</span>
+                  ${tag}
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${(!isStudentInteractive || stuShowResult) ? `
+            <div class="p-3 rounded-xl bg-[#ECFDF5]/70 border border-[#A7F3D0] text-[11px] text-slate-700 leading-relaxed">
+              <strong class="text-slate-900 block mb-0.5">Explicación</strong>
+              ${item.exp}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
     // Shared 100% faithful 3-Column "Clase regular en tiempo real" builder
     function renderM2RealtimeClassroomWorkspace() {
-      const allLessonsCatalog = [
+      const isMathClass = (m2SimState.activeClassId === '6A-math' || m2SimState.activeClassId === '2A-math');
+      const allLessonsCatalog = isMathClass ? [
+        { num: 1, title: "(1) 2.8.2.1 Comparemos la capacidad de recipientes", unit: "Repaso", visKey: "u1l1" },
+        { num: 2, title: "(2) 2.8.2.2 Conozcamos el litro como unidad de medida", unit: "Repaso", visKey: "u1l2" },
+        { num: 3, title: "(3) 2.9.1.1 El tiempo", unit: "Repaso", visKey: "u2l1" },
+        { num: 4, title: "(4) 2.9.1.2 La hora", unit: "Repaso", visKey: "u2l2" }
+      ] : [
         { num: 1, title: "(1) Construcción - Producto: Un texto instructivo", unit: "Repaso", visKey: "u1l1" },
         { num: 2, title: "(2) Las tablas de doble entrada", unit: "Repaso", visKey: "u1l2" },
         { num: 3, title: "(1) Lectura - Personajes y ambiente", unit: "Unidad 2. El mundo de la novela", visKey: "u2l1" },
@@ -4739,10 +4998,33 @@ function formatVideoEmbedUrl(rawUrl) {
       const rtIdx = m2SimState.realtimeSlideIdx || 1;
       const curVis = "En público";
 
-      const stage1Items = [
-        { idx: 1, stage: "Repaso y anticipación", label: "Detectives de información", score: "6 / 10" },
-        { idx: 101, isSummary: true, stageKey: "s1", stage: "Repaso y anticipación", label: "Resumen de aprendizaje", score: "" }
-      ];
+      const stage1Items = isMathClass
+        ? (lNum === 2
+            ? [
+                { idx: 1, stage: "Repaso y anticipación", label: "T1", score: "6 / 10" },
+                { idx: 2, stage: "Repaso y anticipación", label: "T2", score: "6 / 10" },
+                { idx: 3, stage: "Repaso y anticipación", label: "T5", score: "6 / 10" },
+                { idx: 4, stage: "Repaso y anticipación", label: "T6", score: "5 / 10" },
+                { idx: 5, stage: "Repaso y anticipación", label: "T14", score: "4 / 10" },
+                { idx: 6, stage: "Repaso y anticipación", label: "T15", score: "4 / 10" },
+                { idx: 101, isSummary: true, stageKey: "s1", stage: "Repaso y anticipación", label: "Resumen de aprendizaje", score: "" }
+              ]
+            : [
+                { idx: 1, stage: "Repaso y anticipación", label: "T1", score: "6 / 10" },
+                { idx: 2, stage: "Repaso y anticipación", label: "T2", score: "6 / 10" },
+                { idx: 3, stage: "Repaso y anticipación", label: "T3", score: "6 / 10" },
+                { idx: 4, stage: "Repaso y anticipación", label: "T4", score: "5 / 10" },
+                { idx: 5, stage: "Repaso y anticipación", label: "T5", score: "4 / 10" },
+                { idx: 6, stage: "Repaso y anticipación", label: "T6", score: "4 / 10" },
+                { idx: 7, stage: "Repaso y anticipación", label: "T7", score: "4 / 10" },
+                { idx: 8, stage: "Repaso y anticipación", label: "T8", score: "4 / 10" },
+                { idx: 9, stage: "Repaso y anticipación", label: "T9", score: "4 / 10" },
+                { idx: 101, isSummary: true, stageKey: "s1", stage: "Repaso y anticipación", label: "Resumen de aprendizaje", score: "" }
+              ])
+        : [
+            { idx: 1, stage: "Repaso y anticipación", label: "Detectives de información", score: "6 / 10" },
+            { idx: 101, isSummary: true, stageKey: "s1", stage: "Repaso y anticipación", label: "Resumen de aprendizaje", score: "" }
+          ];
       const stage2Items = [
         { idx: 2, stage: "Comprensión", label: "¡Entendamos las tablas! (1)", score: "6 / 10" },
         { idx: 3, stage: "Comprensión", label: "¡Entendamos las tablas! (2)", score: "6 / 10" },
@@ -4929,22 +5211,24 @@ function formatVideoEmbedUrl(rawUrl) {
           <div class="space-y-3">
             <div class="text-base font-extrabold text-slate-900">Resumen de aprendizaje</div>
             <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-              <table class="w-full text-[10.5px] border-collapse">
+              <table class="w-full table-fixed text-[10.5px] border-collapse">
                 <thead>
                   <tr class="bg-[#F8FAFC] text-slate-700 font-bold border-b border-slate-200">
-                    <th rowspan="2" class="p-2.5 border-r border-slate-200 w-[168px] max-w-[168px] text-left bg-[#F8FAFC] relative">
-                      <div class="w-full h-full border-b border-slate-200/0"></div>
+                    <th rowspan="2" class="p-2.5 border-r border-slate-200 w-[178px] text-left bg-[#F8FAFC] relative overflow-hidden">
+                      <svg class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none" viewBox="0 0 100 100">
+                        <line x1="0" y1="0" x2="100" y2="100" stroke="#E2E8F0" stroke-width="1" />
+                      </svg>
                     </th>
                     ${uniqueGroups.map(g => `<th colspan="${grpCounts[g]}" class="py-1.5 px-2 border-r border-slate-200 text-left font-extrabold text-slate-800">${g}</th>`).join('')}
                   </tr>
                   <tr class="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-200">
-                    ${activeCols.map(c => `<th class="py-1.5 px-1.5 border-r border-slate-200 text-center font-mono text-[10px] ${c.sub===highlightSub ? 'bg-[#FFF3E8] text-slate-800' : ''}">${c.sub}</th>`).join('')}
+                    ${activeCols.map(c => `<th class="py-1.5 px-1 w-9 border-r border-slate-200 text-center font-mono text-[10px] ${c.sub===highlightSub ? 'bg-[#FFF3E8] text-slate-800' : ''}">${c.sub}</th>`).join('')}
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
                   ${stuList.map((st, sIdx) => `
                     <tr class="hover:bg-slate-50/70">
-                      <td class="px-2.5 py-2 border-r border-slate-200 bg-white w-[168px] max-w-[168px]">
+                      <td class="px-2.5 py-2 border-r border-slate-200 bg-white w-[178px]">
                         <div class="flex items-center justify-between gap-1.5">
                           <span class="text-slate-900 font-medium leading-tight">${st.name}</span>
                           <button type="button" onclick="openM2SummaryAiSenderModal('${st.id}', '${st.name}')"
@@ -4991,6 +5275,8 @@ function formatVideoEmbedUrl(rawUrl) {
       let slideBodyHTML = "";
       if (curSlideObj.isSummary) {
         slideBodyHTML = renderResumenAprendizajeMatrixHTML(curSlideObj);
+      } else if (isMathClass) {
+        slideBodyHTML = renderMathCapacitySlideHTML(lNum, rtIdx);
       } else if (rtIdx === 1) {
         const forcedWrongS1 = selDetailStu && m2SimState.rtForcedWrongCell && m2SimState.rtForcedWrongCell.stuId === selDetailStu.id && m2SimState.rtForcedWrongCell.slideIdx === 1;
         const isStuWrongSlide1 = selDetailStu && (selDetailStu.choiceIdx === 1 || forcedWrongS1);
@@ -5601,9 +5887,9 @@ function formatVideoEmbedUrl(rawUrl) {
 
             <div id="m2RtLeftScroll" class="space-y-2 text-[11px] flex-1 overflow-y-auto custom-scroll pr-1">
               ${renderStageBox('Repaso y anticipación', 'rtStage1Open', stage1Items)}
-              ${renderStageBox('Comprensión', 'rtStage2Open', stage2Items)}
-              ${renderStageBox('Ejercitación modelada y guiada', 'rtStage3Open', stage3Items)}
-              ${renderStageBox('Refuerzo posterior', 'rtStage4Open', stage4Items)}
+              ${isMathClass ? '' : renderStageBox('Comprensión', 'rtStage2Open', stage2Items)}
+              ${isMathClass ? '' : renderStageBox('Ejercitación modelada y guiada', 'rtStage3Open', stage3Items)}
+              ${isMathClass ? '' : renderStageBox('Refuerzo posterior', 'rtStage4Open', stage4Items)}
             </div>
           </div>
 
@@ -6358,7 +6644,7 @@ function formatVideoEmbedUrl(rawUrl) {
                           <div class="text-[11px] text-slate-400 mt-0.5">${c.meta}</div>
                         </div>
                       </div>
-                      <button type="button" onclick="${isTarget ? "clearSimMistakeToast(); m2SimState.step=4; m2SimState.activeNav='hoy'; m2SimState.visitedHoy=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" : "showSimMistakeToast('Para esta práctica debes ingresar al aula 6A Clase de Lenguaje.')"}"
+                      <button type="button" onclick="clearSimMistakeToast(); m2SimState.activeClassId='${c.id}'; m2SimState.step=4; m2SimState.activeNav='hoy'; m2SimState.visitedHoy=true; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
                               class="px-4 py-2 rounded-xl border ${isTarget ? curListTheme.btnBorder : 'border-slate-300 text-slate-800 hover:bg-slate-50'} bg-white text-xs font-bold shrink-0 transition cursor-pointer">
                         Ir al aula ›
                       </button>
@@ -6433,9 +6719,28 @@ function formatVideoEmbedUrl(rawUrl) {
         ` : `
           <div class="w-56 h-full ${curThemeStyle.sidebarBg} border-r flex flex-col justify-between shrink-0 select-none z-20 transition-colors">
             <div class="p-3 space-y-4 overflow-y-auto custom-scroll">
-              <div class="flex items-center justify-between px-2 py-1.5">
-                <span class="text-xs font-extrabold text-slate-900 truncate">6A Clase de Le... <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-1"></i></span>
+              <div class="flex items-center justify-between px-2 py-1.5 relative">
+                <button type="button" onclick="event.stopPropagation(); m2SimState.classDropdownOpen=!m2SimState.classDropdownOpen; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                        class="flex items-center gap-1 text-xs font-extrabold text-slate-900 truncate hover:text-[#2563EB] cursor-pointer">
+                  <span class="truncate">${({ '6A-math': '6A Clase de M...', '6A-lang': '6A Clase de Le...', '2A-math': '2A Clase de M...', '2A-lang': '2A Clase de Le...' })[m2SimState.activeClassId || '6A-lang']}</span>
+                  <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-0.5"></i>
+                </button>
                 <button type="button" onclick="m2SimState.sidebarCollapsed=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" title="Contraer menú" class="w-6 h-6 rounded hover:bg-black/5 text-slate-400 hover:text-slate-700 flex items-center justify-center text-xs cursor-pointer">×</button>
+                ${m2SimState.classDropdownOpen ? `
+                  <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-1 top-9 z-50 w-48 bg-white rounded-2xl border border-slate-200 shadow-2xl py-1.5 text-xs">
+                    ${[
+                      { id: '6A-math', label: '6A Clase de Matemática' },
+                      { id: '6A-lang', label: '6A Clase de Lenguaje' },
+                      { id: '2A-math', label: '2A Clase de Matemática' },
+                      { id: '2A-lang', label: '2A Clase de Lenguaje' }
+                    ].map(opt => `
+                      <button type="button" onclick="m2SimState.activeClassId='${opt.id}'; m2SimState.classDropdownOpen=false; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                              class="w-full px-3.5 py-2 text-left transition cursor-pointer ${m2SimState.activeClassId===opt.id ? 'bg-slate-100 font-extrabold text-slate-900' : 'text-slate-700 hover:bg-slate-50 font-medium'}">
+                        ${opt.label}
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : ''}
               </div>
 
               <div class="space-y-1">
@@ -6590,18 +6895,18 @@ function formatVideoEmbedUrl(rawUrl) {
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-[#EC4899] text-white flex items-center justify-center text-xs font-mono font-extrabold shadow-xs">○=<br>×≡</div>
                 <div>
-                  <h4 class="text-base font-extrabold text-slate-900">Clase de Lenguaje</h4>
-                  <div class="text-[11px] text-slate-500">6° grado, sección "A"</div>
+                  <h4 class="text-base font-extrabold text-slate-900">${(m2SimState.activeClassId === '6A-math' || m2SimState.activeClassId === '2A-math') ? 'Clase de Matemática' : 'Clase de Lenguaje'}</h4>
+                  <div class="text-[11px] text-slate-500">${(m2SimState.activeClassId || '').startsWith('2A') ? '2°' : '6°'} grado, sección "A"</div>
                 </div>
               </div>
-              <span class="text-xs font-bold text-slate-700">domingo, 29 de nov de 2026</span>
+              <span class="text-xs font-bold text-slate-700">martes, 1 de dic de 2026</span>
             </div>
 
             <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-white via-white to-indigo-50/70 border border-indigo-200/80 shadow-xs flex items-center justify-between gap-4">
               <div class="space-y-1">
                 <div class="text-[11px] font-bold text-[#1A64FF] flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#1A64FF]"></span>Clase de hoy</div>
                 <div class="text-[11px] text-slate-400">Repaso</div>
-                <div class="text-base sm:text-lg font-extrabold text-slate-900">(2) Las tablas de doble entrada</div>
+                <div class="text-base sm:text-lg font-extrabold text-slate-900">${(m2SimState.activeClassId === '6A-math' || m2SimState.activeClassId === '2A-math') ? '(5) 2.9.1.3 Las horas del día' : '(2) Las tablas de doble entrada'}</div>
                 <div class="text-[11px] text-slate-500"><i class="fa-solid fa-tag text-slate-400 mr-1"></i>Leer una tabla clave</div>
               </div>
               <button type="button" onclick="validateM2StartClass()" class="px-5 py-2.5 rounded-xl bg-[#6366F1] hover:bg-indigo-600 text-white text-xs font-bold shadow-sm transition cursor-pointer shrink-0">
@@ -7705,7 +8010,7 @@ function formatVideoEmbedUrl(rawUrl) {
                 <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div class="space-y-1.5">
                     <span class="inline-block px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] text-[10px] font-bold">Clase</span>
-                    <h4 class="text-xl font-extrabold text-slate-900">Clase de Lenguaje 6° grado</h4>
+                    <h4 class="text-xl font-extrabold text-slate-900">${(m2SimState.activeClassId === '6A-math' || m2SimState.activeClassId === '2A-math') ? 'Clase de Matemática 6° grado' : 'Clase de Lenguaje 6° grado'}</h4>
                     <div class="text-xs text-slate-400">Sin introducción de clase</div>
                     <div class="pt-1 relative inline-block">
                       <button type="button" onclick="event.stopPropagation(); m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='global' ? null : 'global'); renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
@@ -8608,8 +8913,539 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     // =================================================================================================
-    // PRÁCTICA M3: CLASE REGULAR EN TIEMPO REAL Y ASISTENCIA (CLON EXACTO PÁGINAS 159–173)
+    // PRÁCTICA M3: CLASE REGULAR EN TIEMPO REAL Y ASISTENCIA (VISTA DOCENTE + VISTA ESTUDIANTE 100%)
     // =================================================================================================
+    function startM3StudentExerciseTimer() {
+      if (m3StudentTimerInterval) clearInterval(m3StudentTimerInterval);
+      m3StudentTimerInterval = setInterval(() => {
+        if (currentSelectedModuleId !== 'M3' || m3SimState.step !== 5 || m3SimState.stuView !== 'aprender') {
+          clearInterval(m3StudentTimerInterval);
+          m3StudentTimerInterval = null;
+          return;
+        }
+        const sIdx = m3SimState.stuSlideIdx || 1;
+        m3SimState.stuSlideTimers[sIdx] = (m3SimState.stuSlideTimers[sIdx] || 0) + 1;
+        const timerEl = document.getElementById(`m3StuTimer_${sIdx}`);
+        if (timerEl) {
+          const secs = m3SimState.stuSlideTimers[sIdx];
+          const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+          const ss = String(secs % 60).padStart(2, '0');
+          timerEl.textContent = `${mm}:${ss}`;
+        }
+      }, 1000);
+    }
+
+    function formatM3Timer(sec) {
+      const s = sec || 0;
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function selectM3StudentSlide(sIdx) {
+      m3SimState.stuSlideIdx = sIdx;
+      m3SimState.stuSlideTimers[sIdx] = (m3SimState.stuSlideTimers[sIdx] || 0) + 1;
+      renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));
+      startM3StudentExerciseTimer();
+    }
+
+    function selectM3StudentAnswer(opt) {
+      const sIdx = m3SimState.stuSlideIdx || 1;
+      m3SimState.stuSelectedAnswers[sIdx] = opt;
+      renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));
+    }
+
+    function revealM3StudentResult() {
+      const sIdx = m3SimState.stuSlideIdx || 1;
+      m3SimState.stuShowResults[sIdx] = true;
+      // Update progress on active autonomous or fallos card if practicing one
+      if (m3SimState.stuActiveAutoId) {
+        const card = m3SimState.stuAutoCards.find(c => c.id === m3SimState.stuActiveAutoId);
+        if (card) card.pct = Math.min(100, (card.pct || 0) + 25);
+      }
+      if (m3SimState.stuActiveFalloId) {
+        const fCard = m3SimState.stuFallosCards.find(c => c.id === m3SimState.stuActiveFalloId);
+        if (fCard) fCard.pct = Math.min(100, (fCard.pct || 0) + 35);
+      }
+      renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));
+    }
+
+    function triggerM3StudentSelfAssign(mode, titleText, slideNums) {
+      m3SimState.stuSendingAiOverlay = true;
+      renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));
+      setTimeout(() => {
+        m3SimState.stuSendingAiOverlay = false;
+        const todayIso = '2026-12-01';
+        if (mode === 'autonomo') {
+          m3SimState.stuAutoCards.unshift({
+            id: 'au_' + Date.now(),
+            date: todayIso,
+            pct: 0,
+            title: titleText,
+            slides: slideNums
+          });
+        } else {
+          m3SimState.stuFallosCards.unshift({
+            id: 'fa_' + Date.now(),
+            date: todayIso,
+            pct: 0,
+            title: titleText,
+            wrongSlides: slideNums
+          });
+        }
+        const vp = document.getElementById('practiceStudioViewport');
+        if (vp) renderM3RealtimeAttendanceSimulator(vp);
+      }, 950);
+    }
+
+    function renderM3StudentRightPaneHTML() {
+      const view = m3SimState.stuView || 'aprender';
+      const sIdx = m3SimState.stuSlideIdx || 1;
+      const teacherRefMats = (m2SimState && Array.isArray(m2SimState.rtRefMaterialsList)) ? m2SimState.rtRefMaterialsList : [];
+      const teacherTasks = (m2SimState && Array.isArray(m2SimState.extraCreatedTasks)) ? m2SimState.extraCreatedTasks : [];
+
+      const stuSidebar = `
+        <div class="w-44 bg-[#F8F9FA] border-r border-slate-200 flex flex-col justify-between shrink-0 select-none text-[11px]">
+          <div class="p-2.5 space-y-3">
+            <div class="flex items-center justify-between px-1.5 py-1">
+              <span class="font-extrabold text-slate-900 truncate">6A Clase de M... <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i></span>
+              <span class="text-slate-400">×</span>
+            </div>
+            <div class="space-y-0.5">
+              <div class="px-2 text-[9.5px] font-semibold text-slate-400">Espacio de clase</div>
+              ${[
+                { k: 'lista_clases', ic: 'fa-chalkboard', lbl: 'Lista de clases regulares' },
+                { k: 'progreso', ic: 'fa-chart-line', lbl: 'Mi progreso' },
+                { k: 'tareas', ic: 'fa-file-lines', lbl: 'Lista de tareas' }
+              ].map(it => `
+                <button type="button" onclick="m3SimState.stuView='${it.k}'; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                        class="w-full px-2 py-1.5 rounded-lg text-left flex items-center gap-2 transition cursor-pointer ${view===it.k ? 'bg-slate-200/80 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-200/40'}">
+                  <i class="fa-solid ${it.ic} text-[10px] w-3.5 text-center ${view===it.k ? 'text-slate-900' : 'text-slate-400'}"></i>
+                  <span class="truncate">${it.lbl}</span>
+                </button>
+              `).join('')}
+            </div>
+            <div class="space-y-0.5 pt-1">
+              <div class="px-2 text-[9.5px] font-semibold text-slate-400">Mi aprendizaje</div>
+              ${[
+                { k: 'autonomo', ic: 'fa-graduation-cap', lbl: 'Lista de Aprendizaje autón...' },
+                { k: 'fallos', ic: 'fa-list-check', lbl: 'Libreta de fallos' }
+              ].map(it => `
+                <button type="button" onclick="m3SimState.stuView='${it.k}'; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                        class="w-full px-2 py-1.5 rounded-lg text-left flex items-center gap-2 transition cursor-pointer ${view===it.k ? 'bg-slate-200/80 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-200/40'}">
+                  <i class="fa-solid ${it.ic} text-[10px] w-3.5 text-center ${view===it.k ? 'text-slate-900' : 'text-slate-400'}"></i>
+                  <span class="truncate">${it.lbl}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="p-2.5 border-t border-slate-200">
+            <div class="w-full py-1.5 px-2 rounded-lg border border-slate-200 bg-white text-[10px] font-semibold text-slate-600 text-center">
+              <i class="fa-solid fa-house mr-1 text-[9px]"></i>Ir a Lista de Aulas
+            </div>
+          </div>
+        </div>
+      `;
+
+      const topBar = (breadcrumbLabel) => `
+        <div class="px-4 py-2 bg-white border-b border-slate-200 flex items-center justify-between text-[11px] shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-emerald-50 text-[#059669] font-bold shrink-0">Estudiante</span>
+            <span class="text-slate-400 truncate">${breadcrumbLabel}</span>
+          </div>
+          <span title="Carlos Hernández Aguilar (student@demo.aidt)" class="w-6 h-6 rounded-full bg-[#F97316] text-white font-bold text-[10px] flex items-center justify-center shrink-0">CH</span>
+        </div>
+      `;
+
+      let mainStuBody = '';
+
+      if (view === 'aprender') {
+        const activeAuto = m3SimState.stuAutoCards.find(c => c.id === m3SimState.stuActiveAutoId);
+        const activeFallo = m3SimState.stuFallosCards.find(c => c.id === m3SimState.stuActiveFalloId);
+        const allowedSlides = activeAuto
+          ? activeAuto.slides
+          : (activeFallo ? activeFallo.wrongSlides : [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        const curS = allowedSlides.includes(sIdx) ? sIdx : allowedSlides[0];
+        const pickedAns = m3SimState.stuSelectedAnswers[curS] || null;
+        const isResultShown = !!m3SimState.stuShowResults[curS];
+
+        mainStuBody = `
+          <div class="flex flex-col flex-1 h-full bg-white overflow-hidden">
+            <div class="px-3.5 py-2 bg-white border-b border-slate-200 flex items-center justify-between text-[11px] shrink-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <button type="button" onclick="m3SimState.stuView='lista_clases'; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                        class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold flex items-center gap-1 cursor-pointer shrink-0">
+                  <span>‹ Lista de clases regulares</span>
+                </button>
+                <span class="font-extrabold text-slate-900">Aprender</span>
+                <span class="text-slate-500 truncate hidden sm:inline">Clase de Matemática – Clase de Matemática 6° grado</span>
+              </div>
+              <span class="w-6 h-6 rounded-full bg-[#F97316] text-white font-bold text-[10px] flex items-center justify-center shrink-0">CH</span>
+            </div>
+
+            <div class="grid grid-cols-12 flex-1 overflow-hidden">
+              <!-- Student Left Exercise List with Live Timer -->
+              <div class="col-span-4 border-r border-slate-200 p-2.5 bg-[#FBFBFD] overflow-y-auto custom-scroll space-y-2 text-[10.5px]">
+                <div class="flex items-center justify-between text-slate-500 border-b border-slate-100 pb-1.5">
+                  <span>‹ Lista de clases: 1 / 30 ›</span>
+                  <span>×</span>
+                </div>
+                <div class="space-y-1">
+                  <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9.5px] font-bold">En público</span>
+                  <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-[#F97316]" style="width:${activeAuto ? activeAuto.pct : (activeFallo ? activeFallo.pct : 15)}%;"></div>
+                  </div>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-white p-2 space-y-1">
+                  <div class="font-extrabold text-slate-900 pb-1 flex items-center gap-1.5">
+                    <span class="w-4 h-4 rounded-full bg-orange-100 text-[#F97316] flex items-center justify-center text-[9px]">→</span>
+                    <span>${activeFallo ? 'Libreta de fallos' : (activeAuto ? 'Aprendizaje autónomo' : 'Repaso y anticipación')}</span>
+                  </div>
+                  ${allowedSlides.map(num => `
+                    <button type="button" onclick="selectM3StudentSlide(${num})"
+                            class="w-full px-2 py-1 rounded-lg flex items-center gap-2 text-left transition cursor-pointer ${curS===num ? 'bg-blue-50/90 font-bold text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
+                      <span class="w-2.5 h-2.5 rounded-full border border-dashed ${m3SimState.stuShowResults[num] ? 'border-[#10B981] bg-emerald-100' : 'border-slate-300'} shrink-0"></span>
+                      <span id="m3StuTimer_${num}" class="font-mono text-[9.5px] text-slate-400">${formatM3Timer(m3SimState.stuSlideTimers[num] || 0)}</span>
+                      <span>T${num}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- Student Center Question + Whiteboard + Reference Material -->
+              <div class="${m3SimState.stuRefOpen ? 'col-span-5 border-r border-slate-200' : 'col-span-8'} p-3 flex flex-col justify-between overflow-y-auto custom-scroll relative ${m3SimState.stuWhiteboardOpen ? 'ring-2 ring-inset ring-[#2563EB]' : ''}">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-1.5 shrink-0">
+                  <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-regular fa-rectangle-list"></i></span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="m3SimState.stuWhiteboardOpen=!m3SimState.stuWhiteboardOpen; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                            title="Pizarra" class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs cursor-pointer ${m3SimState.stuWhiteboardOpen ? 'bg-emerald-50 border-emerald-400 text-emerald-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                      <i class="fa-solid fa-paintbrush"></i>
+                    </button>
+                    <button type="button" onclick="m3SimState.stuRefOpen=!m3SimState.stuRefOpen; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                            title="Material de referencia" class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs cursor-pointer ${m3SimState.stuRefOpen ? 'bg-emerald-50 border-emerald-400 text-emerald-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                      <i class="fa-solid fa-puzzle-piece"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Floating Student Whiteboard Toolbar (Exact screenshot) -->
+                ${m3SimState.stuWhiteboardOpen ? `
+                  <div class="my-1.5 mx-auto px-3 py-1.5 rounded-2xl bg-white border border-slate-200 shadow-lg flex flex-col items-center gap-1.5 z-20">
+                    <div class="flex items-center gap-1.5 text-[10px]">
+                      <span class="w-5 h-5 rounded flex items-center justify-center text-slate-500"><i class="fa-regular fa-hand"></i></span>
+                      <span class="w-5 h-5 rounded flex items-center justify-center text-slate-500"><i class="fa-solid fa-arrow-pointer"></i></span>
+                      <span class="w-5 h-5 rounded bg-slate-900 text-white flex items-center justify-center"><i class="fa-solid fa-pencil"></i></span>
+                      <span class="w-5 h-5 rounded flex items-center justify-center text-slate-500"><i class="fa-solid fa-eraser"></i></span>
+                      <span class="w-5 h-5 rounded flex items-center justify-center text-slate-500 font-serif font-bold">T</span>
+                      <span class="w-5 h-5 rounded flex items-center justify-center text-slate-500">╱</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      ${['#0F172A','#8B5CF6','#2563EB','#10B981','#EF4444','#F59E0B','#F472B6'].map(c => `
+                        <button type="button" onclick="m3SimState.stuWbColor='${c}'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                                class="w-3.5 h-3.5 rounded-full cursor-pointer ${m3SimState.stuWbColor===c ? 'ring-2 ring-offset-1 ring-slate-800' : ''}" style="background:${c};"></button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+
+                <div class="my-auto py-1 ${m3SimState.stuWbGrid ? 'bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:12px_12px]' : ''}">
+                  ${renderMathCapacitySlideHTML(m3SimState.stuLessonNum || 1, curS, true, pickedAns, isResultShown, 'selectM3StudentAnswer')}
+                </div>
+
+                ${m3SimState.stuWhiteboardOpen ? `
+                  <div class="mx-auto mb-1.5 px-3 py-1.5 rounded-2xl bg-white border border-slate-200 shadow-md flex items-center gap-2.5 text-[10px]">
+                    <span class="text-[#2563EB] font-bold"><i class="fa-solid fa-pencil mr-1"></i>Escritura a mano</span>
+                    <button type="button" onclick="m3SimState.stuWbGrid=!m3SimState.stuWbGrid; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="font-semibold text-slate-600 cursor-pointer">Cuadrícula: ${m3SimState.stuWbGrid ? 'ON' : 'OFF'}</button>
+                    <button type="button" onclick="m3SimState.stuWhiteboardOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="px-2.5 py-1 rounded-lg bg-[#0F172A] text-white font-bold cursor-pointer">Listo</button>
+                  </div>
+                ` : ''}
+
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10.5px] shrink-0">
+                  <button type="button" onclick="const pos=allowedSlides.indexOf(${curS}); if(pos>0) selectM3StudentSlide(allowedSlides[pos-1]);" class="text-slate-500 hover:text-slate-900 cursor-pointer">‹ Anterior</button>
+                  <button type="button" ${pickedAns ? '' : 'disabled'} onclick="revealM3StudentResult()"
+                          class="px-4 py-1.5 rounded-lg font-bold transition ${pickedAns ? 'bg-[#0F172A] hover:bg-[#2563EB] text-white cursor-pointer' : 'bg-slate-300 text-white cursor-not-allowed'}">
+                    Ver resultados
+                  </button>
+                  <button type="button" onclick="const pos=allowedSlides.indexOf(${curS}); if(pos<allowedSlides.length-1) selectM3StudentSlide(allowedSlides[pos+1]);" class="text-slate-500 hover:text-slate-900 cursor-pointer">Siguiente ›</button>
+                </div>
+              </div>
+
+              <!-- Student Reference Material Read-Only Drawer (reflects Teacher uploaded materials!) -->
+              ${m3SimState.stuRefOpen ? `
+                <div class="col-span-3 p-2.5 bg-white flex flex-col justify-between overflow-y-auto custom-scroll text-[10.5px]">
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                      <span class="font-extrabold text-slate-900">Material de referencia</span>
+                      <button type="button" onclick="m3SimState.stuRefOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
+                    </div>
+                    ${teacherRefMats.length === 0 ? `
+                      <div class="py-12 text-center text-slate-400 space-y-2">
+                        <i class="fa-solid fa-magnifying-glass text-2xl text-slate-300"></i>
+                        <p class="text-[10px]">No se han añadido materiales de referencia.</p>
+                      </div>
+                    ` : teacherRefMats.map(mat => `
+                      <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+                        <div class="font-bold text-slate-900">${mat.title}</div>
+                        ${mat.dataUrl && mat.fileType === 'image' ? `<img src="${mat.dataUrl}" class="w-full max-h-24 object-contain rounded">` : ''}
+                        ${mat.body ? `<p class="text-slate-600 text-[10px]">${mat.body}</p>` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      } else if (view === 'lista_clases') {
+        mainStuBody = `
+          <div class="flex flex-1 overflow-hidden">
+            ${stuSidebar}
+            <div class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll">
+              ${topBar('Espacio de clase / Lista de clases regulares')}
+              <div class="p-5 space-y-4">
+                <div>
+                  <span class="px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] text-[10px] font-bold">Clase</span>
+                  <h4 class="text-lg font-extrabold text-slate-900 mt-1">6A Clase de Matemática</h4>
+                  <div class="text-[11px] text-slate-400">Sin introducción de clase</div>
+                </div>
+                <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 text-xs">
+                  <div class="p-3.5 bg-slate-50/60 font-extrabold text-slate-900">📖 01 · Repaso</div>
+                  ${[
+                    { n: 1, t: '(1) 2.8.2.1 Comparemos la capacidad de recipientes', pct: '15%' },
+                    { n: 2, t: '(2) 2.8.2.2 Conozcamos el litro como unidad de medida', pct: '0%' },
+                    { n: 3, t: '(3) 2.9.1.1 El tiempo', pct: '0%' },
+                    { n: 4, t: '(4) 2.9.1.2 La hora', pct: '0%' },
+                    { n: 5, t: '(5) 2.9.1.3 Las horas del día', pct: '0%' }
+                  ].map(ls => `
+                    <div onclick="m3SimState.stuLessonNum=${ls.n <= 2 ? ls.n : 1}; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                         class="p-3.5 hover:bg-blue-50/50 flex items-center justify-between gap-2 cursor-pointer transition">
+                      <div class="space-y-1">
+                        <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9.5px] font-bold">En público</span>
+                        <div class="font-bold text-slate-900 hover:text-[#2563EB]">${ls.t}</div>
+                      </div>
+                      <span class="font-mono text-[10.5px] text-slate-400">${ls.pct}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (view === 'progreso') {
+        mainStuBody = `
+          <div class="flex flex-1 overflow-hidden">
+            ${stuSidebar}
+            <div class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll">
+              ${topBar('Espacio de clase / Mi progreso')}
+              <div class="p-5 space-y-4 text-xs">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-8 h-8 rounded-xl bg-[#EC4899] text-white flex items-center justify-center font-mono text-[10px] font-extrabold">○=<br>×≡</span>
+                  <h4 class="text-base font-extrabold text-slate-900">Clase de Matemática · Carlos Hernández Aguilar Aprendizaje · Panel de control</h4>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                  <div class="md:col-span-4 p-4 rounded-2xl bg-white border border-slate-200 flex flex-col items-center justify-center text-center space-y-2">
+                    <div class="w-14 h-14 rounded-full bg-[#1A64FF] text-white font-extrabold flex items-center justify-center">Carlos</div>
+                    <div class="font-extrabold text-slate-900">Carlos Hernández Aguilar</div>
+                    <div class="p-2 rounded-xl border border-slate-200 text-[10px] text-slate-600 w-full">Aprendizaje reciente: <strong>Repaso y anticipación</strong></div>
+                  </div>
+                  <div class="md:col-span-8 grid grid-cols-2 gap-3">
+                    <div class="p-3.5 rounded-2xl bg-white border border-slate-200">
+                      <div class="font-bold text-slate-700">Clases completadas</div>
+                      <div class="text-2xl font-extrabold text-slate-900 mt-1">41.2<span class="text-xs">%</span></div>
+                      <div class="text-[10px] text-slate-400">35 de 85 actividades completadas</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-white border border-slate-200">
+                      <div class="font-bold text-slate-700">Promedio de tasa de respuestas correctas</div>
+                      <div class="text-2xl font-extrabold text-slate-900 mt-1">52<span class="text-xs">%</span></div>
+                      <div class="text-[10px] text-emerald-600 font-semibold">Correctas 12 • Incorrectas 9</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-white border border-slate-200">
+                      <div class="font-bold text-slate-700">Tasa de finalización de preguntas</div>
+                      <div class="text-xl font-extrabold text-slate-900 mt-1">40<span class="text-xs">%</span></div>
+                      <div class="text-[10px] text-slate-400">Completadas 21 · 32 incompletos</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-white border border-slate-200">
+                      <div class="font-bold text-slate-700">Tasa de finalización de actividades</div>
+                      <div class="text-xl font-extrabold text-slate-900 mt-1">44<span class="text-xs">%</span></div>
+                      <div class="text-[10px] text-slate-400">Completadas 14 · 18 incompletas</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (view === 'tareas') {
+        const assignedList = teacherTasks.length > 0 ? teacherTasks : [
+          { title: '[Refuerzo] Aprendizaje personalizado · (1) 2.8.2.1 Comparemos la capacidad de recipientes', period: '2026-12-01 ~', slides: [1, 3, 7] }
+        ];
+        mainStuBody = `
+          <div class="flex flex-1 overflow-hidden">
+            ${stuSidebar}
+            <div class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll">
+              ${topBar('Espacio de clase / Lista de tareas')}
+              <div class="p-5 space-y-3 text-xs">
+                <h4 class="text-base font-extrabold text-slate-900">Lista de tareas asignadas por el docente</h4>
+                ${assignedList.map(tk => `
+                  <div onclick="m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                       class="p-4 rounded-2xl bg-white border border-slate-200 hover:border-[#2563EB] flex items-center justify-between gap-3 cursor-pointer transition">
+                    <div>
+                      <span class="px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] text-[10px] font-bold">Aprendizaje personalizado</span>
+                      <div class="font-extrabold text-slate-900 mt-1">${tk.title}</div>
+                      <div class="text-[10.5px] text-slate-400 mt-0.5">Período: ${tk.period || '2026-12-01 ~'}</div>
+                    </div>
+                    <span class="px-3 py-1.5 rounded-xl bg-[#0F172A] text-white font-bold text-[11px] shrink-0">Resolver ›</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (view === 'autonomo') {
+        mainStuBody = `
+          <div class="flex flex-1 overflow-hidden relative">
+            ${stuSidebar}
+            <div class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll">
+              ${topBar('Mi aprendizaje / Lista de Aprendizaje autónomo')}
+              <div class="p-5 space-y-4 text-xs">
+                <h4 class="text-base font-extrabold text-slate-900">Lista de Aprendizaje autónomo</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${m3SimState.stuAutoCards.map(ac => `
+                    <div onclick="m3SimState.stuActiveAutoId='${ac.id}'; m3SimState.stuActiveFalloId=null; m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=${ac.slides[0] || 1}; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                         class="p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-[#F97316] cursor-pointer space-y-2 transition">
+                      <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-graduation-cap"></i></span>
+                        <span class="px-2.5 py-0.5 rounded-full font-mono text-[10.5px] font-extrabold border-2 ${ac.pct > 0 ? 'border-[#F97316] text-[#EA580C] bg-orange-50' : 'border-slate-200 text-slate-500'}">${ac.pct}%</span>
+                      </div>
+                      <div class="font-extrabold text-slate-900 text-sm">${ac.date}</div>
+                      <div class="text-[10.5px] text-slate-500 truncate">${ac.title}</div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="pt-2 space-y-2">
+                  <div class="text-sm font-extrabold text-slate-900">Enviar tutorial</div>
+                  <div class="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100">
+                    ${[
+                      { stage: 'Repaso y anticipación', sub: 'Repaso / (1) 2.8.2.1 Comparemos la capacidad de recipientes', cnt: '9 preguntas / 2 actividades', acc: '77.8%', slides: [1, 2, 3, 4, 5] },
+                      { stage: 'Comprensión', sub: 'Repaso / (2) 2.8.2.2 Conozcamos el litro como unidad de medida', cnt: '6 preguntas / 3 actividades', acc: '100%', slides: [1, 2, 3] },
+                      { stage: 'Práctica independiente', sub: 'Repaso / (1) 2.8.2.1 Comparemos la capacidad de recipientes', cnt: '7 preguntas / 5 actividades', acc: '88.9%', slides: [2, 4, 6, 8] }
+                    ].map(row => `
+                      <div class="p-3 flex items-center justify-between gap-2 hover:bg-slate-50">
+                        <div class="min-w-0">
+                          <div class="font-bold text-slate-900">${row.stage}</div>
+                          <div class="text-[10px] text-slate-400 truncate">${row.sub}</div>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                          <span class="text-[10px] text-slate-500 hidden sm:inline">${row.cnt}</span>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${row.acc==='100%' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'}">${row.acc}</span>
+                          <button type="button" onclick="triggerM3StudentSelfAssign('autonomo', '${row.stage} · ${row.sub}', ${JSON.stringify(row.slides)})"
+                                  title="Autoenviar ejercicios para reforzar"
+                                  class="w-7 h-7 rounded-lg hover:bg-blue-50 text-slate-600 hover:text-[#2563EB] flex items-center justify-center cursor-pointer">
+                            <i class="fa-regular fa-paper-plane"></i>
+                          </button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            ${m3SimState.stuSendingAiOverlay ? `
+              <div class="absolute inset-0 bg-slate-950/45 z-30 flex items-center justify-center p-4">
+                <div class="bg-white rounded-2xl p-6 max-w-xs w-full text-center space-y-3 shadow-2xl">
+                  <div class="font-extrabold text-sm text-slate-900">Recomendaciones de aprendizaje de IA</div>
+                  <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 mx-auto flex items-center justify-center text-xl"><i class="fa-solid fa-pencil"></i></div>
+                  <div class="text-xs text-slate-600">Enviando problemas</div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else {
+        // Libreta de fallos (orange cards + Enviar respuesta incorrecta)
+        mainStuBody = `
+          <div class="flex flex-1 overflow-hidden relative">
+            ${stuSidebar}
+            <div class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll">
+              ${topBar('Mi aprendizaje / Libreta de fallos')}
+              <div class="p-5 space-y-4 text-xs">
+                <h4 class="text-base font-extrabold text-slate-900">Libreta de fallos</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${m3SimState.stuFallosCards.map(fc => `
+                    <div onclick="m3SimState.stuActiveFalloId='${fc.id}'; m3SimState.stuActiveAutoId=null; m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=${fc.wrongSlides[0] || 1}; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                         class="p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-[#F97316] cursor-pointer space-y-2 transition">
+                      <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-[#F97316] text-white flex items-center justify-center font-mono text-[10px] font-extrabold">○=<br>×≡</span>
+                        <span class="px-2.5 py-0.5 rounded-full font-mono text-[10.5px] font-extrabold border-2 ${fc.pct > 0 ? 'border-[#F97316] text-[#EA580C] bg-orange-50' : 'border-slate-200 text-slate-500'}">${fc.pct}%</span>
+                      </div>
+                      <div class="font-extrabold text-slate-900 text-sm">${fc.date}</div>
+                      <div class="text-[10.5px] text-slate-500 truncate">${fc.title}</div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="pt-2 space-y-2">
+                  <div class="text-sm font-extrabold text-slate-900">Enviar respuesta incorrecta</div>
+                  <div class="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100">
+                    ${[
+                      { stage: 'Repaso y anticipación', sub: 'Repaso / (1) 2.8.2.1 Comparemos la capacidad de recipientes', cnt: '3 preguntas incorrectas', acc: '33%', wrongSlides: [1, 5, 8] },
+                      { stage: 'Práctica', sub: 'Repaso / (2) 2.8.2.2 Conozcamos el litro como unidad de medida', cnt: '2 preguntas incorrectas', acc: '57%', wrongSlides: [2, 4] }
+                    ].map(row => `
+                      <div class="p-3 flex items-center justify-between gap-2 hover:bg-slate-50">
+                        <div class="min-w-0">
+                          <div class="font-bold text-slate-900">${row.stage}</div>
+                          <div class="text-[10px] text-slate-400 truncate">${row.sub}</div>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                          <span class="text-[10px] text-slate-500 hidden sm:inline">${row.cnt}</span>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600">${row.acc}</span>
+                          <button type="button" onclick="triggerM3StudentSelfAssign('fallos', '${row.stage} · ${row.sub}', ${JSON.stringify(row.wrongSlides)})"
+                                  title="Reintentar solo preguntas incorrectas"
+                                  class="w-7 h-7 rounded-lg hover:bg-orange-50 text-slate-600 hover:text-[#F97316] flex items-center justify-center cursor-pointer">
+                            <i class="fa-regular fa-paper-plane"></i>
+                          </button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            ${m3SimState.stuSendingAiOverlay ? `
+              <div class="absolute inset-0 bg-slate-950/45 z-30 flex items-center justify-center p-4">
+                <div class="bg-white rounded-2xl p-6 max-w-xs w-full text-center space-y-3 shadow-2xl">
+                  <div class="font-extrabold text-sm text-slate-900">Recomendaciones de aprendizaje de IA</div>
+                  <div class="w-12 h-12 rounded-2xl bg-orange-100 text-[#F97316] mx-auto flex items-center justify-center text-xl"><i class="fa-solid fa-pencil"></i></div>
+                  <div class="text-xs text-slate-600">Enviando problemas</div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      // Overlay when teacher is actively taking roll call ("El profesor está pasando lista.")
+      const rollCallWaitOverlay = m3SimState.attendanceModalOpen ? `
+        <div class="absolute inset-0 bg-slate-950/35 z-30 flex items-center justify-center p-4">
+          <div style="background-color:#FFFFFF;" class="bg-white rounded-2xl p-6 max-w-xs w-full text-center space-y-3 shadow-2xl border border-slate-200">
+            <div class="w-14 h-14 rounded-2xl bg-purple-100 text-purple-600 mx-auto flex items-center justify-center text-2xl">
+              <i class="fa-solid fa-calendar-check"></i>
+            </div>
+            <div class="text-sm font-extrabold text-slate-900">El profesor está pasando lista.</div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">Por favor, espera un momento. ¡La clase comenzará pronto!</p>
+          </div>
+        </div>
+      ` : '';
+
+      return `
+        <div class="relative flex flex-col flex-1 h-full bg-white overflow-hidden">
+          ${mainStuBody}
+          ${rollCallWaitOverlay}
+        </div>
+      `;
+    }
+
     function renderM3RealtimeAttendanceSimulator(container) {
       const mod = ALL_MODULES_MASTER.find(m => m.id === "M3");
       let pct = 0;
@@ -8632,16 +9468,16 @@ function formatVideoEmbedUrl(rawUrl) {
       };
 
       const roster = [
-        { num: 1, name: "Hernández Aguilar, Carlos", demo: true, statusOn: "Asistencia", dot: "bg-emerald-500", state: "En curso", time: "00:10:50" },
-        { num: 2, name: "Alvarado Guerrero, Jake Santiago", statusOn: "Ausente", dot: "bg-slate-300", state: "✗ A", time: "00:01:44" },
-        { num: 3, name: "Bonilla Castro, María Fernanda", statusOn: "Ausente", dot: "bg-slate-300", state: "", time: "00:00:00" },
-        { num: 4, name: "Cruz Hernández, Diego Alejandro", statusOn: "Ausente", dot: "bg-slate-300", state: "○ B", time: "00:00:48" },
-        { num: 5, name: "Escobar Mejía, Valeria Sofía", statusOn: "Ausente", dot: "bg-slate-300", state: "✗ A", time: "00:00:49" },
-        { num: 6, name: "Flores Ramírez, José Daniel", statusOn: "Ausente", dot: "bg-slate-300", state: "", time: "00:00:00" },
-        { num: 7, name: "García López, Camila Andrea", statusOn: "Ausente", dot: "bg-slate-300", state: "○ B", time: "00:01:50" },
-        { num: 8, name: "Henríquez Portillo, Luis Fernando", statusOn: "Ausente", dot: "bg-slate-300", state: "○ B", time: "00:00:59", targetDevice: true },
-        { num: 9, name: "Iraheta Molina, Ana Gabriela", statusOn: "Ausente", dot: "bg-slate-300", state: "", time: "00:00:00" },
-        { num: 10, name: "Juárez Rivas, Carlos Eduardo", statusOn: "Ausente", dot: "bg-slate-300", state: "○ B", time: "00:01:26" }
+        { num: 1, name: "Hernández Aguilar, Carlos", demo: true, statusOn: "Asistencia", dot: "bg-rose-500", state: "En curso", time: "00:00:17" },
+        { num: 2, name: "Alvarado Guerrero, Jake Santiago", statusOn: "Asistencia", dot: "bg-emerald-500", state: "× A", time: "00:01:44" },
+        { num: 3, name: "Bonilla Castro, María Fernanda", statusOn: "Asistencia", dot: "bg-slate-300", state: "", time: "00:00:00" },
+        { num: 4, name: "Cruz Hernández, Diego Alejandro", statusOn: "Asistencia", dot: "bg-emerald-500", state: "○ B", time: "00:00:48" },
+        { num: 5, name: "Escobar Mejía, Valeria Sofía", statusOn: "Asistencia", dot: "bg-emerald-500", state: "× A", time: "00:00:49" },
+        { num: 6, name: "Flores Ramírez, José Daniel", statusOn: "Asistencia", dot: "bg-slate-300", state: "", time: "00:00:00" },
+        { num: 7, name: "García López, Camila Andrea", statusOn: "Asistencia", dot: "bg-emerald-500", state: "○ B", time: "00:01:50" },
+        { num: 8, name: "Henríquez Portillo, Luis Fernando", statusOn: "Comprobar", dot: "bg-emerald-500", state: "○ B", time: "00:00:59", targetDevice: true },
+        { num: 9, name: "Iraheta Molina, Ana Gabriela", statusOn: "Asistencia", dot: "bg-slate-300", state: "", time: "00:00:00" },
+        { num: 10, name: "Juárez Rivas, Carlos Eduardo", statusOn: "Asistencia", dot: "bg-emerald-500", state: "○ B", time: "00:01:26" }
       ];
 
       let viewportHTML = "";
@@ -8652,62 +9488,77 @@ function formatVideoEmbedUrl(rawUrl) {
       } else if (m3SimState.step === 3) {
         viewportHTML = renderSharedListaDeAulas("6A-math", "m3SimState.step=4; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))", "Ingresa al aula 6A Clase de Matemática.");
       } else if (m3SimState.step === 4) {
-        // Step 4: Preview Clase de hoy -> click Clase regular en tiempo real
+        // Step 4: Preview Clase de hoy (exact screenshot of 6A Clase de Matemática) -> click Clase regular en tiempo real
         viewportHTML = `
           <div class="flex flex-1 min-h-full bg-white">
             ${renderAidtClassSidebar('hoy', '6A Clase de M...', 'onM3SidebarNav')}
             <div class="flex-1 p-6 bg-[#FBFBFD] space-y-5">
               <div class="flex items-center justify-between text-xs border-b border-slate-200/70 pb-2.5">
                 <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] font-bold">Profesor</span><span class="text-slate-400">Espacio de clase / <strong class="text-slate-800">Clase de hoy</strong></span></div>
-                <span class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center justify-center">ML</span>
+                <span class="w-7 h-7 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center">ML</span>
               </div>
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                   <div class="w-10 h-10 rounded-xl bg-[#EC4899] text-white flex items-center justify-center text-xs font-mono font-extrabold">○=<br>×≡</div>
                   <div><h4 class="text-base font-extrabold text-slate-900">Clase de Matemática</h4><div class="text-[11px] text-slate-500">6° grado, sección "A"</div></div>
                 </div>
-                <span class="text-xs font-bold text-slate-700">martes, 24 de nov de 2026</span>
+                <span class="text-xs font-bold text-slate-700">jueves, 26 de nov de 2026</span>
               </div>
               <div class="p-5 rounded-2xl bg-gradient-to-r from-white to-indigo-50/70 border border-indigo-200 flex items-center justify-between gap-4">
                 <div>
                   <div class="text-[11px] font-bold text-[#1A64FF]">● Clase de hoy • Repaso</div>
                   <div class="text-lg font-extrabold text-slate-900 mt-1">(5) 2.9.1.3 Las horas del día</div>
-                  <div class="text-[11px] text-slate-500 mt-0.5">a. m. y p. m.</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">🏷️ a. m. y p. m.</div>
                 </div>
                 <button type="button" onclick="clearSimMistakeToast(); m3SimState.step=5; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="px-5 py-2.5 rounded-xl bg-[#6366F1] hover:bg-indigo-600 text-white text-xs font-bold cursor-pointer">Iniciar clase ›</button>
               </div>
-              <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-slate-700">
-                Selecciona <strong>Clase regular en tiempo real</strong> en el menú lateral izquierdo (o presiona <strong>Iniciar clase</strong>) para abrir el entorno de previsualización y asistencia.
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2 text-xs">
+                  <div class="font-extrabold text-slate-900">Progreso general</div>
+                  <div class="text-[11px] text-slate-500">Clases Completadas a la fecha: <strong>5</strong> de 10</div>
+                  <div class="text-2xl font-extrabold text-slate-900">80.1<span class="text-xs">%</span></div>
+                </div>
+                <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2 text-xs">
+                  <div class="font-extrabold text-slate-900">Resumen de la clase anterior</div>
+                  <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200">
+                    <div class="text-[10px] font-bold text-amber-700">En curso: 20%</div>
+                    <div class="font-extrabold text-slate-900 mt-0.5">(4) 2.9.1.2 La hora</div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         `;
       } else {
-        // Step 5: Exact 3-Column "Clase regular en tiempo real" + Modal "Lista de asistencia" (Pages 165–173)
-        viewportHTML = `
-          <div class="relative flex flex-1 min-h-full bg-white">
-            ${renderAidtClassSidebar('realtime', '6A Clase de M...', 'onM3SidebarNav')}
-            <div class="flex-1 flex flex-col min-w-0">
+        // Step 5: Exact Teacher View + Simultaneous Split-Screen Vista de docente | Vista de estudiante when Pasar lista is open or completed!
+        const showDualScreens = m3SimState.attendanceModalOpen || m3SimState.attendanceClosedAfterOn;
+        const curRtSlide = m3SimState.rtSlideIdx || 1;
+        const tSlidesList = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+        const teacherLeftWorkspace = `
+          <div class="relative flex flex-1 h-full bg-white overflow-hidden">
+            ${showDualScreens ? '' : renderAidtClassSidebar('realtime', '6A Clase de M...', 'onM3SidebarNav')}
+            <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
               <!-- Top Bar with Purple "Pasar lista" button -->
-              <div class="px-5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-white">
-                <div class="flex items-center gap-2 text-xs">
-                  <span class="px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] font-bold">Profesor</span>
-                  <span class="text-slate-400">Espacio de clase / <strong class="text-slate-800">Clase regular en tiempo real</strong></span>
+              <div class="px-4 py-2 border-b border-slate-200 flex items-center justify-between gap-2 bg-white shrink-0">
+                <div class="flex items-center gap-2 text-xs min-w-0">
+                  <span class="px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] font-bold shrink-0">Profesor</span>
+                  <span class="text-slate-400 truncate">Espacio de clase / <strong class="text-slate-800">Clase regular en tiempo real</strong></span>
                 </div>
-                <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-2 shrink-0">
                   <button type="button" onclick="clearSimMistakeToast(); m3SimState.attendanceModalOpen=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
-                          class="px-4 py-1.5 rounded-xl bg-[#6D28D9] hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                          class="px-3.5 py-1.5 rounded-xl bg-[#6D28D9] hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
                     Pasar lista
                   </button>
-                  <span class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center justify-center">ML</span>
+                  <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center">ML</span>
                 </div>
               </div>
 
-              <!-- 3-Column Split matching Page 165 -->
-              <div class="grid grid-cols-1 lg:grid-cols-12 flex-1 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+              <!-- 3-Column Teacher Split -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
                 <!-- Left Structure Panel (3 cols) -->
-                <div class="lg:col-span-3 p-3.5 bg-[#FBFBFD] space-y-3 text-xs">
-                  <div class="flex items-center justify-between text-[11px] text-slate-500 border-b border-slate-200 pb-2">
+                <div class="lg:col-span-3 p-3 bg-[#FBFBFD] space-y-2.5 text-xs overflow-y-auto custom-scroll">
+                  <div class="flex items-center justify-between text-[11px] text-slate-500 border-b border-slate-200 pb-1.5">
                     <span>‹ Lista de clases: 1 / 7 ›</span>
                     <span>×</span>
                   </div>
@@ -8716,71 +9567,61 @@ function formatVideoEmbedUrl(rawUrl) {
                     <div class="font-extrabold text-slate-900 leading-snug">(1) 2.8.2.1 Comparemos la capacidad de recipientes</div>
                     <div class="text-[10.5px] text-slate-400">Repaso</div>
                   </div>
-                  <div class="p-2.5 rounded-xl bg-white border border-slate-200 space-y-1 text-[11px]">
+                  <div class="p-2 rounded-xl bg-white border border-slate-200 space-y-1 text-[11px]">
                     <div class="font-bold text-slate-800 pb-1">Repaso y anticipación</div>
-                    <div class="px-2 py-1.5 rounded-lg bg-emerald-50 text-emerald-900 font-bold">6/10 · T1</div>
-                    <div class="px-2 py-1 text-slate-500">6/10 · T2</div>
-                    <div class="px-2 py-1 text-slate-500">6/10 · T3</div>
-                    <div class="px-2 py-1 text-slate-500">5/10 · T4</div>
-                    <div class="px-2 py-1 text-slate-500">4/10 · T5</div>
+                    ${tSlidesList.map(n => `
+                      <button type="button" onclick="m3SimState.rtSlideIdx=${n}; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                              class="w-full text-left px-2 py-1 rounded-lg flex items-center gap-1.5 cursor-pointer ${curRtSlide===n ? 'bg-emerald-50 text-emerald-900 font-bold' : 'text-slate-500 hover:bg-slate-50'}">
+                        <span class="font-mono text-[9.5px] text-slate-400">${n <= 3 ? '6/10' : (n === 4 ? '5/10' : '4/10')}</span>
+                        <span>T${n}</span>
+                      </button>
+                    `).join('')}
                     <div class="px-2 py-1.5 text-slate-700 font-semibold border-t border-slate-100 mt-1">Resumen de aprendizaje</div>
                   </div>
                 </div>
 
                 <!-- Center Preview Panel (5 cols) -->
-                <div class="lg:col-span-5 p-4 flex flex-col justify-between bg-white space-y-3">
-                  <div class="flex items-center justify-between border-b border-slate-100 pb-2 text-xs">
+                <div class="lg:col-span-5 p-3.5 flex flex-col justify-between bg-white space-y-2 overflow-y-auto custom-scroll">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-1.5 text-xs shrink-0">
                     <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">Profesor ◂ ▸</span>
                     <span class="px-3 py-1 rounded-lg border border-slate-200 text-slate-600 font-semibold text-[11px]">Modo Clase</span>
                   </div>
-                  <div class="space-y-3 my-auto">
-                    <div class="text-[11px] text-slate-400">Grupo › Repaso y anticipación / ★ T1</div>
-                    <h5 class="text-sm font-extrabold text-slate-900">Elige el objeto que tiene mayor capacidad.</h5>
-                    <div class="grid grid-cols-2 gap-3 text-center">
-                      <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
-                        <div class="text-[10px] font-mono text-slate-500">🥣🥣🥣🥣🥣<br>🥣🥣🥣🥣 (9)</div>
-                        <div class="w-10 h-16 rounded-lg bg-blue-600 mx-auto shadow-xs"></div>
-                        <div class="w-6 h-6 rounded-full border border-slate-400 mx-auto text-xs font-bold flex items-center justify-center">A</div>
-                      </div>
-                      <div class="p-3 rounded-xl border-2 border-emerald-400 bg-emerald-50/40 space-y-2">
-                        <div class="text-[10px] font-mono text-slate-500">🥣🥣🥣🥣🥣🥣<br>🥣🥣🥣🥣🥣 (11)</div>
-                        <div class="w-16 h-12 rounded-b-xl bg-sky-400 mx-auto mt-4 shadow-xs"></div>
-                        <div class="w-6 h-6 rounded-full bg-slate-900 text-white mx-auto text-xs font-bold flex items-center justify-center">B</div>
-                      </div>
-                    </div>
-                    <div class="p-2.5 rounded-xl border border-emerald-300 bg-emerald-50/60 flex items-center justify-between text-xs">
-                      <span class="font-bold text-slate-900">Ⓑ</span>
-                      <span class="text-[11px] font-bold text-emerald-700">Respuesta correcta</span>
-                    </div>
+                  <div class="space-y-2 my-auto">
+                    <div class="text-[10.5px] text-slate-400">Grupo Repaso y anticipación / ★ T${curRtSlide}</div>
+                    ${renderMathCapacitySlideHTML(1, curRtSlide)}
                   </div>
-                  <div class="text-center text-[11px] text-slate-400 border-t border-slate-100 pt-2">‹ Anterior &nbsp; 1 / 10 &nbsp; Siguiente ›</div>
+                  <div class="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100 pt-1.5 shrink-0">
+                    <button type="button" onclick="m3SimState.rtSlideIdx=Math.max(1, ${curRtSlide}-1); renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="cursor-pointer hover:text-slate-800">‹ Anterior</button>
+                    <span class="font-mono font-bold text-slate-700">${curRtSlide} / 10</span>
+                    <button type="button" onclick="m3SimState.rtSlideIdx=Math.min(9, ${curRtSlide}+1); renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="cursor-pointer hover:text-slate-800">Siguiente ›</button>
+                  </div>
                 </div>
 
                 <!-- Right Panel: Detalle por estudiante 10 (4 cols) -->
-                <div class="lg:col-span-4 p-3.5 bg-white space-y-3 text-xs">
+                <div class="lg:col-span-4 p-3 bg-white space-y-2.5 text-xs overflow-y-auto custom-scroll">
                   <div class="flex items-center justify-between">
                     <span class="font-extrabold text-slate-900">Detalle por estudiante <span class="text-emerald-600">10</span></span>
                     <span class="text-slate-400">×</span>
                   </div>
-                  <div class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div class="grid grid-cols-2 gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200/80">
                     <div>
-                      <div class="text-[10px] text-slate-500">Tasa de finalización</div>
-                      <div class="text-lg font-extrabold text-slate-900 mt-0.5">60<span class="text-xs">%</span></div>
+                      <div class="text-[9.5px] text-slate-500">Tasa de finalización</div>
+                      <div class="text-base font-extrabold text-slate-900">60<span class="text-[10px]">%</span></div>
                     </div>
                     <div>
-                      <div class="text-[10px] text-slate-500">Tasa de respuesta</div>
-                      <div class="text-lg font-extrabold text-slate-900 mt-0.5">67<span class="text-xs">%</span></div>
+                      <div class="text-[9.5px] text-slate-500">Tasa de respuesta</div>
+                      <div class="text-base font-extrabold text-slate-900">67<span class="text-[10px]">%</span></div>
                     </div>
                   </div>
-                  <div class="divide-y divide-slate-100 text-[11px] max-h-[340px] overflow-y-auto">
+                  <div class="divide-y divide-slate-100 text-[10.5px]">
                     ${roster.map(st => `
                       <div class="py-1.5 flex items-center justify-between gap-1">
                         <div class="flex items-center gap-1.5 min-w-0">
                           <span class="text-slate-400 w-3.5">${st.num}</span>
-                          <span class="w-2 h-2 rounded-full ${m3SimState.attendanceOn ? st.dot : 'bg-slate-300'} shrink-0"></span>
+                          <span class="w-2 h-2 rounded-full ${st.dot} shrink-0"></span>
                           <span class="truncate font-medium text-slate-800">${st.name}</span>
                         </div>
-                        <span class="font-mono text-[10px] text-slate-400 shrink-0">${st.time}</span>
+                        <span class="font-mono text-[9.5px] text-slate-400 shrink-0">${st.time}</span>
                       </div>
                     `).join('')}
                   </div>
@@ -8788,62 +9629,68 @@ function formatVideoEmbedUrl(rawUrl) {
               </div>
             </div>
 
-            <!-- MODAL: LISTA DE ASISTENCIA (CLON EXACTO PÁGINAS 167–173) -->
+            <!-- MODAL: LISTA DE ASISTENCIA (CLON EXACTO CAPTURAS M3) -->
             ${m3SimState.attendanceModalOpen ? `
-              <div class="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px] z-20 flex items-center justify-center p-4">
-                <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+              <div class="absolute inset-0 bg-slate-950/50 backdrop-blur-[1px] z-20 flex items-center justify-center p-3">
+                <div style="background-color:#FFFFFF;" class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3">
                   <div class="flex items-center justify-between gap-2">
                     <div>
-                      <h4 class="text-base font-extrabold text-slate-900">Lista de asistencia</h4>
-                      <div class="text-xs text-slate-500">24 de noviembre de 2026</div>
+                      <h4 class="text-sm sm:text-base font-extrabold text-slate-900">Lista de asistencia</h4>
+                      <div class="text-xs text-slate-500 mt-0.5">24 de noviembre de 2026</div>
                     </div>
-                    <button type="button" onclick="clearSimMistakeToast(); m3SimState.attendanceOn=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
-                            class="px-3.5 py-2 rounded-xl ${m3SimState.attendanceOn ? 'bg-[#10B981] text-white' : 'bg-[#1A64FF] hover:bg-blue-600 text-white'} text-xs font-bold shadow-xs flex items-center gap-1.5 transition cursor-pointer">
-                      <i class="fa-solid fa-rotate"></i>
+                    <button type="button" onclick="clearSimMistakeToast(); m3SimState.attendanceOn=!m3SimState.attendanceOn; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                            style="background-color:${m3SimState.attendanceOn ? '#16A34A' : '#2563EB'};"
+                            class="px-3.5 py-1.5 rounded-full text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition cursor-pointer">
+                      <i class="fa-solid fa-rotate text-[10px]"></i>
                       <span>${m3SimState.attendanceOn ? 'Pasar lista: ENCENDIDO' : 'Pasar lista: APAGADO'}</span>
                     </button>
                   </div>
 
                   <div class="flex items-center gap-4 text-xs font-bold border-b border-slate-200 pb-2">
-                    <span class="text-slate-900 border-b-2 border-slate-900 pb-1.5">Todo 10</span>
-                    <span class="text-slate-500">Comprobar ${m3SimState.attendanceOn ? '0' : '10'}</span>
-                    <span class="text-slate-500">Ausente ${m3SimState.attendanceOn ? '9' : '0'}</span>
+                    <span class="text-slate-900 border-b-2 border-slate-900 pb-1.5">Todo <span class="text-emerald-600">10</span></span>
+                    <span class="text-slate-500">Comprobar ${m3SimState.attendanceOn ? '1' : '0'}</span>
+                    <span class="text-slate-500">Ausente ${m3SimState.attendanceOn ? '0' : '9'}</span>
                   </div>
 
-                  <div class="max-h-56 overflow-y-auto divide-y divide-slate-100 text-xs pr-1">
+                  <div class="max-h-52 overflow-y-auto custom-scroll divide-y divide-slate-100 text-xs pr-1">
                     ${roster.map(st => {
-                      const statusLabel = !m3SimState.attendanceOn ? 'Comprobar ▾' : (st.statusOn === 'Asistencia' ? 'Asistencia ▾' : 'Ausente ▾');
-                      const pillCls = !m3SimState.attendanceOn
-                        ? 'bg-slate-100 text-slate-700'
-                        : (st.statusOn === 'Asistencia' ? 'bg-purple-100 text-purple-700' : 'bg-amber-100 text-amber-800');
+                      const statusLabel = !m3SimState.attendanceOn
+                        ? (st.demo ? 'Asistencia ▾' : 'Ausente ▾')
+                        : (st.statusOn === 'Asistencia' ? 'Asistencia ▾' : 'Comprobar ▾');
+                      const pillCls = statusLabel.startsWith('Asistencia')
+                        ? 'bg-purple-100 text-purple-700'
+                        : (statusLabel.startsWith('Comprobar') ? 'bg-slate-100 text-slate-700' : 'bg-amber-100 text-amber-800');
                       const isReported = st.targetDevice && m3SimState.deviceReported;
                       return `
                         <div class="py-2 flex items-center justify-between gap-2">
                           <div class="flex items-center gap-2 min-w-0">
                             <span class="text-slate-400 w-4">${st.num}</span>
                             <span class="font-semibold text-slate-800 truncate">${st.name}</span>
-                            ${st.demo ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-[#1A64FF] text-[9.5px] font-bold shrink-0">Estudiante demo</span>` : ''}
+                            ${st.demo ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-[#1A64FF] text-[9px] font-bold shrink-0">Estudiante demo</span>` : ''}
                           </div>
-                          <div class="flex items-center gap-2 shrink-0">
-                            <span class="px-2.5 py-1 rounded-lg ${pillCls} text-[11px] font-bold">${statusLabel}</span>
+                          <div class="flex items-center gap-2 shrink-0 relative group">
+                            <span class="px-2.5 py-1 rounded-lg ${pillCls} text-[10.5px] font-bold">${statusLabel}</span>
                             <button type="button" onclick="${st.targetDevice ? `if(!m3SimState.attendanceOn){showSimMistakeToast('Activa primero Pasar lista: ENCENDIDO.');}else{clearSimMistakeToast(); m3SimState.deviceReported=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));}` : `showSimMistakeToast('Reporta la incidencia técnica en el dispositivo de Henríquez Portillo, Luis Fernando.');`}"
-                                    title="Reportar dispositivo con problema"
                                     class="w-7 h-7 rounded-lg border ${isReported ? 'bg-rose-50 border-rose-400 text-rose-600' : 'border-slate-200 text-slate-400 hover:text-slate-700'} flex items-center justify-center transition cursor-pointer">
                               <i class="fa-solid fa-tablet-screen-button text-xs"></i>
                             </button>
+                            <div class="hidden group-hover:block absolute right-0 bottom-8 z-50 w-52 p-2 rounded-lg bg-[#111827] text-white text-[10px] leading-snug shadow-xl pointer-events-none">
+                              <div class="font-bold">• Dispositivo sin problema</div>
+                              <div class="text-slate-300">Al hacer clic, se cambiará al estado de "Con problema"</div>
+                            </div>
                           </div>
                         </div>
                       `;
                     }).join('')}
                   </div>
 
-                  <div class="space-y-1.5">
+                  <div class="space-y-1">
                     <label class="block text-xs font-extrabold text-slate-800">Notas</label>
-                    <textarea id="m3AttendanceNotesInput" rows="2" oninput="m3SimState.notesText=this.value; m3SimState.notesWritten=(this.value.trim().length>=5);" placeholder="Escribe el contenido" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-[#1A64FF] outline-none">${m3SimState.notesText}</textarea>
+                    <textarea id="m3AttendanceNotesInput" rows="2" oninput="m3SimState.notesText=this.value; m3SimState.notesWritten=(this.value.trim().length>=4);" placeholder="Escribe el contenido" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:border-[#1A64FF] outline-none">${m3SimState.notesText}</textarea>
                   </div>
 
                   <div class="flex justify-end">
-                    <button type="button" onclick="validateM3AttendanceClose()" class="px-5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold cursor-pointer">
+                    <button type="button" onclick="validateM3AttendanceClose()" class="px-5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold cursor-pointer">
                       Cerrar
                     </button>
                   </div>
@@ -8852,9 +9699,38 @@ function formatVideoEmbedUrl(rawUrl) {
             ` : ''}
           </div>
         `;
+
+        if (showDualScreens) {
+          viewportHTML = `
+            <div class="grid grid-cols-1 xl:grid-cols-12 flex-1 h-full overflow-hidden divide-y xl:divide-y-0 xl:divide-x-2 divide-slate-300">
+              <!-- LEFT 6 COLS: VISTA DE DOCENTE -->
+              <div class="xl:col-span-6 flex flex-col h-full overflow-hidden">
+                <div class="px-3 py-1 bg-[#0B0F17] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0">
+                  <span><i class="fa-solid fa-chalkboard-user text-[#60A5FA] mr-1.5"></i>Vista de docente</span>
+                  <span class="text-slate-400 font-mono">Profesor Oficial</span>
+                </div>
+                ${teacherLeftWorkspace}
+              </div>
+
+              <!-- RIGHT 6 COLS: VISTA DE ESTUDIANTE -->
+              <div class="xl:col-span-6 flex flex-col h-full overflow-hidden">
+                <div class="px-3 py-1 bg-[#064E3B] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0">
+                  <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
+                  <span class="text-emerald-200 font-mono">Carlos Hernández Aguilar (CH)</span>
+                </div>
+                ${renderM3StudentRightPaneHTML()}
+              </div>
+            </div>
+          `;
+        } else {
+          viewportHTML = teacherLeftWorkspace;
+        }
       }
 
       container.innerHTML = renderSimulatorShell(mod, pct, urlMap[m3SimState.step], viewportHTML);
+      if (m3SimState.step === 5 && m3SimState.stuView === 'aprender' && !m3StudentTimerInterval) {
+        startM3StudentExerciseTimer();
+      }
     }
 
     function onM3SidebarNav(key) {
@@ -8880,7 +9756,18 @@ function formatVideoEmbedUrl(rawUrl) {
       }
       clearSimMistakeToast();
       m3SimState.attendanceModalOpen = false;
-      completePracticeAndUnlockQuiz('M3');
+      m3SimState.attendanceClosedAfterOn = true;
+      // Mark practice 100% completed and unlock quiz while keeping the split Docente + Estudiante workspace open for interactive exploration!
+      const p = ensureProgressEntry('M3');
+      const isFirstCompletion = !p.practiceCompleted;
+      p.practiceCompleted = true;
+      p.practiceCapturedPct = 100;
+      saveProgressMap();
+      refreshAllWorkspaceUI();
+      if (isFirstCompletion) {
+        syncToGoogleSheetsWebhook(currentUser, 'Práctica 100%: M3');
+      }
+      renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));
     }
 
     // =================================================================================================
