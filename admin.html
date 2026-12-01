@@ -785,22 +785,23 @@
 
           <!-- Form Configuration & Add Question Bar -->
           <div class="exec-card p-5 border-t-4 border-t-[#1A64FF] flex flex-wrap items-center justify-between gap-4">
-            <div class="flex flex-wrap items-center gap-4 text-xs">
+            <div class="flex flex-wrap items-center gap-3.5 text-xs">
               <div class="flex items-center gap-2">
                 <span class="font-semibold text-slate-700">Nota Mínima (%):</span>
                 <input type="number" id="admQuizMinPass" oninput="handleQuizLiveInput()" min="1" max="100" value="80" class="exec-input w-20 px-2.5 py-1.5 font-bold text-center">
               </div>
               <div class="flex items-center gap-2">
                 <span class="font-semibold text-slate-700">Puntaje Máximo:</span>
-                <input type="number" id="admQuizMaxScore" oninput="handleQuizLiveInput()" min="1" max="1000" step="any" value="100" class="exec-input w-20 px-2.5 py-1.5 font-bold text-center">
-                <button type="button" onclick="distributeEqualPointsToQuiz()" title="Asignar el mismo puntaje a todas las preguntas según el Puntaje Máximo" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-[#1A64FF] text-[#1A64FF] hover:text-white border border-blue-200/80 text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer">
-                  <i class="fa-solid fa-equals text-[10px]"></i>
-                  <span>Repartir igual</span>
-                </button>
+                <input type="number" id="admQuizMaxScore" oninput="handleQuizLiveInput(); updateQuizPointsSummaryBadge();" min="0.1" max="10000" step="any" value="100" class="exec-input w-20 px-2.5 py-1.5 font-bold text-center text-[#1A64FF]">
               </div>
+              <button type="button" onclick="distributeEqualQuizPoints()" title="Divide el Puntaje Máximo en partes exactamente iguales entre todas las preguntas"
+                      class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-[#1A64FF] text-[#1A64FF] hover:text-white border border-blue-200 hover:border-[#1A64FF] font-display text-[11.5px] font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                <i class="fa-solid fa-scale-balanced text-[11px]"></i>
+                <span>Repartir Puntaje Igual</span>
+              </button>
               <div class="relative">
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
-                <input type="text" id="admQuizSearchInput" oninput="flushCurrentQuizDomToMemory(); renderAdminQuizEditor()" placeholder="Filtrar preguntas..." class="exec-input pl-8 pr-3 py-1.5 text-xs w-52">
+                <input type="text" id="admQuizSearchInput" oninput="flushCurrentQuizDomToMemory(); renderAdminQuizEditor()" placeholder="Filtrar preguntas..." class="exec-input pl-8 pr-3 py-1.5 text-xs w-48">
               </div>
             </div>
 
@@ -2960,20 +2961,30 @@ const DEFAULT_AUDIENCE_CATALOG = [
         return;
       }
 
-      const totalPts = Math.round(qCfg.questions.reduce((acc, item) => acc + Number(item.points || 0), 0) * 100) / 100;
+      const maxSc = Number(qCfg.maxScore || 100);
+      const totalPts = roundExactPts(qCfg.questions.reduce((acc, item) => acc + (item.points !== undefined && item.points !== '' ? Number(item.points) : 0), 0));
+      const ptsMatchMax = Math.abs(totalPts - maxSc) < 0.01;
       const visibleQuestions = qCfg.questions
         .map((qItem, qIdx) => Object.assign({}, qItem, { _origIdx: qIdx }))
         .filter(qItem => !searchQ || (qItem.q || '').toLowerCase().includes(searchQ));
 
       listBox.innerHTML = `
-        <div class="flex items-center justify-between px-1 text-xs text-slate-500">
-          <span><strong>${qCfg.questions.length}</strong> pregunta(s) configurada(s)</span>
-          <span class="font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800">Suma total: ${totalPts} pts</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
+          <div class="flex items-center gap-3">
+            <span><strong>${qCfg.questions.length}</strong> pregunta(s) configurada(s)</span>
+            <span class="text-slate-300">•</span>
+            <span><strong>${qCfg.questions.filter(item => item.required !== false).length}</strong> obligatoria(s)</span>
+          </div>
+          <span id="quizPointsSumBadge" class="font-mono font-bold px-3 py-1 rounded-lg border ${ptsMatchMax ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}">
+            Suma: ${totalPts} / ${maxSc} pts ${ptsMatchMax ? '✓' : '(Ajustar o repartir)'}
+          </span>
         </div>
       ` + visibleQuestions.map(qItem => {
         const qIdx = qItem._origIdx;
         const t = qItem.type || 'mcq';
         const meta = QUESTION_TYPE_META[t] || QUESTION_TYPE_META.mcq;
+        const isReq = qItem.required !== false;
+        const qPtsVal = (qItem.points !== undefined && qItem.points !== '') ? qItem.points : 0;
         let bodyFields = '';
 
         if (t === 'short') {
@@ -3339,8 +3350,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
                  ondragover="onQuizQuestionDragOver(event, ${qIdx})"
                  ondragleave="this.classList.remove('ring-2','ring-[#1A64FF]','bg-blue-50/20');"
                  ondrop="onQuizQuestionDrop(event, '${modId}', ${qIdx})"
-                 class="flex-1 min-w-0 exec-card p-6 sm:p-7 border-l-4 border-l-[#1A64FF] space-y-5 transition-all duration-150">
-              <!-- Row 1: Clean Uncluttered Header Bar (Left: Position Controls | Right: Question Format Selector) -->
+                 class="flex-1 min-w-0 exec-card p-6 sm:p-7 ${isReq ? 'border-l-4 border-l-[#1A64FF] bg-white' : 'border-l-4 border-l-slate-300 bg-slate-50/50'} space-y-5 transition-all duration-150">
+              <!-- Row 1: Clean Uncluttered Header Bar (Left: Position Controls & Required Status | Right: Question Format Selector) -->
               <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
                 <div class="flex items-center flex-wrap gap-2">
                   <span draggable="true"
@@ -3349,6 +3360,9 @@ const DEFAULT_AUDIENCE_CATALOG = [
                         title="Arrastra desde aquí para reordenar"
                         class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#1A64FF] text-slate-600 hover:text-white font-bold text-[11px] cursor-grab active:cursor-grabbing select-none transition">⋮⋮</span>
                   <span class="px-3 py-1 rounded-lg bg-[#090D16] text-white font-mono text-xs font-extrabold">Pregunta #${qIdx + 1}</span>
+                  <span id="edQReqPill_${qIdx}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold tracking-wide ${isReq ? 'bg-rose-50 text-rose-700 border border-rose-200/90' : 'bg-slate-100 text-slate-500 border border-slate-200/80'}">
+                    ${isReq ? '<span class="text-rose-600 text-xs leading-none">*</span> Obligatoria' : 'Opcional'}
+                  </span>
                   <select onchange="moveQuizQuestionToIndex('${modId}', ${qIdx}, Number(this.value))" title="Cambiar posición" class="exec-input px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-slate-50 cursor-pointer">
                     ${positionOptions}
                   </select>
@@ -3438,29 +3452,31 @@ const DEFAULT_AUDIENCE_CATALOG = [
             ${bodyFields}
 
             <!-- Executive Bottom Action Footer -->
-            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center flex-wrap gap-3 text-xs">
-                <div class="flex items-center gap-2">
-                  <span class="w-6 h-6 rounded-lg bg-blue-50 text-[#1A64FF] flex items-center justify-center"><i class="fa-solid fa-star text-[10px]"></i></span>
-                  <span class="font-semibold text-slate-700">Valor:</span>
-                  <input type="number" data-qidx="${qIdx}" value="${qItem.points ?? 10}" min="0" step="any" class="ed-q-pts exec-input w-20 px-2.5 py-1 font-mono font-bold text-center">
-                  <span class="text-slate-500">pts</span>
-                </div>
-
-                <span class="h-4 w-px bg-slate-200 hidden sm:inline-block"></span>
-
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition" title="Define si el participante debe responder esta pregunta obligatoriamente">
-                  <span class="text-[11px] font-bold ${qItem.required !== false ? 'text-slate-800' : 'text-slate-400'}">Obligatoria</span>
-                  <span class="relative inline-flex items-center w-8 h-4.5 shrink-0">
-                    <input type="checkbox" data-qidx="${qIdx}" ${qItem.required !== false ? 'checked' : ''} onchange="toggleQuizQuestionRequired('${modId}', ${qIdx}, this.checked)" class="ed-q-req sr-only peer">
-                    <span class="w-8 h-4.5 bg-slate-300 rounded-full peer-checked:bg-[#1A64FF] transition-colors"></span>
-                    <span class="absolute top-0.5 left-0.5 w-3.5 h-3.5 bg-white rounded-full shadow-2xs transition-transform peer-checked:translate-x-3.5"></span>
-                  </span>
-                </label>
+            <div class="pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="w-6 h-6 rounded-lg bg-blue-50 text-[#1A64FF] flex items-center justify-center"><i class="fa-solid fa-star text-[10px]"></i></span>
+                <span class="font-semibold text-slate-700">Valor:</span>
+                <input type="number" data-qidx="${qIdx}" value="${qPtsVal}" min="0" step="any" oninput="updateQuizPointsSummaryBadge()" class="ed-q-pts exec-input w-20 px-2.5 py-1 font-mono font-bold text-center">
+                <span class="text-slate-500">pts</span>
               </div>
 
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="duplicateQuizQuestion('${modId}', ${qIdx})" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold cursor-pointer">
+              <div class="flex items-center flex-wrap gap-3">
+                <!-- Ultra-Pro Required / Optional Pill Switch -->
+                <label class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl border ${isReq ? 'bg-slate-900/95 border-slate-800 text-white shadow-2xs' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'} cursor-pointer select-none transition-all duration-200 group">
+                  <span class="text-[11px] font-display font-bold tracking-tight flex items-center gap-1">
+                    <span>Obligatoria</span>
+                    <span class="${isReq ? 'text-rose-400' : 'text-slate-400'} font-extrabold">*</span>
+                  </span>
+                  <span class="relative inline-flex items-center w-9 h-5 shrink-0">
+                    <input type="checkbox" ${isReq ? 'checked' : ''} onchange="toggleQuizQuestionRequired('${modId}', ${qIdx}, this.checked)" class="sr-only peer">
+                    <span class="w-9 h-5 bg-slate-300 rounded-full peer-checked:bg-[#1A64FF] transition-colors duration-300 ease-out"></span>
+                    <span class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] peer-checked:translate-x-4 group-active:scale-90"></span>
+                  </span>
+                </label>
+
+                <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+
+                <button type="button" onclick="duplicateQuizQuestion('${modId}', ${qIdx})" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold transition cursor-pointer">
                   <i class="fa-regular fa-copy mr-1"></i> Duplicar
                 </button>
                 <button type="button" onclick="removeQuizQuestion('${modId}', ${qIdx})" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white text-xs font-semibold transition cursor-pointer">
@@ -3595,7 +3611,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const modId = document.getElementById('admQuizModSelect').value;
       if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 80, maxScore: 100, questions: [] };
       const meta = QUESTION_TYPE_META[type] || { label: type };
-      const base = { type: type, points: 10, q: `Enunciado de ${meta.label}` };
+      const base = { type: type, points: 10, required: true, q: `Enunciado de ${meta.label}` };
 
       if (type === 'short') {
         base.expectedAnswer = 'Respuesta esperada';
@@ -3782,6 +3798,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const newBlankQuestion = {
         type: 'mcq',
         points: 10,
+        required: true,
         q: '',
         fontFamily: 'Plus Jakarta Sans',
         fontSize: '14px',
@@ -4072,36 +4089,62 @@ const DEFAULT_AUDIENCE_CATALOG = [
       });
     }
 
-    function formatCleanQuizPts(num) {
-      const rounded = Math.round((Number(num) || 0) * 100) / 100;
-      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/\.?0+$/, '');
+
+    function roundExactPts(num) {
+      return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
     }
 
-    function toggleQuizQuestionRequired(modId, qIdx, isReq) {
-      if (quizzesBank[modId]?.questions[qIdx]) {
-        quizzesBank[modId].questions[qIdx].required = Boolean(isReq);
-        saveAdminQuizChanges(modId, true);
-        renderAdminQuizEditor();
-      }
+    function updateQuizPointsSummaryBadge() {
+      const badge = document.getElementById('quizPointsSumBadge');
+      const maxSc = Number(document.getElementById('admQuizMaxScore')?.value || 100);
+      if (!badge) return;
+      let sum = 0;
+      document.querySelectorAll('.ed-q-pts').forEach(el => {
+        sum += (el.value !== '' ? Number(el.value) : 0);
+      });
+      sum = roundExactPts(sum);
+      const ok = Math.abs(sum - maxSc) < 0.01;
+      badge.className = `font-mono font-bold px-3 py-1 rounded-lg border ${ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`;
+      badge.textContent = `Suma: ${sum} / ${maxSc} pts ${ok ? '✓' : '(Ajustar o repartir)'}`;
     }
 
-    function distributeEqualPointsToQuiz() {
+    function distributeEqualQuizPoints() {
       const modId = document.getElementById('admQuizModSelect')?.value;
       if (!modId || !quizzesBank[modId]) return;
-      if (isQuizEditorDirty) captureQuizDomToObject(modId);
+      captureQuizDomToObject(modId);
       const qCfg = quizzesBank[modId];
       const list = qCfg.questions || [];
       if (!list.length) {
         showAdmToast("Agrega al menos una pregunta primero", true);
         return;
       }
-      const maxPts = Math.max(1, Number(document.getElementById('admQuizMaxScore')?.value || qCfg.maxScore || 100));
-      qCfg.maxScore = maxPts;
-      const equalVal = Math.round((maxPts / list.length) * 100) / 100;
-      list.forEach(q => { q.points = equalVal; });
+      const maxSc = Number(document.getElementById('admQuizMaxScore')?.value || qCfg.maxScore || 100);
+      qCfg.maxScore = maxSc;
+      const n = list.length;
+      const baseEach = Math.floor((maxSc / n) * 100) / 100;
+      let runningSum = 0;
+      list.forEach((q, idx) => {
+        if (idx === n - 1) {
+          q.points = roundExactPts(maxSc - runningSum);
+        } else {
+          q.points = baseEach;
+          runningSum = roundExactPts(runningSum + baseEach);
+        }
+      });
+      isQuizEditorDirty = true;
       saveCmsState(true, false);
       renderAdminQuizEditor();
-      showAdmToast(`Puntaje repartido: ${formatCleanQuizPts(equalVal)} pts por pregunta (Total: ${formatCleanQuizPts(maxPts)} pts)`);
+      showAdmToast(`Puntaje máximo (${maxSc} pts) repartido equitativamente entre ${n} preguntas`);
+    }
+
+    function toggleQuizQuestionRequired(modId, qIdx, isRequired) {
+      captureQuizDomToObject(modId);
+      if (!quizzesBank[modId]?.questions[qIdx]) return;
+      quizzesBank[modId].questions[qIdx].required = Boolean(isRequired);
+      isQuizEditorDirty = true;
+      saveCmsState(false, false);
+      renderAdminQuizEditor();
+      showAdmToast(isRequired ? `Pregunta #${qIdx + 1} marcada como obligatoria` : `Pregunta #${qIdx + 1} marcada como opcional`);
     }
 
     function captureQuizDomToObject(modId) {
@@ -4119,13 +4162,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
       document.querySelectorAll('.ed-q-pts').forEach(el => {
         const idx = Number(el.dataset.qidx);
         if (qCfg.questions[idx]) {
-          const parsed = Number(el.value);
-          qCfg.questions[idx].points = isNaN(parsed) ? 10 : parsed;
+          qCfg.questions[idx].points = el.value !== '' ? Number(el.value) : 0;
         }
-      });
-      document.querySelectorAll('.ed-q-req').forEach(el => {
-        const idx = Number(el.dataset.qidx);
-        if (qCfg.questions[idx]) qCfg.questions[idx].required = Boolean(el.checked);
       });
       document.querySelectorAll('.ed-q-opt').forEach(el => {
         const idx = Number(el.dataset.qidx);
@@ -4464,10 +4502,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
       container.innerHTML = questions.map((qItem, idx) => {
         const t = qItem.type || 'mcq';
         const isReq = qItem.required !== false;
-        const reqTag = isReq
-          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200/70 shrink-0">* Obligatoria</span>`
-          : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">Opcional</span>`;
-        const ptsBadge = `<div class="ml-auto flex items-center gap-1.5 shrink-0">${reqTag}<span class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">${formatCleanQuizPts(qItem.points ?? 0)} pts</span></div>`;
+        const qPtsDisplay = (qItem.points !== undefined && qItem.points !== '') ? Number(qItem.points) : 0;
+        const ptsBadge = `<span class="inline-flex items-center gap-1.5 ml-auto shrink-0">${isReq ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">* Obligatoria</span>' : '<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500">Opcional</span>'}<span class="font-mono text-[10.5px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">${qPtsDisplay} pts</span></span>`;
 
         if (t === 'short') {
           const maxC = Number(qItem.maxChars || 120);
@@ -4718,34 +4754,15 @@ const DEFAULT_AUDIENCE_CATALOG = [
     function submitAdminQuizPreview(e) {
       e.preventDefault();
       const modId = document.getElementById('admQuizModSelect').value;
-      const qCfg = quizzesBank[modId] || { minPass: 80, questions: [] };
+      const qCfg = quizzesBank[modId] || { minPass: 80, maxScore: 100, questions: [] };
       const questions = qCfg.questions || [];
+      const configuredMaxScore = Number(qCfg.maxScore || 100);
       let earned = 0, totalAuto = 0, manualCount = 0;
 
       questions.forEach((qItem, idx) => {
         const t = qItem.type || 'mcq';
-        const qPts = Number(qItem.points ?? 10);
-        const isReq = qItem.required !== false;
+        const qPts = (qItem.points !== undefined && qItem.points !== '') ? Number(qItem.points) : 0;
         if (t === 'paragraph' || t === 'file_upload') { manualCount++; return; }
-
-        // Check if optional question was left unanswered
-        if (!isReq) {
-          let hasAnswer = false;
-          if (t === 'short') hasAnswer = !!(document.getElementById(`prevShort_${idx}`)?.value || '').trim();
-          else if (t === 'checkboxes') hasAnswer = document.querySelectorAll(`input[name="prev_chk_${idx}"]:checked`).length > 0;
-          else if (t === 'dropdown') hasAnswer = (document.getElementById(`prevDrop_${idx}`)?.value || '') !== '';
-          else if (t === 'linear_scale') hasAnswer = admPrevRuntimeState[idx]?.selectedVal !== undefined;
-          else if (t === 'grid_radio' || t === 'grid_checkbox') hasAnswer = (qItem.gridRows || []).some((_, rIdx) => document.querySelectorAll(`input[name="prev_grid_${idx}_${rIdx}"]:checked`).length > 0);
-          else if (t === 'date_time') hasAnswer = !!(document.getElementById(`prevDate_${idx}`)?.value || document.getElementById(`prevTime_${idx}`)?.value);
-          else if (t === 'tf') hasAnswer = admPrevRuntimeState[idx]?.selectedBool !== undefined;
-          else if (t === 'match') hasAnswer = Object.keys(admPrevRuntimeState[idx]?.links || {}).length > 0;
-          else if (t === 'ordering') hasAnswer = true;
-          else if (t === 'cloze') hasAnswer = Array.from(document.querySelectorAll(`.prev-cloze-inp[data-qidx="${idx}"]`)).some(el => !!el.value.trim());
-          else if (t === 'hotspot') hasAnswer = admPrevRuntimeState[idx]?.pinX !== undefined;
-          else hasAnswer = !!document.querySelector(`input[name="prev_mcq_${idx}"]:checked`);
-          if (!hasAnswer) return;
-        }
-
         totalAuto += qPts;
         if (t === 'short') {
           const v = document.getElementById(`prevShort_${idx}`)?.value || '';
@@ -4824,7 +4841,11 @@ const DEFAULT_AUDIENCE_CATALOG = [
         }
       });
 
-      const pct = totalAuto > 0 ? Math.round((earned / totalAuto) * 100) : 100;
+      const exactEarned = roundExactPts(earned);
+      const exactTotalAuto = roundExactPts(totalAuto);
+      const ratio = exactTotalAuto > 0 ? (exactEarned / exactTotalAuto) : 1;
+      const scaledOnMax = roundExactPts(ratio * configuredMaxScore);
+      const pct = roundExactPts(ratio * 100);
       const passed = pct >= (qCfg.minPass || 80);
       const resBanner = document.getElementById('prevQuizResultBanner');
       resBanner.className = passed
@@ -4832,8 +4853,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
         : "p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-3";
       resBanner.innerHTML = `
         <div>
-          <div class="font-extrabold text-sm">${passed ? '✓ Evaluación Aprobada en Simulación' : 'Resultado de Simulación'}: ${pct}%</div>
-          <div class="mt-0.5">Puntaje automático: <strong>${formatCleanQuizPts(earned)} / ${formatCleanQuizPts(totalAuto)} pts</strong> ${manualCount > 0 ? `• +${manualCount} pregunta(s) de revisión manual` : ''}</div>
+          <div class="font-extrabold text-sm">${passed ? '✓ Evaluación Aprobada en Simulación' : 'Resultado de Simulación'}: ${pct}% (${scaledOnMax} / ${configuredMaxScore} pts)</div>
+          <div class="mt-0.5">Suma de preguntas calificadas: <strong>${exactEarned} / ${exactTotalAuto} pts</strong> ${manualCount > 0 ? `• +${manualCount} pregunta(s) de revisión manual` : ''}</div>
         </div>
         <button type="button" onclick="resetAdminQuizPreview()" class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-800 font-bold cursor-pointer">Probar de nuevo</button>
       `;
