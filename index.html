@@ -9526,6 +9526,8 @@ function formatVideoEmbedUrl(rawUrl) {
 
       let mainStuBody = '';
       if (view === 'lista_clases') {
+        const u1Open = m3SimState.stuUnit1Open !== false;
+        const u2Open = m3SimState.stuUnit2Open !== false;
         const u1Lessons = isStuMath ? [
           { n: 1, t: '(1) 2.8.2.1 Comparemos la capacidad de recipientes', pct: '0%' },
           { n: 2, t: '(2) 2.8.2.2 Conozcamos el litro como unidad de medida', pct: '0%' },
@@ -9562,15 +9564,16 @@ function formatVideoEmbedUrl(rawUrl) {
                   </div>
                 </div>
 
-                <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 text-xs">
-                  <div class="p-3 bg-slate-50/60 flex items-center justify-between">
+                <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 text-xs overflow-hidden">
+                  <button type="button" onclick="m3SimState.stuUnit1Open=!${u1Open}; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                          class="w-full p-3 bg-slate-50/70 hover:bg-slate-100/70 flex items-center justify-between text-left transition cursor-pointer">
                     <div>
                       <div class="text-[10px] text-slate-400">📖 01</div>
                       <div class="font-extrabold text-slate-900">Repaso</div>
                     </div>
-                    <i class="fa-solid fa-chevron-up text-slate-400 text-[10px]"></i>
-                  </div>
-                  ${u1Lessons.map(ls => `
+                    <i class="fa-solid fa-chevron-${u1Open ? 'up' : 'down'} text-slate-400 text-[10px]"></i>
+                  </button>
+                  ${u1Open ? u1Lessons.map(ls => `
                     <div onclick="m3SimState.stuLessonNum=${ls.n <= 2 ? ls.n : 1}; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
                          class="p-3 hover:bg-blue-50/50 flex items-center justify-between gap-3 cursor-pointer transition">
                       <div class="space-y-1 min-w-0">
@@ -9582,18 +9585,19 @@ function formatVideoEmbedUrl(rawUrl) {
                         <span class="font-mono text-[10px] text-slate-400">${ls.pct}</span>
                       </div>
                     </div>
-                  `).join('')}
+                  `).join('') : ''}
                 </div>
 
-                <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 text-xs">
-                  <div class="p-3 bg-slate-50/60 flex items-center justify-between">
+                <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 text-xs overflow-hidden">
+                  <button type="button" onclick="m3SimState.stuUnit2Open=!${u2Open}; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                          class="w-full p-3 bg-slate-50/70 hover:bg-slate-100/70 flex items-center justify-between text-left transition cursor-pointer">
                     <div>
                       <div class="text-[10px] text-slate-400">📖 02</div>
                       <div class="font-extrabold text-slate-900">${u2Title}</div>
                     </div>
-                    <i class="fa-solid fa-chevron-up text-slate-400 text-[10px]"></i>
-                  </div>
-                  ${u2Lessons.map(ls => `
+                    <i class="fa-solid fa-chevron-${u2Open ? 'up' : 'down'} text-slate-400 text-[10px]"></i>
+                  </button>
+                  ${u2Open ? u2Lessons.map(ls => `
                     <div onclick="m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
                          class="p-3 hover:bg-blue-50/50 flex items-center justify-between gap-3 cursor-pointer transition">
                       <div class="space-y-1 min-w-0">
@@ -9605,7 +9609,7 @@ function formatVideoEmbedUrl(rawUrl) {
                         <span class="font-mono text-[10px] text-slate-400">${ls.pct}</span>
                       </div>
                     </div>
-                  `).join('')}
+                  `).join('') : ''}
                 </div>
               </div>
             </div>
@@ -9874,67 +9878,89 @@ function formatVideoEmbedUrl(rawUrl) {
           </div>
         `;
       } else if (view === 'progreso') {
-        // Exact Student Panel de control matching image_a31e01.png (same as teacher per-student view!)
+        const stuKFilter = m3SimState.stuKnowledgeFilter || 'Adquisición completada';
+        const stuUnitSel = m3SimState.stuUnitSelected || 'Repaso';
+        const stuL1Open = m3SimState.stuProgL1Open !== false;
+        const stuL2Open = !!m3SimState.stuProgL2Open;
+        const stuChartMet = m3SimState.stuChartMetric || 'Clases completadas';
+        const stuResTab = m3SimState.stuResultsTab || 'etapa';
+        const stuZoom = m3SimState.stuMapZoom || 100;
+        const linePts = stuChartMet === 'Aciertos %' ? [86, 60, 50, 67, 33, 50, 50] : [92, 88, 33, 83, 45, 75, 30];
+
+        const stageResultsRows = [
+          { n: 1, stage: 'Práctica', unitPath: isStuMath ? 'Repaso / (1) 2.8.2.1 Comparemos la capacidad' : 'Repaso / (1) Construcción - Producto', content: 'Problemas 8 / Actividades 4', fin: 92, acc: 86, tags: [isStuMath ? 'Capacidad' : 'Construc...'] },
+          { n: 2, stage: 'Repaso y anticipación', unitPath: isStuMath ? 'Repaso / (1) 2.8.2.1 Comparemos la capacidad' : 'Repaso / (1) Construcción - Producto', content: 'Problemas 6 / Actividades 2', fin: 88, acc: 60, tags: [isStuMath ? 'Capacidad' : 'Construc...'] },
+          { n: 3, stage: 'Práctica', unitPath: isStuMath ? 'Repaso / (2) 2.8.2.2 Conozcamos el litro' : 'Repaso / (2) Las tablas de doble entrada', content: 'Problemas 8 / Actividades 4', fin: 33, acc: 50, tags: [isStuMath ? 'El litro' : 'Las tabla...'] },
+          { n: 4, stage: 'Práctica', unitPath: isStuMath ? 'Unidad 5 / (110) Propiedad de proporciones' : 'Unidad 2 / (1) Lectura - Personajes', content: 'Problemas 7 / Actividades 5', fin: 83, acc: 67, tags: [isStuMath ? 'Proporción' : 'Lectura ...'] }
+        ];
+        const sectionResultsRows = [
+          { n: 1, title: isStuMath ? '(1) 2.8.2.1 Comparemos la capacidad de recipientes' : '(1) Construcción - Producto: Un texto instructivo', unitPath: 'Repaso', content: 'Problemas 14 / Actividades 6', fin: 90, acc: 75, tags: [isStuMath ? 'Capacidad' : 'Construc...'] },
+          { n: 2, title: isStuMath ? '(2) 2.8.2.2 Conozcamos el litro como unidad de medida' : '(2) Las tablas de doble entrada', unitPath: 'Repaso', content: 'Problemas 14 / Actividades 8', fin: 18, acc: 50, tags: [isStuMath ? 'El litro' : 'Las tabla...'] }
+        ];
+        const unitResultsRows = [
+          { n: 1, title: 'Repaso', content: 'Problemas 28 / Actividades 14', fin: 52, acc: 69, tags: [isStuMath ? 'Capacidad' : 'Construc...'] },
+          { n: 2, title: isStuMath ? 'Unidad 5. Proporcionalidad' : 'Unidad 2. El mundo de la novela', content: 'Problemas 29 / Actividades 16', fin: 60, acc: 53, tags: [isStuMath ? 'Proporción' : 'Lectura ...'] }
+        ];
+
         mainStuBody = `
           <div class="flex flex-1 overflow-hidden">
             ${stuSidebar}
             <div class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll">
               ${topBar('Espacio de clase / <strong class="text-slate-800">Mi progreso</strong>')}
-              <div class="p-4 sm:p-5 space-y-4 text-xs">
+              <div class="p-4 sm:p-5 space-y-5 text-xs">
                 <div class="flex items-center gap-2.5">
                   <div class="w-8 h-8 rounded-xl bg-[#EC4899] text-white flex items-center justify-center text-[9px] font-mono font-extrabold shrink-0">○=<br>×≡</div>
                   <h4 class="text-sm sm:text-base font-extrabold text-slate-900">${isStuMath ? 'Clase de Matemática' : 'Clase de Lenguaje'} · Carlos Hernández Aguilar Aprendizaje · Panel de control</h4>
                 </div>
 
-                <!-- Top Profile Card + 2x2 Metrics Grid (image_a31e01.png) -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
-                  <div class="lg:col-span-4 p-4 rounded-2xl bg-white border border-slate-200/90 flex flex-col justify-between items-center text-center space-y-3">
-                    <div class="pt-2 space-y-2 flex flex-col items-center">
-                      <div class="w-14 h-14 rounded-full bg-[#2563EB] text-white font-bold text-xs flex items-center justify-center shadow-xs">Carlos</div>
-                      <div class="text-sm font-extrabold text-slate-900">Carlos Hernández Aguilar</div>
-                    </div>
-                    <div class="w-full text-left space-y-1 pt-1">
-                      <div class="text-[10px] font-semibold text-slate-500">Aprendizaje reciente</div>
-                      <div onclick="m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
-                           class="p-2.5 rounded-xl border border-slate-200/90 bg-[#F9FAFB] hover:border-[#2563EB] flex items-center justify-between cursor-pointer">
-                        <div>
-                          <div class="text-[9.5px] text-slate-400">Repaso / (1) 2.8.2.1 Comparemo...</div>
-                          <div class="text-[11px] font-extrabold text-slate-900 mt-0.5">Repaso y anticipación</div>
-                        </div>
-                        <i class="fa-solid fa-up-right-from-square text-slate-400 text-[9px]"></i>
+                <!-- BLOCK 1: Profile Card + 2x2 Metrics Grid (Clean, well-proportioned layout) -->
+                <div class="grid grid-cols-1 gap-3.5">
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200/90 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                      <div class="w-12 h-12 rounded-full bg-[#2563EB] text-white font-bold text-xs flex items-center justify-center shrink-0">Carlos</div>
+                      <div>
+                        <div class="text-sm font-extrabold text-slate-900">Carlos Hernández Aguilar</div>
+                        <div class="text-[10.5px] text-slate-400">student1@demo.aidt · ${stuClassName}</div>
                       </div>
+                    </div>
+                    <div onclick="m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                         class="w-full sm:w-64 p-2.5 rounded-xl border border-slate-200/90 bg-[#F9FAFB] hover:border-[#2563EB] flex items-center justify-between cursor-pointer shrink-0">
+                      <div class="min-w-0">
+                        <div class="text-[9.5px] text-slate-400">Aprendizaje reciente</div>
+                        <div class="text-[11px] font-extrabold text-slate-900 truncate mt-0.5">Repaso y anticipación</div>
+                      </div>
+                      <i class="fa-solid fa-up-right-from-square text-slate-400 text-[9px] ml-2"></i>
                     </div>
                   </div>
 
-                  <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
-                    <div class="p-4 space-y-1.5 border-b border-slate-100">
+                  <div class="bg-white rounded-2xl border border-slate-200/90 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+                    <div class="p-4 space-y-2 border-b border-slate-100">
                       <div class="font-extrabold text-slate-900">Clases completadas</div>
                       <div class="text-[10.5px] text-slate-500"><strong>59 de 147</strong> actividades de aprendizaje completadas</div>
-                      <div class="flex items-center justify-between gap-2 pt-1.5">
-                        <div class="relative w-24 h-16 flex items-end justify-center shrink-0">
+                      <div class="flex items-center gap-3 pt-1">
+                        <div class="relative w-24 h-14 flex items-end justify-center shrink-0">
                           <svg viewBox="0 0 180 100" class="w-full h-full overflow-visible">
                             <path d="M 15 90 A 75 75 0 0 1 165 90 L 140 90 A 50 50 0 0 0 40 90 Z" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
                             <path d="M 15 90 A 75 75 0 0 1 65 20 L 75 43 A 50 50 0 0 0 40 90 Z" fill="#FBCFE8" stroke="#F472B6" stroke-width="1"/>
                             <path d="M 118 22 A 75 75 0 0 1 148 48 L 128 63 A 50 50 0 0 0 107 44 Z" fill="#DBEAFE" stroke="#60A5FA" stroke-width="1"/>
                           </svg>
-                          <span class="absolute bottom-0.5 text-sm font-extrabold text-slate-900">40.1<span class="text-[10px]">%</span></span>
+                          <span class="absolute bottom-0 text-sm font-extrabold text-slate-900">40.1%</span>
                         </div>
-                        <div class="space-y-1 text-[9.5px] text-slate-600">
-                          <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#FBCFE8] border border-[#F472B6]"></span>Problemas - completados 39 en total</div>
-                          <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-slate-100 border border-slate-300"></span>Problemas - incompletos 54 en total</div>
-                          <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#DBEAFE] border border-[#60A5FA]"></span>Actividades - completadas 20 en total</div>
-                          <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-slate-50 border border-slate-300"></span>Actividades - incompletas 34 en total</div>
+                        <div class="space-y-1 text-[10px] text-slate-600">
+                          <div><span class="inline-block w-2 h-2 bg-[#FBCFE8] border border-[#F472B6] mr-1"></span>Problemas completados: <strong>39</strong></div>
+                          <div><span class="inline-block w-2 h-2 bg-slate-100 border border-slate-300 mr-1"></span>Problemas incompletos: <strong>54</strong></div>
+                          <div><span class="inline-block w-2 h-2 bg-[#DBEAFE] border border-[#60A5FA] mr-1"></span>Actividades completadas: <strong>20</strong></div>
                         </div>
                       </div>
                     </div>
 
                     <div class="p-4 flex flex-col justify-between border-b border-slate-100 space-y-2">
-                      <div class="flex items-start justify-between">
+                      <div class="flex items-start justify-between gap-2">
                         <div>
                           <div class="font-extrabold text-slate-900">Promedio de tasa de respuestas correctas</div>
-                          <div class="text-[10px] text-slate-500 mt-0.5">Tasa promedio de respuestas correctas de <strong>8</strong> unidades de lección estudiadas</div>
+                          <div class="text-[10px] text-slate-500 mt-0.5">De <strong>8</strong> unidades de lección estudiadas</div>
                         </div>
-                        <div class="text-xl font-extrabold text-slate-900">63<span class="text-xs">%</span></div>
+                        <div class="text-xl font-extrabold text-slate-900 shrink-0">63%</div>
                       </div>
                       <div class="space-y-1">
                         <div class="flex items-center gap-1 h-2.5">
@@ -9942,19 +9968,19 @@ function formatVideoEmbedUrl(rawUrl) {
                           <div class="h-full rounded bg-[#FEE2E2] border border-[#F87171] flex-1"></div>
                         </div>
                         <div class="flex items-center gap-3 text-[10px] text-slate-600">
-                          <span><span class="inline-block w-2 h-2 rounded-xs bg-[#DCFCE7] border border-[#4ADE80] mr-1"></span>Correctas 27</span>
-                          <span><span class="inline-block w-2 h-2 rounded-xs bg-[#FEE2E2] border border-[#F87171] mr-1"></span>Incorrectas 12</span>
+                          <span><span class="inline-block w-2 h-2 bg-[#DCFCE7] border border-[#4ADE80] mr-1"></span>Correctas 27</span>
+                          <span><span class="inline-block w-2 h-2 bg-[#FEE2E2] border border-[#F87171] mr-1"></span>Incorrectas 12</span>
                         </div>
                       </div>
                     </div>
 
                     <div class="p-4 flex flex-col justify-between space-y-2">
-                      <div class="flex items-start justify-between">
+                      <div class="flex items-start justify-between gap-2">
                         <div>
                           <div class="font-extrabold text-slate-900">Tasa de finalización de preguntas</div>
                           <div class="text-[10px] text-slate-500 mt-0.5"><strong>39</strong> de <strong>93</strong> problemas completados</div>
                         </div>
-                        <div class="text-xl font-extrabold text-slate-900">42<span class="text-xs">%</span></div>
+                        <div class="text-xl font-extrabold text-slate-900 shrink-0">42%</div>
                       </div>
                       <div class="space-y-1">
                         <div class="flex items-center gap-1 h-2.5">
@@ -9969,12 +9995,12 @@ function formatVideoEmbedUrl(rawUrl) {
                     </div>
 
                     <div class="p-4 flex flex-col justify-between space-y-2">
-                      <div class="flex items-start justify-between">
+                      <div class="flex items-start justify-between gap-2">
                         <div>
                           <div class="font-extrabold text-slate-900">Tasa de finalización de actividades</div>
-                          <div class="text-[10px] text-slate-500 mt-0.5"><strong>20</strong> completadas de un total de <strong>54</strong> actividades</div>
+                          <div class="text-[10px] text-slate-500 mt-0.5"><strong>20</strong> de <strong>54</strong> actividades</div>
                         </div>
-                        <div class="text-xl font-extrabold text-slate-900">37<span class="text-xs">%</span></div>
+                        <div class="text-xl font-extrabold text-slate-900 shrink-0">37%</div>
                       </div>
                       <div class="space-y-1">
                         <div class="flex items-center gap-1 h-2.5">
@@ -9990,78 +10016,217 @@ function formatVideoEmbedUrl(rawUrl) {
                   </div>
                 </div>
 
-                <!-- Estado de logro de conocimiento (image_a31e01.png) -->
+                <!-- BLOCK 2: Estado de logro de conocimiento + Interactive Knowledge Map -->
                 <div class="space-y-2.5">
                   <h4 class="text-sm font-extrabold text-slate-900">Estado de logro de conocimiento</h4>
-                  <div class="grid grid-cols-1 lg:grid-cols-3 bg-white rounded-2xl border border-slate-200/90 divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
-                    <div class="p-4 space-y-1.5">
+                  <div class="grid grid-cols-1 md:grid-cols-3 bg-white rounded-2xl border border-slate-200/90 divide-y md:divide-y-0 md:divide-x divide-slate-100">
+                    <div class="p-4 space-y-2">
                       <div class="font-extrabold text-slate-900">Tasa de adquisición</div>
-                      <div class="text-[10.5px] text-slate-500">De un total de <strong>7</strong> conocimientos, <strong>2</strong> adquiridos</div>
-                      <div class="flex items-center justify-between gap-2 pt-2">
-                        <div class="relative w-24 h-16 flex items-end justify-center shrink-0">
+                      <div class="text-[10px] text-slate-500">De un total de <strong>7</strong> conocimientos, <strong>2</strong> adquiridos</div>
+                      <div class="flex items-center gap-2 pt-1">
+                        <div class="relative w-20 h-14 flex items-end justify-center shrink-0">
                           <svg viewBox="0 0 180 100" class="w-full h-full overflow-visible">
                             <path d="M 15 90 A 75 75 0 0 1 165 90 L 140 90 A 50 50 0 0 0 40 90 Z" fill="#FEE2E2" stroke="#FCA5A5" stroke-width="1"/>
                             <path d="M 15 90 A 75 75 0 0 1 65 20 L 75 43 A 50 50 0 0 0 40 90 Z" fill="#DCFCE7" stroke="#4ADE80" stroke-width="1"/>
                           </svg>
-                          <span class="absolute bottom-0.5 text-sm font-extrabold text-slate-900">28.6<span class="text-[10px]">%</span></span>
+                          <span class="absolute bottom-0 text-xs font-extrabold text-slate-900">28.6%</span>
                         </div>
                         <div class="space-y-1 text-[9.5px] text-slate-600">
-                          <div><span class="inline-block w-2 h-2 bg-[#DCFCE7] border border-[#4ADE80] mr-1"></span>Adquisición completada 2</div>
-                          <div><span class="inline-block w-2 h-2 bg-[#FEE2E2] border border-[#FCA5A5] mr-1"></span>Adquisición requerida 3</div>
-                          <div><span class="inline-block w-2 h-2 bg-slate-100 border border-slate-300 mr-1"></span>Sin registro 2</div>
+                          <div><span class="inline-block w-2 h-2 bg-[#DCFCE7] border border-[#4ADE80] mr-1"></span>Completada: 2</div>
+                          <div><span class="inline-block w-2 h-2 bg-[#FEE2E2] border border-[#FCA5A5] mr-1"></span>Requerida: 3</div>
+                          <div><span class="inline-block w-2 h-2 bg-slate-100 border border-slate-300 mr-1"></span>Sin registro: 2</div>
                         </div>
                       </div>
                     </div>
 
                     <div class="p-4 space-y-2">
-                      <div class="flex items-center justify-between gap-1">
+                      <div class="flex items-center justify-between gap-1 flex-wrap">
                         <div class="font-extrabold text-slate-900">Lista de conocimientos</div>
-                        <span class="px-2 py-0.5 rounded border border-slate-200 text-[9.5px] text-slate-600">Adquisición completada</span>
+                        <select onchange="m3SimState.stuKnowledgeFilter=this.value; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                                class="px-2 py-0.5 rounded border border-slate-200 bg-white text-[9.5px] font-semibold text-slate-700 cursor-pointer">
+                          <option value="Adquisición completada" ${stuKFilter==='Adquisición completada'?'selected':''}>Adquisición completada</option>
+                          <option value="Adquisición requerida" ${stuKFilter==='Adquisición requerida'?'selected':''}>Adquisición requerida</option>
+                        </select>
                       </div>
                       <div class="space-y-1.5 text-[10px]">
-                        <div class="px-2.5 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-between">
-                          <span class="font-semibold text-slate-800 truncate">6.5.1.7 Propiedad de las proporcio...</span>
-                          <span class="px-1.5 py-0.5 rounded-full bg-[#059669] text-white font-mono text-[9px] font-bold shrink-0">2026-09-30</span>
-                        </div>
-                        <div class="px-2.5 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-between">
-                          <span class="font-semibold text-slate-800 truncate">6.5.1.8 Proporciones con un dato ...</span>
-                          <span class="px-1.5 py-0.5 rounded-full bg-[#059669] text-white font-mono text-[9px] font-bold shrink-0">2026-10-06</span>
-                        </div>
+                        ${stuKFilter === 'Adquisición completada' ? `
+                          <div class="px-2.5 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-between gap-1">
+                            <span class="font-semibold text-slate-800 truncate">6.5.1.7 Propiedad de proporciones</span>
+                            <span class="px-1.5 py-0.5 rounded-full bg-[#059669] text-white font-mono text-[8.5px] font-bold shrink-0">2026-09-30</span>
+                          </div>
+                          <div class="px-2.5 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-between gap-1">
+                            <span class="font-semibold text-slate-800 truncate">6.5.1.8 Proporciones dato desc...</span>
+                            <span class="px-1.5 py-0.5 rounded-full bg-[#059669] text-white font-mono text-[8.5px] font-bold shrink-0">2026-10-06</span>
+                          </div>
+                        ` : `
+                          <div class="px-2.5 py-1.5 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] flex items-center justify-between gap-1">
+                            <span class="font-semibold text-slate-800 truncate">2.8.2.1 Comparemos capacidad</span>
+                            <span class="px-1.5 py-0.5 rounded-full bg-[#E11D48] text-white font-mono text-[8.5px] font-bold shrink-0">2026-10-07</span>
+                          </div>
+                        `}
                       </div>
                     </div>
 
                     <div class="p-4 space-y-2">
                       <div class="flex items-center justify-between gap-1">
-                        <div class="font-extrabold text-slate-900">Lista por Fecha de aprendizaje</div>
-                        <span class="px-2 py-0.5 rounded border border-slate-200 text-[9px] font-mono text-slate-500">26-09-21 ~ 26-10-07</span>
+                        <div class="font-extrabold text-slate-900">Por Fecha de aprendizaje</div>
+                        <span class="px-1.5 py-0.5 rounded border border-slate-200 text-[9px] font-mono text-slate-500">26-09-21 ~ 10-07</span>
                       </div>
                       <div class="space-y-1.5 text-[10px]">
-                        <div class="px-2.5 py-1.5 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] flex items-center justify-between">
-                          <span class="font-semibold text-slate-800 truncate">2.8.2.1 Comparemos la capaci...</span>
-                          <span class="px-1.5 py-0.5 rounded-full bg-[#E11D48] text-white font-mono text-[9px] font-bold shrink-0">2026-10-07</span>
+                        <div class="px-2.5 py-1.5 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] flex items-center justify-between gap-1">
+                          <span class="font-semibold text-slate-800 truncate">2.8.2.1 Comparemos capacidad</span>
+                          <span class="px-1.5 py-0.5 rounded-full bg-[#E11D48] text-white font-mono text-[8.5px] font-bold shrink-0">2026-10-07</span>
                         </div>
-                        <div class="px-2.5 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-between">
-                          <span class="font-semibold text-slate-800 truncate">6.5.1.8 Proporciones con un da...</span>
-                          <span class="px-1.5 py-0.5 rounded-full bg-[#059669] text-white font-mono text-[9px] font-bold shrink-0">2026-10-06</span>
+                        <div class="px-2.5 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-between gap-1">
+                          <span class="font-semibold text-slate-800 truncate">6.5.1.8 Proporciones dato desc...</span>
+                          <span class="px-1.5 py-0.5 rounded-full bg-[#059669] text-white font-mono text-[8.5px] font-bold shrink-0">2026-10-06</span>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <!-- Knowledge Map matching bottom of image_a31e01.png -->
-                  <div class="p-4 rounded-2xl border border-slate-200/90 bg-[#FAFAFA] flex flex-col items-center space-y-3" style="background-image:radial-gradient(#CBD5E1 1px, transparent 1px); background-size:14px 14px;">
-                    <div class="px-4 py-1.5 rounded-xl bg-white border border-slate-200 shadow-2xs text-[11px] font-bold text-slate-800">
-                      <i class="fa-solid fa-diagram-project text-slate-400 mr-1.5"></i>${isStuMath ? 'Matemática 2' : 'Lenguaje 2'}
+                  <!-- Knowledge Map with Zoom controls -->
+                  <div class="p-4 rounded-2xl border border-slate-200/90 bg-[#FAFAFA] space-y-3 overflow-hidden" style="background-image:radial-gradient(#CBD5E1 1px, transparent 1px); background-size:14px 14px;">
+                    <div class="flex flex-col items-center space-y-3 transition-transform" style="transform:scale(${stuZoom/100});">
+                      <div class="px-4 py-1.5 rounded-xl bg-white border border-slate-200 shadow-2xs text-[11px] font-bold text-slate-800">
+                        <i class="fa-solid fa-diagram-project text-slate-400 mr-1.5"></i>${isStuMath ? 'Matemática 2' : 'Lenguaje 2'}
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-lg text-[10px]">
+                        <div class="space-y-2">
+                          <div class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 font-bold text-slate-800">Repaso</div>
+                          <div class="p-2.5 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-rose-900 font-semibold">× 2.8.2.1 Comparemos la capacidad de recipientes</div>
+                        </div>
+                        <div class="space-y-2">
+                          <div class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 font-bold text-slate-800">${isStuMath ? 'Unidad 5. Proporcionalidad' : 'Unidad 2. El mundo de la novela'}</div>
+                          <div class="p-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-emerald-900 font-semibold">✓ ${isStuMath ? '6.5.1.7 Propiedad de las proporciones' : 'Lectura - Personajes y ambiente'}</div>
+                        </div>
+                      </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-4 w-full max-w-lg text-[10.5px]">
-                      <div class="space-y-2">
-                        <div class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 font-bold text-slate-800">Repaso</div>
-                        <div class="p-2.5 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-rose-900 font-semibold">× 2.8.2.1 Comparemos la capacidad de recipientes</div>
+                    <div class="flex items-center justify-between pt-1">
+                      <div class="inline-flex rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-600">
+                        <button type="button" onclick="m3SimState.stuMapZoom=Math.min(115,${stuZoom}+5); renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="px-2.5 py-1 hover:bg-slate-50 cursor-pointer">+</button>
+                        <button type="button" onclick="m3SimState.stuMapZoom=Math.max(85,${stuZoom}-5); renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="px-2.5 py-1 hover:bg-slate-50 border-l border-slate-200 cursor-pointer">−</button>
                       </div>
-                      <div class="space-y-2">
-                        <div class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 font-bold text-slate-800">Unidad 5. Proporcionalidad</div>
-                        <div class="p-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-emerald-900 font-semibold">✓ 6.5.1.7 Propiedad de las proporciones</div>
+                      <button type="button" onclick="m3SimState.stuMapZoom=100; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-500 flex items-center justify-center text-[10px] cursor-pointer"><i class="fa-solid fa-expand"></i></button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- BLOCK 3: Ver detalles por unidad de currículo -->
+                <div class="space-y-2.5">
+                  <h4 class="text-sm font-extrabold text-slate-900">Ver detalles por unidad de currículo</h4>
+                  <select onchange="m3SimState.stuUnitSelected=this.value; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="w-full max-w-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 cursor-pointer">
+                    <option value="Repaso" ${stuUnitSel==='Repaso'?'selected':''}>Repaso</option>
+                    <option value="Unidad 5" ${stuUnitSel==='Unidad 5'?'selected':''}>${isStuMath ? 'Unidad 5. Proporcionalidad' : 'Unidad 2. El mundo de la novela'}</option>
+                  </select>
+
+                  <div class="rounded-2xl bg-white border border-slate-200/90 overflow-hidden">
+                    <button type="button" onclick="m3SimState.stuProgL1Open=!${stuL1Open}; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="w-full px-4 py-3 flex items-center justify-between hover:bg-slate-50 cursor-pointer">
+                      <div class="flex items-center gap-2 font-extrabold text-slate-900 text-left">
+                        <i class="fa-solid fa-chevron-${stuL1Open ? 'down' : 'right'} text-[10px] text-slate-400"></i>
+                        <span class="text-purple-500"><i class="fa-solid fa-cube"></i></span>
+                        <span>${isStuMath ? '(1) 2.8.2.1 Comparemos la capacidad de recipientes' : '(1) Construcción - Producto: Un texto instructivo'}</span>
                       </div>
+                      <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">En público</span>
+                    </button>
+                    ${stuL1Open ? `
+                      <div class="p-3.5 pt-1 border-t border-slate-100 space-y-2.5">
+                        <div class="rounded-xl border border-slate-200/90 bg-[#FBFBFD] p-3 space-y-2.5">
+                          <div class="flex items-center justify-between flex-wrap gap-1">
+                            <span class="font-extrabold text-slate-900">Práctica</span>
+                            <div class="flex items-center gap-1.5 text-[10px]">
+                              <span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">Completado 11/12</span>
+                              <span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">Aciertos 86%</span>
+                            </div>
+                          </div>
+                          <div class="grid grid-cols-6 sm:grid-cols-10 gap-1.5">
+                            ${['○','○','○','✓','✓','✓','✓','×','○','○'].map((sym, idx) => `
+                              <button type="button" onclick="m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=${Math.min(9, idx+1)}; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                                      class="h-6 rounded-md border flex items-center justify-center text-[10px] font-bold cursor-pointer ${sym==='○' ? 'bg-[#DCFCE7] border-[#4ADE80] text-emerald-700' : (sym==='×' ? 'bg-[#FEE2E2] border-[#F87171] text-rose-600' : 'bg-[#DBEAFE] border-[#60A5FA] text-blue-700')}">${sym}</button>
+                            `).join('')}
+                          </div>
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  <div class="rounded-2xl bg-white border border-slate-200/90 overflow-hidden">
+                    <button type="button" onclick="m3SimState.stuProgL2Open=!${stuL2Open}; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="w-full px-4 py-3 flex items-center justify-between hover:bg-slate-50 cursor-pointer">
+                      <div class="flex items-center gap-2 font-extrabold text-slate-900 text-left">
+                        <i class="fa-solid fa-chevron-${stuL2Open ? 'down' : 'right'} text-[10px] text-slate-400"></i>
+                        <span class="text-purple-500"><i class="fa-solid fa-cube"></i></span>
+                        <span>${isStuMath ? '(2) 2.8.2.2 Conozcamos el litro como unidad de medida' : '(2) Las tablas de doble entrada'}</span>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">En público</span>
+                    </button>
+                    ${stuL2Open ? `
+                      <div class="p-3.5 pt-1 border-t border-slate-100">
+                        <div class="grid grid-cols-6 sm:grid-cols-10 gap-1.5 pt-2">
+                          ${['○','×','○','','','','','×','',''].map((sym, idx) => `
+                            <button type="button" onclick="m3SimState.stuLessonNum=2; m3SimState.stuSlideIdx=${Math.min(6, idx+1)}; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                                    class="h-6 rounded-md border flex items-center justify-center text-[10px] font-bold cursor-pointer ${sym==='○' ? 'bg-[#DCFCE7] border-[#4ADE80] text-emerald-700' : (sym==='×' ? 'bg-[#FEE2E2] border-[#F87171] text-rose-600' : 'bg-slate-100 border-slate-200')}">${sym}</button>
+                          `).join('')}
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+                </div>
+
+                <!-- BLOCK 4: Ver el estado de aprendizaje en detalle (Interactive Chart + Tabs) -->
+                <div class="space-y-3 pb-4">
+                  <h4 class="text-sm font-extrabold text-slate-900">Ver el estado de aprendizaje en detalle</h4>
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                      <div class="font-extrabold text-slate-900">${stuChartMet}</div>
+                      <select onchange="m3SimState.stuChartMetric=this.value; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="px-2.5 py-1 rounded-xl border border-slate-200 bg-white text-[11px] font-bold text-slate-800 cursor-pointer">
+                        <option value="Clases completadas" ${stuChartMet==='Clases completadas'?'selected':''}>Clases completadas</option>
+                        <option value="Aciertos %" ${stuChartMet==='Aciertos %'?'selected':''}>Aciertos %</option>
+                      </select>
+                    </div>
+                    <div class="pl-7 pr-2 pt-1">
+                      <div class="relative h-32 border-b border-slate-200">
+                        <span class="absolute -left-7 top-0 text-[9px] text-slate-400">100%</span>
+                        <span class="absolute -left-6 top-1/2 text-[9px] text-slate-400">50%</span>
+                        <span class="absolute -left-5 bottom-0 text-[9px] text-slate-400">0%</span>
+                        <svg viewBox="0 0 600 120" preserveAspectRatio="none" class="w-full h-full overflow-visible">
+                          <polyline fill="none" stroke="#1E8E63" stroke-width="2.5" points="${linePts.map((v, i) => `${i * 100},${120 - (v * 1.2)}`).join(' ')}" />
+                          ${linePts.map((v, i) => `<circle cx="${i * 100}" cy="${120 - (v * 1.2)}" r="4" fill="#1E8E63" stroke="#FFFFFF" stroke-width="1.5" />`).join('')}
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
+                    <div class="font-extrabold text-slate-900">Lista de resultados de aprendizaje</div>
+                    <div class="flex items-center gap-4 border-b border-slate-200 text-[11px] font-bold">
+                      <button type="button" onclick="m3SimState.stuResultsTab='etapa'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="pb-2 border-b-2 cursor-pointer ${stuResTab==='etapa'?'border-slate-900 text-slate-900':'border-transparent text-slate-400'}">Ver por etapa</button>
+                      <button type="button" onclick="m3SimState.stuResultsTab='seccion'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="pb-2 border-b-2 cursor-pointer ${stuResTab==='seccion'?'border-slate-900 text-slate-900':'border-transparent text-slate-400'}">Ver por sección</button>
+                      <button type="button" onclick="m3SimState.stuResultsTab='unidad'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="pb-2 border-b-2 cursor-pointer ${stuResTab==='unidad'?'border-slate-900 text-slate-900':'border-transparent text-slate-400'}">Ver por unidad</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                      <table class="w-full text-left text-[10.5px]">
+                        <thead>
+                          <tr class="border-b border-slate-200 text-slate-400 text-[9.5px]">
+                            <th class="py-1.5 pr-2"></th>
+                            <th class="py-1.5 pr-2">Unidad / Etapa</th>
+                            <th class="py-1.5 px-2">Finalización</th>
+                            <th class="py-1.5 px-2">Aciertos</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                          ${(stuResTab==='etapa' ? stageResultsRows : (stuResTab==='seccion' ? sectionResultsRows : unitResultsRows)).map(row => `
+                            <tr class="hover:bg-slate-50">
+                              <td class="py-2 pr-2 font-mono text-slate-400">${row.n}</td>
+                              <td class="py-2 pr-2">
+                                <div class="font-bold text-slate-900">${row.stage || row.title}</div>
+                                ${row.unitPath ? `<div class="text-[9.5px] text-slate-400">${row.unitPath}</div>` : ''}
+                              </td>
+                              <td class="py-2 px-2 font-bold text-slate-800">${row.fin}%</td>
+                              <td class="py-2 px-2"><span class="px-1.5 py-0.5 rounded font-bold ${row.acc>=70?'bg-emerald-50 text-emerald-700':'bg-rose-50 text-rose-600'}">${row.acc}%</span></td>
+                            </tr>
+                          `).join('')}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
                 </div>
@@ -10369,7 +10534,7 @@ function formatVideoEmbedUrl(rawUrl) {
         { num: 5, name: "Escobar Mejía, Valeria Sofía", dot: "bg-emerald-500", state: "× A", time: "00:00:49" },
         { num: 6, name: "Flores Ramírez, José Daniel", dot: "bg-slate-300", state: "", time: "00:00:00" },
         { num: 7, name: "García López, Camila Andrea", dot: "bg-emerald-500", state: "○ B", time: "00:01:50" },
-        { num: 8, name: "Henríquez Portillo, Luis Fernando", dot: "bg-emerald-500", state: "○ B", time: "00:00:59", targetDevice: true },
+        { num: 8, name: "Henríquez Portillo, Luis Fernando", dot: "bg-emerald-500", state: "○ B", time: "00:00:59" },
         { num: 9, name: "Iraheta Molina, Ana Gabriela", dot: "bg-slate-300", state: "", time: "00:00:00" },
         { num: 10, name: "Juárez Rivas, Carlos Eduardo", dot: "bg-emerald-500", state: "○ B", time: "00:01:26" }
       ];
@@ -10484,12 +10649,12 @@ function formatVideoEmbedUrl(rawUrl) {
                 }).join('')}
               </div>
 
-              <div class="space-y-1">
+              <div class="relative z-10 space-y-1 bg-white pt-1">
                 <label class="block text-xs font-extrabold text-slate-800">Notas</label>
                 <textarea id="m3AttendanceNotesInput" rows="2" oninput="m3SimState.notesText=this.value; m3SimState.notesWritten=(this.value.trim().length>=1);" placeholder="Escribe el contenido" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:border-[#1A64FF] outline-none">${m3SimState.notesText}</textarea>
               </div>
 
-              <div class="flex justify-end">
+              <div class="relative z-10 flex justify-end bg-white">
                 <button type="button" onclick="validateM3AttendanceClose()" class="px-5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold cursor-pointer">
                   Cerrar
                 </button>
