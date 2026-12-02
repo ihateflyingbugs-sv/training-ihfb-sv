@@ -1694,18 +1694,23 @@
       },
       {
         id: "M2", code: "M2", title: "Navegación y Gestión de Clases", icon: "fa-clipboard-list", hidden: false,
-        desc: "Consulta de Clase de hoy, resumen de sesión previa y activación de Pasar lista en tiempo real.",
+        desc: "Consulta de Clase de hoy, desempeño estudiantil, visibilidad de clases regulares, tema del aula y exportación de asistencia.",
         practiceSteps: [
-          "Paso 1: En la barra superior del aula, haz clic en el botón 'Pasar lista'.",
-          "Paso 2: Cambia el interruptor superior a 'Pasar lista: ENCENDIDO' para registrar la asistencia."
+          "Paso 1: Inicia sesión con Google y elige la cuenta institucional vinculada.",
+          "Paso 2: Ingresa a 6A Clase de Lenguaje y ubícate en «Clase de hoy».",
+          "Paso 3: En «Progreso de los estudiantes», haz clic en el círculo con menor porcentaje de aciertos.",
+          "Paso 4: En «Desempeño de los estudiantes», abre «Evaluación en espera» y haz clic en el estudiante con menor «Tasa de finalización de clases».",
+          "Paso 5: En «Lista de clases regulares», cambia únicamente la Clase 1 de Privado a En público (comprobando el cambio en Vista de estudiante).",
+          "Paso 6: En «Información del aula», configura el tema de la clase en color Morado.",
+          "Paso 7: En «Control de asistencia», selecciona viernes, 27 de noviembre y descarga el archivo en formato Excel."
         ],
         cards: [
           {
-            title: "Clase de hoy y Pasar lista",
+            title: "Clase de hoy y Gestión del Aula",
             videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
             manualUrl: "https://drive.google.com",
-            manual: "Manual Plataforma Global • Control de Asistencia",
-            points: ["Revisar Progreso general en Clase de hoy", "Abrir Pasar lista y activarlo en ENCENDIDO", "Reportar incidencias de dispositivo si aplica"]
+            manual: "Manual Plataforma Global • Navegación y Gestión de Clases",
+            points: ["Revisar Progreso y Desempeño de los estudiantes en Clase de hoy", "Publicar clases en Lista de clases regulares", "Configurar tema del aula y descargar control de asistencia en Excel"]
           }
         ]
       },
@@ -2010,10 +2015,10 @@
       openConfigDropdown: null,
       classCoverPreviewDataUrl: '',
       lessonVisibility: {
-        u1l1: 'En público',
-        u1l2: 'En público',
-        u2l1: 'En público',
-        u2l2: 'En público'
+        u1l1: 'Privado',
+        u1l2: 'Privado',
+        u2l1: 'Privado',
+        u2l2: 'Privado'
       },
       // Lista de tareas
       taskPage: 1,
@@ -3515,7 +3520,7 @@ function formatVideoEmbedUrl(rawUrl) {
         aiModalOpen: false, aiModalContextLesson: '(2) Las tablas de doble entrada', aiModalTargetStudent: null,
         aiConfigDetailsOpen: false, aiTaskTitle: '[Refuerzo] Aprendizaje personalizado', aiTaskStartDate: '2026-11-29', aiTaskNoEndDate: true, aiToastVisible: false,
         regularClassesTab: 'editar', unit1Open: true, unit2Open: true, openConfigDropdown: null, classCoverPreviewDataUrl: '',
-        lessonVisibility: { u1l1: 'En público', u1l2: 'En público', u2l1: 'En público', u2l2: 'En público' },
+        lessonVisibility: { u1l1: 'Privado', u1l2: 'Privado', u2l1: 'Privado', u2l2: 'Privado' },
         taskPage: 1, taskContentChoice: 'u1l1', taskTitleDraft: '', taskAudienceMode: 'all', taskSelectedStudentIds: ['hernandez'],
         taskStartDate: '2026-11-29', taskEndDate: '', taskNoEndDate: false, deletedTaskIndices: [], extraCreatedTasks: [],
         infoSubTab: 'basica', classroomTheme: 'basico',
@@ -3603,13 +3608,21 @@ function formatVideoEmbedUrl(rawUrl) {
         ];
       }
       if (modId === "M2") {
+        const onlyClass1Public = (
+          m2SimState.lessonVisibility.u1l1 === 'En público' &&
+          m2SimState.lessonVisibility.u1l2 === 'Privado' &&
+          m2SimState.lessonVisibility.u2l1 === 'Privado' &&
+          m2SimState.lessonVisibility.u2l2 === 'Privado'
+        );
         return [
-          { text: "Inicia sesión con tu cuenta institucional.", done: m2SimState.step > 2 },
-          { text: "Ingresa al aula de Lenguaje asignada en la lista.", done: m2SimState.step > 3 },
-          { text: "Ubícate en la sección «Clase de hoy».", done: m2SimState.step >= 4 && m2SimState.visitedHoy },
-          { text: "En «Progreso de los estudiantes», revisa los puntos del gráfico de dispersión y selecciona al estudiante con menor tasa de aciertos.", done: m2SimState.step >= 4 && m2SimState.lowestScatterClicked },
-          { text: "En «Desempeño de los estudiantes», entra a «Evaluación en espera» y selecciona al estudiante con finalización baja.", done: m2SimState.step >= 4 && m2SimState.lowestEvalStudentClicked },
-          { text: "Si ya finalizaste de revisar «Clase de hoy», verifica si vas a iniciar la clase que corresponde este día o si tienes clases pendientes en «Resumen de la clase anterior» y debes de continuar.", done: m2SimState.step === 5 }
+          { text: "Inicia sesión con Google y elige la cuenta institucional vinculada.", done: m2SimState.step > 2 },
+          { text: "Ingresa a la clase de 6A Clase de Lenguaje.", done: m2SimState.step >= 4 && m2SimState.activeClassId === '6A-lang' },
+          { text: "Ubícate en la sección «Clase de hoy» en el menú lateral izquierdo.", done: m2SimState.step >= 4 && m2SimState.visitedHoy },
+          { text: "Revisa «Progreso de los estudiantes» y haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.", done: m2SimState.step >= 4 && m2SimState.lowestScatterClicked },
+          { text: "Dirígete a «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».", done: m2SimState.step >= 4 && m2SimState.lowestEvalStudentClicked },
+          { text: "Ve a «Lista de clases regulares» y cambia únicamente la Clase 1 de Privado a En público (comprobando cómo se refleja en la vista de estudiante).", done: m2SimState.step >= 4 && onlyClass1Public },
+          { text: "Ve a «Información del aula» → «Configuración del tema» y configura el tema de la clase en color Morado.", done: m2SimState.step >= 4 && m2SimState.classroomTheme === 'morado' },
+          { text: "Ve a «Control de asistencia», selecciona la fecha viernes, 27 de noviembre y descárgala en formato Excel.", done: m2SimState.step >= 4 && m2SimState.attendanceDownloadedFile === 'attendance-2026-11-27.csv' }
         ];
       }
       if (modId === "M3") {
@@ -7653,95 +7666,243 @@ function formatVideoEmbedUrl(rawUrl) {
             `;
           };
 
-          centerWorkspaceHTML = `
-            <div onclick="if(m2SimState.openConfigDropdown){m2SimState.openConfigDropdown=null; rerenderActiveClassroomSim();}" class="space-y-5 pb-14">
-              <div class="flex items-center gap-5 border-b border-slate-200 text-xs font-bold">
-                <button type="button" onclick="m2SimState.regularClassesTab='editar'; rerenderActiveClassroomSim()" class="pb-2.5 border-b-2 transition cursor-pointer ${m2SimState.regularClassesTab==='editar' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">Editar clase</button>
-                <button type="button" onclick="m2SimState.regularClassesTab='mapa'; rerenderActiveClassroomSim()" class="pb-2.5 border-b-2 transition cursor-pointer ${m2SimState.regularClassesTab==='mapa' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">Mapa de aprendizaje personalizado <i class="fa-regular fa-circle-question text-slate-400 ml-1"></i></button>
-              </div>
+          const studentClassTitleMap = {
+            '6A-math': '6A Clase de Matemática',
+            '6A-lang': '6A Clase de Lenguaje',
+            '2A-math': '2A Clase de Matemática',
+            '2A-lang': '2A Clase de Lenguaje',
+            '5A-math': '5A Clase de Matemática',
+            '5A-lang': '5A Clase de Lenguaje'
+          };
+          const stuClassHeading = studentClassTitleMap[m2SimState.activeClassId || '6A-lang'] || '6A Clase de Lenguaje';
 
-              <div class="max-w-3xl mx-auto space-y-5">
-                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                  <div class="space-y-1.5">
+          const unit1AllLessons = isMath ? [
+            { key: 'u1l1', title: '(1) 2.8.2.1 Comparemos la capacidad de recipientes' },
+            { key: 'u1l2', title: '(2) 2.8.2.2 Conozcamos el litro como unidad de medida' }
+          ] : [
+            { key: 'u1l1', title: '(1) Construcción - Producto: Un texto instructivo' },
+            { key: 'u1l2', title: '(2) Las tablas de doble entrada' }
+          ];
+          const unit2AllLessons = isMath ? [
+            { key: 'u2l1', title: '(110) 6.5.1.7 Propiedad de las proporciones' },
+            { key: 'u2l2', title: '(111) 6.5.1.8 Proporciones con un dato desconocido' }
+          ] : [
+            { key: 'u2l1', title: '(1) Lectura - Personajes y ambiente' },
+            { key: 'u2l2', title: '(2) Lectura - Narrador y punto de vista' }
+          ];
+
+          const stuVisibleU1 = unit1AllLessons.filter(l => (m2SimState.lessonVisibility[l.key] || 'Privado') === 'En público');
+          const stuVisibleU2 = unit2AllLessons.filter(l => (m2SimState.lessonVisibility[l.key] || 'Privado') === 'En público');
+
+          const bookPencilThumbSVG = `
+            <svg viewBox="0 0 96 72" class="w-16 h-12 shrink-0" fill="none">
+              <rect x="28" y="14" width="46" height="11" rx="3" fill="#E2E8F0"/>
+              <rect x="33" y="17" width="38" height="5" rx="1.5" fill="#F8FAFC"/>
+              <rect x="28" y="29" width="46" height="11" rx="3" fill="#E2E8F0"/>
+              <rect x="33" y="32" width="38" height="5" rx="1.5" fill="#F8FAFC"/>
+              <rect x="28" y="44" width="46" height="11" rx="3" fill="#E2E8F0"/>
+              <rect x="33" y="47" width="38" height="5" rx="1.5" fill="#F8FAFC"/>
+              <g transform="rotate(24 27 36)">
+                <rect x="22" y="12" width="10" height="40" rx="2" fill="#CBD5E1"/>
+                <polygon points="22,52 32,52 27,61" fill="#94A3B8"/>
+              </g>
+            </svg>
+          `;
+
+          const studentRegularClassesHTML = `
+            <div class="rounded-2xl border border-slate-300 bg-white overflow-hidden shadow-sm flex flex-col">
+              <div class="px-3 py-1.5 bg-[#0B0F17] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0">
+                <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
+                <span class="text-[9.5px] text-slate-400 font-normal">En vivo</span>
+              </div>
+              <div class="px-4 py-2.5 bg-white border-b border-slate-200/80 flex items-center gap-2 text-[11px]">
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-[#059669] font-bold shrink-0">Estudiante</span>
+                <span class="text-slate-400 truncate">Espacio de clase / <strong class="text-slate-800">Lista de clases regulares</strong></span>
+              </div>
+              <div class="p-4 sm:p-5 space-y-4 bg-white min-h-[340px]">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="space-y-1 min-w-0">
                     <span class="inline-block px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] text-[10px] font-bold">Clase</span>
-                    <h4 class="text-xl font-extrabold text-slate-900">${(m2SimState.activeClassId === '6A-math' || m2SimState.activeClassId === '2A-math') ? 'Clase de Matemática 6° grado' : 'Clase de Lenguaje 6° grado'}</h4>
-                    <div class="text-xs text-slate-400">Sin introducción de clase</div>
-                    <div class="pt-1 relative inline-block">
-                      <button type="button" onclick="event.stopPropagation(); m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='global' ? null : 'global'); rerenderActiveClassroomSim()"
-                              class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer">
-                        Cambiar configuración ▾
+                    <h5 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">${stuClassHeading}</h5>
+                    <div class="text-[11px] text-slate-400">Sin introducción de clase</div>
+                  </div>
+                  <div class="w-24 h-16 rounded-xl border border-slate-200/90 bg-white flex items-center justify-center shrink-0">
+                    ${m2SimState.classCoverPreviewDataUrl
+                      ? `<img src="${m2SimState.classCoverPreviewDataUrl}" alt="Portada" class="w-full h-full object-cover rounded-xl">`
+                      : bookPencilThumbSVG}
+                  </div>
+                </div>
+
+                ${stuVisibleU1.length > 0 ? `
+                  <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
+                    <div class="px-4 py-3 flex items-center justify-between">
+                      <div>
+                        <div class="text-[10.5px] text-slate-500 flex items-center gap-1.5">
+                          <i class="fa-solid fa-book-open text-slate-400"></i>
+                          <span>01</span>
+                        </div>
+                        <div class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">Repaso</div>
+                      </div>
+                      <i class="fa-solid fa-chevron-up text-[10px] text-slate-400"></i>
+                    </div>
+                    ${stuVisibleU1.map(item => `
+                      <div class="px-4 py-3 border-t border-slate-100 space-y-1.5 bg-white">
+                        <div class="flex items-center gap-1.5">
+                          <span class="w-4 h-4 rounded bg-purple-100 text-purple-600 flex items-center justify-center text-[9px]"><i class="fa-solid fa-cube"></i></span>
+                          <span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] text-[9.5px] font-bold inline-flex items-center gap-1">
+                            <i class="fa-solid fa-lock-open text-[8px]"></i>
+                            <span>En público</span>
+                          </span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-extrabold text-slate-900">${item.title}</span>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="w-10 h-1 rounded-full bg-slate-200"></div>
+                            <span class="text-[10px] text-slate-400 font-semibold">0%</span>
+                          </div>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+
+                ${stuVisibleU2.length > 0 ? `
+                  <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
+                    <div class="px-4 py-3 flex items-center justify-between">
+                      <div>
+                        <div class="text-[10.5px] text-slate-500 flex items-center gap-1.5">
+                          <i class="fa-solid fa-book-open text-slate-400"></i>
+                          <span>02</span>
+                        </div>
+                        <div class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">${isMath ? 'Unidad 5. Proporcionalidad' : 'Unidad 2. El mundo de la novela'}</div>
+                      </div>
+                      <i class="fa-solid fa-chevron-up text-[10px] text-slate-400"></i>
+                    </div>
+                    ${stuVisibleU2.map(item => `
+                      <div class="px-4 py-3 border-t border-slate-100 space-y-1.5 bg-white">
+                        <div class="flex items-center gap-1.5">
+                          <span class="w-4 h-4 rounded bg-purple-100 text-purple-600 flex items-center justify-center text-[9px]"><i class="fa-solid fa-cube"></i></span>
+                          <span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] text-[9.5px] font-bold inline-flex items-center gap-1">
+                            <i class="fa-solid fa-lock-open text-[8px]"></i>
+                            <span>En público</span>
+                          </span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-extrabold text-slate-900">${item.title}</span>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="w-10 h-1 rounded-full bg-slate-200"></div>
+                            <span class="text-[10px] text-slate-400 font-semibold">0%</span>
+                          </div>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+
+          const teacherRegularClassesHTML = `
+            <div onclick="if(m2SimState.openConfigDropdown){m2SimState.openConfigDropdown=null; rerenderActiveClassroomSim();}" class="rounded-2xl border border-slate-300 bg-white overflow-visible shadow-sm flex flex-col">
+              <div class="px-3 py-1.5 bg-[#0B0F17] text-white text-[10.5px] font-bold flex items-center justify-between rounded-t-2xl shrink-0">
+                <span><i class="fa-solid fa-chalkboard-user text-[#60A5FA] mr-1.5"></i>Vista de docente</span>
+                <span class="text-[9.5px] text-slate-400 font-normal">Configuración</span>
+              </div>
+              <div class="p-4 sm:p-5 space-y-5">
+                <div class="flex items-center gap-5 border-b border-slate-200 text-xs font-bold">
+                  <button type="button" onclick="m2SimState.regularClassesTab='editar'; rerenderActiveClassroomSim()" class="pb-2.5 border-b-2 transition cursor-pointer ${m2SimState.regularClassesTab==='editar' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">Editar clase</button>
+                  <button type="button" onclick="m2SimState.regularClassesTab='mapa'; rerenderActiveClassroomSim()" class="pb-2.5 border-b-2 transition cursor-pointer ${m2SimState.regularClassesTab==='mapa' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">Mapa de aprendizaje personalizado <i class="fa-regular fa-circle-question text-slate-400 ml-1"></i></button>
+                </div>
+
+                <div class="space-y-4">
+                  <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div class="space-y-1.5">
+                      <span class="inline-block px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] text-[10px] font-bold">Clase</span>
+                      <h4 class="text-lg font-extrabold text-slate-900">${(m2SimState.activeClassId === '6A-math' || m2SimState.activeClassId === '2A-math') ? 'Clase de Matemática 6° grado' : 'Clase de Lenguaje 6° grado'}</h4>
+                      <div class="text-xs text-slate-400">Sin introducción de clase</div>
+                      <div class="pt-1 relative inline-block">
+                        <button type="button" onclick="event.stopPropagation(); m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='global' ? null : 'global'); rerenderActiveClassroomSim()"
+                                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer">
+                          Cambiar configuración ▾
+                        </button>
+                        ${renderConfigMenu('global', 'setM2AllLessonsVisibility')}
+                      </div>
+                    </div>
+                    <label class="w-40 h-24 rounded-2xl border border-dashed border-slate-300 hover:border-[#3B5BDB] bg-white flex flex-col items-center justify-center text-center p-2 shrink-0 cursor-pointer overflow-hidden relative group transition">
+                      <input type="file" accept="image/png, image/jpeg, image/webp" onchange="handleM2ClassCoverUpload(this)" class="hidden">
+                      ${m2SimState.classCoverPreviewDataUrl ? `
+                        <img src="${m2SimState.classCoverPreviewDataUrl}" alt="Vista previa de clase" class="w-full h-full object-cover rounded-xl">
+                        <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-slate-900/75 text-white text-[9.5px] font-semibold opacity-0 group-hover:opacity-100 transition">Cambiar</span>
+                      ` : `
+                        <div class="text-[11px] font-bold text-slate-700 group-hover:text-[#3B5BDB]">Imagen de vista previa</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">Sube un PNG o JPG</div>
+                      `}
+                    </label>
+                  </div>
+
+                  <div class="rounded-2xl border border-slate-200/90 bg-white overflow-visible shadow-2xs">
+                    <div class="p-3.5 flex items-center justify-between">
+                      <div>
+                        <div class="text-[11px] text-slate-500 flex items-center gap-2 relative">
+                          <span><i class="fa-solid fa-book-open text-slate-400 mr-1"></i>01</span>
+                          <button type="button" onclick="event.stopPropagation(); m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='unit1' ? null : 'unit1'); rerenderActiveClassroomSim()"
+                                  class="font-semibold text-slate-700 hover:text-slate-950 cursor-pointer">
+                            Cambiar configuración ▾
+                          </button>
+                          ${renderConfigMenu('unit1', 'setM2Unit1Visibility')}
+                        </div>
+                        <div onclick="m2SimState.unit1Open=!m2SimState.unit1Open; rerenderActiveClassroomSim()" class="text-sm font-extrabold text-slate-900 mt-1 cursor-pointer">Repaso</div>
+                      </div>
+                      <button type="button" onclick="m2SimState.unit1Open=!m2SimState.unit1Open; rerenderActiveClassroomSim()" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
+                        <i class="fa-solid fa-chevron-${m2SimState.unit1Open ? 'up' : 'down'} text-xs"></i>
                       </button>
-                      ${renderConfigMenu('global', 'setM2AllLessonsVisibility')}
                     </div>
-                  </div>
-                  <!-- Functional Cover Image Upload Box -->
-                  <label class="w-48 h-28 rounded-2xl border border-dashed border-slate-300 hover:border-[#3B5BDB] bg-white flex flex-col items-center justify-center text-center p-2 shrink-0 cursor-pointer overflow-hidden relative group transition">
-                    <input type="file" accept="image/png, image/jpeg, image/webp" onchange="handleM2ClassCoverUpload(this)" class="hidden">
-                    ${m2SimState.classCoverPreviewDataUrl ? `
-                      <img src="${m2SimState.classCoverPreviewDataUrl}" alt="Vista previa de clase" class="w-full h-full object-cover rounded-xl">
-                      <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-slate-900/75 text-white text-[9.5px] font-semibold opacity-0 group-hover:opacity-100 transition">Cambiar</span>
+                    ${m2SimState.unit1Open ? (isMath ? `
+                      ${renderLessonRow('u1l1', 1, '(1) 2.8.2.1 Comparemos la capacidad de recipientes')}
+                      ${renderLessonRow('u1l2', 2, '(2) 2.8.2.2 Conozcamos el litro como unidad de medida')}
+                      ${renderLessonRow('u2l1', 3, '(3) 2.9.1.1 El tiempo')}
+                      ${renderLessonRow('u2l2', 4, '(4) 2.9.1.2 La hora')}
+                      ${renderLessonRow('u1l5', 4, '(5) 2.9.1.3 Las horas del día')}
                     ` : `
-                      <div class="text-xs font-bold text-slate-700 group-hover:text-[#3B5BDB]">Imagen de vista previa</div>
-                      <div class="text-[10.5px] text-slate-400 mt-1">Sube un PNG o JPG</div>
-                    `}
-                  </label>
-                </div>
-
-                <div class="rounded-2xl border border-slate-200/90 bg-white overflow-visible shadow-2xs">
-                  <div class="p-4 flex items-center justify-between">
-                    <div>
-                      <div class="text-[11px] text-slate-500 flex items-center gap-2 relative">
-                        <span><i class="fa-solid fa-book-open text-slate-400 mr-1"></i>01</span>
-                        <button type="button" onclick="event.stopPropagation(); m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='unit1' ? null : 'unit1'); rerenderActiveClassroomSim()"
-                                class="font-semibold text-slate-700 hover:text-slate-950 cursor-pointer">
-                          Cambiar configuración ▾
-                        </button>
-                        ${renderConfigMenu('unit1', 'setM2Unit1Visibility')}
-                      </div>
-                      <div onclick="m2SimState.unit1Open=!m2SimState.unit1Open; rerenderActiveClassroomSim()" class="text-sm font-extrabold text-slate-900 mt-1 cursor-pointer">Repaso</div>
-                    </div>
-                    <button type="button" onclick="m2SimState.unit1Open=!m2SimState.unit1Open; rerenderActiveClassroomSim()" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
-                      <i class="fa-solid fa-chevron-${m2SimState.unit1Open ? 'up' : 'down'} text-xs"></i>
-                    </button>
+                      ${renderLessonRow('u1l1', 1, '(1) Construcción - Producto: Un texto instructivo')}
+                      ${renderLessonRow('u1l2', 2, '(2) Las tablas de doble entrada')}
+                    `) : ''}
                   </div>
-                  ${m2SimState.unit1Open ? (isMath ? `
-                    ${renderLessonRow('u1l1', 1, '(1) 2.8.2.1 Comparemos la capacidad de recipientes')}
-                    ${renderLessonRow('u1l2', 2, '(2) 2.8.2.2 Conozcamos el litro como unidad de medida')}
-                    ${renderLessonRow('u2l1', 3, '(3) 2.9.1.1 El tiempo')}
-                    ${renderLessonRow('u2l2', 4, '(4) 2.9.1.2 La hora')}
-                    ${renderLessonRow('u1l5', 4, '(5) 2.9.1.3 Las horas del día')}
-                  ` : `
-                    ${renderLessonRow('u1l1', 1, '(1) Construcción - Producto: Un texto instructivo')}
-                    ${renderLessonRow('u1l2', 2, '(2) Las tablas de doble entrada')}
-                  `) : ''}
-                </div>
 
-                <div class="rounded-2xl border border-slate-200/90 bg-white overflow-visible shadow-2xs">
-                  <div class="p-4 flex items-center justify-between">
-                    <div>
-                      <div class="text-[11px] text-slate-500 flex items-center gap-2 relative">
-                        <span><i class="fa-solid fa-book-open text-slate-400 mr-1"></i>02</span>
-                        <button type="button" onclick="event.stopPropagation(); m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='unit2' ? null : 'unit2'); rerenderActiveClassroomSim()"
-                                class="font-semibold text-slate-700 hover:text-slate-950 cursor-pointer">
-                          Cambiar configuración ▾
-                        </button>
-                        ${renderConfigMenu('unit2', 'setM2Unit2Visibility')}
+                  <div class="rounded-2xl border border-slate-200/90 bg-white overflow-visible shadow-2xs">
+                    <div class="p-3.5 flex items-center justify-between">
+                      <div>
+                        <div class="text-[11px] text-slate-500 flex items-center gap-2 relative">
+                          <span><i class="fa-solid fa-book-open text-slate-400 mr-1"></i>02</span>
+                          <button type="button" onclick="event.stopPropagation(); m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='unit2' ? null : 'unit2'); rerenderActiveClassroomSim()"
+                                  class="font-semibold text-slate-700 hover:text-slate-950 cursor-pointer">
+                            Cambiar configuración ▾
+                          </button>
+                          ${renderConfigMenu('unit2', 'setM2Unit2Visibility')}
+                        </div>
+                        <div onclick="m2SimState.unit2Open=!m2SimState.unit2Open; rerenderActiveClassroomSim()" class="text-sm font-extrabold text-slate-900 mt-1 cursor-pointer">${isMath ? 'Unidad 5. Proporcionalidad' : 'Unidad 2. El mundo de la novela'}</div>
                       </div>
-                      <div onclick="m2SimState.unit2Open=!m2SimState.unit2Open; rerenderActiveClassroomSim()" class="text-sm font-extrabold text-slate-900 mt-1 cursor-pointer">${isMath ? 'Unidad 5. Proporcionalidad' : 'Unidad 2. El mundo de la novela'}</div>
+                      <button type="button" onclick="m2SimState.unit2Open=!m2SimState.unit2Open; rerenderActiveClassroomSim()" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
+                        <i class="fa-solid fa-chevron-${m2SimState.unit2Open ? 'up' : 'down'} text-xs"></i>
+                      </button>
                     </div>
-                    <button type="button" onclick="m2SimState.unit2Open=!m2SimState.unit2Open; rerenderActiveClassroomSim()" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
-                      <i class="fa-solid fa-chevron-${m2SimState.unit2Open ? 'up' : 'down'} text-xs"></i>
-                    </button>
+                    ${m2SimState.unit2Open ? (isMath ? `
+                      ${renderLessonRow('u2l1', 1, '(110) 6.5.1.7 Propiedad de las proporciones')}
+                      ${renderLessonRow('u2l2', 2, '(111) 6.5.1.8 Proporciones con un dato desconocido')}
+                    ` : `
+                      ${renderLessonRow('u2l1', 3, '(1) Lectura - Personajes y ambiente')}
+                      ${renderLessonRow('u2l2', 4, '(2) Lectura - Narrador y punto de vista')}
+                    `) : ''}
                   </div>
-                  ${m2SimState.unit2Open ? (isMath ? `
-                    ${renderLessonRow('u2l1', 1, '(110) 6.5.1.7 Propiedad de las proporciones')}
-                    ${renderLessonRow('u2l2', 2, '(111) 6.5.1.8 Proporciones con un dato desconocido')}
-                  ` : `
-                    ${renderLessonRow('u2l1', 3, '(1) Lectura - Personajes y ambiente')}
-                    ${renderLessonRow('u2l2', 4, '(2) Lectura - Narrador y punto de vista')}
-                  `) : ''}
                 </div>
               </div>
+            </div>
+          `;
+
+          centerWorkspaceHTML = `
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start pb-14">
+              <div class="xl:col-span-7">${teacherRegularClassesHTML}</div>
+              <div class="xl:col-span-5">${studentRegularClassesHTML}</div>
             </div>
           `;
         } else if (effectiveActiveNav === 'lista_tareas') {
@@ -8628,16 +8789,40 @@ function formatVideoEmbedUrl(rawUrl) {
       const prevAiModalTop = (document.getElementById('m2AiModalScroll') || {}).scrollTop || 0;
 
       const mod = ALL_MODULES_MASTER.find(m => m.id === "M2");
+      const m2OnlyClass1Public = (
+        m2SimState.lessonVisibility.u1l1 === 'En público' &&
+        m2SimState.lessonVisibility.u1l2 === 'Privado' &&
+        m2SimState.lessonVisibility.u2l1 === 'Privado' &&
+        m2SimState.lessonVisibility.u2l2 === 'Privado'
+      );
+      const m2ThemePurpleDone = m2SimState.classroomTheme === 'morado';
+      const m2ExcelNov27Done = m2SimState.attendanceDownloadedFile === 'attendance-2026-11-27.csv';
+      const isM2AllDone = (
+        m2SimState.step >= 4 &&
+        m2SimState.visitedHoy &&
+        m2SimState.lowestScatterClicked &&
+        m2SimState.lowestEvalStudentClicked &&
+        m2OnlyClass1Public &&
+        m2ThemePurpleDone &&
+        m2ExcelNov27Done
+      );
+
       let pct = 0;
-      if (m2SimState.step === 2) pct = 15;
-      else if (m2SimState.step === 3) pct = 30;
-      else if (m2SimState.step === 4) {
-        pct = 35
-          + (m2SimState.visitedHoy ? 15 : 0)
-          + (m2SimState.lowestScatterClicked ? 20 : 0)
-          + (m2SimState.lowestEvalStudentClicked ? 20 : 0);
-      } else if (m2SimState.step === 5) {
-        pct = 100;
+      if (m2SimState.step === 2) pct = 12;
+      else if (m2SimState.step === 3) pct = 25;
+      else if (m2SimState.step >= 4) {
+        if (isM2AllDone) {
+          pct = 100;
+        } else {
+          pct = 25
+            + (m2SimState.visitedHoy ? 10 : 0)
+            + (m2SimState.lowestScatterClicked ? 12 : 0)
+            + (m2SimState.lowestEvalStudentClicked ? 13 : 0)
+            + (m2OnlyClass1Public ? 15 : 0)
+            + (m2ThemePurpleDone ? 12 : 0)
+            + (m2ExcelNov27Done ? 13 : 0);
+          if (pct >= 100) pct = 95;
+        }
       }
 
       const activeCid = m2SimState.activeClassId || '6A-lang';
@@ -9025,7 +9210,7 @@ function formatVideoEmbedUrl(rawUrl) {
                 </div>
                 <div class="flex items-center gap-2.5 shrink-0">
                   ${pasarListaTopBtnHTML}
-                  ${isStep5 ? `
+                  ${(isStep5 || isM2AllDone) ? `
                     <button type="button" onclick="completePracticeAndUnlockQuiz('M2')" class="btn-finish-practice-subtle px-2.5 py-1 rounded-md bg-[#ECFDF5] hover:bg-[#10B981] text-[#047857] hover:text-white border border-[#A7F3D0] text-[10.5px] font-semibold transition flex items-center gap-1 cursor-pointer">
                       <i class="fa-regular fa-circle-check text-[10px]"></i>
                       <span>Finalizar práctica</span>
@@ -9173,9 +9358,20 @@ function formatVideoEmbedUrl(rawUrl) {
       openM2RealtimeSlide(lessonNum, 1);
     }
 
+    function checkM2VisibilityGuidance() {
+      if (currentSelectedModuleId !== 'M2') return;
+      const v = m2SimState.lessonVisibility;
+      if (v.u1l1 === 'En público' && v.u1l2 === 'Privado' && v.u2l1 === 'Privado' && v.u2l2 === 'Privado') {
+        clearSimMistakeToast();
+      } else if (v.u1l2 === 'En público' || v.u2l1 === 'En público' || v.u2l2 === 'En público') {
+        showSimMistakeToast('Pista: deja únicamente la Clase 1 «(1) Construcción - Producto: Un texto instructivo» en «En público» y mantén las demás clases en «Privado».');
+      }
+    }
+
     function setM2LessonVisibility(lessonKey, visVal) {
       m2SimState.lessonVisibility[lessonKey] = visVal;
       m2SimState.openConfigDropdown = null;
+      checkM2VisibilityGuidance();
       rerenderActiveClassroomSim();
     }
 
@@ -9183,6 +9379,7 @@ function formatVideoEmbedUrl(rawUrl) {
       m2SimState.lessonVisibility.u1l1 = visVal;
       m2SimState.lessonVisibility.u1l2 = visVal;
       m2SimState.openConfigDropdown = null;
+      checkM2VisibilityGuidance();
       rerenderActiveClassroomSim();
     }
 
@@ -9190,6 +9387,7 @@ function formatVideoEmbedUrl(rawUrl) {
       m2SimState.lessonVisibility.u2l1 = visVal;
       m2SimState.lessonVisibility.u2l2 = visVal;
       m2SimState.openConfigDropdown = null;
+      checkM2VisibilityGuidance();
       rerenderActiveClassroomSim();
     }
 
@@ -9199,6 +9397,7 @@ function formatVideoEmbedUrl(rawUrl) {
       m2SimState.lessonVisibility.u2l1 = visVal;
       m2SimState.lessonVisibility.u2l2 = visVal;
       m2SimState.openConfigDropdown = null;
+      checkM2VisibilityGuidance();
       rerenderActiveClassroomSim();
     }
 
@@ -9296,7 +9495,11 @@ function formatVideoEmbedUrl(rawUrl) {
       document.body.removeChild(link);
 
       m2SimState.attendanceDownloadedFile = fileName;
-      clearSimMistakeToast();
+      if (currentSelectedModuleId === 'M2' && attDate !== '2026-11-27') {
+        showSimMistakeToast('Pista: selecciona la fecha «viernes, 27 de noviembre» en el calendario superior y presiona el botón de descarga Excel.');
+      } else {
+        clearSimMistakeToast();
+      }
       rerenderActiveClassroomSim();
     }
 
