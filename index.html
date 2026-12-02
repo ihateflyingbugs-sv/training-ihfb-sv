@@ -9307,14 +9307,16 @@ function formatVideoEmbedUrl(rawUrl) {
 
     function selectM3StudentAnswer(optLetter) {
       const sIdx = m3SimState.stuSlideIdx || 1;
-      m3SimState.stuSelectedAnswers[sIdx] = optLetter;
+      const key = `${m3SimState.stuClassId || '6A-math'}_L${m3SimState.stuLessonNum || 1}_${sIdx}`;
+      m3SimState.stuSelectedAnswers[key] = optLetter;
       renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));
     }
 
     function revealM3StudentResult() {
       const sIdx = m3SimState.stuSlideIdx || 1;
-      if (!m3SimState.stuSelectedAnswers[sIdx]) return;
-      m3SimState.stuShowResults[sIdx] = true;
+      const key = `${m3SimState.stuClassId || '6A-math'}_L${m3SimState.stuLessonNum || 1}_${sIdx}`;
+      if (!m3SimState.stuSelectedAnswers[key] && sIdx !== 2) return;
+      m3SimState.stuShowResults[key] = true;
       renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));
     }
 
@@ -9337,6 +9339,302 @@ function formatVideoEmbedUrl(rawUrl) {
       }, 1100);
     }
 
+        // Shared Language Lesson Slides Renderer (Exact Teacher Content for Student & Teacher)
+    function renderSharedLanguageSlideHTML(lessonNum, slideIdx, isInteractive, selectedOpt, showResult, onSelectFnName) {
+      const sel = selectedOpt || '';
+      const chooseJs = (val) => isInteractive && onSelectFnName ? `${onSelectFnName}('${val}')` : '';
+
+      // Lesson 1: (1) Construcción - Producto: Un texto instructivo (or Lesson 2: Las tablas de doble entrada)
+      if (slideIdx === 1) {
+        const isCorr = sel === 'C';
+        return `
+          <div class="space-y-3">
+            <div class="text-sm font-extrabold text-slate-900">Observemos las imágenes.</div>
+            <div class="text-xs sm:text-[13px] font-extrabold text-slate-900 leading-snug">
+              La opción que me ayuda a saber a qué hora se realiza una actividad en particular es …
+            </div>
+            <div class="rounded-2xl border border-slate-200/90 bg-white p-3">
+              <div class="grid grid-cols-3 gap-2.5 items-stretch">
+                <!-- Card A -->
+                <div onclick="${chooseJs('A')}" class="flex flex-col items-center space-y-1.5 ${isInteractive ? 'cursor-pointer' : ''}">
+                  <div class="text-[10px] font-bold text-slate-700 flex items-center gap-1"><i class="fa-regular fa-circle-play"></i><span>Escucha</span><i class="fa-solid fa-headphones text-slate-400"></i></div>
+                  <span style="background-color:#2639D8;" class="px-2.5 py-0.5 rounded text-white text-[10px] font-extrabold">A</span>
+                  <div style="background:linear-gradient(180deg,#FDF2F8 0%,#EEF2FF 100%);" class="w-full flex-1 rounded-lg p-2 flex flex-col justify-between border-2 ${sel==='A' ? 'border-[#2563EB] ring-2 ring-blue-200' : 'border-slate-100'}">
+                    <div>
+                      <div class="text-center font-extrabold italic text-[#F97316] text-[10px]">Invitados para el cumple</div>
+                      <div class="mt-1.5 space-y-1 text-[9px] text-slate-800">
+                        <div class="border-b border-slate-400 pb-0.5">☑ Marco</div>
+                        <div class="border-b border-slate-400 pb-0.5">☐ Isabella</div>
+                        <div class="border-b border-slate-400 pb-0.5">☑ Diego</div>
+                      </div>
+                    </div>
+                    <div class="text-right text-xs pt-1">🎂 🎈</div>
+                  </div>
+                </div>
+                <!-- Card B -->
+                <div onclick="${chooseJs('B')}" class="flex flex-col items-center space-y-1.5 ${isInteractive ? 'cursor-pointer' : ''}">
+                  <div class="text-[10px] font-bold text-slate-700 flex items-center gap-1"><i class="fa-regular fa-circle-play"></i><span>Escucha</span><i class="fa-solid fa-headphones text-slate-400"></i></div>
+                  <span style="background-color:#2639D8;" class="px-2.5 py-0.5 rounded text-white text-[10px] font-extrabold">B</span>
+                  <div style="background-color:#FEF3C7;" class="w-full flex-1 rounded-lg overflow-hidden flex border-2 ${sel==='B' ? 'border-[#2563EB] ring-2 ring-blue-200' : 'border-amber-200/70'}">
+                    <div class="w-2.5 shrink-0" style="background-image:repeating-conic-gradient(#DC2626 0% 25%, #FFFFFF 0% 50%); background-size:5px 5px;"></div>
+                    <div class="flex-1 p-2 space-y-1">
+                      <div class="text-xs font-extrabold text-[#B91C1C]">Menú</div>
+                      <div class="text-[8px] font-bold text-[#B91C1C] space-y-0.5">
+                        <div>🍔 Clásica $3.50</div>
+                        <div>🍔 Con queso $4.00</div>
+                        <div>🍟 Papas fritas $1.50</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <!-- Card C -->
+                <div onclick="${chooseJs('C')}" class="flex flex-col items-center space-y-1.5 ${isInteractive ? 'cursor-pointer' : ''}">
+                  <div class="text-[10px] font-bold text-slate-700 flex items-center gap-1"><i class="fa-regular fa-circle-play"></i><span>Escucha</span><i class="fa-solid fa-headphones text-slate-400"></i></div>
+                  <span style="background-color:#2639D8;" class="px-2.5 py-0.5 rounded text-white text-[10px] font-extrabold">C</span>
+                  <div style="background-color:#FFFBEB;" class="w-full flex-1 rounded-lg border-2 ${sel==='C' ? 'border-[#2563EB] ring-2 ring-blue-200' : 'border-[#EAB308]'} p-2 flex flex-col justify-between">
+                    <div class="space-y-1">
+                      <div class="text-center text-[8.5px]">🌲 ⛺ 🌲</div>
+                      <div class="text-center text-[9px] font-extrabold text-[#B45309] leading-tight">Horario de Actividades del Campamento</div>
+                      <table class="w-full text-center text-[7.5px] bg-white border border-slate-300 border-collapse">
+                        <thead><tr><th class="p-0.5 border border-slate-300"></th><th style="background:#78B13F;" class="p-0.5 border border-slate-300">Sáb</th><th style="background:#78B13F;" class="p-0.5 border border-slate-300">Dom</th></tr></thead>
+                        <tbody>
+                          <tr><td style="background:#FACC15;" class="p-0.5 border border-slate-300 font-bold">9:00</td><td class="p-0.5 border border-slate-300">Carpas</td><td class="p-0.5 border border-slate-300">Caminata</td></tr>
+                          <tr><td style="background:#FACC15;" class="p-0.5 border border-slate-300 font-bold">1:00</td><td class="p-0.5 border border-slate-300">Almuerzo</td><td class="p-0.5 border border-slate-300">Almuerzo</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-[#F9FAFB] flex items-center justify-center gap-2 text-xs">
+              <span class="text-slate-400 font-bold">[</span>
+              <span class="px-6 py-1 rounded-lg bg-[#ECFDF5] border border-[#10B981] font-extrabold text-slate-900 min-w-[48px] text-center">${sel || '&nbsp;'}</span>
+              <span class="text-slate-400 font-bold">]</span>
+            </div>
+            ${isInteractive ? `
+              <div class="flex items-center justify-center gap-2 pt-1">
+                ${['B','A','C'].map(b => `
+                  <button type="button" onclick="${chooseJs(b)}" class="w-10 h-10 rounded-xl border-2 font-extrabold text-xs transition cursor-pointer ${sel===b ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]' : 'border-blue-200 bg-white hover:bg-blue-50 text-slate-800'}">${b}</button>
+                `).join('')}
+              </div>
+            ` : ''}
+            ${showResult ? `
+              <div class="p-3 rounded-xl ${isCorr ? 'bg-[#ECFDF5] border-[#A7F3D0]' : 'bg-rose-50 border-rose-200'} border text-[11px] text-slate-700 leading-relaxed">
+                <strong class="block mb-0.5 ${isCorr ? 'text-emerald-800' : 'text-rose-700'}">${isCorr ? '○ ¡Respuesta correcta!' : '× Respuesta incorrecta (La correcta es C)'}</strong>
+                La imagen <strong>C</strong> es un horario: las horas están en las filas y los días en las columnas. Donde se cruzan una hora y un día, encontramos la actividad.
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      if (slideIdx === 2) {
+        return `
+          <div class="space-y-3">
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900">Observemos la imagen del horario.</div>
+            <div style="background-color:#FFFBEB; border-color:#D97706;" class="max-w-md mx-auto rounded-2xl border-4 p-3.5 space-y-2">
+              <div class="text-center text-sm">🌲 ⛺ 🌲</div>
+              <div class="text-center text-sm font-extrabold text-[#B45309]">Horario de Actividades del Campamento</div>
+              <table class="w-full text-center text-[11px] bg-white border border-slate-300 border-collapse">
+                <thead><tr class="font-extrabold"><th class="p-1.5 border border-slate-300"></th><th style="background:#78B13F;" class="p-1.5 border border-slate-300">Sábado</th><th style="background:#78B13F;" class="p-1.5 border border-slate-300">Domingo</th></tr></thead>
+                <tbody class="font-semibold">
+                  <tr><td style="background:#FACC15;" class="p-1.5 border border-slate-300 font-extrabold">9:00 AM</td><td class="p-1.5 border border-slate-300">Armar carpas</td><td class="p-1.5 border border-slate-300">Caminata</td></tr>
+                  <tr><td style="background:#FACC15;" class="p-1.5 border border-slate-300 font-extrabold">11:00 AM</td><td class="p-1.5 border border-slate-300">Juegos</td><td class="p-1.5 border border-slate-300">Tesoro</td></tr>
+                  <tr><td style="background:#FACC15;" class="p-1.5 border border-slate-300 font-extrabold">1:00 PM</td><td class="p-1.5 border border-slate-300">Almuerzo</td><td class="p-1.5 border border-slate-300">Almuerzo</td></tr>
+                  <tr><td style="background:#FACC15;" class="p-1.5 border border-slate-300 font-extrabold">3:00 PM</td><td class="p-1.5 border border-slate-300">Natación</td><td class="p-1.5 border border-slate-300">Salida</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-2">
+              <div class="text-center font-extrabold text-xs text-slate-900 border-b border-slate-300 pb-1.5">Las tablas de doble entrada</div>
+              <div class="grid grid-cols-3 gap-2 text-[10px]">
+                <div class="p-2 rounded-xl bg-amber-50 border border-amber-200"><strong class="text-amber-700 block">Filas</strong>Van de lado a lado y agrupan información.</div>
+                <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200"><strong class="text-emerald-700 block">Columnas</strong>Van de arriba a abajo y clasifican categorías.</div>
+                <div class="p-2 rounded-xl bg-sky-50 border border-sky-200"><strong class="text-sky-700 block">Celdas</strong>Son los cruces donde se guarda cada dato.</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (slideIdx === 3) {
+        const isCorr = sel === 'B';
+        return `
+          <div class="space-y-3">
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900">Horario de deportes: ¿Qué deporte se practica el Viernes a las 3:00 PM?</div>
+            <table class="w-full text-center text-[11px] border-2 border-slate-800 border-collapse">
+              <thead><tr class="font-extrabold"><th style="background:#C7D2FE;" class="p-1.5 border border-slate-700">Hora</th><th style="background:#FED7AA;" class="p-1.5 border border-slate-700">Miércoles</th><th style="background:#FED7AA;" class="p-1.5 border border-slate-700">Viernes</th><th style="background:#FED7AA;" class="p-1.5 border border-slate-700">Sábado</th></tr></thead>
+              <tbody class="font-bold">
+                <tr><td style="background:#E0E7FF;" class="p-1.5 border border-slate-700">2:00 PM</td><td class="p-1.5 border border-slate-700">Fútbol</td><td class="p-1.5 border border-slate-700">Baloncesto</td><td class="p-1.5 border border-slate-700">Natación</td></tr>
+                <tr><td style="background:#E0E7FF;" class="p-1.5 border border-slate-700">3:00 PM</td><td class="p-1.5 border border-slate-700">Baloncesto</td><td class="p-1.5 border border-slate-700 bg-emerald-50 text-emerald-700">(B)</td><td class="p-1.5 border border-slate-700">Fútbol</td></tr>
+                <tr><td style="background:#E0E7FF;" class="p-1.5 border border-slate-700">4:00 PM</td><td class="p-1.5 border border-slate-700">Voleibol</td><td class="p-1.5 border border-slate-700">Fútbol</td><td class="p-1.5 border border-slate-700">Baloncesto</td></tr>
+              </tbody>
+            </table>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              ${[{k:'A',t:'Fútbol'},{k:'B',t:'Voleibol'},{k:'C',t:'Natación'}].map(o => `
+                <button type="button" onclick="${chooseJs(o.k)}" class="p-2.5 rounded-xl border-2 font-bold transition cursor-pointer ${sel===o.k ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+                  ${o.k}. ${o.t}
+                </button>
+              `).join('')}
+            </div>
+            ${showResult ? `
+              <div class="p-2.5 rounded-xl ${isCorr ? 'bg-[#ECFDF5] border-[#A7F3D0]' : 'bg-rose-50 border-rose-200'} border text-[11px]">
+                <strong>${isCorr ? '○ ¡Correcto!' : '× Incorrecto (Correcta: B. Voleibol)'}</strong> En el cruce de la fila 3:00 PM y la columna Viernes está Voleibol.
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      const pQuestions = {
+        4: { q: "P1. ¿Qué actividad realiza 1.° grado en el Salón de Clases?", opts: ["Juega fútbol.", "Ve una película.", "Juega al escondite.", "Juega juegos de mesa."], corr: "B", exp: "Busca la fila «1.° grado» y la columna «Salón de Clases»: dice «Ver una película»." },
+        5: { q: "P2. ¿En qué lugar juega 3.° grado a «Tiros libres»?", opts: ["En el Patio Central.", "En el Patio de Recreo.", "En la Cancha de Básquet.", "En el Salón de Clases."], corr: "C", exp: "En la fila «3.° grado», «Tiros libres» está en la columna «Cancha de Básquet»." },
+        6: { q: "P3. Si queremos saber todas las actividades asignadas a 4.° grado, ¿qué parte de la tabla leemos?", opts: ["La columna «Patio Central».", "La fila completa de «4.° grado».", "La celda de «Partido corto».", "La columna «Salón de Clases»."], corr: "B", exp: "Cada fila agrupa la información de un grado de izquierda a derecha." },
+        7: { q: "P4. ¿Cuál grado no tiene una actividad asignada en el Patio Central?", opts: ["2.° grado", "3.° grado", "4.° grado", "5.° grado"], corr: "D", exp: "En la columna «Patio Central», la celda de 5.° grado está vacía." },
+        8: { q: "P5. ¿Qué grados juegan un «Partido corto» en la Cancha de Básquet?", opts: ["1.° y 2.° grado.", "3.° y 4.° grado.", "4.° y 5.° grado.", "2.° y 5.° grado."], corr: "C", exp: "«Partido corto» aparece en las filas de 4.° y 5.° grado." },
+        9: { q: "P6. ¿Cuál es el propósito principal de esta tabla?", opts: ["Mostrar las reglas de los juegos.", "Organizar los lugares y actividades del recreo por grado.", "Decidir quiénes son los estudiantes.", "Informar la hora de inicio."], corr: "B", exp: "Las filas son los grados y las columnas son los lugares del recreo." }
+      };
+      const pq = pQuestions[slideIdx] || pQuestions[4];
+      const letters = ["A", "B", "C", "D"];
+      const isCorr = sel === pq.corr;
+      return `
+        <div class="space-y-2.5">
+          <div style="background-color:#FCE7B2;" class="p-2.5 rounded-xl border border-amber-200">
+            <div class="text-center font-extrabold text-[#2563EB] text-xs mb-1.5">¿Dónde jugamos en el recreo? 🎶</div>
+            <table class="w-full text-center text-[9.5px] bg-white border border-slate-300 border-collapse">
+              <thead><tr class="font-bold"><th style="background:#FDE68A;" class="p-1 border border-slate-300">Grado</th><th style="background:#FB923C;" class="p-1 border border-slate-300">Patio Central</th><th style="background:#FB923C;" class="p-1 border border-slate-300">Cancha Básquet</th><th style="background:#FB923C;" class="p-1 border border-slate-300">Salón Clases</th></tr></thead>
+              <tbody>
+                <tr><td style="background:#5EEAD4;" class="p-1 border border-slate-300 font-bold">1.°</td><td class="p-1 border border-slate-300">Pelota</td><td class="p-1 border border-slate-300"></td><td class="p-1 border border-slate-300">Ver una película</td></tr>
+                <tr><td style="background:#5EEAD4;" class="p-1 border border-slate-300 font-bold">3.°</td><td class="p-1 border border-slate-300">Saltar cuerda</td><td class="p-1 border border-slate-300">Tiros libres</td><td class="p-1 border border-slate-300">Ajedrez</td></tr>
+                <tr><td style="background:#5EEAD4;" class="p-1 border border-slate-300 font-bold">4.°</td><td class="p-1 border border-slate-300">Carrera</td><td class="p-1 border border-slate-300">Partido corto</td><td class="p-1 border border-slate-300">Lectura</td></tr>
+                <tr><td style="background:#5EEAD4;" class="p-1 border border-slate-300 font-bold">5.°</td><td class="p-1 border border-slate-300"></td><td class="p-1 border border-slate-300">Partido corto</td><td class="p-1 border border-slate-300">Juegos de mesa</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="text-xs sm:text-[13px] font-extrabold text-slate-900">${pq.q}</div>
+          <div class="space-y-1.5 text-xs">
+            ${pq.opts.map((optTxt, oIdx) => {
+              const l = letters[oIdx];
+              const active = sel === l;
+              return `
+                <button type="button" onclick="${chooseJs(l)}"
+                        class="w-full px-3 py-2 rounded-xl border text-left flex items-center gap-2.5 transition cursor-pointer ${active ? 'border-[#2563EB] bg-blue-50 font-bold text-slate-900' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800'}">
+                  <span class="w-5 h-5 rounded-full border ${active ? 'border-[#2563EB] bg-[#2563EB] text-white' : 'border-slate-400 text-slate-700'} font-bold text-[10px] flex items-center justify-center shrink-0">${l}</span>
+                  <span>${optTxt}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          ${showResult ? `
+            <div class="p-2.5 rounded-xl ${isCorr ? 'bg-[#ECFDF5] border-[#A7F3D0]' : 'bg-rose-50 border-rose-200'} border text-[11px] text-slate-700">
+              <strong class="block ${isCorr ? 'text-emerald-800' : 'text-rose-700'}">${isCorr ? '○ ¡Respuesta correcta!' : `× Incorrecto (Correcta: ${pq.corr})`}</strong>
+              ${pq.exp}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // Functional Interactive Whiteboard Canvas Engine for Student Pizarra
+    let m3WbDrawing = false;
+    let m3WbStartX = 0;
+    let m3WbStartY = 0;
+    let m3WbSnapshot = null;
+
+    function initM3StudentWhiteboardCanvas() {
+      const canvas = document.getElementById('m3StudentWhiteboardCanvas');
+      if (!canvas) return;
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      canvas.width = parent.clientWidth || 560;
+      canvas.height = parent.clientHeight || 360;
+      const ctx = canvas.getContext('2d');
+      if (m3SimState.stuWbDataUrl) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0);
+        img.src = m3SimState.stuWbDataUrl;
+      }
+
+      const getPos = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      canvas.onpointerdown = (ev) => {
+        const tool = m3SimState.stuWbTool || 'pencil';
+        if (tool === 'hand' || tool === 'pointer') return;
+        const pos = getPos(ev);
+        if (tool === 'text') {
+          const txt = prompt('Escribe el texto a insertar en la pizarra:');
+          if (txt && txt.trim()) {
+            ctx.fillStyle = m3SimState.stuWbColor || '#0F172A';
+            ctx.font = 'bold 16px Inter, sans-serif';
+            ctx.fillText(txt.trim(), pos.x, pos.y);
+            m3SimState.stuWbDataUrl = canvas.toDataURL();
+          }
+          return;
+        }
+        m3WbDrawing = true;
+        m3WbStartX = pos.x;
+        m3WbStartY = pos.y;
+        m3WbSnapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      };
+
+      canvas.onpointermove = (ev) => {
+        if (!m3WbDrawing) return;
+        const tool = m3SimState.stuWbTool || 'pencil';
+        const pos = getPos(ev);
+        if (tool === 'eraser') {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.lineWidth = 18;
+          ctx.lineCap = 'round';
+          ctx.lineTo(pos.x, pos.y);
+          ctx.stroke();
+          ctx.globalCompositeOperation = 'source-over';
+        } else if (tool === 'line') {
+          if (m3WbSnapshot) ctx.putImageData(m3WbSnapshot, 0, 0);
+          ctx.beginPath();
+          ctx.strokeStyle = m3SimState.stuWbColor || '#EF4444';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.moveTo(m3WbStartX, m3WbStartY);
+          ctx.lineTo(pos.x, pos.y);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = m3SimState.stuWbColor || '#EF4444';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.lineTo(pos.x, pos.y);
+          ctx.stroke();
+        }
+      };
+
+      const stopDraw = () => {
+        if (!m3WbDrawing) return;
+        m3WbDrawing = false;
+        m3SimState.stuWbDataUrl = canvas.toDataURL();
+      };
+      canvas.onpointerup = stopDraw;
+      canvas.onpointerleave = stopDraw;
+    }
+
+    function clearM3StudentWhiteboard() {
+      m3SimState.stuWbDataUrl = '';
+      const canvas = document.getElementById('m3StudentWhiteboardCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
     function renderM3StudentRightPaneHTML() {
       const stuYear = m3SimState.stuYear || '2026';
       const stuClassId = m3SimState.stuClassId || '6A-math';
@@ -9356,6 +9654,36 @@ function formatVideoEmbedUrl(rawUrl) {
       const stuGradeLabel = stuClassId.startsWith('5A') ? '5° grado' : '6° grado';
       const stuSubjectFull = isStuMath ? `Clase de Matemática – Clase de Matemática ${stuGradeLabel}` : `Clase de Lenguaje – Clase de Lenguaje ${stuGradeLabel}`;
 
+      const stuAvatarMenuHTML = `
+        <div class="relative shrink-0">
+          <button type="button" onclick="event.stopPropagation(); m3SimState.stuProfileMenuOpen=!m3SimState.stuProfileMenuOpen; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                  title="Carlos Hernández Aguilar" class="flex items-center gap-1 cursor-pointer">
+            <span class="w-6 h-6 rounded-full bg-[#F97316] text-white font-bold text-[10px] flex items-center justify-center">CH</span>
+            <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
+          </button>
+          ${m3SimState.stuProfileMenuOpen ? `
+            <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute right-0 top-8 z-[95] w-56 rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-left">
+              <div class="px-4 py-3 space-y-0.5">
+                <div class="text-xs font-extrabold text-slate-900">Carlos Hernández Aguilar</div>
+                <div class="text-[10.5px] text-slate-500">Estudiante · student1@demo.aidt</div>
+              </div>
+              <div class="border-t border-slate-100">
+                <button type="button" onclick="m3SimState.stuProfileMenuOpen=false; m3SimState.stuLoggedOut=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                        class="w-full px-4 py-2.5 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-right-from-bracket"></i>
+                  <span>Cerrar sesión</span>
+                </button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      // Student Login Screen when student logs out via CH avatar menu
+      if (m3SimState.stuLoggedOut) {
+        return renderSharedAidtLoginScreen("m3SimState.stuLoggedOut=false; m3SimState.stuInListaAulas=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))");
+      }
+
       // Phase A (or whenever student clicks "Ir a Lista de Aulas"): Student Lista de Aula with 2026 / 2025 year selector
       if (!m3SimState.attendanceHasStarted || m3SimState.stuInListaAulas) {
         const stuClasses = stuYear === '2025' ? [
@@ -9366,14 +9694,15 @@ function formatVideoEmbedUrl(rawUrl) {
           { id: "6A-lang", title: "6A Clase de Lenguaje", meta: "6 / - / - / A / Lenguaje / Clase", color: "bg-[#2563EB]" }
         ];
         return `
-          <div class="flex-1 min-h-full flex flex-col bg-white overflow-y-auto custom-scroll">
+          <div onclick="if(m3SimState.stuProfileMenuOpen){m3SimState.stuProfileMenuOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));}"
+               class="flex-1 min-h-full flex flex-col bg-white overflow-y-auto custom-scroll">
             <div class="px-5 py-2.5 border-b border-slate-200/80 flex items-center justify-between text-xs sticky top-0 bg-white z-20">
               <div class="flex items-center gap-2">
                 <span class="w-6 h-6 rounded-md bg-[#0B0F17] text-white flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg></span>
                 <span class="font-extrabold text-slate-900">Organización</span>
                 <span class="text-slate-400">Gestión de Aula / <strong class="text-slate-800">Lista de Aula</strong></span>
               </div>
-              <span title="Carlos Hernández Aguilar (Estudiante)" class="w-7 h-7 rounded-full bg-[#F97316] text-white font-bold text-[10px] flex items-center justify-center shrink-0">CH</span>
+              ${stuAvatarMenuHTML}
             </div>
 
             <div class="max-w-2xl w-full mx-auto px-5 py-5 space-y-4">
@@ -9426,6 +9755,11 @@ function formatVideoEmbedUrl(rawUrl) {
       const sIdx = m3SimState.stuSlideIdx || 1;
       const teacherTasks = (m2SimState && Array.isArray(m2SimState.extraCreatedTasks)) ? m2SimState.extraCreatedTasks : [];
       const stuCollapsed = !!m3SimState.stuSidebarCollapsed;
+
+      // Compute real-time student progress per subject/lesson!
+      const ansPrefix = `${stuClassId}_L${m3SimState.stuLessonNum || 1}_`;
+      const solvedCountForCurLesson = [1,2,3,4,5,6,7,8,9].filter(n => !!(m3SimState.stuShowResults || {})[`${ansPrefix}${n}`]).length;
+      const curLessonPct = Math.round((solvedCountForCurLesson / 9) * 100);
 
       const stuTopNav = [
         { k: 'lista_clases', ic: 'fa-chalkboard', lbl: 'Lista de clases regulares' },
@@ -9524,7 +9858,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <span class="px-2 py-0.5 rounded bg-emerald-50 text-[#059669] font-bold shrink-0">Estudiante</span>
             <span class="text-slate-400 truncate">${breadcrumbLabel}</span>
           </div>
-          <span title="Carlos Hernández Aguilar" class="w-6 h-6 rounded-full bg-[#F97316] text-white font-bold text-[10px] flex items-center justify-center shrink-0">CH</span>
+          ${stuAvatarMenuHTML}
         </div>
       `;
 
@@ -9532,29 +9866,33 @@ function formatVideoEmbedUrl(rawUrl) {
       if (view === 'lista_clases') {
         const u1Open = m3SimState.stuUnit1Open !== false;
         const u2Open = m3SimState.stuUnit2Open !== false;
+        const getLessonPct = (lNum) => {
+          const cnt = [1,2,3,4,5,6,7,8,9].filter(n => !!(m3SimState.stuShowResults || {})[`${stuClassId}_L${lNum}_${n}`]).length;
+          return `${Math.round((cnt / 9) * 100)}%`;
+        };
         const u1Lessons = isStuMath ? [
-          { n: 1, t: '(1) 2.8.2.1 Comparemos la capacidad de recipientes', pct: '0%' },
-          { n: 2, t: '(2) 2.8.2.2 Conozcamos el litro como unidad de medida', pct: '0%' },
-          { n: 3, t: '(3) 2.9.1.1 El tiempo', pct: '0%' },
-          { n: 4, t: '(4) 2.9.1.2 La hora', pct: '0%' },
-          { n: 5, t: '(5) 2.9.1.3 Las horas del día', pct: '0%' }
+          { n: 1, t: '(1) 2.8.2.1 Comparemos la capacidad de recipientes', pct: getLessonPct(1) },
+          { n: 2, t: '(2) 2.8.2.2 Conozcamos el litro como unidad de medida', pct: getLessonPct(2) },
+          { n: 3, t: '(3) 2.9.1.1 El tiempo', pct: getLessonPct(3) },
+          { n: 4, t: '(4) 2.9.1.2 La hora', pct: getLessonPct(4) },
+          { n: 5, t: '(5) 2.9.1.3 Las horas del día', pct: getLessonPct(5) }
         ] : [
-          { n: 1, t: '(1) Construcción - Producto: Un texto instructivo', pct: '0%' },
-          { n: 2, t: '(2) Las tablas de doble entrada', pct: '0%' }
+          { n: 1, t: '(1) Construcción - Producto: Un texto instructivo', pct: getLessonPct(1) },
+          { n: 2, t: '(2) Las tablas de doble entrada', pct: getLessonPct(2) }
         ];
         const u2Title = isStuMath ? 'Unidad 5. Proporcionalidad' : 'Unidad 2. El mundo de la novela';
         const u2Lessons = isStuMath ? [
-          { n: 110, t: '(110) 6.5.1.7 Propiedad de las proporciones', pct: '0%' },
-          { n: 111, t: '(111) 6.5.1.8 Proporciones con un dato desconocido', pct: '0%' }
+          { n: 110, t: '(110) 6.5.1.7 Propiedad de las proporciones', pct: getLessonPct(110) },
+          { n: 111, t: '(111) 6.5.1.8 Proporciones con un dato desconocido', pct: getLessonPct(111) }
         ] : [
-          { n: 1, t: '(1) Lectura - Personajes y ambiente', pct: '0%' },
-          { n: 2, t: '(2) Lectura - Narrador y punto de vista', pct: '0%' }
+          { n: 3, t: '(1) Lectura - Personajes y ambiente', pct: getLessonPct(3) },
+          { n: 4, t: '(2) Lectura - Narrador y punto de vista', pct: getLessonPct(4) }
         ];
 
         mainStuBody = `
           <div class="flex flex-1 overflow-hidden">
             ${stuSidebar}
-            <div class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll">
+            <div id="m3StudentRightScrollArea" class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll">
               ${topBar('Espacio de clase / <strong class="text-slate-800">Lista de clases regulares</strong>')}
               <div class="p-4 sm:p-5 space-y-4">
                 <div class="flex items-start justify-between gap-3">
@@ -9578,7 +9916,7 @@ function formatVideoEmbedUrl(rawUrl) {
                     <i class="fa-solid fa-chevron-${u1Open ? 'up' : 'down'} text-slate-400 text-[10px]"></i>
                   </button>
                   ${u1Open ? u1Lessons.map(ls => `
-                    <div onclick="m3SimState.stuLessonNum=${ls.n <= 2 ? ls.n : 1}; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                    <div onclick="m3SimState.stuLessonNum=${ls.n}; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
                          class="p-3 hover:bg-blue-50/50 flex items-center justify-between gap-3 cursor-pointer transition">
                       <div class="space-y-1 min-w-0">
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9.5px] font-bold"><i class="fa-solid fa-lock-open text-[8px]"></i>En público</span>
@@ -9602,7 +9940,7 @@ function formatVideoEmbedUrl(rawUrl) {
                     <i class="fa-solid fa-chevron-${u2Open ? 'up' : 'down'} text-slate-400 text-[10px]"></i>
                   </button>
                   ${u2Open ? u2Lessons.map(ls => `
-                    <div onclick="m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                    <div onclick="m3SimState.stuLessonNum=${ls.n}; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
                          class="p-3 hover:bg-blue-50/50 flex items-center justify-between gap-3 cursor-pointer transition">
                       <div class="space-y-1 min-w-0">
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9.5px] font-bold"><i class="fa-solid fa-lock-open text-[8px]"></i>En público</span>
@@ -9625,23 +9963,56 @@ function formatVideoEmbedUrl(rawUrl) {
         const allowedSlides = activeAuto ? activeAuto.slides : (activeFallo ? activeFallo.wrongSlides : [1, 2, 3, 4, 5, 6, 7, 8, 9]);
         const isAiReportSlide = (sIdx === 100);
         const curS = isAiReportSlide ? 100 : (allowedSlides.includes(sIdx) ? sIdx : allowedSlides[0]);
-        const pickedAns = m3SimState.stuSelectedAnswers[curS] || null;
-        const isResultShown = !!m3SimState.stuShowResults[curS];
+        const lNum = m3SimState.stuLessonNum || 1;
+        const stateKey = `${stuClassId}_L${lNum}_${curS}`;
+        const pickedAns = (m3SimState.stuSelectedAnswers || {})[stateKey] || null;
+        const isResultShown = !!(m3SimState.stuShowResults || {})[stateKey];
         const drawerOpen = m3SimState.stuAprenderDrawerOpen !== false;
-        const curLessonTitle = (m3SimState.stuLessonNum === 2)
-          ? '(2) 2.8.2.2 Conozcamos el litro como unidad de medida'
-          : '(1) 2.8.2.1 Comparemos la capacidad de recipientes';
+
+        const allLessonsForClass = isStuMath ? [
+          { n: 1, title: '(1) 2.8.2.1 Comparemos la capacidad de recipientes', unit: 'Repaso' },
+          { n: 2, title: '(2) 2.8.2.2 Conozcamos el litro como unidad de medida', unit: 'Repaso' },
+          { n: 3, title: '(3) 2.9.1.1 El tiempo', unit: 'Repaso' },
+          { n: 4, title: '(4) 2.9.1.2 La hora', unit: 'Repaso' },
+          { n: 5, title: '(5) 2.9.1.3 Las horas del día', unit: 'Repaso' }
+        ] : [
+          { n: 1, title: '(1) Construcción - Producto: Un texto instructivo', unit: 'Repaso' },
+          { n: 2, title: '(2) Las tablas de doble entrada', unit: 'Repaso' },
+          { n: 3, title: '(1) Lectura - Personajes y ambiente', unit: 'Unidad 2. El mundo de la novela' },
+          { n: 4, title: '(2) Lectura - Narrador y punto de vista', unit: 'Unidad 2. El mundo de la novela' }
+        ];
+        const curLessonObj = allLessonsForClass.find(x => x.n === lNum) || allLessonsForClass[0];
+        const curLessonPos = Math.max(1, allLessonsForClass.findIndex(x => x.n === curLessonObj.n) + 1);
+
         const totalSecAll = Object.values(m3SimState.stuSlideTimers || {}).reduce((acc, v) => acc + Number(v || 0), 0);
         const totalMinStr = `${Math.floor(totalSecAll / 60)} min ${totalSecAll % 60} s`;
-        const knowledgeTagBySlide = {
+        const knowledgeTagBySlide = isStuMath ? {
           1: 'Qué recipiente c...', 2: 'Qué recipiente c...', 3: 'Medir la capacid...',
           4: 'Medir la capacid...', 5: 'Qué recipiente c...', 6: 'Qué recipiente c...',
           7: 'Medir la capacid...', 8: 'Qué recipiente c...', 9: 'Medir la capacid...'
+        } : {
+          1: 'Tablas de doble...', 2: 'Filas y columnas', 3: 'Celdas y datos',
+          4: 'Leer una tabla', 5: 'Leer una tabla', 6: 'Filas y columnas',
+          7: 'Celdas y datos', 8: 'Leer una tabla', 9: 'Tablas de doble...'
+        };
+
+        const mathCorrectMap = { 1: 'B', 2: 'A', 3: 'A', 4: 'B', 5: 'B', 6: 'A', 7: 'B', 8: 'A', 9: 'A' };
+        const langCorrectMap = { 1: 'C', 2: 'A', 3: 'B', 4: 'B', 5: 'C', 6: 'B', 7: 'D', 8: 'C', 9: 'B' };
+        const getSlideStatusIcon = (num) => {
+          const sk = `${stuClassId}_L${lNum}_${num}`;
+          const done = !!(m3SimState.stuShowResults || {})[sk];
+          if (!done) return `<span class="w-3 h-3 rounded-full border border-dashed border-slate-300 shrink-0"></span>`;
+          const ans = (m3SimState.stuSelectedAnswers || {})[sk];
+          const exp = isStuMath ? mathCorrectMap[num] : langCorrectMap[num];
+          if (num === 2 && !isStuMath) return `<span class="text-[#10B981] font-extrabold text-[10px] w-3 text-center shrink-0">✓</span>`;
+          return ans === exp
+            ? `<span class="text-[#2563EB] font-extrabold text-[10px] w-3 text-center shrink-0">○</span>`
+            : `<span class="text-rose-500 font-extrabold text-[10px] w-3 text-center shrink-0">×</span>`;
         };
 
         mainStuBody = `
           <div class="flex flex-col flex-1 h-full bg-white overflow-hidden relative">
-            <!-- Top Aprender Bar matching Screenshots 1–7 -->
+            <!-- Top Aprender Bar -->
             <div class="px-3.5 py-2 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between text-[11px] shrink-0">
               <div class="flex items-center gap-2 min-w-0">
                 <button type="button" onclick="m3SimState.stuView='lista_clases'; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
@@ -9651,27 +10022,44 @@ function formatVideoEmbedUrl(rawUrl) {
                 <span class="font-extrabold text-slate-900">Aprender</span>
                 <span class="text-slate-600 truncate hidden sm:inline">${stuSubjectFull}</span>
               </div>
-              <span class="w-6 h-6 rounded-full bg-[#F97316] text-white font-bold text-[10px] flex items-center justify-center shrink-0">CH</span>
+              ${stuAvatarMenuHTML}
             </div>
 
             <div class="flex flex-1 overflow-hidden relative">
-              <!-- Collapsible Left Slide Drawer matching image_a321c3.png & image_a32260.png -->
+              <!-- Collapsible Left Slide Drawer with Functional "Lista de clases: X / Y" selector -->
               ${drawerOpen ? `
-                <div class="w-48 border-r border-slate-200 p-2.5 bg-white overflow-y-auto custom-scroll space-y-2 text-[10.5px] shrink-0">
-                  <div class="flex items-center justify-between text-slate-500 border-b border-slate-100 pb-1.5">
-                    <span class="px-2 py-0.5 rounded-full border border-slate-200 text-[9.5px] font-bold text-slate-700"><i class="fa-solid fa-list mr-1"></i>Lista de clases: 1 / 5</span>
-                    <button type="button" onclick="m3SimState.stuAprenderDrawerOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="text-slate-400 hover:text-slate-800 px-1 cursor-pointer">×</button>
+                <div class="w-52 border-r border-slate-200 p-2.5 bg-white overflow-y-auto custom-scroll space-y-2 text-[10.5px] shrink-0 relative">
+                  <div class="flex items-center justify-between text-slate-500 border-b border-slate-100 pb-1.5 relative">
+                    <button type="button" onclick="event.stopPropagation(); m3SimState.stuLessonSwitcherOpen=!m3SimState.stuLessonSwitcherOpen; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                            class="px-2 py-0.5 rounded-full border border-slate-200 hover:border-slate-400 text-[9.5px] font-bold text-slate-700 flex items-center gap-1 cursor-pointer">
+                      <i class="fa-solid fa-list"></i>
+                      <span>Lista de clases: ${curLessonPos} / ${allLessonsForClass.length}</span>
+                      <i class="fa-solid fa-chevron-down text-[8px]"></i>
+                    </button>
+                    <button type="button" onclick="m3SimState.stuAprenderDrawerOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" title="Ocultar panel" class="text-slate-400 hover:text-slate-800 px-1 cursor-pointer">×</button>
+
+                    ${m3SimState.stuLessonSwitcherOpen ? `
+                      <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-7 z-50 w-56 bg-white rounded-xl border border-slate-200 shadow-2xl p-1.5 space-y-1 text-xs">
+                        ${allLessonsForClass.map(item => `
+                          <button type="button" onclick="m3SimState.stuLessonNum=${item.n}; m3SimState.stuSlideIdx=1; m3SimState.stuLessonSwitcherOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                                  class="w-full px-2.5 py-2 rounded-lg text-left transition cursor-pointer ${item.n===curLessonObj.n ? 'bg-blue-50 text-[#2563EB] font-extrabold' : 'hover:bg-slate-50 text-slate-700 font-semibold'}">
+                            <div class="text-[9.5px] text-slate-400">${item.unit}</div>
+                            <div class="truncate">${item.title}</div>
+                          </button>
+                        `).join('')}
+                      </div>
+                    ` : ''}
                   </div>
                   <div class="space-y-1">
                     <div class="flex items-center gap-1.5 text-[9.5px]">
                       <span class="w-4 h-4 rounded bg-purple-100 text-purple-600 flex items-center justify-center"><i class="fa-solid fa-cube text-[8px]"></i></span>
                       <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold"><i class="fa-solid fa-lock-open text-[8px]"></i>En público</span>
                     </div>
-                    <div class="font-extrabold text-slate-900 text-[11px] leading-snug">${curLessonTitle}</div>
-                    <div class="text-[9.5px] text-slate-400">Repaso</div>
+                    <div class="font-extrabold text-slate-900 text-[11px] leading-snug">${curLessonObj.title}</div>
+                    <div class="text-[9.5px] text-slate-400">${curLessonObj.unit}</div>
                     <div class="flex items-center gap-2 pt-0.5">
-                      <div class="flex-1 h-1 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-emerald-500" style="width:0%"></div></div>
-                      <span class="font-mono font-bold text-slate-700 text-[9.5px]">0%</span>
+                      <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-emerald-500 transition-all" style="width:${curLessonPct}%"></div></div>
+                      <span class="font-mono font-bold text-slate-700 text-[9.5px]">${curLessonPct}%</span>
                     </div>
                   </div>
                   <div class="p-2 rounded-xl border border-slate-200 bg-white space-y-1">
@@ -9680,7 +10068,7 @@ function formatVideoEmbedUrl(rawUrl) {
                     ${allowedSlides.map(num => `
                       <button type="button" onclick="selectM3StudentSlide(${num})"
                               class="w-full px-2 py-1 rounded-lg flex items-center gap-1.5 text-left transition cursor-pointer ${curS===num ? 'bg-blue-50/90 font-bold text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
-                        <span class="w-3 h-3 rounded-full border border-dashed border-slate-300 shrink-0"></span>
+                        ${getSlideStatusIcon(num)}
                         <span id="m3StuTimer_${num}" class="font-mono text-[9.5px] text-slate-400">${formatM3Timer(m3SimState.stuSlideTimers[num] || 0)}</span>
                         <span>· T${num}</span>
                       </button>
@@ -9695,7 +10083,7 @@ function formatVideoEmbedUrl(rawUrl) {
                 </div>
               ` : ''}
 
-              <!-- Center Interactive Canvas with Top-Left Drawer Toggle, Top-Right Whiteboard + Ref Material, and Tutor AI -->
+              <!-- Center Interactive Canvas -->
               <div class="flex-1 p-3 flex flex-col justify-between overflow-y-auto custom-scroll relative bg-white">
                 <!-- Canvas Top Utility Icons -->
                 <div class="flex items-center justify-between gap-2 shrink-0">
@@ -9716,7 +10104,6 @@ function formatVideoEmbedUrl(rawUrl) {
                 </div>
 
                 ${curS === 100 ? `
-                  <!-- Exact "Informe de aprendizaje con IA" View matching image_a3267a.png -->
                   <div class="max-w-xl w-full mx-auto py-3 space-y-4 text-xs">
                     <div class="space-y-1">
                       <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold">Informe de aprendizaje IA</span>
@@ -9726,13 +10113,13 @@ function formatVideoEmbedUrl(rawUrl) {
                     <div class="p-4 rounded-2xl border border-purple-200 bg-[#FAF8FF] space-y-2.5">
                       <div class="font-extrabold text-slate-900">Asistencia del tutor IA</div>
                       <p class="text-[11px] text-slate-600 leading-relaxed">
-                        <strong>Carlos Hernández Aguilar:</strong> todavía no hay problemas resueltos en esta unidad. Empieza por el primero; cuando envíes tus respuestas, el tutor IA revisará tus resultados aquí.
+                        <strong>Carlos Hernández Aguilar:</strong> llevas <strong>${solvedCountForCurLesson} de 9</strong> actividades completadas en esta lección.
                       </p>
                       <div class="grid grid-cols-2 gap-2 pt-1">
                         <button type="button" onclick="m3SimState.stuView='autonomo'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
-                                class="py-1.5 px-3 rounded-lg bg-slate-400 hover:bg-slate-500 text-white font-bold text-[11px] cursor-pointer">Recomendar</button>
+                                class="py-1.5 px-3 rounded-lg bg-[#2563EB] hover:bg-blue-600 text-white font-bold text-[11px] cursor-pointer">Recomendar</button>
                         <button type="button" onclick="m3SimState.stuView='fallos'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
-                                class="py-1.5 px-3 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-500 font-bold text-[11px] cursor-pointer">Enviar respuestas incorrectas</button>
+                                class="py-1.5 px-3 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[11px] cursor-pointer">Enviar respuestas incorrectas</button>
                       </div>
                     </div>
 
@@ -9741,55 +10128,23 @@ function formatVideoEmbedUrl(rawUrl) {
                       <div class="grid grid-cols-3 gap-2.5">
                         <div class="p-3 rounded-xl border border-slate-200 bg-white space-y-1">
                           <div class="text-[10px] text-slate-500">Actividades de aprendizaje</div>
-                          <div class="text-base font-extrabold text-slate-900">0 <span class="text-[10px] font-normal text-slate-500">completadas</span></div>
-                          <div class="text-[9.5px] text-slate-400">Problemas 0 / Actividades 0</div>
+                          <div class="text-base font-extrabold text-slate-900">${solvedCountForCurLesson} <span class="text-[10px] font-normal text-slate-500">completadas</span></div>
                         </div>
                         <div class="p-3 rounded-xl border border-slate-200 bg-white space-y-1">
-                          <div class="text-[10px] text-slate-500">Promedio de tasa de respuestas correctas</div>
-                          <div class="text-base font-extrabold text-slate-900">—</div>
-                          <div class="text-[9.5px] text-slate-400">0 / 0 respuestas correctas</div>
+                          <div class="text-[10px] text-slate-500">Progreso de la lección</div>
+                          <div class="text-base font-extrabold text-emerald-600">${curLessonPct}%</div>
                         </div>
                         <div class="p-3 rounded-xl border border-slate-200 bg-white space-y-1">
                           <div class="text-[10px] text-slate-500">Tiempo total de aprendizaje</div>
                           <div class="text-sm font-extrabold text-slate-900">${totalMinStr}</div>
-                          <div class="text-[9.5px] text-slate-400">Promedio ${Math.round(totalSecAll / 9)} s</div>
                         </div>
-                      </div>
-                    </div>
-
-                    <div class="space-y-2">
-                      <div class="font-extrabold text-slate-900">Estado del aprendizaje</div>
-                      <div class="rounded-xl border border-slate-200 overflow-hidden">
-                        <table class="w-full text-left text-[11px]">
-                          <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 text-[10px]">
-                            <tr>
-                              <th class="py-2 px-3">Título</th>
-                              <th class="py-2 px-2">Tiempo de aprendizaje ⇅</th>
-                              <th class="py-2 px-2">Etiqueta de conocimiento</th>
-                            </tr>
-                          </thead>
-                          <tbody class="divide-y divide-slate-100">
-                            ${[1,2,3,4,5,6,7,8,9].map(num => `
-                              <tr onclick="selectM3StudentSlide(${num})" class="hover:bg-slate-50 cursor-pointer">
-                                <td class="py-2 px-3 flex items-center gap-2 font-semibold text-slate-800">
-                                  <span class="w-3 h-3 rounded-full border border-dashed border-slate-300"></span>
-                                  <span>T${num}</span>
-                                </td>
-                                <td class="py-2 px-2 font-mono text-slate-600">${formatM3Timer(m3SimState.stuSlideTimers[num] || 0)}</td>
-                                <td class="py-2 px-2">
-                                  <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[9.5px] font-semibold">🏷️ ${knowledgeTagBySlide[num]}</span>
-                                </td>
-                              </tr>
-                            `).join('')}
-                          </tbody>
-                        </table>
                       </div>
                     </div>
                   </div>
                 ` : `
-                  <!-- Floating Whiteboard Palette Toolbar matching Screenshot 4 -->
+                  <!-- Floating Whiteboard Palette Toolbar -->
                   ${m3SimState.stuWhiteboardOpen ? `
-                    <div class="mx-auto my-1 px-3 py-1.5 rounded-2xl bg-white border border-slate-200 shadow-lg flex flex-wrap items-center gap-2 text-[11px] z-10">
+                    <div class="mx-auto my-1 px-3 py-1.5 rounded-2xl bg-white border border-slate-200 shadow-lg flex flex-wrap items-center gap-2 text-[11px] z-20">
                       ${[
                         { k: 'hand', ic: 'fa-regular fa-hand', n: '1' },
                         { k: 'pointer', ic: 'fa-solid fa-arrow-pointer', n: '2' },
@@ -9808,17 +10163,24 @@ function formatVideoEmbedUrl(rawUrl) {
                         <button type="button" onclick="m3SimState.stuWbColor='${c}'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
                                 class="w-3.5 h-3.5 rounded-full cursor-pointer ${m3SimState.stuWbColor===c ? 'ring-2 ring-offset-1 ring-slate-900' : ''}" style="background:${c};"></button>
                       `).join('')}
+                      <button type="button" onclick="clearM3StudentWhiteboard()" title="Limpiar trazos" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-bold text-[10px] cursor-pointer">Limpiar</button>
                     </div>
                   ` : ''}
 
-                  <!-- Slide Content -->
-                  <div class="my-auto py-1 ${m3SimState.stuWhiteboardOpen ? 'rounded-2xl border-2 border-[#3B82F6] p-2' : ''}" style="${m3SimState.stuWbGrid ? 'background-image:radial-gradient(#CBD5E1 1px, transparent 1px); background-size:14px 14px;' : ''}">
-                    ${renderMathCapacitySlideHTML(m3SimState.stuLessonNum || 1, curS, true, pickedAns, isResultShown, 'selectM3StudentAnswer')}
+                  <!-- Slide Content with Interactive Drawing Canvas Overlay -->
+                  <div class="my-auto py-1 relative ${m3SimState.stuWhiteboardOpen ? 'rounded-2xl border-2 border-[#3B82F6] p-2.5' : ''}" style="${m3SimState.stuWbGrid ? 'background-image:radial-gradient(#CBD5E1 1px, transparent 1px); background-size:14px 14px;' : ''}">
+                    ${isStuMath
+                      ? renderMathCapacitySlideHTML(lNum <= 2 ? lNum : 1, curS, true, pickedAns, isResultShown, 'selectM3StudentAnswer')
+                      : renderSharedLanguageSlideHTML(lNum, curS, true, pickedAns, isResultShown, 'selectM3StudentAnswer')}
+                    ${m3SimState.stuWhiteboardOpen ? `
+                      <canvas id="m3StudentWhiteboardCanvas"
+                              class="absolute inset-0 w-full h-full z-10 ${(m3SimState.stuWbTool==='hand' || m3SimState.stuWbTool==='pointer') ? 'pointer-events-none' : 'cursor-crosshair'}"></canvas>
+                    ` : ''}
                   </div>
 
                   <!-- Bottom Whiteboard Controls when Pizarra ON -->
                   ${m3SimState.stuWhiteboardOpen ? `
-                    <div class="mx-auto mb-1.5 px-3 py-1 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center gap-3 text-[10px]">
+                    <div class="mx-auto mb-1.5 px-3 py-1 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center gap-3 text-[10px] z-20">
                       <span class="text-[#2563EB] font-bold"><i class="fa-solid fa-pen-nib mr-1"></i>Escritura a mano</span>
                       <button type="button" onclick="m3SimState.stuWbGrid=!m3SimState.stuWbGrid; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="text-slate-600 font-semibold cursor-pointer">
                         Cuadrícula: <strong>${m3SimState.stuWbGrid ? 'ON' : 'OFF'}</strong>
@@ -9843,7 +10205,7 @@ function formatVideoEmbedUrl(rawUrl) {
                       <span><i class="fa-solid fa-robot mr-1"></i>Tutor AI</span>
                       <button type="button" onclick="m3SimState.stuTutorAiOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="text-slate-400 cursor-pointer">×</button>
                     </div>
-                    <p class="text-slate-600 leading-snug">Cuenta cuántos recipientes pequeños llenan cada objeto y compara cuál tiene mayor cantidad.</p>
+                    <p class="text-slate-600 leading-snug">${isStuMath ? 'Cuenta cuántos recipientes pequeños llenan cada objeto y compara cuál tiene mayor cantidad.' : 'Ubica la fila y la columna correspondientes en la tabla de doble entrada para encontrar el dato.'}</p>
                   </div>
                 ` : ''}
 
@@ -9855,8 +10217,8 @@ function formatVideoEmbedUrl(rawUrl) {
                     <button type="button" onclick="const pos=allowedSlides.indexOf(${curS}); if(pos>=0 && pos<allowedSlides.length-1){selectM3StudentSlide(allowedSlides[pos+1]);}else{selectM3StudentSlide(100);}" class="hover:text-slate-900 cursor-pointer">›</button>
                   </div>
                   ${curS === 100 ? `<span></span>` : `
-                    <button type="button" ${pickedAns ? '' : 'disabled'} onclick="revealM3StudentResult()"
-                            class="px-4 py-1.5 rounded-lg font-bold transition ${pickedAns ? 'bg-[#0F172A] hover:bg-[#2563EB] text-white cursor-pointer' : 'bg-slate-300 text-white cursor-not-allowed'}">
+                    <button type="button" ${(pickedAns || curS === 2) ? '' : 'disabled'} onclick="revealM3StudentResult()"
+                            class="px-4 py-1.5 rounded-lg font-bold transition ${(pickedAns || curS === 2) ? 'bg-[#0F172A] hover:bg-[#2563EB] text-white cursor-pointer' : 'bg-slate-300 text-white cursor-not-allowed'}">
                       Ver resultados
                     </button>
                   `}
@@ -9925,27 +10287,27 @@ function formatVideoEmbedUrl(rawUrl) {
                   <h4 class="text-sm sm:text-base font-extrabold text-slate-900">${isStuMath ? 'Clase de Matemática' : 'Clase de Lenguaje'} · Carlos Hernández Aguilar Aprendizaje · Panel de control</h4>
                 </div>
 
-                <!-- BLOCK 1: Profile Card + 2x2 Metrics Grid -->
-                <div class="grid grid-cols-1 gap-3.5">
-                  <div class="p-4 rounded-2xl bg-white border border-slate-200/90 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div class="flex items-center gap-3">
-                      <div class="w-12 h-12 rounded-full bg-[#2563EB] text-white font-bold text-xs flex items-center justify-center shrink-0">Carlos</div>
-                      <div>
-                        <div class="text-sm font-extrabold text-slate-900">Carlos Hernández Aguilar</div>
-                        <div class="text-[10.5px] text-slate-400">student1@demo.aidt · ${stuClassName}</div>
-                      </div>
+                <!-- BLOCK 1: Exact 3-Column Original Layout (Vertical Profile Card on Left + 2x2 Metrics Grid on Right) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+                  <div class="lg:col-span-4 p-4 rounded-2xl bg-white border border-slate-200/90 flex flex-col justify-between items-center text-center space-y-3">
+                    <div class="pt-2 space-y-2.5 flex flex-col items-center">
+                      <div class="w-14 h-14 rounded-full bg-[#2563EB] text-white font-bold text-xs flex items-center justify-center shadow-xs">Carlos</div>
+                      <div class="text-sm font-extrabold text-slate-900 leading-snug max-w-[160px]">Carlos Hernández Aguilar</div>
                     </div>
-                    <div onclick="m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
-                         class="w-full sm:w-64 p-2.5 rounded-xl border border-slate-200/90 bg-[#F9FAFB] hover:border-[#2563EB] flex items-center justify-between cursor-pointer shrink-0">
-                      <div class="min-w-0">
-                        <div class="text-[9.5px] text-slate-400">Aprendizaje reciente</div>
-                        <div class="text-[11px] font-extrabold text-slate-900 truncate mt-0.5">Repaso y anticipación</div>
+                    <div class="w-full text-left space-y-1 pt-1">
+                      <div class="text-[10.5px] font-semibold text-slate-500">Aprendizaje reciente</div>
+                      <div onclick="m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                           class="p-2.5 rounded-xl border border-slate-200/90 bg-[#F9FAFB] hover:border-[#2563EB] flex items-center justify-between cursor-pointer">
+                        <div class="min-w-0">
+                          <div class="text-[9.5px] text-slate-400 truncate">${isStuMath ? 'Unidad 5. Proporcionalidad' : 'Unidad 2. El mundo de la novela...'}</div>
+                          <div class="text-[11px] font-extrabold text-slate-900 mt-0.5 truncate">Repaso y anticipación</div>
+                        </div>
+                        <i class="fa-solid fa-up-right-from-square text-slate-400 text-[9px] ml-1.5"></i>
                       </div>
-                      <i class="fa-solid fa-up-right-from-square text-slate-400 text-[9px] ml-2"></i>
                     </div>
                   </div>
 
-                  <div class="bg-white rounded-2xl border border-slate-200/90 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+                  <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
                     <div class="p-4 space-y-2 border-b border-slate-100">
                       <div class="font-extrabold text-slate-900">Clases completadas</div>
                       <div class="text-[10.5px] text-slate-500"><strong>59 de 147</strong> actividades de aprendizaje completadas</div>
@@ -10126,7 +10488,7 @@ function formatVideoEmbedUrl(rawUrl) {
                   </div>
                 </div>
 
-                <!-- BLOCK 3: Ver detalles por unidad de currículo (Complete 3-Metric Box + Paper Plane + All 12 Activity Tiles) -->
+                <!-- BLOCK 3: Ver detalles por unidad de currículo -->
                 <div class="space-y-2.5">
                   <h4 class="text-sm font-extrabold text-slate-900">Ver detalles por unidad de currículo</h4>
                   <select onchange="m3SimState.stuUnitSelected=this.value; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" class="w-full max-w-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 cursor-pointer">
@@ -10202,7 +10564,7 @@ function formatVideoEmbedUrl(rawUrl) {
                   </div>
                 </div>
 
-                <!-- BLOCK 4: Ver el estado de aprendizaje en detalle (Complete Line Chart + Full Results Table) -->
+                <!-- BLOCK 4: Ver el estado de aprendizaje en detalle -->
                 <div class="space-y-3 pb-4">
                   <h4 class="text-sm font-extrabold text-slate-900">Ver el estado de aprendizaje en detalle</h4>
                   <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
@@ -10297,7 +10659,6 @@ function formatVideoEmbedUrl(rawUrl) {
           </div>
         `;
       } else if (view === 'tareas') {
-        // Exact Student Lista de tareas matching image_a31eff.png + synced tasks from teacher's board!
         const defaultStuTasks = [
           { title: '[Tarea] Aprendizaje recomendado', period: '2024-04-01 a 2024-04-29', pct: 0, badge: 'En curso', badgeCls: 'bg-emerald-50 text-emerald-700' },
           { title: '[Tarea] Aprendizaje recomendado', period: '2024-04-01 a 2024-04-29', pct: 0, badge: 'Termina hoy', badgeCls: 'bg-rose-50 text-rose-600' },
@@ -10315,7 +10676,7 @@ function formatVideoEmbedUrl(rawUrl) {
         mainStuBody = `
           <div class="flex flex-1 overflow-hidden">
             ${stuSidebar}
-            <div class="flex-1 flex flex-col bg-white overflow-y-auto custom-scroll">
+            <div id="m3StudentRightScrollArea" class="flex-1 flex flex-col bg-white overflow-y-auto custom-scroll">
               ${topBar('Espacio de clase / <strong class="text-slate-800">Lista de tareas</strong>')}
               <div class="p-4 sm:p-5 space-y-4 text-xs">
                 <h4 class="text-base font-extrabold text-slate-900">Lista de tareas</h4>
@@ -10349,7 +10710,7 @@ function formatVideoEmbedUrl(rawUrl) {
         mainStuBody = `
           <div class="flex flex-1 overflow-hidden">
             ${stuSidebar}
-            <div class="flex-1 flex flex-col bg-white overflow-y-auto custom-scroll">
+            <div id="m3StudentRightScrollArea" class="flex-1 flex flex-col bg-white overflow-y-auto custom-scroll">
               ${topBar('Mi aprendizaje / <strong class="text-slate-800">Lista de Aprendizaje autónomo</strong>')}
               <div class="p-4 sm:p-5 space-y-4 text-xs">
                 <h4 class="text-base font-extrabold text-slate-900">Lista de Aprendizaje autónomo</h4>
@@ -10365,13 +10726,6 @@ function formatVideoEmbedUrl(rawUrl) {
                       <div class="text-[10.5px] text-slate-500 truncate">${ac.title || 'Repaso y anticipación'}</div>
                     </div>
                   `).join('')}
-                </div>
-
-                <div class="flex items-center justify-center gap-2 text-[11px] text-slate-500 pt-1">
-                  <span>‹</span>
-                  <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 font-bold flex items-center justify-center">1</span>
-                  <span class="w-6 h-6 rounded-lg hover:bg-slate-100 flex items-center justify-center">2</span>
-                  <span>›</span>
                 </div>
 
                 <div class="space-y-2 pt-1">
@@ -10424,7 +10778,7 @@ function formatVideoEmbedUrl(rawUrl) {
         mainStuBody = `
           <div class="flex flex-1 overflow-hidden">
             ${stuSidebar}
-            <div class="flex-1 flex flex-col bg-white overflow-y-auto custom-scroll">
+            <div id="m3StudentRightScrollArea" class="flex-1 flex flex-col bg-white overflow-y-auto custom-scroll">
               ${topBar('Mi aprendizaje / <strong class="text-slate-800">Libreta de fallos</strong>')}
               <div class="p-4 sm:p-5 space-y-4 text-xs">
                 <h4 class="text-base font-extrabold text-slate-900">Libreta de fallos</h4>
@@ -10484,7 +10838,6 @@ function formatVideoEmbedUrl(rawUrl) {
         `;
       }
 
-      // AI Sending Modal matching Screenshot 12 ("Recomendaciones de aprendizaje de IA / Enviando problemas")
       const aiSendingModalHTML = m3SimState.stuAiSendingTitle ? `
         <div class="absolute inset-0 bg-slate-950/40 z-40 flex items-center justify-center p-4">
           <div style="background-color:#FFFFFF;" class="bg-white rounded-2xl p-6 max-w-xs w-full text-center space-y-4 shadow-2xl border border-slate-200">
@@ -10501,7 +10854,6 @@ function formatVideoEmbedUrl(rawUrl) {
         </div>
       ` : '';
 
-      // Blocking overlay ONLY while `m3SimState.attendanceOn` is TRUE. When turned OFF (`Pasar lista: APAGADO`), overlay disappears immediately!
       const rollCallWaitOverlay = m3SimState.attendanceOn ? `
         <div class="absolute inset-0 bg-slate-950/35 z-30 flex items-center justify-center p-4">
           <div style="background-color:#FFFFFF;" class="bg-white rounded-2xl p-6 max-w-xs w-full text-center space-y-3 shadow-2xl border border-slate-200">
@@ -10515,14 +10867,14 @@ function formatVideoEmbedUrl(rawUrl) {
       ` : '';
 
       return `
-        <div class="relative flex flex-col flex-1 h-full bg-white overflow-hidden">
+        <div onclick="if(m3SimState.stuProfileMenuOpen || m3SimState.stuLessonSwitcherOpen){m3SimState.stuProfileMenuOpen=false; m3SimState.stuLessonSwitcherOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));}"
+             class="relative flex flex-col flex-1 h-full bg-white overflow-hidden">
           ${mainStuBody}
           ${aiSendingModalHTML}
           ${rollCallWaitOverlay}
         </div>
       `;
     }
-
     function toggleM3AttendanceSwitch() {
       if (!m3SimState.attendanceOn) {
         // Turning ON ("Pasar lista: ENCENDIDO"): 9 students automatically change to "Asistencia", Alvarado Guerrero, Jake Santiago stays in "Comprobar"
@@ -10633,7 +10985,7 @@ function formatVideoEmbedUrl(rawUrl) {
 
         const rollCallOverlayHTML = m3SimState.attendanceModalOpen ? `
           <div class="absolute inset-0 bg-slate-950/50 backdrop-blur-[1px] z-30 flex items-center justify-center p-3">
-            <div style="background-color:#FFFFFF;" class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3">
+            <div id="m3RollCallModalCard" style="background-color:#FFFFFF;" class="relative bg-white rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <h4 class="text-sm sm:text-base font-extrabold text-slate-900">Lista de asistencia</h4>
@@ -10673,13 +11025,13 @@ function formatVideoEmbedUrl(rawUrl) {
                       </div>
                       <div class="flex items-center gap-2 shrink-0 relative">
                         <div class="relative">
-                          <button type="button" onclick="event.stopPropagation(); ${st.targetDevice ? `if(!m3SimState.attendanceHasStarted){showSimMistakeToast('Enciende primero Pasar lista: ENCENDIDO.');}else{const r=this.getBoundingClientRect(); m3SimState.luisMenuRect={top:r.bottom+4, left:Math.max(16, r.right-144)}; m3SimState.luisMenuOpen=!m3SimState.luisMenuOpen; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));}` : `showSimMistakeToast('Los demás estudiantes ya quedaron en Asistencia; actualiza el estado de Alvarado Guerrero, Jake Santiago.');`}"
+                          <button type="button" onclick="event.stopPropagation(); ${st.targetDevice ? `if(!m3SimState.attendanceHasStarted){showSimMistakeToast('Enciende primero Pasar lista: ENCENDIDO.');}else{const r=this.getBoundingClientRect(); const c=document.getElementById('m3RollCallModalCard').getBoundingClientRect(); m3SimState.luisMenuRect={top:Math.max(60, r.bottom - c.top + 4), left:Math.max(16, r.right - c.left - 144)}; m3SimState.luisMenuOpen=!m3SimState.luisMenuOpen; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));}` : `showSimMistakeToast('Los demás estudiantes ya quedaron en Asistencia; actualiza el estado de Alvarado Guerrero, Jake Santiago.');`}"
                                   class="px-3 py-1 rounded-full ${pillCls} text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
                             <span>${statusLabel}</span>
                             <i class="fa-solid fa-chevron-down text-[9px]"></i>
                           </button>
                           ${st.targetDevice && m3SimState.luisMenuOpen ? `
-                            <div onclick="event.stopPropagation()" style="background-color:#FFFFFF; position:fixed; top:${(m3SimState.luisMenuRect||{}).top || 240}px; left:${(m3SimState.luisMenuRect||{}).left || 360}px;" class="z-[99] w-36 bg-white rounded-xl border border-slate-200 shadow-2xl py-1 text-xs">
+                            <div onclick="event.stopPropagation()" style="background-color:#FFFFFF; position:absolute; top:${(m3SimState.luisMenuRect||{}).top || 175}px; left:${(m3SimState.luisMenuRect||{}).left || 230}px;" class="z-[99] w-36 bg-white rounded-xl border border-slate-200 shadow-2xl py-1 text-xs">
                               <button type="button" onclick="m3SimState.luisStatus='Asistencia'; m3SimState.luisMenuOpen=false; clearSimMistakeToast(); renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
                                       class="w-full px-3 py-1.5 text-left hover:bg-[#F3E8FF] text-[#7E22CE] font-bold flex items-center gap-2 cursor-pointer">
                                 <span class="w-2 h-2 rounded-full bg-[#7E22CE]"></span>Asistencia
@@ -10797,6 +11149,7 @@ function formatVideoEmbedUrl(rawUrl) {
       if (newRcScroll && prevRcListScrollTop > 0) newRcScroll.scrollTop = prevRcListScrollTop;
       const newStuRightScroll = document.getElementById('m3StudentRightScrollArea');
       if (newStuRightScroll && prevStuRightScrollTop > 0) newStuRightScroll.scrollTop = prevStuRightScrollTop;
+      if (m3SimState.stuWhiteboardOpen) { requestAnimationFrame(initM3StudentWhiteboardCanvas); }
       if (m3SimState.step === 5 && m3SimState.stuView === 'aprender' && !m3StudentTimerInterval) {
         startM3StudentExerciseTimer();
       }
