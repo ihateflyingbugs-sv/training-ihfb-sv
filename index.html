@@ -141,6 +141,21 @@
     .btn-finish-practice-subtle {
       animation: subtleFinishPulse 1.8s ease-in-out infinite;
     }
+    @keyframes prominentFinishBounceGlow {
+      0%, 100% {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75), 0 10px 25px -5px rgba(16, 185, 129, 0.5);
+      }
+      50% {
+        transform: scale(1.035) translateY(-2px);
+        opacity: 0.85;
+        box-shadow: 0 0 0 8px rgba(16, 185, 129, 0), 0 14px 30px -4px rgba(16, 185, 129, 0.75);
+      }
+    }
+    .btn-finish-practice-prominent {
+      animation: prominentFinishBounceGlow 1.15s ease-in-out infinite;
+    }
 
     /* Suppress Google Translate Top Banner */
     .goog-te-banner-frame,
@@ -1354,8 +1369,8 @@
         <!-- Bottom Studio Actions -->
         <div class="pt-3 border-t border-slate-800 space-y-2 shrink-0 mt-3">
           <button type="button" id="btnStudioFinalizePractice" disabled onclick="handleStudioFinalizePracticeClick()"
-                  class="w-full py-2.5 px-3 rounded-xl bg-slate-800 text-slate-500 border border-slate-700 text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-not-allowed">
-            <i class="fa-solid fa-circle-check"></i>
+                  class="w-full py-3.5 px-4 rounded-xl bg-slate-800 text-slate-500 border border-slate-700 text-sm font-extrabold tracking-wide transition flex items-center justify-center gap-2.5 cursor-not-allowed">
+            <i class="fa-solid fa-circle-check text-base"></i>
             <span>Finalizar práctica</span>
           </button>
           <button type="button" onclick="resetPracticeSimulator(currentSelectedModuleId)" class="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold border border-white/10 transition flex items-center justify-center gap-2 cursor-pointer">
@@ -3606,8 +3621,7 @@ function formatVideoEmbedUrl(rawUrl) {
           { text: "Haz clic en el botón «Pasar lista» en la esquina superior derecha.", done: m3SimState.step === 5 && (m3SimState.attendanceModalOpen || m3SimState.attendanceClosedAfterOn) },
           { text: "Enciende el botón «Pasar lista: APAGADO» para cambiarlo a «Pasar lista: ENCENDIDO» (9 estudiantes pasan a Asistencia y Luis Fernando queda en Comprobar).", done: m3SimState.step === 5 && m3SimState.attendanceHasStarted },
           { text: "En Alvarado Guerrero, Jake Santiago: cambia «Comprobar» a «Asistencia», marca el ícono de dispositivo con problema (rojo) y escribe una observación en «Notas».", done: m3SimState.step === 5 && m3SimState.luisStatus === 'Asistencia' && m3SimState.deviceReported && m3SimState.notesWritten },
-          { text: "Apaga «Pasar lista: ENCENDIDO» para volverlo a «Pasar lista: APAGADO» (manteniendo Todo 10 | Comprobar 0 | Ausente 0) y haz clic en «Cerrar».", done: m3SimState.step === 5 && m3SimState.attendanceTurnedOffAfterOn && m3SimState.attendanceClosedAfterOn },
-          { text: "Todos los pasos están listos. Haz clic en el botón «Finalizar práctica» para registrar tu progreso al 100%.", done: !!ensureProgressEntry("M3").practiceCompleted }
+          { text: "Apaga «Pasar lista: ENCENDIDO» para volverlo a «Pasar lista: APAGADO» (manteniendo Todo 10 | Comprobar 0 | Ausente 0) y haz clic en «Cerrar».", done: m3SimState.step === 5 && m3SimState.attendanceTurnedOffAfterOn && m3SimState.attendanceClosedAfterOn }
         ];
       }
       if (modId === "M4") {
@@ -3722,7 +3736,20 @@ function formatVideoEmbedUrl(rawUrl) {
       renderCustomModulePractice(viewport, mod);
     }
 
-    function closePracticeStudioModal() {
+    function closePracticeStudioModal(fromFinalizeBtn = false) {
+      const modId = currentSelectedModuleId;
+      const pEntry = modId ? ensureProgressEntry(modId) : null;
+      const curMaxPct = modId ? (simMaxPctByModule[modId] || 0) : 0;
+      const finBtn = document.getElementById('btnStudioFinalizePractice');
+      const isReadyToFinalize = finBtn && !finBtn.disabled;
+
+      // Block closing if 100% / all steps are completed and the user has NOT clicked "Finalizar práctica" yet!
+      if (!fromFinalizeBtn && (curMaxPct >= 100 || isReadyToFinalize) && pEntry && !pEntry.practiceCompleted) {
+        showSimMistakeToast('Ya completaste el 100% de los pasos. Haz clic en el botón verde «Finalizar práctica» para guardar tu avance antes de cerrar.');
+        if (finBtn) finBtn.focus();
+        return;
+      }
+
       // If user closes window mid-way without finishing, discard partial progress and reset to initial state!
       // If the module was ALREADY completed (100% captured on first finish), preserve `p.practiceCompleted = true` untouched!
       resetAllPracticeStatesForModule(currentSelectedModuleId);
@@ -3974,16 +4001,15 @@ function formatVideoEmbedUrl(rawUrl) {
 
       // Activate "Finalizar práctica" button strictly when all steps / 100% are reached
       const items = getProgressiveChecklistItems(mod.id);
-      const nonFinalItems = mod.id === 'M3' ? items.slice(0, -1) : items;
-      const allStepsReady = safePct >= 100 || (nonFinalItems.length > 0 && nonFinalItems.every(it => it.done));
+      const allStepsReady = safePct >= 100 || (items.length > 0 && items.every(it => it.done));
       const finBtn = document.getElementById('btnStudioFinalizePractice');
       if (finBtn) {
         if (allStepsReady) {
           finBtn.disabled = false;
-          finBtn.className = 'w-full py-2.5 px-3 rounded-xl bg-[#10B981] hover:bg-emerald-500 text-white border border-emerald-400 text-xs font-extrabold shadow-lg transition flex items-center justify-center gap-2 cursor-pointer btn-finish-practice-subtle';
+          finBtn.className = 'w-full py-3.5 px-4 rounded-xl bg-[#10B981] hover:bg-emerald-500 text-white border-2 border-emerald-300 text-sm font-extrabold tracking-wide shadow-xl transition flex items-center justify-center gap-2.5 cursor-pointer btn-finish-practice-prominent';
         } else {
           finBtn.disabled = true;
-          finBtn.className = 'w-full py-2.5 px-3 rounded-xl bg-slate-800 text-slate-500 border border-slate-700 text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-not-allowed';
+          finBtn.className = 'w-full py-3.5 px-4 rounded-xl bg-slate-800 text-slate-500 border border-slate-700 text-sm font-extrabold tracking-wide transition flex items-center justify-center gap-2.5 cursor-not-allowed';
         }
       }
 
@@ -4105,6 +4131,39 @@ function formatVideoEmbedUrl(rawUrl) {
       `;
     }
 
+    function logoutTeacherFromListaAulas() {
+      m2SimState.profileMenuOpen = false;
+      m2SimState.activeNav = 'hoy';
+      const vp = document.getElementById('practiceStudioViewport');
+      if (currentSelectedModuleId === 'M1') {
+        m1SimStep = 3;
+        renderM1PlatformSimulator(vp);
+      } else if (currentSelectedModuleId === 'M2') {
+        m2SimState.step = 1;
+        renderM2NavigationSimulator(vp);
+      } else if (currentSelectedModuleId === 'M3') {
+        m3SimState.attendanceModalOpen = false;
+        m3SimState.step = 1;
+        m3SimState.activeNav = 'hoy';
+        renderM3RealtimeAttendanceSimulator(vp);
+      } else if (currentSelectedModuleId === 'M4') {
+        m4SimState.step = 1;
+        m4SimState.activeNav = 'hoy';
+        renderM4ClassModeToolsSimulator(vp);
+      } else if (currentSelectedModuleId === 'M5') {
+        m5SimState.step = 1;
+        m5SimState.activeNav = 'hoy';
+        renderM5MonitoringMetricsSimulator(vp);
+      } else if (currentSelectedModuleId === 'M6') {
+        m6SimState.step = 1;
+        m6SimState.activeNav = 'hoy';
+        renderM6ClassFlowSimulator(vp);
+      } else {
+        m2SimState.step = 1;
+        rerenderActiveClassroomSim();
+      }
+    }
+
     function renderSharedListaDeAulas(targetClassId, onTargetClickJs, wrongMsg) {
       const yr = m2SimState.classroomYear || '2026';
       const classes = yr === '2025' ? [
@@ -4117,15 +4176,15 @@ function formatVideoEmbedUrl(rawUrl) {
         { id: "2A-lang", title: "2A Clase de Lenguaje", meta: "2 / - / - / A / Lenguaje / Clase", color: "bg-[#2563EB]" }
       ];
       return `
-        <div class="bg-white flex-1 min-h-full flex flex-col">
+        <div onclick="if(m2SimState.profileMenuOpen){m2SimState.profileMenuOpen=false; rerenderActiveClassroomSim();}" class="bg-white flex-1 min-h-full flex flex-col">
           <!-- Top Breadcrumb Header matching Screenshot -->
-          <div class="px-6 py-3 border-b border-slate-200/80 flex items-center justify-between text-xs sticky top-0 bg-white z-10">
+          <div class="px-6 py-3 border-b border-slate-200/80 flex items-center justify-between text-xs sticky top-0 bg-white z-20">
             <div class="flex items-center gap-2">
               <span class="w-6 h-6 rounded-md bg-[#0B0F17] text-white flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg></span>
               <span class="font-extrabold text-slate-900">Escuela</span>
               <span class="text-slate-400">Gestión de Aula / <strong class="text-slate-800">Lista de Aula</strong></span>
             </div>
-            <span class="w-7 h-7 rounded-full bg-[#1A64FF] text-white font-bold text-[10px] flex items-center justify-center">te</span>
+            ${renderM2ProfileAvatarMenu("logoutTeacherFromListaAulas()", "m2SimState.profileMenuOpen=!m2SimState.profileMenuOpen; rerenderActiveClassroomSim()")}
           </div>
 
           <!-- Centered Classroom Directory -->
@@ -12860,7 +12919,7 @@ function formatVideoEmbedUrl(rawUrl) {
       if (isFirstCompletion) {
         syncToGoogleSheetsWebhook(currentUser, `Práctica 100%: ${modId}`);
       }
-      closePracticeStudioModal();
+      closePracticeStudioModal(true);
     }
 
     // ==================== STEP 3: QUIZZES (ALL 15 INTERACTIVE QUESTION TYPES + AUTO/MANUAL GRADING) ====================
