@@ -3736,22 +3736,56 @@ function formatVideoEmbedUrl(rawUrl) {
       renderCustomModulePractice(viewport, mod);
     }
 
+    function showMustFinalizeOverlayToast(msgText) {
+      let toast = document.getElementById('studioMustFinalizeToast');
+      if (!toast) {
+        const host = document.getElementById('practiceFullStudioModal');
+        if (!host) return;
+        toast = document.createElement('div');
+        toast.id = 'studioMustFinalizeToast';
+        toast.className = 'fixed top-5 left-1/2 -translate-x-1/2 z-[90] max-w-md w-[92vw] bg-[#0B0F17] text-white border-2 border-[#10B981] rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] p-4 flex items-start gap-3 sim-shake';
+        toast.innerHTML = `
+          <div class="w-9 h-9 rounded-xl bg-[#10B981]/20 border border-[#10B981]/50 text-[#34D399] flex items-center justify-center shrink-0 mt-0.5">
+            <i class="fa-solid fa-circle-check text-base"></i>
+          </div>
+          <div class="flex-1 text-xs space-y-1">
+            <div class="font-extrabold text-[#34D399] text-sm">¡Práctica completada al 100%!</div>
+            <p id="studioMustFinalizeToastText" class="text-slate-200 leading-relaxed"></p>
+          </div>
+          <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white text-sm font-bold cursor-pointer">×</button>
+        `;
+        host.appendChild(toast);
+      }
+      const txtEl = document.getElementById('studioMustFinalizeToastText');
+      if (txtEl) txtEl.textContent = msgText;
+      toast.classList.remove('sim-shake');
+      void toast.offsetWidth;
+      toast.classList.add('sim-shake');
+    }
+
     function closePracticeStudioModal(fromFinalizeBtn = false) {
       const modId = currentSelectedModuleId;
-      const pEntry = modId ? ensureProgressEntry(modId) : null;
       const curMaxPct = modId ? (simMaxPctByModule[modId] || 0) : 0;
       const finBtn = document.getElementById('btnStudioFinalizePractice');
       const isReadyToFinalize = finBtn && !finBtn.disabled;
 
-      // Block closing if 100% / all steps are completed and the user has NOT clicked "Finalizar práctica" yet!
-      if (!fromFinalizeBtn && (curMaxPct >= 100 || isReadyToFinalize) && pEntry && !pEntry.practiceCompleted) {
-        showSimMistakeToast('Ya completaste el 100% de los pasos. Haz clic en el botón verde «Finalizar práctica» para guardar tu avance antes de cerrar.');
+      // Block closing from × or "Volver a Vista Resumen" whenever 100% / all steps are completed and the user has NOT clicked "Finalizar práctica"!
+      if (!fromFinalizeBtn && (curMaxPct >= 100 || isReadyToFinalize)) {
+        const noticeMsg = 'Ya finalizaste al 100% la práctica. Tienes que dar clic en el botón «Finalizar práctica» para que se registre la práctica.';
+        showSimMistakeToast(noticeMsg);
+        showMustFinalizeOverlayToast(noticeMsg);
+        const rail = document.getElementById('studioLeftRailScroll');
+        if (rail) rail.scrollTop = rail.scrollHeight;
         if (finBtn) finBtn.focus();
         return;
       }
 
+      const oldToast = document.getElementById('studioMustFinalizeToast');
+      if (oldToast) oldToast.remove();
+
       // If user closes window mid-way without finishing, discard partial progress and reset to initial state!
       // If the module was ALREADY completed (100% captured on first finish), preserve `p.practiceCompleted = true` untouched!
+      if (modId) simMaxPctByModule[modId] = 0;
       resetAllPracticeStatesForModule(currentSelectedModuleId);
 
       const modal = document.getElementById('practiceFullStudioModal');
