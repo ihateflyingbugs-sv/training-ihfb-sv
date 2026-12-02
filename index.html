@@ -1353,6 +1353,11 @@
 
         <!-- Bottom Studio Actions -->
         <div class="pt-3 border-t border-slate-800 space-y-2 shrink-0 mt-3">
+          <button type="button" id="btnStudioFinalizePractice" disabled onclick="handleStudioFinalizePracticeClick()"
+                  class="w-full py-2.5 px-3 rounded-xl bg-slate-800 text-slate-500 border border-slate-700 text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-not-allowed">
+            <i class="fa-solid fa-circle-check"></i>
+            <span>Finalizar práctica</span>
+          </button>
           <button type="button" onclick="resetPracticeSimulator(currentSelectedModuleId)" class="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold border border-white/10 transition flex items-center justify-center gap-2 cursor-pointer">
             <i class="fa-solid fa-rotate-right"></i>
             <span>Reiniciar Simulación</span>
@@ -2306,11 +2311,14 @@
         }
       } catch (e) {}
       setInterval(async () => {
+        const studioOpenNow = !document.getElementById('practiceFullStudioModal')?.classList.contains('hidden');
+        if (studioOpenNow || quizActiveLock) return;
         await syncGlobalCmsFromSupabase(true);
         if (currentUser && currentUser.email && !quizActiveLock) {
           try {
             const remoteRec = await hydrateUserFromSupabase(currentUser.email);
-            if (remoteRec && (remoteRec.last_event === 'Progreso Reiniciado por Administrador' || (Number(remoteRec.progress || 0) === 0 && remoteRec._modulesDetail === ''))) {
+            const isStudioModalOpen = !document.getElementById('practiceFullStudioModal')?.classList.contains('hidden');
+            if (!isStudioModalOpen && remoteRec && remoteRec.last_event === 'Progreso Reiniciado por Administrador') {
               const hasAnyLocalProgress = Object.values(moduleProgressMap).some(e => e.materialConfirmed || e.practiceCompleted || e.quizCompleted);
               if (hasAnyLocalProgress) {
                 resetLocalProgressMapClean(currentUser.email);
@@ -2334,7 +2342,7 @@
         loadProgressMap(currentUser.email);
         try {
           const remoteRec = await hydrateUserFromSupabase(currentUser.email);
-          if (remoteRec && (remoteRec.last_event === 'Progreso Reiniciado por Administrador' || (Number(remoteRec.progress || 0) === 0 && remoteRec._modulesDetail === ''))) {
+          if (remoteRec && remoteRec.last_event === 'Progreso Reiniciado por Administrador') {
             resetLocalProgressMapClean(currentUser.email);
           } else if (remoteRec && remoteRec._modulesDetail) {
             mergeRemoteModulesDetailIntoLocal(currentUser.email, remoteRec._modulesDetail, false);
@@ -3598,7 +3606,8 @@ function formatVideoEmbedUrl(rawUrl) {
           { text: "Haz clic en el botón «Pasar lista» en la esquina superior derecha.", done: m3SimState.step === 5 && (m3SimState.attendanceModalOpen || m3SimState.attendanceClosedAfterOn) },
           { text: "Enciende el botón «Pasar lista: APAGADO» para cambiarlo a «Pasar lista: ENCENDIDO» (9 estudiantes pasan a Asistencia y Luis Fernando queda en Comprobar).", done: m3SimState.step === 5 && m3SimState.attendanceHasStarted },
           { text: "En Alvarado Guerrero, Jake Santiago: cambia «Comprobar» a «Asistencia», marca el ícono de dispositivo con problema (rojo) y escribe una observación en «Notas».", done: m3SimState.step === 5 && m3SimState.luisStatus === 'Asistencia' && m3SimState.deviceReported && m3SimState.notesWritten },
-          { text: "Apaga «Pasar lista: ENCENDIDO» para volverlo a «Pasar lista: APAGADO» (manteniendo Todo 10 | Comprobar 0 | Ausente 0) y haz clic en «Cerrar».", done: m3SimState.step === 5 && m3SimState.attendanceTurnedOffAfterOn && m3SimState.attendanceClosedAfterOn }
+          { text: "Apaga «Pasar lista: ENCENDIDO» para volverlo a «Pasar lista: APAGADO» (manteniendo Todo 10 | Comprobar 0 | Ausente 0) y haz clic en «Cerrar».", done: m3SimState.step === 5 && m3SimState.attendanceTurnedOffAfterOn && m3SimState.attendanceClosedAfterOn },
+          { text: "Todos los pasos están listos. Haz clic en el botón «Finalizar práctica» para registrar tu progreso al 100%.", done: !!ensureProgressEntry("M3").practiceCompleted }
         ];
       }
       if (modId === "M4") {
@@ -3728,6 +3737,7 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function resetPracticeSimulator(modId) {
+      simMaxPctByModule[modId] = 0;
       openPracticeStudioModal(modId, true);
     }
 
@@ -3939,14 +3949,43 @@ function formatVideoEmbedUrl(rawUrl) {
       }
     };
 
+    let simMaxPctByModule = {};
+
+    function handleStudioFinalizePracticeClick() {
+      const modId = currentSelectedModuleId;
+      if (!modId) return;
+      if (modId === 'M4') { validateM4FinalComplete(); return; }
+      if (modId === 'M6') { validateM6FinalComplete(); return; }
+      completePracticeAndUnlockQuiz(modId);
+    }
+
     function renderSimulatorShell(mod, pct, urlText, innerHTML, customMission) {
+      const prevMax = simMaxPctByModule[mod.id] || 0;
+      const safePct = Math.max(prevMax, Math.min(100, Number(pct) || 0));
+      simMaxPctByModule[mod.id] = safePct;
+
       const pctTxt = document.getElementById('simLivePctText');
-      if (pctTxt) pctTxt.textContent = `${pct}%`;
+      if (pctTxt) pctTxt.textContent = `${safePct}%`;
       const pctBar = document.getElementById('simLivePctBar');
-      if (pctBar) pctBar.style.width = `${pct}%`;
+      if (pctBar) pctBar.style.width = `${safePct}%`;
 
       // Update progressive 1-by-1 checklist with green checkmarks on left rail
       renderLeftRailProgressiveChecklist(mod.id);
+
+      // Activate "Finalizar práctica" button strictly when all steps / 100% are reached
+      const items = getProgressiveChecklistItems(mod.id);
+      const nonFinalItems = mod.id === 'M3' ? items.slice(0, -1) : items;
+      const allStepsReady = safePct >= 100 || (nonFinalItems.length > 0 && nonFinalItems.every(it => it.done));
+      const finBtn = document.getElementById('btnStudioFinalizePractice');
+      if (finBtn) {
+        if (allStepsReady) {
+          finBtn.disabled = false;
+          finBtn.className = 'w-full py-2.5 px-3 rounded-xl bg-[#10B981] hover:bg-emerald-500 text-white border border-emerald-400 text-xs font-extrabold shadow-lg transition flex items-center justify-center gap-2 cursor-pointer btn-finish-practice-subtle';
+        } else {
+          finBtn.disabled = true;
+          finBtn.className = 'w-full py-2.5 px-3 rounded-xl bg-slate-800 text-slate-500 border border-slate-700 text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-not-allowed';
+        }
+      }
 
       const chromeBar = document.getElementById('studioBrowserChromeBar');
       const urlEl = document.getElementById('studioBrowserUrlText');
@@ -4327,19 +4366,20 @@ function formatVideoEmbedUrl(rawUrl) {
         : uName.trim().slice(0, 2).toLowerCase();
 
       return `
-        <div class="relative shrink-0">
-          <button type="button" onclick="event.stopPropagation(); ${toggleActionJs}" class="flex items-center gap-1.5 cursor-pointer group focus:outline-none">
+        <div class="relative shrink-0 z-[80]">
+          <button type="button" onclick="event.stopPropagation(); ${toggleActionJs}" title="Cuenta docente / Cerrar sesión" class="flex items-center gap-1.5 cursor-pointer group focus:outline-none">
             <span class="w-8 h-8 rounded-full bg-[#3B5BDB] group-hover:bg-[#2B4ACB] text-white font-bold text-xs flex items-center justify-center shadow-2xs transition">${initials}</span>
             <i class="fa-solid fa-chevron-down text-[10px] text-slate-500 group-hover:text-slate-800 transition"></i>
           </button>
           ${m2SimState.profileMenuOpen ? `
-            <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute right-0 top-10 z-50 w-64 rounded-2xl bg-white border border-slate-200/90 shadow-[0_14px_34px_rgba(15,23,42,0.16)] overflow-hidden text-left">
+            <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute right-0 top-10 z-[95] w-64 rounded-2xl bg-white border border-slate-200/90 shadow-[0_14px_34px_rgba(15,23,42,0.22)] overflow-hidden text-left">
               <div class="px-4 py-3.5 space-y-0.5">
                 <div class="text-sm font-bold text-slate-900 truncate">${uName}</div>
                 <div class="text-xs text-slate-500 truncate">Profesor · ${uEmail}</div>
               </div>
               <div class="border-t border-slate-100">
-                <button type="button" onclick="${logoutActionJs}" class="w-full px-4 py-3 text-left text-xs sm:text-[13px] font-medium text-slate-800 hover:bg-slate-50 hover:text-rose-600 transition flex items-center gap-2 cursor-pointer">
+                <button type="button" onclick="event.stopPropagation(); ${logoutActionJs}" class="w-full px-4 py-3 text-left text-xs sm:text-[13px] font-bold text-rose-600 hover:bg-rose-50 transition flex items-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-right-from-bracket text-xs"></i>
                   <span>Cerrar sesión</span>
                 </button>
               </div>
@@ -6398,7 +6438,7 @@ function formatVideoEmbedUrl(rawUrl) {
                         class="px-4 py-2 text-xs font-bold text-slate-700 hover:text-slate-950 cursor-pointer">
                   Cancelar
                 </button>
-                <button type="button" ${canSendSummaryAi ? '' : 'disabled'} onclick="submitM2AiPersonalizedTask()"
+                <button type="button" ${canSendSummaryAi ? '' : 'disabled'} onclick="event.stopPropagation(); submitM2AiPersonalizedTask()"
                         style="background-color:${canSendSummaryAi ? '#2563EB' : '#B8D4FE'};"
                         class="px-4 py-2.5 rounded-xl font-bold text-xs text-white flex items-center gap-2 transition ${canSendSummaryAi ? 'shadow-sm cursor-pointer hover:opacity-95' : 'cursor-not-allowed'}">
                   <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-extrabold">AI</span>
@@ -6531,7 +6571,7 @@ function formatVideoEmbedUrl(rawUrl) {
               <button type="button" onclick="m2SimState.aiModalOpen=false; rerenderActiveClassroomSim()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 cursor-pointer">
                 Cancelar
               </button>
-              <button type="button" ${isTarget100 ? 'disabled' : ''} onclick="submitM2AiPersonalizedTask()"
+              <button type="button" ${isTarget100 ? 'disabled' : ''} onclick="event.stopPropagation(); submitM2AiPersonalizedTask()"
                       class="px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-2xs transition ${isTarget100 ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-[#3B82F6] hover:bg-blue-600 text-white cursor-pointer'}">
                 <span class="px-1 py-0.2 rounded bg-white/20 text-[9.5px] font-extrabold">AI</span>
                 <span>Enviar aprendizaje personalizado</span>
@@ -8452,8 +8492,11 @@ function formatVideoEmbedUrl(rawUrl) {
 
       const toggleProfJs = "m2SimState.profileMenuOpen=!m2SimState.profileMenuOpen; rerenderActiveClassroomSim()";
       const aiSuccessToastHTML = m2SimState.aiToastVisible ? `
-        <div style="background-color:#ECFDF5;" class="fixed top-14 right-6 z-50 max-w-xs p-3.5 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] shadow-[0_12px_30px_rgba(6,95,70,0.18)] text-xs space-y-1">
-          <div class="font-extrabold text-[#047857]">Envio completado</div>
+        <div onclick="event.stopPropagation()" style="background-color:#ECFDF5;" class="absolute top-12 right-4 z-50 max-w-xs p-3.5 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] shadow-[0_12px_30px_rgba(6,95,70,0.18)] text-xs space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-[#047857]">Envío completado</span>
+            <button type="button" onclick="m2SimState.aiToastVisible=false; rerenderActiveClassroomSim()" class="text-[#047857] hover:text-slate-900 font-bold cursor-pointer">×</button>
+          </div>
           <p class="text-[11.5px] leading-snug text-[#065F46]">Puede verificar el aprendizaje recomendado enviado en la Lista de tareas.</p>
         </div>
       ` : '';
@@ -9010,15 +9053,10 @@ function formatVideoEmbedUrl(rawUrl) {
       });
       m2SimState.aiModalOpen = false;
       m2SimState.aiSummaryMode = false;
+      m2SimState.aiCartDropdownKey = null;
+      m2SimState.aiCalendarOpen = false;
       m2SimState.aiToastVisible = true;
       rerenderActiveClassroomSim();
-      setTimeout(() => {
-        if (m2SimState.aiToastVisible) {
-          m2SimState.aiToastVisible = false;
-          const vp = document.getElementById('practiceStudioViewport');
-          if (vp) rerenderActiveClassroomSim();
-        }
-      }, 4200);
     }
 
     function deleteM2Task(taskId) {
@@ -9536,27 +9574,187 @@ function formatVideoEmbedUrl(rawUrl) {
       `;
     }
 
-    // Functional Interactive Whiteboard Canvas Engine for Student Pizarra
-    let m3WbDrawing = false;
-    let m3WbStartX = 0;
-    let m3WbStartY = 0;
-    let m3WbSnapshot = null;
+    // 100% Vector Object-Based Whiteboard Engine (Hand Pan, Normal Cursor, Freehand Pencil, Stroke Eraser, Inline Click-to-Type T, Straight Line, Image Upload)
+    let m3WbActiveAction = false;
+    let m3WbStartPt = { x: 0, y: 0 };
+    let m3WbCurrentObj = null;
+    let m3WbPanOrigin = { x: 0, y: 0 };
+
+    function ensureM3WbObjects() {
+      if (!Array.isArray(m3SimState.stuWbObjects)) m3SimState.stuWbObjects = [];
+      if (!m3SimState.stuWbPan) m3SimState.stuWbPan = { x: 0, y: 0 };
+    }
+
+    function redrawM3StudentWhiteboard() {
+      const canvas = document.getElementById('m3StudentWhiteboardCanvas');
+      if (!canvas) return;
+      ensureM3WbObjects();
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.translate(m3SimState.stuWbPan.x, m3SimState.stuWbPan.y);
+
+      const renderItem = (obj) => {
+        if (!obj) return;
+        if (obj.type === 'stroke' && obj.points && obj.points.length > 0) {
+          ctx.beginPath();
+          ctx.strokeStyle = obj.color || '#EF4444';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.moveTo(obj.points[0].x, obj.points[0].y);
+          for (let i = 1; i < obj.points.length; i++) {
+            ctx.lineTo(obj.points[i].x, obj.points[i].y);
+          }
+          if (obj.points.length === 1) ctx.lineTo(obj.points[0].x + 0.5, obj.points[0].y + 0.5);
+          ctx.stroke();
+        } else if (obj.type === 'line') {
+          ctx.beginPath();
+          ctx.strokeStyle = obj.color || '#EF4444';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.moveTo(obj.x1, obj.y1);
+          ctx.lineTo(obj.x2, obj.y2);
+          ctx.stroke();
+        } else if (obj.type === 'text' && obj.text) {
+          ctx.fillStyle = obj.color || '#0F172A';
+          ctx.font = 'bold 16px Inter, sans-serif';
+          ctx.textBaseline = 'top';
+          ctx.fillText(obj.text, obj.x, obj.y);
+        } else if (obj.type === 'image' && obj._imgEl && obj._imgEl.complete) {
+          ctx.drawImage(obj._imgEl, obj.x, obj.y, obj.w, obj.h);
+        }
+      };
+
+      m3SimState.stuWbObjects.forEach(renderItem);
+      if (m3WbCurrentObj) renderItem(m3WbCurrentObj);
+      ctx.restore();
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      let t = lenSq === 0 ? 0 : ((px - x1) * dx + (py - y1) * dy) / lenSq;
+      t = Math.max(0, Math.min(1, t));
+      const projX = x1 + t * dx;
+      const projY = y1 + t * dy;
+      return Math.hypot(px - projX, py - projY);
+    }
+
+    function eraseM3WbObjectAt(worldX, worldY) {
+      ensureM3WbObjects();
+      const hitRadius = 12;
+      for (let i = m3SimState.stuWbObjects.length - 1; i >= 0; i--) {
+        const obj = m3SimState.stuWbObjects[i];
+        let hit = false;
+        if (obj.type === 'stroke' && obj.points) {
+          for (let j = 0; j < obj.points.length; j++) {
+            const p1 = obj.points[j];
+            const p2 = obj.points[Math.min(obj.points.length - 1, j + 1)];
+            if (distToSegment(worldX, worldY, p1.x, p1.y, p2.x, p2.y) <= hitRadius) {
+              hit = true;
+              break;
+            }
+          }
+        } else if (obj.type === 'line') {
+          hit = distToSegment(worldX, worldY, obj.x1, obj.y1, obj.x2, obj.y2) <= hitRadius;
+        } else if (obj.type === 'text') {
+          const approxW = Math.max(40, (obj.text || '').length * 9.5);
+          hit = worldX >= obj.x - 6 && worldX <= obj.x + approxW + 6 && worldY >= obj.y - 6 && worldY <= obj.y + 24;
+        } else if (obj.type === 'image') {
+          hit = worldX >= obj.x && worldX <= obj.x + obj.w && worldY >= obj.y && worldY <= obj.y + obj.h;
+        }
+        if (hit) {
+          m3SimState.stuWbObjects.splice(i, 1);
+          redrawM3StudentWhiteboard();
+          return;
+        }
+      }
+    }
+
+    function openM3InlineTextEditor(canvasX, canvasY, worldX, worldY) {
+      const stage = document.getElementById('m3StudentSlideStage');
+      if (!stage) return;
+      const existing = document.getElementById('m3WbInlineTextInput');
+      if (existing) existing.remove();
+
+      const inp = document.createElement('input');
+      inp.id = 'm3WbInlineTextInput';
+      inp.type = 'text';
+      inp.placeholder = 'Escribe aquí...';
+      inp.style.position = 'absolute';
+      inp.style.left = `${Math.max(8, Math.min(stage.clientWidth - 170, canvasX))}px`;
+      inp.style.top = `${Math.max(8, Math.min(stage.clientHeight - 36, canvasY))}px`;
+      inp.style.color = m3SimState.stuWbColor || '#0F172A';
+      inp.className = 'z-30 px-2 py-0.5 rounded bg-white/95 border-2 border-[#2563EB] text-sm font-bold shadow-md outline-none min-w-[140px]';
+
+      const commitText = () => {
+        const val = inp.value.trim();
+        if (val) {
+          ensureM3WbObjects();
+          m3SimState.stuWbObjects.push({
+            type: 'text',
+            text: val,
+            x: worldX,
+            y: worldY,
+            color: m3SimState.stuWbColor || '#0F172A'
+          });
+          redrawM3StudentWhiteboard();
+        }
+        if (inp.parentNode) inp.remove();
+      };
+
+      inp.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commitText();
+        } else if (e.key === 'Escape') {
+          if (inp.parentNode) inp.remove();
+        }
+      };
+      inp.onblur = commitText;
+      stage.appendChild(inp);
+      setTimeout(() => inp.focus(), 10);
+    }
+
+    function handleM3WbImageUpload(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          ensureM3WbObjects();
+          const maxW = 190;
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          m3SimState.stuWbObjects.push({
+            type: 'image',
+            x: 40 - m3SimState.stuWbPan.x,
+            y: 30 - m3SimState.stuWbPan.y,
+            w: Math.round(img.width * scale),
+            h: Math.round(img.height * scale),
+            _imgEl: img
+          });
+          redrawM3StudentWhiteboard();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      inputEl.value = '';
+    }
 
     function initM3StudentWhiteboardCanvas() {
       const canvas = document.getElementById('m3StudentWhiteboardCanvas');
       if (!canvas) return;
       const parent = canvas.parentElement;
       if (!parent) return;
+      ensureM3WbObjects();
       canvas.width = parent.clientWidth || 560;
       canvas.height = parent.clientHeight || 360;
-      const ctx = canvas.getContext('2d');
-      if (m3SimState.stuWbDataUrl) {
-        const img = new Image();
-        img.onload = () => ctx.drawImage(img, 0, 0);
-        img.src = m3SimState.stuWbDataUrl;
-      }
+      redrawM3StudentWhiteboard();
 
-      const getPos = (ev) => {
+      const getCanvasPos = (ev) => {
         const rect = canvas.getBoundingClientRect();
         const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
         const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
@@ -9568,71 +9766,95 @@ function formatVideoEmbedUrl(rawUrl) {
 
       canvas.onpointerdown = (ev) => {
         const tool = m3SimState.stuWbTool || 'pencil';
-        if (tool === 'hand' || tool === 'pointer') return;
-        const pos = getPos(ev);
-        if (tool === 'text') {
-          const txt = prompt('Escribe el texto a insertar en la pizarra:');
-          if (txt && txt.trim()) {
-            ctx.fillStyle = m3SimState.stuWbColor || '#0F172A';
-            ctx.font = 'bold 16px Inter, sans-serif';
-            ctx.fillText(txt.trim(), pos.x, pos.y);
-            m3SimState.stuWbDataUrl = canvas.toDataURL();
-          }
+        if (tool === 'pointer') return;
+        const cPos = getCanvasPos(ev);
+        const wPos = { x: cPos.x - m3SimState.stuWbPan.x, y: cPos.y - m3SimState.stuWbPan.y };
+
+        if (tool === 'hand') {
+          m3WbActiveAction = true;
+          m3WbStartPt = cPos;
+          m3WbPanOrigin = { x: m3SimState.stuWbPan.x, y: m3SimState.stuWbPan.y };
           return;
         }
-        m3WbDrawing = true;
-        m3WbStartX = pos.x;
-        m3WbStartY = pos.y;
-        m3WbSnapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        ctx.beginPath();
-        ctx.moveTo(pos.x, pos.y);
+        if (tool === 'eraser') {
+          m3WbActiveAction = true;
+          eraseM3WbObjectAt(wPos.x, wPos.y);
+          return;
+        }
+        if (tool === 'text') {
+          openM3InlineTextEditor(cPos.x, cPos.y, wPos.x, wPos.y);
+          return;
+        }
+        if (tool === 'line') {
+          m3WbActiveAction = true;
+          m3WbCurrentObj = {
+            type: 'line',
+            x1: wPos.x,
+            y1: wPos.y,
+            x2: wPos.x,
+            y2: wPos.y,
+            color: m3SimState.stuWbColor || '#EF4444'
+          };
+          redrawM3StudentWhiteboard();
+          return;
+        }
+        // Freehand pencil
+        m3WbActiveAction = true;
+        m3WbCurrentObj = {
+          type: 'stroke',
+          color: m3SimState.stuWbColor || '#EF4444',
+          points: [wPos]
+        };
+        redrawM3StudentWhiteboard();
       };
 
       canvas.onpointermove = (ev) => {
-        if (!m3WbDrawing) return;
+        if (!m3WbActiveAction) return;
         const tool = m3SimState.stuWbTool || 'pencil';
-        const pos = getPos(ev);
+        const cPos = getCanvasPos(ev);
+        const wPos = { x: cPos.x - m3SimState.stuWbPan.x, y: cPos.y - m3SimState.stuWbPan.y };
+
+        if (tool === 'hand') {
+          m3SimState.stuWbPan.x = m3WbPanOrigin.x + (cPos.x - m3WbStartPt.x);
+          m3SimState.stuWbPan.y = m3WbPanOrigin.y + (cPos.y - m3WbStartPt.y);
+          redrawM3StudentWhiteboard();
+          return;
+        }
         if (tool === 'eraser') {
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.lineWidth = 18;
-          ctx.lineCap = 'round';
-          ctx.lineTo(pos.x, pos.y);
-          ctx.stroke();
-          ctx.globalCompositeOperation = 'source-over';
-        } else if (tool === 'line') {
-          if (m3WbSnapshot) ctx.putImageData(m3WbSnapshot, 0, 0);
-          ctx.beginPath();
-          ctx.strokeStyle = m3SimState.stuWbColor || '#EF4444';
-          ctx.lineWidth = 3;
-          ctx.lineCap = 'round';
-          ctx.moveTo(m3WbStartX, m3WbStartY);
-          ctx.lineTo(pos.x, pos.y);
-          ctx.stroke();
-        } else {
-          ctx.strokeStyle = m3SimState.stuWbColor || '#EF4444';
-          ctx.lineWidth = 3;
-          ctx.lineCap = 'round';
-          ctx.lineTo(pos.x, pos.y);
-          ctx.stroke();
+          eraseM3WbObjectAt(wPos.x, wPos.y);
+          return;
+        }
+        if (tool === 'line' && m3WbCurrentObj) {
+          m3WbCurrentObj.x2 = wPos.x;
+          m3WbCurrentObj.y2 = wPos.y;
+          redrawM3StudentWhiteboard();
+          return;
+        }
+        if (m3WbCurrentObj && m3WbCurrentObj.type === 'stroke') {
+          m3WbCurrentObj.points.push(wPos);
+          redrawM3StudentWhiteboard();
         }
       };
 
-      const stopDraw = () => {
-        if (!m3WbDrawing) return;
-        m3WbDrawing = false;
-        m3SimState.stuWbDataUrl = canvas.toDataURL();
+      const finishAction = () => {
+        if (!m3WbActiveAction) return;
+        m3WbActiveAction = false;
+        if (m3WbCurrentObj) {
+          ensureM3WbObjects();
+          m3SimState.stuWbObjects.push(m3WbCurrentObj);
+          m3WbCurrentObj = null;
+          redrawM3StudentWhiteboard();
+        }
       };
-      canvas.onpointerup = stopDraw;
-      canvas.onpointerleave = stopDraw;
+      canvas.onpointerup = finishAction;
+      canvas.onpointerleave = finishAction;
     }
 
     function clearM3StudentWhiteboard() {
-      m3SimState.stuWbDataUrl = '';
-      const canvas = document.getElementById('m3StudentWhiteboardCanvas');
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
+      m3SimState.stuWbObjects = [];
+      m3SimState.stuWbPan = { x: 0, y: 0 };
+      m3WbCurrentObj = null;
+      redrawM3StudentWhiteboard();
     }
 
     function renderM3StudentRightPaneHTML() {
@@ -9679,9 +9901,43 @@ function formatVideoEmbedUrl(rawUrl) {
         </div>
       `;
 
-      // Student Login Screen when student logs out via CH avatar menu
-      if (m3SimState.stuLoggedOut) {
-        return renderSharedAidtLoginScreen("m3SimState.stuLoggedOut=false; m3SimState.stuInListaAulas=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))");
+      // Student 2-Step Login Flow (1: AIDT Login -> 2: Google Institutional Account Chooser)
+      if (m3SimState.stuLoggedOut || m3SimState.stuAuthStep === 1) {
+        return renderSharedAidtLoginScreen("m3SimState.stuLoggedOut=false; m3SimState.stuAuthStep=2; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))");
+      }
+      if (m3SimState.stuAuthStep === 2) {
+        return `
+          <div class="bg-[#F0F4F9] p-5 sm:p-8 flex-1 min-h-full flex items-center justify-center">
+            <div class="bg-white rounded-[24px] border border-slate-200/90 shadow-sm max-w-lg w-full p-6 sm:p-8 space-y-5">
+              <div class="flex items-center gap-2 text-xs font-semibold text-slate-600 border-b border-slate-100 pb-3">
+                <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+                <span>Acceder con Google</span>
+              </div>
+              <div class="space-y-1">
+                <h4 class="text-xl font-normal text-slate-900">Elige una cuenta institucional</h4>
+                <p class="text-xs text-slate-600">Ir a <span class="text-[#1A64FF] font-semibold">schoolpt.info</span></p>
+              </div>
+              <div class="divide-y divide-slate-200 border-y border-slate-200">
+                <button type="button" onclick="clearSimMistakeToast(); m3SimState.stuAuthStep=0; m3SimState.stuInListaAulas=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                        class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left transition cursor-pointer">
+                  <span class="w-8 h-8 rounded-full bg-[#F97316] text-white font-bold text-xs flex items-center justify-center shrink-0">CH</span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-slate-900 truncate">Carlos Hernández Aguilar</div>
+                    <div class="text-[11px] text-slate-500 truncate">student1@demo.aidt</div>
+                  </div>
+                </button>
+                <button type="button" onclick="showSimMistakeToast('Selecciona tu cuenta institucional (student1@demo.aidt).')"
+                        class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left transition cursor-pointer">
+                  <span class="w-8 h-8 rounded-full bg-slate-500 text-white font-bold text-xs flex items-center justify-center shrink-0">C</span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-slate-900 truncate">Carlos Hernández (Personal)</div>
+                    <div class="text-[11px] text-slate-500 truncate">carlos.hernandez@gmail.com</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
       }
 
       // Phase A (or whenever student clicks "Ir a Lista de Aulas"): Student Lista de Aula with 2026 / 2025 year selector
@@ -10144,37 +10400,52 @@ function formatVideoEmbedUrl(rawUrl) {
                 ` : `
                   <!-- Floating Whiteboard Palette Toolbar -->
                   ${m3SimState.stuWhiteboardOpen ? `
-                    <div class="mx-auto my-1 px-3 py-1.5 rounded-2xl bg-white border border-slate-200 shadow-lg flex flex-wrap items-center gap-2 text-[11px] z-20">
-                      ${[
-                        { k: 'hand', ic: 'fa-regular fa-hand', n: '1' },
-                        { k: 'pointer', ic: 'fa-solid fa-arrow-pointer', n: '2' },
-                        { k: 'pencil', ic: 'fa-solid fa-pencil', n: '3' },
-                        { k: 'eraser', ic: 'fa-solid fa-eraser', n: '4' },
-                        { k: 'text', ic: 'fa-solid fa-font', n: '5' },
-                        { k: 'line', ic: 'fa-solid fa-slash', n: '6' }
-                      ].map(t => `
-                        <button type="button" onclick="m3SimState.stuWbTool='${t.k}'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
-                                class="px-1.5 py-1 rounded-lg ${m3SimState.stuWbTool===t.k ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'} cursor-pointer">
-                          <i class="${t.ic}"></i><sup class="text-[8px] ml-0.5">${t.n}</sup>
-                        </button>
-                      `).join('')}
+                    <div class="mx-auto my-1 px-3 py-1.5 rounded-2xl bg-white border border-slate-200 shadow-lg flex flex-wrap items-center gap-1.5 text-[11px] z-20">
+                      <button type="button" onclick="m3SimState.stuWbTool='hand'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" title="Mover todo"
+                              class="px-1.5 py-1 rounded-lg ${(m3SimState.stuWbTool||'pencil')==='hand' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'} cursor-pointer">
+                        <i class="fa-regular fa-hand"></i><sup class="text-[8px] ml-0.5">1</sup>
+                      </button>
+                      <button type="button" onclick="m3SimState.stuWbTool='pointer'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" title="Cursor normal"
+                              class="px-1.5 py-1 rounded-lg ${(m3SimState.stuWbTool||'pencil')==='pointer' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'} cursor-pointer">
+                        <i class="fa-solid fa-arrow-pointer"></i><sup class="text-[8px] ml-0.5">2</sup>
+                      </button>
+                      <button type="button" onclick="m3SimState.stuWbTool='pencil'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" title="Lápiz (escritura libre)"
+                              class="px-1.5 py-1 rounded-lg ${(m3SimState.stuWbTool||'pencil')==='pencil' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'} cursor-pointer">
+                        <i class="fa-solid fa-pencil"></i><sup class="text-[8px] ml-0.5">3</sup>
+                      </button>
+                      <button type="button" onclick="m3SimState.stuWbTool='eraser'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" title="Borrador por trazo"
+                              class="px-1.5 py-1 rounded-lg ${(m3SimState.stuWbTool||'pencil')==='eraser' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'} cursor-pointer">
+                        <i class="fa-solid fa-eraser"></i><sup class="text-[8px] ml-0.5">4</sup>
+                      </button>
+                      <button type="button" onclick="m3SimState.stuWbTool='text'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" title="Escribir texto donde hagas clic"
+                              class="px-1.5 py-1 rounded-lg ${(m3SimState.stuWbTool||'pencil')==='text' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'} cursor-pointer font-serif font-extrabold">
+                        <span>T</span><sup class="text-[8px] ml-0.5 font-sans">5</sup>
+                      </button>
+                      <button type="button" onclick="m3SimState.stuWbTool='line'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))" title="Línea recta"
+                              class="px-1.5 py-1 rounded-lg ${(m3SimState.stuWbTool||'pencil')==='line' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'} cursor-pointer">
+                        <i class="fa-solid fa-slash"></i><sup class="text-[8px] ml-0.5">6</sup>
+                      </button>
+                      <label title="Subir imagen" class="px-1.5 py-1 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer flex items-center">
+                        <input type="file" accept="image/*" onchange="handleM3WbImageUpload(this)" class="hidden">
+                        <i class="fa-regular fa-image"></i><sup class="text-[8px] ml-0.5">7</sup>
+                      </label>
                       <div class="h-3.5 w-px bg-slate-200"></div>
                       ${['#0F172A','#6366F1','#3B82F6','#10B981','#EF4444','#F59E0B','#EC4899'].map(c => `
                         <button type="button" onclick="m3SimState.stuWbColor='${c}'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
-                                class="w-3.5 h-3.5 rounded-full cursor-pointer ${m3SimState.stuWbColor===c ? 'ring-2 ring-offset-1 ring-slate-900' : ''}" style="background:${c};"></button>
+                                class="w-3.5 h-3.5 rounded-full cursor-pointer ${(m3SimState.stuWbColor||'#EF4444')===c ? 'ring-2 ring-offset-1 ring-slate-900' : ''}" style="background:${c};"></button>
                       `).join('')}
-                      <button type="button" onclick="clearM3StudentWhiteboard()" title="Limpiar trazos" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-bold text-[10px] cursor-pointer">Limpiar</button>
+                      <button type="button" onclick="clearM3StudentWhiteboard()" title="Limpiar pizarra" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-bold text-[10px] cursor-pointer">Limpiar</button>
                     </div>
                   ` : ''}
 
                   <!-- Slide Content with Interactive Drawing Canvas Overlay -->
-                  <div class="my-auto py-1 relative ${m3SimState.stuWhiteboardOpen ? 'rounded-2xl border-2 border-[#3B82F6] p-2.5' : ''}" style="${m3SimState.stuWbGrid ? 'background-image:radial-gradient(#CBD5E1 1px, transparent 1px); background-size:14px 14px;' : ''}">
+                  <div id="m3StudentSlideStage" class="pt-1 pb-2 mb-auto relative overflow-hidden ${m3SimState.stuWhiteboardOpen ? 'rounded-2xl border-2 border-[#3B82F6] p-2.5' : ''}" style="${m3SimState.stuWbGrid ? 'background-image:radial-gradient(#CBD5E1 1px, transparent 1px); background-size:14px 14px;' : ''}">
                     ${isStuMath
                       ? renderMathCapacitySlideHTML(lNum <= 2 ? lNum : 1, curS, true, pickedAns, isResultShown, 'selectM3StudentAnswer')
                       : renderSharedLanguageSlideHTML(lNum, curS, true, pickedAns, isResultShown, 'selectM3StudentAnswer')}
                     ${m3SimState.stuWhiteboardOpen ? `
                       <canvas id="m3StudentWhiteboardCanvas"
-                              class="absolute inset-0 w-full h-full z-10 ${(m3SimState.stuWbTool==='hand' || m3SimState.stuWbTool==='pointer') ? 'pointer-events-none' : 'cursor-crosshair'}"></canvas>
+                              class="absolute inset-0 w-full h-full z-10 ${m3SimState.stuWbTool==='pointer' ? 'pointer-events-none' : (m3SimState.stuWbTool==='hand' ? 'cursor-grab active:cursor-grabbing' : (m3SimState.stuWbTool==='text' ? 'cursor-text' : 'cursor-crosshair'))}"></canvas>
                     ` : ''}
                   </div>
 
@@ -10908,6 +11179,7 @@ function formatVideoEmbedUrl(rawUrl) {
       const prevRightScrollTop = (document.getElementById('m2RightScrollArea') || {}).scrollTop || 0;
       const prevRcListScrollTop = (document.getElementById('m3RollCallStudentsScroll') || {}).scrollTop || 0;
       const prevStuRightScrollTop = (document.getElementById('m3StudentRightScrollArea') || {}).scrollTop || 0;
+      const prevAiModalTopM3 = (document.getElementById('m2AiModalScroll') || {}).scrollTop || 0;
 
       const mod = ALL_MODULES_MASTER.find(m => m.id === "M3");
       let pct = 0;
@@ -11103,7 +11375,7 @@ function formatVideoEmbedUrl(rawUrl) {
           onNavFn: 'onM3SidebarNav',
           onToggleCollapseJs: "m3SimState.sidebarCollapsed=!m3SimState.sidebarCollapsed; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))",
           onBackToClassesJs: "m3SimState.step=3; m3SimState.attendanceModalOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))",
-          onLogoutJs: "m2SimState.profileMenuOpen=false; m3SimState.step=1; m3SimState.activeNav='hoy'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))",
+          onLogoutJs: "m2SimState.profileMenuOpen=false; m3SimState.attendanceModalOpen=false; m3SimState.step=1; m3SimState.activeNav='hoy'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))",
           topRightExtraHTML: pasarListaBtnHTML,
           bodyHTML: centerBodyHTML,
           overlayHTML: rollCallOverlayHTML
@@ -11151,6 +11423,8 @@ function formatVideoEmbedUrl(rawUrl) {
       if (newRcScroll && prevRcListScrollTop > 0) newRcScroll.scrollTop = prevRcListScrollTop;
       const newStuRightScroll = document.getElementById('m3StudentRightScrollArea');
       if (newStuRightScroll && prevStuRightScrollTop > 0) newStuRightScroll.scrollTop = prevStuRightScrollTop;
+      const newAiModalM3 = document.getElementById('m2AiModalScroll');
+      if (newAiModalM3 && prevAiModalTopM3 > 0) newAiModalM3.scrollTop = prevAiModalTopM3;
       if (m3SimState.stuWhiteboardOpen) { requestAnimationFrame(initM3StudentWhiteboardCanvas); }
       if (m3SimState.step === 5 && m3SimState.stuView === 'aprender' && !m3StudentTimerInterval) {
         startM3StudentExerciseTimer();
@@ -11190,15 +11464,6 @@ function formatVideoEmbedUrl(rawUrl) {
       clearSimMistakeToast();
       m3SimState.attendanceModalOpen = false;
       m3SimState.attendanceClosedAfterOn = true;
-      const p = ensureProgressEntry('M3');
-      const isFirstCompletion = !p.practiceCompleted;
-      p.practiceCompleted = true;
-      p.practiceCapturedPct = 100;
-      saveProgressMap();
-      refreshAllWorkspaceUI();
-      if (isFirstCompletion) {
-        syncToGoogleSheetsWebhook(currentUser, 'Práctica 100%: M3');
-      }
       renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));
     }
 
