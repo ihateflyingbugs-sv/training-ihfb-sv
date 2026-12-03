@@ -3597,12 +3597,15 @@ function formatVideoEmbedUrl(rawUrl) {
       }; }
       if (modId === "M3") {
         if (m3StudentTimerInterval) { clearInterval(m3StudentTimerInterval); m3StudentTimerInterval = null; }
+        m2SimState.activeClassId = '6A-math';
+        m2SimState.lessonVisibility = { u1l1: 'Privado', u1l2: 'Privado', u2l1: 'Privado', u2l2: 'Privado' };
+        m2SimState.openConfigDropdown = null;
         m3SimState = {
-          step: 1, activeNav: 'hoy', sidebarCollapsed: false, rtLessonNum: 1, rtSlideIdx: 1, rtStageOpen: true,
+          step: 1, activeNav: 'hoy', sidebarCollapsed: false, rtLessonNum: 2, rtSlideIdx: 1, rtStageOpen: true,
           attendanceModalOpen: false, attendanceOn: false, attendanceHasStarted: false, attendanceTurnedOffAfterOn: false, attendanceClosedAfterOn: false,
           attendanceFilter: 'todo', luisStatus: 'Comprobar', luisMenuOpen: false,
           deviceReported: false, notesWritten: false, notesText: "",
-          stuView: 'aprender', stuLessonNum: 1, stuSlideIdx: 1,
+          stuView: 'aprender', stuLessonNum: 2, stuSlideIdx: 1,
           stuSlideTimers: { 1: 57, 2: 0, 3: 2, 4: 3, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 },
           stuSelectedAnswers: { 2: 'A' }, stuShowResults: { 2: true },
           stuRefOpen: false, stuWhiteboardOpen: false, stuWbTool: 'pencil', stuWbColor: '#0F172A', stuWbSize: 2, stuWbGrid: false, stuWbStrokes: [],
@@ -9305,6 +9308,7 @@ function formatVideoEmbedUrl(rawUrl) {
         }
         m3SimState.step = 5;
         m3SimState.activeNav = 'realtime';
+        m3SimState.stuLessonNum = 2;
       }
       openM2RealtimeSlide(lessonNum, 1);
     }
@@ -10390,10 +10394,11 @@ function formatVideoEmbedUrl(rawUrl) {
           { key: 'u2l2', n: 4, t: '(2) Lectura - Narrador y punto de vista', pct: getLessonPct(4) }
         ];
 
-        const u1Lessons = isM2Dual
+        const syncWithTeacherVis = (currentSelectedModuleId === 'M2' || currentSelectedModuleId === 'M3');
+        const u1Lessons = syncWithTeacherVis
           ? rawU1Lessons.filter(ls => (m2SimState.lessonVisibility[ls.key] || 'Privado') === 'En público')
           : rawU1Lessons;
-        const u2Lessons = isM2Dual
+        const u2Lessons = syncWithTeacherVis
           ? rawU2Lessons.filter(ls => (m2SimState.lessonVisibility[ls.key] || 'Privado') === 'En público')
           : rawU2Lessons;
 
@@ -10488,6 +10493,16 @@ function formatVideoEmbedUrl(rawUrl) {
                     `).join('') : ''}
                   </div>
                 ` : ''}
+
+                ${(u1Lessons.length === 0 && u2Lessons.length === 0) ? `
+                  <div class="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2">
+                    <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-sm">
+                      <i class="fa-solid fa-lock"></i>
+                    </div>
+                    <div class="text-xs font-bold text-slate-700">No hay clases públicas disponibles</div>
+                    <div class="text-[11px] text-slate-400">Cuando el docente publique una clase en «En público», aparecerá aquí automáticamente.</div>
+                  </div>
+                ` : ''}
               </div>
             </div>
           </div>
@@ -10504,18 +10519,23 @@ function formatVideoEmbedUrl(rawUrl) {
         const isResultShown = !!(m3SimState.stuShowResults || {})[stateKey];
         const drawerOpen = m3SimState.stuAprenderDrawerOpen !== false;
 
-        const allLessonsForClass = isStuMath ? [
-          { n: 1, title: '(1) 2.8.2.1 Comparemos la capacidad de recipientes', unit: 'Repaso' },
-          { n: 2, title: '(2) 2.8.2.2 Conozcamos el litro como unidad de medida', unit: 'Repaso' },
-          { n: 3, title: '(3) 2.9.1.1 El tiempo', unit: 'Repaso' },
-          { n: 4, title: '(4) 2.9.1.2 La hora', unit: 'Repaso' },
-          { n: 5, title: '(5) 2.9.1.3 Las horas del día', unit: 'Repaso' }
+        const rawAllLessonsForClass = isStuMath ? [
+          { visKey: 'u1l1', n: 1, title: '(1) 2.8.2.1 Comparemos la capacidad de recipientes', unit: 'Repaso' },
+          { visKey: 'u1l2', n: 2, title: '(2) 2.8.2.2 Conozcamos el litro como unidad de medida', unit: 'Repaso' },
+          { visKey: 'u2l1', n: 3, title: '(3) 2.9.1.1 El tiempo', unit: 'Repaso' },
+          { visKey: 'u2l2', n: 4, title: '(4) 2.9.1.2 La hora', unit: 'Repaso' },
+          { visKey: 'u1l5', n: 5, title: '(5) 2.9.1.3 Las horas del día', unit: 'Repaso' }
         ] : [
-          { n: 1, title: '(1) Construcción - Producto: Un texto instructivo', unit: 'Repaso' },
-          { n: 2, title: '(2) Las tablas de doble entrada', unit: 'Repaso' },
-          { n: 3, title: '(1) Lectura - Personajes y ambiente', unit: 'Unidad 2. El mundo de la novela' },
-          { n: 4, title: '(2) Lectura - Narrador y punto de vista', unit: 'Unidad 2. El mundo de la novela' }
+          { visKey: 'u1l1', n: 1, title: '(1) Construcción - Producto: Un texto instructivo', unit: 'Repaso' },
+          { visKey: 'u1l2', n: 2, title: '(2) Las tablas de doble entrada', unit: 'Repaso' },
+          { visKey: 'u2l1', n: 3, title: '(1) Lectura - Personajes y ambiente', unit: 'Unidad 2. El mundo de la novela' },
+          { visKey: 'u2l2', n: 4, title: '(2) Lectura - Narrador y punto de vista', unit: 'Unidad 2. El mundo de la novela' }
         ];
+        const syncAprenderVis = (currentSelectedModuleId === 'M2' || currentSelectedModuleId === 'M3');
+        const filteredAprenderLessons = syncAprenderVis
+          ? rawAllLessonsForClass.filter(x => (m2SimState.lessonVisibility[x.visKey] || 'Privado') === 'En público')
+          : rawAllLessonsForClass;
+        const allLessonsForClass = filteredAprenderLessons.length > 0 ? filteredAprenderLessons : rawAllLessonsForClass;
         const curLessonObj = allLessonsForClass.find(x => x.n === lNum) || allLessonsForClass[0];
         const curLessonPos = Math.max(1, allLessonsForClass.findIndex(x => x.n === curLessonObj.n) + 1);
 
