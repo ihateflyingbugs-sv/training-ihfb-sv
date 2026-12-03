@@ -1387,7 +1387,7 @@
       <!-- RIGHT EXPANSIVE CLONED AIDT.APP BROWSER VIEWPORT -->
       <div class="flex-1 min-w-0 bg-[#F1F3F4] flex flex-col h-full overflow-hidden">
         <!-- Chrome Top Bar -->
-        <div id="studioBrowserChromeBar" class="px-4 py-2 bg-[#E8EAED] border-b border-slate-300 flex items-center gap-3 shrink-0">
+        <div id="studioBrowserChromeBar" class="px-4 py-2 bg-[#E8EAED] border-b border-slate-300 flex items-center gap-3 shrink-0 relative">
           <div class="flex items-center gap-2 text-slate-500 text-xs shrink-0">
             <i class="fa-solid fa-arrow-left"></i>
             <i class="fa-solid fa-arrow-right"></i>
@@ -1396,6 +1396,31 @@
           <div class="flex-1 bg-white border border-slate-300/80 rounded-full px-3.5 py-1 font-mono text-[11.5px] text-slate-700 flex items-center gap-2 truncate shadow-2xs">
             <i class="fa-solid fa-lock text-emerald-600 text-[10px]"></i>
             <span id="studioBrowserUrlText" class="truncate">https://aidt.app</span>
+          </div>
+          <div id="studioChromeDownloadIcon" class="hidden w-7 h-7 rounded-full bg-blue-100 text-[#1A64FF] items-center justify-center text-xs shrink-0">
+            <i class="fa-solid fa-arrow-down"></i>
+          </div>
+
+          <!-- Realistic Chrome Top-Right Download Notification Bubble (matching image_3a5ff6.png) -->
+          <div id="studioChromeDownloadBubble" style="background-color:#FFFFFF;"
+               class="hidden absolute right-3 top-11 z-[120] w-80 bg-white rounded-2xl border border-slate-200/95 shadow-[0_12px_32px_rgba(15,23,42,0.18)] p-3.5">
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-600 pb-2 border-b border-slate-100">
+              <span>Descargas recientes</span>
+              <button type="button" onclick="const b=document.getElementById('studioChromeDownloadBubble'); if(b) b.classList.add('hidden');"
+                      class="w-5 h-5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center text-xs cursor-pointer">×</button>
+            </div>
+            <div class="pt-2.5 flex items-start gap-3">
+              <div class="w-9 h-9 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-center shrink-0 mt-0.5 relative">
+                <i class="fa-regular fa-file-excel text-[#107C41] text-lg"></i>
+                <span class="absolute -bottom-1 -left-1 px-1 rounded bg-[#107C41] text-white text-[8px] font-extrabold leading-tight">X</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div id="studioChromeDownloadFileName" class="text-xs font-semibold text-slate-900 leading-snug break-words">
+                  20261127-Clase de Lenguaje-Estado de asistencia.xlsx
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">23.8 KB • Listo</div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1700,7 +1725,7 @@
           "Paso 2: Ingresa a 6A Clase de Lenguaje y ubícate en «Clase de hoy».",
           "Paso 3: En «Progreso de los estudiantes», haz clic en el círculo con menor porcentaje de aciertos.",
           "Paso 4: En «Desempeño de los estudiantes», abre «Evaluación en espera» y haz clic en el estudiante con menor «Tasa de finalización de clases».",
-          "Paso 5: En «Resumen de la clase anterior», haz clic en «Continuar ›» para ir a «Clase regular en tiempo real».",
+          "Paso 5: Verifica si vas a iniciar la clase que corresponde al día de hoy o si tienes clases aún pendientes para continuar antes; haz clic en «Continuar ›» para ir a «Clase regular en tiempo real».",
           "Paso 6: Como las clases están en privado, haz clic en «Editar clase» para ir a «Lista de clases regulares».",
           "Paso 7: Cambia únicamente la Clase 1 de Privado a En público (comprobando en Vista de estudiante) y haz clic en la Clase 1 para verla en «Clase regular en tiempo real».",
           "Paso 8: Ve a «Información del aula» y configura el tema de la clase en color Morado.",
@@ -3622,11 +3647,11 @@ function formatVideoEmbedUrl(rawUrl) {
           { text: "Ubícate en la sección «Clase de hoy» en el menú lateral izquierdo.", done: m2SimState.step >= 4 && m2SimState.visitedHoy },
           { text: "Revisa «Progreso de los estudiantes» y haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.", done: m2SimState.step >= 4 && m2SimState.lowestScatterClicked },
           { text: "Dirígete a «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».", done: m2SimState.step >= 4 && m2SimState.lowestEvalStudentClicked },
-          { text: "En «Resumen de la clase anterior», haz clic en «Continuar ›» para ingresar a «Clase regular en tiempo real».", done: m2SimState.step >= 4 && !!m2SimState.continuedPrevClassClicked },
-          { text: "En «Clase regular en tiempo real», haz clic en el botón «Editar clase» para abrir «Lista de clases regulares».", done: m2SimState.step >= 4 && !!m2SimState.editarClaseFromEmptyClicked },
+          { text: "Verifica si vas a iniciar la clase que corresponde al día de hoy o si tienes clases aún pendientes para continuar antes; haz clic en «Continuar ›» para ir a «Clase regular en tiempo real».", done: m2SimState.step >= 4 && !!m2SimState.continuedPrevClassClicked },
+          { text: "Como las clases están en privado, haz clic en «Editar clase» para ir a «Lista de clases regulares».", done: m2SimState.step >= 4 && !!m2SimState.editarClaseFromEmptyClicked },
           { text: "Cambia únicamente la Clase 1 de Privado a En público (comprobando en Vista de estudiante) y haz clic en la Clase 1 para visualizarla en «Clase regular en tiempo real».", done: m2SimState.step >= 4 && onlyClass1Public && !!m2SimState.viewedClass1InRealtime },
           { text: "Ve a «Información del aula» → «Configuración del tema» y configura el tema de la clase en color Morado.", done: m2SimState.step >= 4 && m2SimState.classroomTheme === 'morado' },
-          { text: "Ve a «Control de asistencia», selecciona la fecha viernes, 27 de noviembre y descárgala en formato Excel.", done: m2SimState.step >= 4 && m2SimState.attendanceDownloadedFile === 'attendance-2026-11-27.csv' }
+          { text: "Ve a «Control de asistencia», selecciona la fecha viernes, 27 de noviembre y descárgala en formato Excel.", done: m2SimState.step >= 4 && (m2SimState.attendanceDownloadedFile || '').startsWith('20261127-') }
         ];
       }
       if (modId === "M3") {
@@ -3815,6 +3840,10 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function resetPracticeSimulator(modId) {
+      const dlB = document.getElementById('studioChromeDownloadBubble');
+      const dlI = document.getElementById('studioChromeDownloadIcon');
+      if (dlB) dlB.classList.add('hidden');
+      if (dlI) { dlI.classList.add('hidden'); dlI.classList.remove('flex'); }
       simMaxPctByModule[modId] = 0;
       openPracticeStudioModal(modId, true);
     }
@@ -8128,14 +8157,7 @@ function formatVideoEmbedUrl(rawUrl) {
                 `}
               </div>
 
-              ${m2SimState.attendanceDownloadedFile ? `
-                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-file-excel text-emerald-600 text-sm"></i>
-                    <span>Descargado para <strong>${formatM2SpanishDate(attDate)}</strong>: <code class="font-mono font-bold bg-white px-2 py-0.5 rounded border border-emerald-200">${m2SimState.attendanceDownloadedFile}</code></span>
-                  </div>
-                </div>
-              ` : ''}
+
 
               <div class="grid grid-cols-3 gap-3">
                 <div class="p-4 rounded-2xl bg-[#F0FDF4] border border-emerald-200/80 space-y-1">
@@ -8666,7 +8688,7 @@ function formatVideoEmbedUrl(rawUrl) {
       );
       const m2Class1InRealtimeDone = m2OnlyClass1Public && !!m2SimState.viewedClass1InRealtime;
       const m2ThemePurpleDone = m2SimState.classroomTheme === 'morado';
-      const m2ExcelNov27Done = m2SimState.attendanceDownloadedFile === 'attendance-2026-11-27.csv';
+      const m2ExcelNov27Done = (m2SimState.attendanceDownloadedFile || '').startsWith('20261127-');
       const isM2AllDone = (
         m2SimState.step >= 4 &&
         m2SimState.visitedHoy &&
@@ -9084,12 +9106,7 @@ function formatVideoEmbedUrl(rawUrl) {
                 </div>
                 <div class="flex items-center gap-2.5 shrink-0">
                   ${pasarListaTopBtnHTML}
-                  ${(isStep5 || isM2AllDone) ? `
-                    <button type="button" onclick="completePracticeAndUnlockQuiz('M2')" class="btn-finish-practice-subtle px-2.5 py-1 rounded-md bg-[#ECFDF5] hover:bg-[#10B981] text-[#047857] hover:text-white border border-[#A7F3D0] text-[10.5px] font-semibold transition flex items-center gap-1 cursor-pointer">
-                      <i class="fa-regular fa-circle-check text-[10px]"></i>
-                      <span>Finalizar práctica</span>
-                    </button>
-                  ` : ''}
+
                   ${renderM2ProfileAvatarMenu(logoutToLoginJs, toggleProfileJs)}
                 </div>
               </div>
@@ -9155,6 +9172,21 @@ function formatVideoEmbedUrl(rawUrl) {
       const newStuRightScrollM2 = document.getElementById('m3StudentRightScrollArea');
       if (newStuRightScrollM2 && prevStuRightScrollTopM2 > 0) newStuRightScrollM2.scrollTop = prevStuRightScrollTopM2;
       if (m3SimState.stuWhiteboardOpen) { requestAnimationFrame(initM3StudentWhiteboardCanvas); }
+      const dlBubble = document.getElementById('studioChromeDownloadBubble');
+      const dlIcon = document.getElementById('studioChromeDownloadIcon');
+      const dlNameEl = document.getElementById('studioChromeDownloadFileName');
+      if (dlBubble && dlIcon && dlNameEl) {
+        if (m2SimState.attendanceDownloadedFile) {
+          dlNameEl.textContent = m2SimState.attendanceDownloadedFile;
+          dlBubble.classList.remove('hidden');
+          dlIcon.classList.remove('hidden');
+          dlIcon.classList.add('flex');
+        } else {
+          dlBubble.classList.add('hidden');
+          dlIcon.classList.add('hidden');
+          dlIcon.classList.remove('flex');
+        }
+      }
     }
 
     function toggleM2RealtimeRollCallSwitch() {
@@ -9368,7 +9400,9 @@ function formatVideoEmbedUrl(rawUrl) {
         showSimMistakeToast('No puedes descargar aún: primero selecciona la fecha «viernes, 27 de noviembre» en el calendario superior.');
         return;
       }
-      const fileName = `attendance-${attDate}.csv`;
+      const compactDate = attDate.replace(/-/g, '');
+      const subjectLabel = (m2SimState.activeClassId || '').includes('math') ? 'Clase de Matemática' : 'Clase de Lenguaje';
+      const fileName = `${compactDate}-${subjectLabel}-Estado de asistencia.xlsx`;
       const records = getM2AttendanceRecords(attDate);
       const studentNames = {
         hernandez: ["Hernández Aguilar, Carlos", "student1@demo.aidt"],
