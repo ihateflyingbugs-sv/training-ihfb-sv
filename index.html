@@ -1745,9 +1745,12 @@
         id: "M3", code: "M3", title: "Clase Regular en Tiempo Real", icon: "fa-eye", hidden: false,
         desc: "Gestión de visibilidad de unidades y lecciones (Privado vs. En público) en Lista de clases regulares.",
         practiceSteps: [
-          "Paso 1: Ubica la lección '(2) 2.8.2.2 Conozcamos el litro como unidad de medida'.",
-          "Paso 2: Haz clic en su etiqueta 'Privado' para cambiarla a 'En público' sin alterar las demás.",
-          "Paso 3: Presiona 'Confirmar Configuración de Visibilidad'."
+          "Paso 1: Haz clic en el botón «Iniciar sesión con Google» y elige tu cuenta institucional autorizada.",
+          "Paso 2: Ingresa al aula 6A Clase de Matemática haciendo clic en «Ir al aula >».",
+          "Paso 3: Previsualiza «Clase de hoy» y dirígete a «Lista de clases regulares» para cambiar la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» de Privado a En público, luego haz clic en la Clase 2 para abrir «Clase regular en tiempo real».",
+          "Paso 4: Haz clic en «Pasar lista» en la esquina superior derecha y enciende «Pasar lista: APAGADO» → «Pasar lista: ENCENDIDO».",
+          "Paso 5: En Alvarado Guerrero, Jake Santiago, cambia «Comprobar» a «Asistencia», marca el ícono de dispositivo con problema (rojo) y escribe una observación en «Notas».",
+          "Paso 6: Apaga «Pasar lista: ENCENDIDO» para volverlo a «Pasar lista: APAGADO» y haz clic en «Cerrar»."
         ],
         cards: [
           {
@@ -3659,7 +3662,7 @@ function formatVideoEmbedUrl(rawUrl) {
           { text: "Haz clic en el botón «Iniciar sesión con Google».", done: m3SimState.step > 1 },
           { text: "Elige tu cuenta institucional autorizada.", done: m3SimState.step > 2 },
           { text: "Ingresa al aula 6A Clase de Matemática haciendo clic en el botón «Ir al aula >».", done: m3SimState.step > 3 },
-          { text: "Previsualiza «Clase de hoy» y abre «Clase regular en tiempo real» en el menú izquierdo.", done: m3SimState.step > 4 },
+          { text: "Previsualiza «Clase de hoy» y dirígete a «Lista de clases regulares» para cambiar la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» de Privado a En público, luego haz clic en la Clase 2 para abrir «Clase regular en tiempo real».", done: m3SimState.step > 4 },
           { text: "Haz clic en el botón «Pasar lista» en la esquina superior derecha.", done: m3SimState.step === 5 && (m3SimState.attendanceModalOpen || m3SimState.attendanceClosedAfterOn) },
           { text: "Enciende el botón «Pasar lista: APAGADO» para cambiarlo a «Pasar lista: ENCENDIDO» (9 estudiantes pasan a Asistencia y Luis Fernando queda en Comprobar).", done: m3SimState.step === 5 && m3SimState.attendanceHasStarted },
           { text: "En Alvarado Guerrero, Jake Santiago: cambia «Comprobar» a «Asistencia», marca el ícono de dispositivo con problema (rojo) y escribe una observación en «Notas».", done: m3SimState.step === 5 && m3SimState.luisStatus === 'Asistencia' && m3SimState.deviceReported && m3SimState.notesWritten },
@@ -9291,16 +9294,35 @@ function formatVideoEmbedUrl(rawUrl) {
       if (currentSelectedModuleId === 'M2' && lessonNum === 1 && (m2SimState.lessonVisibility.u1l1 || 'Privado') === 'En público') {
         m2SimState.viewedClass1InRealtime = true;
       }
+      if (currentSelectedModuleId === 'M3') {
+        if (lessonNum !== 2) {
+          showSimMistakeToast('Pista: haz clic en la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» después de cambiarla a En público.');
+          return;
+        }
+        if ((m2SimState.lessonVisibility.u1l2 || 'Privado') !== 'En público') {
+          showSimMistakeToast('Pista: primero cambia la configuración de visualización de la Clase 2 de «Privado» a «En público».');
+          return;
+        }
+        m3SimState.step = 5;
+        m3SimState.activeNav = 'realtime';
+      }
       openM2RealtimeSlide(lessonNum, 1);
     }
 
     function checkM2VisibilityGuidance() {
-      if (currentSelectedModuleId !== 'M2') return;
       const v = m2SimState.lessonVisibility;
-      if (v.u1l1 === 'En público' && v.u1l2 === 'Privado' && v.u2l1 === 'Privado' && v.u2l2 === 'Privado') {
-        clearSimMistakeToast();
-      } else if (v.u1l2 === 'En público' || v.u2l1 === 'En público' || v.u2l2 === 'En público') {
-        showSimMistakeToast('Pista: deja únicamente la Clase 1 «(1) Construcción - Producto: Un texto instructivo» en «En público» y mantén las demás clases en «Privado».');
+      if (currentSelectedModuleId === 'M2') {
+        if (v.u1l1 === 'En público' && v.u1l2 === 'Privado' && v.u2l1 === 'Privado' && v.u2l2 === 'Privado') {
+          clearSimMistakeToast();
+        } else if (v.u1l2 === 'En público' || v.u2l1 === 'En público' || v.u2l2 === 'En público') {
+          showSimMistakeToast('Pista: deja únicamente la Clase 1 «(1) Construcción - Producto: Un texto instructivo» en «En público» y mantén las demás clases en «Privado».');
+        }
+      } else if (currentSelectedModuleId === 'M3') {
+        if (v.u1l2 === 'En público') {
+          clearSimMistakeToast();
+        } else if (v.u1l1 === 'En público' || v.u2l1 === 'En público' || v.u2l2 === 'En público') {
+          showSimMistakeToast('Pista: cambia la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» de Privado a En público.');
+        }
       }
     }
 
@@ -11689,11 +11711,17 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function onM3SidebarNav(key) {
+      if (key === 'realtime' && m3SimState.step < 5) {
+        if ((m2SimState.lessonVisibility.u1l2 || 'Privado') !== 'En público') {
+          showSimMistakeToast('Pista: primero dirígete a «Lista de clases regulares», cambia la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» de Privado a En público y haz clic sobre la Clase 2.');
+          return;
+        } else {
+          showSimMistakeToast('Pista: en «Lista de clases regulares», haz clic sobre el título de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para abrirla en tiempo real.');
+          return;
+        }
+      }
       clearSimMistakeToast();
       m3SimState.activeNav = key;
-      if (key === 'realtime' && m3SimState.step === 4) {
-        m3SimState.step = 5;
-      }
       renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));
     }
 
