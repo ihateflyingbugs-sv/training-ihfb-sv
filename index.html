@@ -3758,14 +3758,14 @@ function formatVideoEmbedUrl(rawUrl) {
         return [
           { text: "Inicia sesión en la plataforma.", done: m2SimState.step > 1 },
           { text: "En la ventana de selección, elige la cuenta institucional para acceder a la plataforma.", done: m2SimState.step > 2 },
-          { text: "Ingresa al aula 6A Clase de Lenguaje.", done: m2SimState.step >= 4 && m2SimState.activeClassId === '6A-lang' },
+          { text: "Ingresa al aula 6A Clase de Lenguaje", done: m2SimState.step >= 4 && m2SimState.activeClassId === '6A-lang' },
           { text: "Revisa el «Progreso de los estudiantes» y haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.", done: m2SimState.step >= 4 && m2SimState.lowestScatterClicked },
           { text: "Dirígete a «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».", done: m2SimState.step >= 4 && m2SimState.lowestEvalStudentClicked },
           { text: "Revisa las demás secciones de Clase de hoy y, si hay una clase pendiente, continúa con ella.", done: m2SimState.step >= 4 && !!m2SimState.continuedPrevClassClicked },
-          { text: "Ya que la clase está en privado debes cambiar la configuración de visualización.", done: m2SimState.step >= 4 && !!m2SimState.editarClaseFromEmptyClicked },
-          { text: "Cambia la visibilidad de la lección (1) Construcción - Producto: Un texto instructivo a público y accede a la clase.", done: m2SimState.step >= 4 && onlyClass1Public && !!m2SimState.viewedClass1InRealtime },
-          { text: "Antes de dar inicio con la clase dirígete a Información de aula y cambia el tema por uno en color Morado.", done: m2SimState.step >= 4 && m2SimState.classroomTheme === 'morado' },
-          { text: "Por último, dirígete al Control de asistencia y descarga en formato Excel la asistencia con la fecha Viernes 27 de noviembre.", done: m2SimState.step >= 4 && (m2SimState.attendanceDownloadedFile || '').startsWith('20261127-') }
+          { text: "Ya que la clase está en privado debes cambiar la configuración de visualización. Debes cambiar la configuración de la visibilidad de la clase haciendo clic en el botón azul que dice “Editar clase”", done: m2SimState.step >= 4 && !!m2SimState.editarClaseFromEmptyClicked },
+          { text: "Cambia la visibilidad de la lección (1) Construcción - Producto: Un texto instructivo a «público›» y accede a la clase.", done: m2SimState.step >= 4 && onlyClass1Public && !!m2SimState.viewedClass1InRealtime },
+          { text: "Antes de dar inicio con la clase dirigete a Información de aula y cambia el tema por el color Morado.", done: m2SimState.step >= 4 && m2SimState.classroomTheme === 'morado' },
+          { text: "Por último, dirigete al Control de asistencia y descarga en formato Excel la asistencia con la fecha Viernes 27 de noviembre.", done: m2SimState.step >= 4 && (m2SimState.attendanceDownloadedFile || '').startsWith('20261127-') }
         ];
       }
       if (modId === "M3") {
@@ -3784,21 +3784,24 @@ function formatVideoEmbedUrl(rawUrl) {
       }
       if (modId === "M4") {
         return [
-          { text: "Inicia sesión.", done: m4SimState.step > 1 },
-          { text: "Elige la cuenta institucional.", done: m4SimState.step > 2 },
-          { text: "Ingresa al aula 6A Clase de Lenguaje.", done: m4SimState.step > 3 },
-          { text: "En «Clase de hoy», inicia la clase.", done: m4SimState.step > 4 },
-          { text: "Activa el «Modo Clase».", done: m4SimState.step === 6 },
-          { text: "Enciende «Sincronización» y selecciona la diapositiva 3.", done: m4SimState.step === 6 && m4SimState.slide3Synced },
-          { text: "Apaga «Sincronización» antes de continuar.", done: m4SimState.step === 6 && m4SimState.slide3Synced && m4SimState.syncDeactivatedAfterSlide3 },
-          { text: "Enciende «Bloqueo de pantalla».", done: m4SimState.step === 6 && m4SimState.lockActivatedOnce },
-          { text: "Apaga «Bloqueo de pantalla» antes de continuar.", done: m4SimState.step === 6 && m4SimState.lockActivatedOnce && m4SimState.lockDeactivatedAfterOn },
-          { text: "Enciende «Pizarra» y rodea con lápiz rojo «Horario de deportes».", done: m4SimState.step === 6 && m4SimState.wbCircleDrawn },
-          { text: "Apaga «Pizarra» antes de continuar.", done: m4SimState.step === 6 && m4SimState.wbCircleDrawn && m4SimState.wbDeactivatedAfterDraw },
-          { text: "Abre «Material de referencia», agrega un material con título e imagen y guárdalo.", done: m4SimState.step === 6 && m4SimState.refSaved },
-          { text: "Cierra «Material de referencia» antes de continuar.", done: m4SimState.step === 6 && m4SimState.refSaved && m4SimState.refClosedAfterSave },
-          { text: "Activa «Pantalla completa» y sal de ella.", done: m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn },
-          { text: "Recorre el Zoom hasta volver a 100%.", done: m4SimState.step === 6 && m4SimState.zoomReturned100 }
+          { text: "Inicia sesión en la plataforma.", done: m4SimState.step > 1 },
+          { text: "En la ventana de selección, elige la cuenta institucional para acceder a la plataforma.", done: m4SimState.step > 2 },
+          { text: "Ingresa al aula 6A Clase de Lenguaje", done: m4SimState.step > 3 },
+          { text: "En el menú clase de hoy inicia la sesión de este día.", done: m4SimState.step > 4 },
+          { text: "Ingresa al modo clase.", done: m4SimState.step === 6 },
+          { text: "Activa la sincronización y luego dirigete a la Actividad 3.", done: m4SimState.step === 6 && m4SimState.slide3Synced },
+          { text: "Desactiva la sincronización.", done: m4SimState.step === 6 && m4SimState.slide3Synced && m4SimState.syncDeactivatedAfterSlide3 },
+          { text: "Luego activa el bloqueo de pantalla y observa el cambio en la pantalla del estudiante.", done: m4SimState.step === 6 && m4SimState.lockActivatedOnce },
+          { text: "Desactiva el bloqueo.", done: m4SimState.step === 6 && m4SimState.lockActivatedOnce && m4SimState.lockDeactivatedAfterOn },
+          { text: "Con la herramienta pizarra elige el lápiz en color rojo y traza un círculo alrededor del título de la tabla que se presenta en pantalla.", done: m4SimState.step === 6 && m4SimState.wbCircleDrawn },
+          { text: "Desactiva la pizarra.", done: m4SimState.step === 6 && m4SimState.wbCircleDrawn && m4SimState.wbDeactivatedAfterDraw },
+          { text: "Agrega y guarda un material de referencia en la Actividad actual. En título coloca “Ejemplo” y añade una imagen desde tu equipo.", done: m4SimState.step === 6 && m4SimState.refSaved },
+          { text: "Revisa que el estudiante haya recibido el material de referencia", done: m4SimState.step === 6 && m4SimState.refSaved && !!m4SimState.stuRefVerified },
+          { text: "Cierra el menú de Material de referencia", done: m4SimState.step === 6 && m4SimState.refSaved && m4SimState.refClosedAfterSave },
+          { text: "Activa la pantalla completa y observa el cambio generado.", done: m4SimState.step === 6 && m4SimState.fullscreenActivatedOnce },
+          { text: "Utiliza la tecla Esc de tu teclado o la X que aparece en la esquina derecha para cerrar la pantalla completa.", done: m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn },
+          { text: "Haz Zoom al 150% en la Actividad actual.", done: m4SimState.step === 6 && (m4SimState.zoomReached150 || m4SimState.zoomReturned100) },
+          { text: "Regresa el Zoom de la pantalla al 100%", done: m4SimState.step === 6 && m4SimState.zoomReturned100 }
         ];
       }
       if (modId === "M5") {
@@ -4305,7 +4308,7 @@ function formatVideoEmbedUrl(rawUrl) {
                          placeholder="Ingresa tu contraseña"
                          class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-slate-900">
                 </div>
-                <button type="button" onclick="showSimMistakeToast('No es posible iniciar sesión ingresando correo y contraseña manualmente. Utiliza el botón «Iniciar sesión con Google» con tu cuenta institucional.')" class="w-full py-2.5 rounded-lg bg-[#18181B] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">Iniciar sesión</button>
+                <button type="button" onclick="showSimMistakeToast('Utiliza el método de inicio de sesión recomendado.')" class="w-full py-2.5 rounded-lg bg-[#18181B] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">Iniciar sesión</button>
               </div>
             </div>
           </div>
@@ -4339,14 +4342,14 @@ function formatVideoEmbedUrl(rawUrl) {
                     <div class="text-[11px] text-slate-500 truncate">${userEmail}</div>
                   </div>
                 </button>
-                <button type="button" onclick="showSimMistakeToast('Selecciona tu cuenta institucional.')" class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left transition cursor-pointer">
+                <button type="button" onclick="showSimMistakeToast('Selecciona tu cuenta institucional registrada para continuar.')" class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left transition cursor-pointer">
                   <span class="w-8 h-8 rounded-full bg-slate-600 text-white font-bold text-xs flex items-center justify-center shrink-0">${initial}</span>
                   <div class="min-w-0">
                     <div class="text-xs font-semibold text-slate-900 truncate">${userName}</div>
                     <div class="text-[11px] text-slate-500 truncate">${personalGmail}</div>
                   </div>
                 </button>
-                <button type="button" onclick="showSimMistakeToast('Revisa tu acción. Selecciona tu cuenta institucional registrada para acceder.')" class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left text-xs font-semibold text-slate-700 cursor-pointer">
+                <button type="button" onclick="showSimMistakeToast('Selecciona tu cuenta institucional registrada para continuar.')" class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left text-xs font-semibold text-slate-700 cursor-pointer">
                   <span class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0"><i class="fa-regular fa-circle-user"></i></span>
                   <span>Usar otra cuenta</span>
                 </button>
@@ -4473,7 +4476,7 @@ function formatVideoEmbedUrl(rawUrl) {
     // PRÁCTICA M1: ACCESO E INICIO DE SESIÓN (CLON 100% FIEL AL PDF OFICIAL)
     // =================================================================================================
     function onM1DoneClassroomNav() {
-      showSimMistakeToast('Ya completaste el 100% de la Práctica 1. Presiona el botón verde «Finalizar práctica» a la izquierda para guardar tu progreso.');
+      showSimMistakeToast('Haz clic en el botón «Finalizar práctica» para registrar tu avance.');
     }
 
     function submitM1ChromeUrl(sourceId = 'm1ChromeUrlInput') {
@@ -4484,7 +4487,7 @@ function formatVideoEmbedUrl(rawUrl) {
         m1SimStep = 3;
         renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'));
       } else {
-        showSimMistakeToast('Dirección incorrecta. Verifica la dirección web de la plataforma e inténtalo de nuevo.');
+        showSimMistakeToast('Escribe la dirección URL correcta y presiona Enter o «Ir».');
       }
     }
 
@@ -4504,7 +4507,7 @@ function formatVideoEmbedUrl(rawUrl) {
       if (m1SimStep === 1) {
         // Paso 1 (PDF Pág. 2): Escritorio Windows 11 azul oscuro con ondas abstractas + Ícono Google Chrome + Barra de tareas inferior
         viewportHTML = `
-          <div onclick="showSimMistakeToast('Revisa tu acción. Haz clic en el ícono de Google Chrome para abrir el navegador.')" class="relative flex-1 min-h-full bg-[#0A1E3F] flex flex-col justify-between overflow-hidden select-none">
+          <div onclick="showSimMistakeToast('Abre el navegador indicado.')" class="relative flex-1 min-h-full bg-[#0A1E3F] flex flex-col justify-between overflow-hidden select-none">
             <!-- Abstract Blue Wave Wallpaper matching PDF Page 2 -->
             <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid slice">
               <defs>
@@ -4566,7 +4569,7 @@ function formatVideoEmbedUrl(rawUrl) {
       } else if (m1SimStep === 2) {
         // Paso 2 (PDF Pág. 3): Nueva pestaña de Google Chrome con barra de direcciones + logo Google en sus 4 colores característicos
         viewportHTML = `
-          <div onclick="showSimMistakeToast('Revisa tu acción. Escribe «aidt.app» en la barra de direcciones superior y presiona Enter o «Ir».')" class="flex-1 min-h-full bg-white flex flex-col">
+          <div onclick="showSimMistakeToast('Escribe la dirección URL correcta y presiona Enter o «Ir».')" class="flex-1 min-h-full bg-white flex flex-col">
             <!-- Chrome Address Bar -->
             <div class="px-4 py-2.5 bg-[#F1F3F4] border-b border-slate-200 flex items-center gap-3">
               <div class="flex items-center gap-2 text-slate-400 text-xs shrink-0">
@@ -4642,7 +4645,7 @@ function formatVideoEmbedUrl(rawUrl) {
         viewportHTML = renderSharedGoogleAccountChooser("m1SimStep=5; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))");
       } else if (m1SimStep === 5) {
         // Paso 5 (PDF Pág. 6): Lista de Aula -> Clic en "Ir al aula >" de "6A Clase de Matemática"
-        viewportHTML = renderSharedListaDeAulas("6A-math", "clearSimMistakeToast(); m1SimStep=6; m2SimState.activeClassId='6A-math'; m2SimState.activeNav='hoy'; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))", "Ingresa únicamente al aula 6A Clase de Matemática.");
+        viewportHTML = renderSharedListaDeAulas("6A-math", "clearSimMistakeToast(); m1SimStep=6; m2SimState.activeClassId='6A-math'; m2SimState.activeNav='hoy'; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))", "Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Matemática».");
       } else {
         viewportHTML = renderClonedAidtClassroomFrame({
           classId: '6A-math',
@@ -5203,7 +5206,7 @@ function formatVideoEmbedUrl(rawUrl) {
               <span class="w-4 h-4 rounded ${isPub ? 'bg-purple-100 text-purple-600' : 'bg-slate-200 text-slate-500'} flex items-center justify-center text-[9px] shrink-0">
                 <i class="fa-solid fa-cube"></i>
               </span>
-              <button type="button" onclick="event.stopPropagation(); if(currentSelectedModuleId==='M3' && '${lObj.visKey}'!=='u1l2'){showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».'); return;} if(currentSelectedModuleId==='M2' && '${lObj.visKey}'!=='u1l1'){showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 1 «(1) Construcción - Producto: Un texto instructivo».'); return;} m2SimState.rtDrawerConfigDropdown=(m2SimState.rtDrawerConfigDropdown==='${lObj.visKey}' ? null : '${lObj.visKey}'); rerenderActiveClassroomSim()"
+              <button type="button" onclick="event.stopPropagation(); if(currentSelectedModuleId==='M3' && '${lObj.visKey}'!=='u1l2'){showSimMistakeToast('Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.'); return;} if(currentSelectedModuleId==='M2' && '${lObj.visKey}'!=='u1l1'){showSimMistakeToast('Cambia únicamente a «En público» la lección «(1) Construcción - Producto: Un texto instructivo».'); return;} m2SimState.rtDrawerConfigDropdown=(m2SimState.rtDrawerConfigDropdown==='${lObj.visKey}' ? null : '${lObj.visKey}'); rerenderActiveClassroomSim()"
                       class="px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer ${isPub ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-slate-200 text-slate-600'}">
                 <i class="fa-solid ${isPub ? 'fa-lock-open' : 'fa-lock'} text-[8.5px]"></i>
                 <span>${isPub ? 'En público' : 'En privado'}</span>
@@ -7847,8 +7850,8 @@ function formatVideoEmbedUrl(rawUrl) {
               <div class="p-4 border-t border-slate-100 space-y-2 relative bg-white hover:bg-slate-50/40 transition">
                 <div class="flex items-center gap-2 relative">
                   <span class="w-5 h-5 rounded-md bg-purple-100 text-purple-600 flex items-center justify-center text-[10px]"><i class="fa-solid fa-cube"></i></span>
-                  <button type="button" onclick="event.stopPropagation(); if(currentSelectedModuleId==='M3' && '${key}'!=='u1l2'){showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».'); return;} if(currentSelectedModuleId==='M2' && '${key}'!=='u1l1'){showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 1 «(1) Construcción - Producto: Un texto instructivo».'); return;} m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='${key}' ? null : '${key}'); rerenderActiveClassroomSim()"
-                          class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold flex items-center gap-1 ${((currentSelectedModuleId==='M3' && '${key}'!=='u1l2') || (currentSelectedModuleId==='M2' && '${key}'!=='u1l1')) ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} ${isPub ? 'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
+                  <button type="button" onclick="event.stopPropagation(); if(currentSelectedModuleId==='M3' && '${key}'!=='u1l2'){showSimMistakeToast('Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.'); return;} if(currentSelectedModuleId==='M2' && '${key}'!=='u1l1'){showSimMistakeToast('Cambia únicamente a «En público» la lección «(1) Construcción - Producto: Un texto instructivo».'); return;} m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='${key}' ? null : '${key}'); rerenderActiveClassroomSim()"
+                          class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold flex items-center gap-1 cursor-pointer ${isPub ? 'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
                     <i class="fa-solid ${isPub ? 'fa-lock-open' : 'fa-lock'} text-[9px]"></i>
                     <span>${vis} ▾</span>
                   </button>
@@ -7886,7 +7889,7 @@ function formatVideoEmbedUrl(rawUrl) {
                     <h4 class="text-xl font-extrabold text-slate-900">${(m2SimState.activeClassId === '6A-math' || m2SimState.activeClassId === '2A-math') ? 'Clase de Matemática 6° grado' : 'Clase de Lenguaje 6° grado'}</h4>
                     <div class="text-xs text-slate-400">Sin introducción de clase</div>
                     <div class="pt-1 relative inline-block">
-                      <button type="button" onclick="event.stopPropagation(); if(currentSelectedModuleId==='M3'){showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».'); return;} if(currentSelectedModuleId==='M2'){showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 1 «(1) Construcción - Producto: Un texto instructivo».'); return;} m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='global' ? null : 'global'); rerenderActiveClassroomSim()"
+                      <button type="button" onclick="event.stopPropagation(); if(currentSelectedModuleId==='M3'){showSimMistakeToast('Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.'); return;} if(currentSelectedModuleId==='M2'){showSimMistakeToast('Cambia únicamente a «En público» la lección «(1) Construcción - Producto: Un texto instructivo».'); return;} m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='global' ? null : 'global'); rerenderActiveClassroomSim()"
                               class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs cursor-pointer">
                         Cambiar configuración ▾
                       </button>
@@ -7910,7 +7913,7 @@ function formatVideoEmbedUrl(rawUrl) {
                     <div>
                       <div class="text-[11px] text-slate-500 flex items-center gap-2 relative">
                         <span><i class="fa-solid fa-book-open text-slate-400 mr-1"></i>01</span>
-                        <button type="button" onclick="event.stopPropagation(); if(currentSelectedModuleId==='M3'){showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».'); return;} if(currentSelectedModuleId==='M2'){showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 1 «(1) Construcción - Producto: Un texto instructivo».'); return;} m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='unit1' ? null : 'unit1'); rerenderActiveClassroomSim()"
+                        <button type="button" onclick="event.stopPropagation(); if(currentSelectedModuleId==='M3'){showSimMistakeToast('Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.'); return;} if(currentSelectedModuleId==='M2'){showSimMistakeToast('Cambia únicamente a «En público» la lección «(1) Construcción - Producto: Un texto instructivo».'); return;} m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='unit1' ? null : 'unit1'); rerenderActiveClassroomSim()"
                                 class="font-semibold text-slate-700 hover:text-slate-950 cursor-pointer">
                           Cambiar configuración ▾
                         </button>
@@ -7939,7 +7942,7 @@ function formatVideoEmbedUrl(rawUrl) {
                     <div>
                       <div class="text-[11px] text-slate-500 flex items-center gap-2 relative">
                         <span><i class="fa-solid fa-book-open text-slate-400 mr-1"></i>02</span>
-                        <button type="button" onclick="event.stopPropagation(); if(currentSelectedModuleId==='M3'){showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».'); return;} if(currentSelectedModuleId==='M2'){showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 1 «(1) Construcción - Producto: Un texto instructivo».'); return;} m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='unit2' ? null : 'unit2'); rerenderActiveClassroomSim()"
+                        <button type="button" onclick="event.stopPropagation(); if(currentSelectedModuleId==='M3'){showSimMistakeToast('Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.'); return;} if(currentSelectedModuleId==='M2'){showSimMistakeToast('Cambia únicamente a «En público» la lección «(1) Construcción - Producto: Un texto instructivo».'); return;} m2SimState.openConfigDropdown=(m2SimState.openConfigDropdown==='unit2' ? null : 'unit2'); rerenderActiveClassroomSim()"
                                 class="font-semibold text-slate-700 hover:text-slate-950 cursor-pointer">
                           Cambiar configuración ▾
                         </button>
@@ -8312,7 +8315,7 @@ function formatVideoEmbedUrl(rawUrl) {
                 </div>
 
                 ${(currentSelectedModuleId === 'M2' && attDate !== '2026-11-27') ? `
-                  <button type="button" onclick="showSimMistakeToast('No puedes descargar aún: primero selecciona la fecha «viernes, 27 de noviembre» en el calendario superior.')"
+                  <button type="button" onclick="showSimMistakeToast('En «Control de asistencia», selecciona primero la fecha «viernes, 27 de noviembre» y descarga el archivo Excel.')"
                           title="Selecciona viernes, 27 de noviembre para habilitar la descarga"
                           class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 flex items-center justify-center text-xs transition cursor-not-allowed shrink-0">
                     <i class="fa-solid fa-download"></i>
@@ -8511,7 +8514,7 @@ function formatVideoEmbedUrl(rawUrl) {
                 <div class="text-base sm:text-lg font-extrabold text-slate-900">${(m2SimState.activeClassId === '6A-math' || m2SimState.activeClassId === '2A-math') ? '(2) 2.8.2.2 Conozcamos el litro como unidad de medida' : '(2) Las tablas de doble entrada'}</div>
                 <div class="text-[11px] text-slate-500"><i class="fa-solid fa-tag text-slate-400 mr-1"></i>${(m2SimState.activeClassId === '6A-math' || m2SimState.activeClassId === '2A-math') ? 'El litro (L)' : 'Leer una tabla clave'}</div>
               </div>
-              <button type="button" onclick="${mode === 'M3' ? "showSimMistakeToast('Revisa tu acción. Primero dirígete a la sección «Lista de clases regulares».')" : "validateM2StartClass()"}" style="background: linear-gradient(90deg, #A855F7 0%, #3B82F6 100%);" class="px-5 py-2.5 rounded-xl hover:opacity-95 text-white text-xs font-bold shadow-sm transition cursor-pointer shrink-0">
+              <button type="button" onclick="${mode === 'M4' ? "startM4TodayClass()" : (mode === 'M3' ? "showSimMistakeToast('Primero dirígete a la sección «Lista de clases regulares».')" : "validateM2StartClass()")}" style="background: linear-gradient(90deg, #A855F7 0%, #3B82F6 100%);" class="px-5 py-2.5 rounded-xl hover:opacity-95 text-white text-xs font-bold shadow-sm transition cursor-pointer shrink-0">
                 Iniciar clase ›
               </button>
             </div>
@@ -9464,14 +9467,14 @@ function formatVideoEmbedUrl(rawUrl) {
           m2SimState.lessonVisibility.u2l2 === 'Privado'
         );
         if (lessonNum !== 1 || !onlyClass1Public) {
-          showSimMistakeToast('Cambia únicamente la lección (1) a público y accede a ella.');
+          showSimMistakeToast('Cambia la visibilidad de la clase');
           return;
         }
         m2SimState.viewedClass1InRealtime = true;
       }
       if (currentSelectedModuleId === 'M3') {
         if (lessonNum !== 2) {
-          showSimMistakeToast('Ingresa a la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida»');
+          showSimMistakeToast('Ingresa a la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».');
           return;
         }
         if ((m2SimState.lessonVisibility.u1l2 || 'Privado') !== 'En público') {
@@ -9505,13 +9508,13 @@ function formatVideoEmbedUrl(rawUrl) {
     function setM2LessonVisibility(lessonKey, visVal) {
       if (currentSelectedModuleId === 'M3' && lessonKey !== 'u1l2') {
         m2SimState.openConfigDropdown = null;
-        showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».');
+        showSimMistakeToast('Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.');
         rerenderActiveClassroomSim();
         return;
       }
       if (currentSelectedModuleId === 'M2' && lessonKey !== 'u1l1') {
         m2SimState.openConfigDropdown = null;
-        showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 1 «(1) Construcción - Producto: Un texto instructivo».');
+        showSimMistakeToast('Cambia únicamente a «En público» la lección «(1) Construcción - Producto: Un texto instructivo».');
         rerenderActiveClassroomSim();
         return;
       }
@@ -9524,13 +9527,13 @@ function formatVideoEmbedUrl(rawUrl) {
     function setM2Unit1Visibility(visVal) {
       if (currentSelectedModuleId === 'M3') {
         m2SimState.openConfigDropdown = null;
-        showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».');
+        showSimMistakeToast('Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.');
         rerenderActiveClassroomSim();
         return;
       }
       if (currentSelectedModuleId === 'M2') {
         m2SimState.openConfigDropdown = null;
-        showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 1 «(1) Construcción - Producto: Un texto instructivo».');
+        showSimMistakeToast('Cambia únicamente a «En público» la lección «(1) Construcción - Producto: Un texto instructivo».');
         rerenderActiveClassroomSim();
         return;
       }
@@ -9544,13 +9547,13 @@ function formatVideoEmbedUrl(rawUrl) {
     function setM2Unit2Visibility(visVal) {
       if (currentSelectedModuleId === 'M3') {
         m2SimState.openConfigDropdown = null;
-        showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».');
+        showSimMistakeToast('Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.');
         rerenderActiveClassroomSim();
         return;
       }
       if (currentSelectedModuleId === 'M2') {
         m2SimState.openConfigDropdown = null;
-        showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 1 «(1) Construcción - Producto: Un texto instructivo».');
+        showSimMistakeToast('Cambia únicamente a «En público» la lección «(1) Construcción - Producto: Un texto instructivo».');
         rerenderActiveClassroomSim();
         return;
       }
@@ -9564,13 +9567,13 @@ function formatVideoEmbedUrl(rawUrl) {
     function setM2AllLessonsVisibility(visVal) {
       if (currentSelectedModuleId === 'M3') {
         m2SimState.openConfigDropdown = null;
-        showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».');
+        showSimMistakeToast('Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.');
         rerenderActiveClassroomSim();
         return;
       }
       if (currentSelectedModuleId === 'M2') {
         m2SimState.openConfigDropdown = null;
-        showSimMistakeToast('Revisa tu acción. Cambia únicamente la configuración de visualización de la Clase 1 «(1) Construcción - Producto: Un texto instructivo».');
+        showSimMistakeToast('Cambia únicamente a «En público» la lección «(1) Construcción - Producto: Un texto instructivo».');
         rerenderActiveClassroomSim();
         return;
       }
@@ -9643,7 +9646,7 @@ function formatVideoEmbedUrl(rawUrl) {
     function downloadM2AttendanceExcel() {
       const attDate = m2SimState.attendanceDate || '2026-11-29';
       if (currentSelectedModuleId === 'M2' && attDate !== '2026-11-27') {
-        showSimMistakeToast('No puedes descargar aún: primero selecciona la fecha «viernes, 27 de noviembre» en el calendario superior.');
+        showSimMistakeToast('En «Control de asistencia», selecciona primero la fecha «viernes, 27 de noviembre» y descarga el archivo Excel.');
         return;
       }
       const compactDate = attDate.replace(/-/g, '');
@@ -9708,7 +9711,7 @@ function formatVideoEmbedUrl(rawUrl) {
           return;
         }
         if (key === 'asistencia' && m2SimState.classroomTheme !== 'morado') {
-          showSimMistakeToast('Ve primero a «Información del aula» y cambia el tema a color Morado.');
+          showSimMistakeToast('Dirígete a «Información del aula» y cambia el tema por el color «Morado».');
           return;
         }
       }
@@ -9723,6 +9726,7 @@ function formatVideoEmbedUrl(rawUrl) {
       m2SimState.aiModalOpen = false;
       m2SimState.rtRollCallModalOpen = false;
       if (key === 'hoy') m2SimState.visitedHoy = true;
+      if (key === 'lista_clases' && m2SimState.continuedPrevClassClicked) m2SimState.editarClaseFromEmptyClicked = true;
       clearSimMistakeToast();
       const vp = document.getElementById('practiceStudioViewport');
       rerenderActiveClassroomSim();
@@ -9736,7 +9740,7 @@ function formatVideoEmbedUrl(rawUrl) {
         m2SimState.lowestScatterClicked = true;
         rerenderActiveClassroomSim();
       } else {
-        showSimMistakeToast('Pista: observa el eje vertical «Tasa de aciertos» en el gráfico de dispersión y ubica el punto situado más abajo.');
+        showSimMistakeToast('En «Progreso de los estudiantes», haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.');
       }
     }
 
@@ -9766,7 +9770,7 @@ function formatVideoEmbedUrl(rawUrl) {
         return;
       }
       if (m2SimState.selectedObsTab !== 'evaluación') {
-        showSimMistakeToast('Selecciona primero «Evaluación en espera».');
+        showSimMistakeToast('En «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».');
         return;
       }
       if (studentId === 'escobar') {
@@ -9774,12 +9778,12 @@ function formatVideoEmbedUrl(rawUrl) {
         m2SimState.lowestEvalStudentClicked = true;
         rerenderActiveClassroomSim();
       } else {
-        showSimMistakeToast('Selecciona al estudiante con menor porcentaje en «Tasa de finalización de clases».');
+        showSimMistakeToast('En «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».');
       }
     }
 
     function validateM2StartClass() {
-      showSimMistakeToast('Pista: antes de iniciar la clase programada para este día, revisa en «Resumen de la clase anterior» si tienes clases pendientes por finalizar.');
+      showSimMistakeToast('En «Resumen de la clase anterior», haz clic en el botón «Continuar ›» para continuar con la clase pendiente.');
     }
 
     function validateM2ContinuePrevClass() {
@@ -11853,7 +11857,7 @@ function formatVideoEmbedUrl(rawUrl) {
                         </div>
 
                         <div class="relative group">
-                          <button type="button" onclick="event.stopPropagation(); if(!m3SimState.attendanceHasStarted){showSimMistakeToast('Revisa tu acción. Activa primero el botón para registrar la asistencia de forma automática.');return;} ${st.targetDevice ? `clearSimMistakeToast(); m3SimState.deviceReported=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));` : `showSimMistakeToast('Revisa tu acción. Debes reportar el dispositivo del estudiante Alvarado Guerrero, Jake Santiago.');`}"
+                          <button type="button" onclick="event.stopPropagation(); if(!m3SimState.attendanceHasStarted){showSimMistakeToast('Activa primero el botón para registrar la asistencia de forma automática.');return;} ${st.targetDevice ? `clearSimMistakeToast(); m3SimState.deviceReported=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));` : `showSimMistakeToast('Debes reportar el dispositivo del estudiante Alvarado Guerrero, Jake Santiago.');`}"
                                   class="w-7 h-7 rounded-lg border ${isReported ? 'bg-rose-50 border-rose-400 text-rose-600' : 'border-slate-200 text-slate-400 hover:text-slate-700'} flex items-center justify-center transition cursor-pointer">
                             <i class="fa-solid fa-tablet-screen-button text-xs"></i>
                           </button>
@@ -11980,15 +11984,15 @@ function formatVideoEmbedUrl(rawUrl) {
 
     function onM3SidebarNav(key) {
       if (m3SimState.step === 4 && m3SimState.activeNav === 'hoy' && key !== 'lista_clases' && key !== 'hoy') {
-        showSimMistakeToast('Revisa tu acción. Primero dirígete a la sección «Lista de clases regulares».');
+        showSimMistakeToast('Primero dirígete a la sección «Lista de clases regulares».');
         return;
       }
       if (key === 'realtime' && m3SimState.step < 5) {
         if (m3SimState.activeNav !== 'lista_clases') {
-          showSimMistakeToast('Revisa tu acción. Primero dirígete a la sección «Lista de clases regulares».');
+          showSimMistakeToast('Primero dirígete a la sección «Lista de clases regulares».');
           return;
         } else if ((m2SimState.lessonVisibility.u1l2 || 'Privado') !== 'En público') {
-          showSimMistakeToast('Revisa tu acción. Cambia la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.');
+          showSimMistakeToast('Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.');
           return;
         } else {
           showSimMistakeToast('Ingresa a la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».');
@@ -12006,19 +12010,19 @@ function formatVideoEmbedUrl(rawUrl) {
         return;
       }
       if (m3SimState.luisStatus !== 'Asistencia') {
-        showSimMistakeToast('Cambia el estado de Alvarado Guerrero, Jake Santiago de "Comprobar" a "Asistencia".');
+        showSimMistakeToast('Actualiza el registro de Alvarado Guerrero, Jake Santiago, reporta su dispositivo y escribe el detalle.');
         return;
       }
       if (!m3SimState.deviceReported) {
-        showSimMistakeToast('Haz clic en el ícono de dispositivo junto a Alvarado Guerrero, Jake Santiago para reportar la incidencia.');
+        showSimMistakeToast('Actualiza el registro de Alvarado Guerrero, Jake Santiago, reporta su dispositivo y escribe el detalle.');
         return;
       }
       if (!m3SimState.notesWritten) {
-        showSimMistakeToast('Escribe una observación en el campo "Notas" antes de continuar.');
+        showSimMistakeToast('Actualiza el registro de Alvarado Guerrero, Jake Santiago, reporta su dispositivo y escribe el detalle.');
         return;
       }
       if (!m3SimState.attendanceTurnedOffAfterOn) {
-        showSimMistakeToast('Haz clic en el botón verde "Pasar lista: ENCENDIDO" para apagarlo ("Pasar lista: APAGADO") antes de cerrar.');
+        showSimMistakeToast('Apaga el botón de pasar lista, cierra la ventana y haz clic en «Finalizar práctica».');
         return;
       }
       clearSimMistakeToast();
@@ -12109,7 +12113,7 @@ function formatVideoEmbedUrl(rawUrl) {
         const curNav = m4SimState.activeNav || (m4SimState.step === 4 ? 'hoy' : 'realtime');
         let bodyHTML = '';
         if (curNav === 'hoy') {
-          bodyHTML = renderSharedClaseDeHoyHTML('M3').replace("onM3SidebarNav('realtime')", "onM4SidebarNav('realtime')");
+          bodyHTML = renderSharedClaseDeHoyHTML('M4');
         } else if (curNav === 'realtime') {
           bodyHTML = renderM2RealtimeClassroomWorkspace();
         } else {
@@ -13253,19 +13257,28 @@ function formatVideoEmbedUrl(rawUrl) {
       return 6;                                            // Zoom 125% -> 150% -> 75% -> 100%
     }
 
+    function startM4TodayClass() {
+      clearSimMistakeToast();
+      m2SimState.rtStudentDetailOpen = true;
+      m4SimState.activeNav = 'realtime';
+      if (m4SimState.step === 4) m4SimState.step = 5;
+      renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
+    }
+
     function onM4SidebarNav(key) {
-      if (m4SimState.step === 4 && key !== 'hoy') {
-        showSimMistakeToast('Sigue la indicación actual: en «Clase de hoy», haz clic en el botón «Iniciar clase ›».');
+      if (m4SimState.step === 4 && key !== 'hoy' && key !== 'realtime') {
+        showSimMistakeToast('En «Clase de hoy», haz clic en el botón «Iniciar clase ›».');
         return;
       }
       if (m4SimState.step === 5 && key !== 'realtime') {
-        showSimMistakeToast('Sigue la indicación actual: en «Clase regular en tiempo real», haz clic en «Modo Clase».');
+        showSimMistakeToast('Haz clic en el botón «Modo Clase» para ingresar.');
         return;
       }
       clearSimMistakeToast();
       m4SimState.activeNav = key;
       if (key === 'realtime') {
         m2SimState.rtStudentDetailOpen = true;
+        if (m4SimState.step === 4) m4SimState.step = 5;
       }
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
     }
@@ -13505,7 +13518,7 @@ function formatVideoEmbedUrl(rawUrl) {
 
     function cycleM4Zoom() {
       if (getM4ActiveStageIndex() !== 6) {
-        showSimMistakeToast('Acción restringida: completa primero la indicación actual antes de usar el Zoom.');
+        showSimMistakeToast('Completa primero la indicación actual antes de usar el Zoom.');
         return;
       }
       clearSimMistakeToast();
@@ -13516,12 +13529,13 @@ function formatVideoEmbedUrl(rawUrl) {
       } else if (cur === 125) {
         m4SimState.zoomLevel = 150;
         m4SimState.zoomVisited150 = true;
+        m4SimState.zoomReached150 = true;
       } else if (cur === 150) {
         m4SimState.zoomLevel = 75;
         m4SimState.zoomVisited75 = true;
       } else {
         m4SimState.zoomLevel = 100;
-        if (m4SimState.zoomVisited125 && m4SimState.zoomVisited150 && m4SimState.zoomVisited75) {
+        if (m4SimState.zoomVisited150) {
           m4SimState.zoomReturned100 = true;
         }
       }
