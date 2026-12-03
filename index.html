@@ -1694,15 +1694,17 @@
       },
       {
         id: "M2", code: "M2", title: "Navegación y Gestión de Clases", icon: "fa-clipboard-list", hidden: false,
-        desc: "Consulta de Clase de hoy, desempeño estudiantil, visibilidad de clases regulares, tema del aula y exportación de asistencia.",
+        desc: "Consulta de Clase de hoy, desempeño estudiantil, visibilidad de clases regulares y comprobación en tiempo real, tema del aula y exportación de asistencia.",
         practiceSteps: [
           "Paso 1: Inicia sesión con Google y elige la cuenta institucional vinculada.",
           "Paso 2: Ingresa a 6A Clase de Lenguaje y ubícate en «Clase de hoy».",
           "Paso 3: En «Progreso de los estudiantes», haz clic en el círculo con menor porcentaje de aciertos.",
           "Paso 4: En «Desempeño de los estudiantes», abre «Evaluación en espera» y haz clic en el estudiante con menor «Tasa de finalización de clases».",
-          "Paso 5: En «Lista de clases regulares», cambia únicamente la Clase 1 de Privado a En público (comprobando el cambio en Vista de estudiante).",
-          "Paso 6: En «Información del aula», configura el tema de la clase en color Morado.",
-          "Paso 7: En «Control de asistencia», selecciona viernes, 27 de noviembre y descarga el archivo en formato Excel."
+          "Paso 5: En «Resumen de la clase anterior», haz clic en «Continuar ›» para ir a «Clase regular en tiempo real».",
+          "Paso 6: Como las clases están en privado, haz clic en «Editar clase» para ir a «Lista de clases regulares».",
+          "Paso 7: Cambia únicamente la Clase 1 de Privado a En público (comprobando en Vista de estudiante) y haz clic en la Clase 1 para verla en «Clase regular en tiempo real».",
+          "Paso 8: Ve a «Información del aula» y configura el tema de la clase en color Morado.",
+          "Paso 9: Ve a «Control de asistencia», selecciona viernes, 27 de noviembre y descarga el archivo en formato Excel."
         ],
         cards: [
           {
@@ -1949,7 +1951,7 @@
       sidebarCollapsed: false,
       profileMenuOpen: false,
       visitedHoy: false,
-      lowestScatterClicked: false,
+      lowestScatterClicked: false, continuedPrevClassClicked: false, editarClaseFromEmptyClicked: false, viewedClass1InRealtime: false,
       selectedObsTab: 'revisión',
       lowestEvalStudentClicked: false,
       // Clase regular en tiempo real (all slides + collapsible Recreo table + Material de Referencia + Detalle por estudiante toggle + Pasar Lista)
@@ -3506,7 +3508,7 @@ function formatVideoEmbedUrl(rawUrl) {
       if (modId === "M1") m1SimStep = 1;
       if (modId === "M2") { m3SimState.m2StuInitialized = false; m3SimState.stuInListaAulas = false; m3SimState.stuView = 'lista_clases'; m2SimState = {
         step: 1, activeClassId: '6A-lang', classDropdownOpen: false, activeNav: 'hoy', sidebarCollapsed: false, profileMenuOpen: false, visitedHoy: false,
-        lowestScatterClicked: false, selectedObsTab: 'revisión', lowestEvalStudentClicked: false,
+        lowestScatterClicked: false, continuedPrevClassClicked: false, editarClaseFromEmptyClicked: false, viewedClass1InRealtime: false, selectedObsTab: 'revisión', lowestEvalStudentClicked: false,
         realtimeLessonNum: 1, realtimeSlideIdx: 1, rtStage1Open: true, rtStage2Open: true, rtStage3Open: true, rtStage4Open: true,
         rtSelectedStudentId: null, rtRecreoTableOpen: true, rtRefMaterialOpen: false, rtStudentDetailOpen: true,
         rtLessonDrawerOpen: false, rtDrawerUnit1Open: true, rtDrawerUnit2Open: true, rtDrawerConfigDropdown: null,
@@ -3620,7 +3622,9 @@ function formatVideoEmbedUrl(rawUrl) {
           { text: "Ubícate en la sección «Clase de hoy» en el menú lateral izquierdo.", done: m2SimState.step >= 4 && m2SimState.visitedHoy },
           { text: "Revisa «Progreso de los estudiantes» y haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.", done: m2SimState.step >= 4 && m2SimState.lowestScatterClicked },
           { text: "Dirígete a «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».", done: m2SimState.step >= 4 && m2SimState.lowestEvalStudentClicked },
-          { text: "Ve a «Lista de clases regulares» y cambia únicamente la Clase 1 de Privado a En público (comprobando cómo se refleja en la vista de estudiante).", done: m2SimState.step >= 4 && onlyClass1Public },
+          { text: "En «Resumen de la clase anterior», haz clic en «Continuar ›» para ingresar a «Clase regular en tiempo real».", done: m2SimState.step >= 4 && !!m2SimState.continuedPrevClassClicked },
+          { text: "En «Clase regular en tiempo real», haz clic en el botón «Editar clase» para abrir «Lista de clases regulares».", done: m2SimState.step >= 4 && !!m2SimState.editarClaseFromEmptyClicked },
+          { text: "Cambia únicamente la Clase 1 de Privado a En público (comprobando en Vista de estudiante) y haz clic en la Clase 1 para visualizarla en «Clase regular en tiempo real».", done: m2SimState.step >= 4 && onlyClass1Public && !!m2SimState.viewedClass1InRealtime },
           { text: "Ve a «Información del aula» → «Configuración del tema» y configura el tema de la clase en color Morado.", done: m2SimState.step >= 4 && m2SimState.classroomTheme === 'morado' },
           { text: "Ve a «Control de asistencia», selecciona la fecha viernes, 27 de noviembre y descárgala en formato Excel.", done: m2SimState.step >= 4 && m2SimState.attendanceDownloadedFile === 'attendance-2026-11-27.csv' }
         ];
@@ -5099,25 +5103,30 @@ function formatVideoEmbedUrl(rawUrl) {
 
       m2SimState.rtDrawerJustOpened = false;
 
-      // If NO public lessons exist, display restricted private-state notice
+      // If NO public lessons exist, display exact AIDT empty state matching image_399488.png
       if (publicLessons.length === 0) {
         return `
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-8 text-center space-y-4 my-auto">
-            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 mx-auto flex items-center justify-center text-xl">
-              <i class="fa-solid fa-lock"></i>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-8 min-h-[calc(100vh-172px)] flex flex-col items-center justify-center text-center space-y-4">
+            <svg viewBox="0 0 120 110" class="w-24 h-24 mx-auto" fill="none">
+              <path d="M58 14C63 9 72 10 73 16C74 22 65 25 63 20C61 16 68 11 75 18C79 22 77 31 71 36" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/>
+              <polygon points="34,44 62,36 86,44 58,52" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" stroke-linejoin="round"/>
+              <polygon points="34,44 58,52 58,84 34,74" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="1.5" stroke-linejoin="round"/>
+              <polygon points="58,52 86,44 86,74 58,84" fill="#CBD5E1" stroke="#94A3B8" stroke-width="1.5" stroke-linejoin="round"/>
+              <polygon points="22,49 34,44 58,52 46,59" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" stroke-linejoin="round"/>
+              <polygon points="58,52 86,44 98,50 70,59" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" stroke-linejoin="round"/>
+              <polygon points="26,86 35,83 41,89 31,93" fill="#E2E8F0"/>
+              <polygon points="82,81 92,78 96,85 86,88" fill="#E2E8F0"/>
+            </svg>
+            <div class="space-y-1 max-w-md mx-auto text-xs text-slate-500 leading-relaxed">
+              <div>No hay contenido de clase pública.</div>
+              <div>Edite el contenido de la clase en el menú [Editar clase regular] o cambie el estado público de<br>Clase.</div>
             </div>
-            <div class="space-y-1 max-w-md mx-auto">
-              <h5 class="text-base font-extrabold text-slate-900">Todas las clases están en modo «En privado»</h5>
-              <p class="text-xs text-slate-500 leading-relaxed">Las clases configuradas en privado no se muestran en <strong>Clase regular en tiempo real</strong>. Abre la <strong>Lista de clases</strong> o ve a <strong>Lista de clases regulares</strong> para cambiarlas a <strong>En público</strong>.</p>
-            </div>
-            <div class="flex items-center justify-center gap-2.5">
-              <button type="button" onclick="m2SimState.rtLessonDrawerOpen=true; m2SimState.rtDrawerJustOpened=true; rerenderActiveClassroomSim()"
-                      class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer">
-                <i class="fa-solid fa-bars mr-1.5"></i>Abrir Lista de clases
-              </button>
-              <button type="button" onclick="onM2SidebarNav('lista_clases')"
-                      class="px-4 py-2 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs font-bold cursor-pointer">
-                Ir a Lista de clases regulares
+            <div class="pt-1">
+              <button type="button" onclick="m2SimState.editarClaseFromEmptyClicked=true; onM2SidebarNav('lista_clases')"
+                      style="background-color:#2F6FED;"
+                      class="px-5 py-2.5 rounded-xl hover:bg-[#1A64FF] text-white text-xs font-bold shadow-xs inline-flex items-center gap-2 transition cursor-pointer">
+                <i class="fa-solid fa-pen text-[11px]"></i>
+                <span>Editar clase</span>
               </button>
             </div>
           </div>
@@ -8655,6 +8664,7 @@ function formatVideoEmbedUrl(rawUrl) {
         m2SimState.lessonVisibility.u2l1 === 'Privado' &&
         m2SimState.lessonVisibility.u2l2 === 'Privado'
       );
+      const m2Class1InRealtimeDone = m2OnlyClass1Public && !!m2SimState.viewedClass1InRealtime;
       const m2ThemePurpleDone = m2SimState.classroomTheme === 'morado';
       const m2ExcelNov27Done = m2SimState.attendanceDownloadedFile === 'attendance-2026-11-27.csv';
       const isM2AllDone = (
@@ -8662,25 +8672,29 @@ function formatVideoEmbedUrl(rawUrl) {
         m2SimState.visitedHoy &&
         m2SimState.lowestScatterClicked &&
         m2SimState.lowestEvalStudentClicked &&
-        m2OnlyClass1Public &&
+        !!m2SimState.continuedPrevClassClicked &&
+        !!m2SimState.editarClaseFromEmptyClicked &&
+        m2Class1InRealtimeDone &&
         m2ThemePurpleDone &&
         m2ExcelNov27Done
       );
 
       let pct = 0;
-      if (m2SimState.step === 2) pct = 12;
-      else if (m2SimState.step === 3) pct = 25;
+      if (m2SimState.step === 2) pct = 10;
+      else if (m2SimState.step === 3) pct = 20;
       else if (m2SimState.step >= 4) {
         if (isM2AllDone) {
           pct = 100;
         } else {
-          pct = 25
-            + (m2SimState.visitedHoy ? 10 : 0)
-            + (m2SimState.lowestScatterClicked ? 12 : 0)
-            + (m2SimState.lowestEvalStudentClicked ? 13 : 0)
-            + (m2OnlyClass1Public ? 15 : 0)
-            + (m2ThemePurpleDone ? 12 : 0)
-            + (m2ExcelNov27Done ? 13 : 0);
+          pct = 20
+            + (m2SimState.visitedHoy ? 8 : 0)
+            + (m2SimState.lowestScatterClicked ? 10 : 0)
+            + (m2SimState.lowestEvalStudentClicked ? 10 : 0)
+            + (m2SimState.continuedPrevClassClicked ? 8 : 0)
+            + (m2SimState.editarClaseFromEmptyClicked ? 8 : 0)
+            + (m2Class1InRealtimeDone ? 14 : 0)
+            + (m2ThemePurpleDone ? 11 : 0)
+            + (m2ExcelNov27Done ? 11 : 0);
           if (pct >= 100) pct = 95;
         }
       }
@@ -9242,6 +9256,9 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function openM2RealtimeLesson(lessonNum) {
+      if (currentSelectedModuleId === 'M2' && lessonNum === 1 && (m2SimState.lessonVisibility.u1l1 || 'Privado') === 'En público') {
+        m2SimState.viewedClass1InRealtime = true;
+      }
       openM2RealtimeSlide(lessonNum, 1);
     }
 
@@ -9467,6 +9484,7 @@ function formatVideoEmbedUrl(rawUrl) {
         return;
       }
       clearSimMistakeToast();
+      m2SimState.continuedPrevClassClicked = true;
       m2SimState.step = 5;
       m2SimState.activeNav = 'realtime';
       const pubNums = [1, 2, 3, 4].filter(n => {
@@ -9475,35 +9493,10 @@ function formatVideoEmbedUrl(rawUrl) {
       });
       m2SimState.realtimeLessonNum = pubNums.length > 0 ? pubNums[0] : 1;
       m2SimState.realtimeSlideIdx = 1;
-      const vp = document.getElementById('practiceStudioViewport');
       rerenderActiveClassroomSim();
       const rightArea = document.getElementById('m2RightScrollArea');
       if (rightArea) rightArea.scrollTop = 0;
     }
-
-    function validateM2ContinuePrevClass() {
-      if (!m2SimState.lowestScatterClicked) {
-        showSimMistakeToast('Antes de continuar la clase anterior, haz clic en el círculo morado del estudiante con el porcentaje de aciertos más bajo en "Progreso de los estudiantes".');
-        return;
-      }
-      if (!m2SimState.lowestEvalStudentClicked) {
-        showSimMistakeToast('Antes de continuar, selecciona "Evaluación en espera" en "Desempeño de los estudiantes" y haz clic en el estudiante con menor tasa de finalización de clases.');
-        return;
-      }
-      clearSimMistakeToast();
-      m2SimState.step = 5;
-      m2SimState.activeNav = 'realtime';
-      m2SimState.realtimeLessonNum = 1;
-      m2SimState.realtimeSlideIdx = 1;
-      const vp = document.getElementById('practiceStudioViewport');
-      rerenderActiveClassroomSim();
-      const rightArea = document.getElementById('m2RightScrollArea');
-      if (rightArea) rightArea.scrollTop = 0;
-    }
-
-    // =================================================================================================
-    // PRÁCTICA M3: PASE DE LISTA EN TIEMPO REAL Y MONITOREO (100% CLONADA DOCENTE + ESTUDIANTE)
-    // =================================================================================================
     function startM3StudentExerciseTimer() {
       if (m3StudentTimerInterval) clearInterval(m3StudentTimerInterval);
       m3StudentTimerInterval = setInterval(() => {
