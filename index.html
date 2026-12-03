@@ -227,10 +227,12 @@
       try {
         var hasSession = !!localStorage.getItem('ihfb_user_session_v4');
         var hasOAuth = window.location.hash && window.location.hash.indexOf('access_token=') !== -1;
-        if (hasSession || hasOAuth) {
+        window.__ihfbBootHasAuth = (hasSession || hasOAuth);
+        if (window.__ihfbBootHasAuth) {
           var bl = document.getElementById('trainingBootLoader');
           if (bl) { bl.classList.remove('hidden'); bl.classList.add('flex'); }
           setTimeout(function() {
+            if (window.__ihfbAuthResolved) return;
             var b = document.getElementById('trainingBootLoader');
             if (b && !b.classList.contains('hidden')) {
               b.classList.add('hidden');
@@ -240,7 +242,7 @@
                 ag.classList.remove('hidden');
               }
             }
-          }, 5000);
+          }, 12000);
         }
       } catch (e) {}
     })();
@@ -1386,9 +1388,9 @@
 
       <!-- RIGHT EXPANSIVE CLONED AIDT.APP BROWSER VIEWPORT -->
       <div class="flex-1 min-w-0 bg-[#F1F3F4] flex flex-col h-full overflow-hidden">
-        <!-- Chrome Top Browser Tabs Strip (ABOVE Address Bar) -->
-        <div id="studioBrowserTabsBar" class="hidden px-2.5 pt-1.5 bg-[#DEE1E6] border-b border-slate-300 flex items-end gap-1 text-[11px] select-none shrink-0"></div>
-        <!-- Chrome Top Address Bar -->
+        <!-- Browser Tabs Bar (Above Address Bar) -->
+        <div id="studioBrowserTabsTopBar" class="hidden px-2.5 pt-1.5 bg-[#DEE1E6] border-b border-slate-300 flex items-end gap-1 text-[11px] select-none shrink-0"></div>
+        <!-- Chrome Top Bar -->
         <div id="studioBrowserChromeBar" class="px-4 py-2 bg-[#E8EAED] border-b border-slate-300 flex items-center gap-3 shrink-0 relative">
           <div class="flex items-center gap-2 text-slate-500 text-xs shrink-0">
             <i class="fa-solid fa-arrow-left"></i>
@@ -2374,11 +2376,20 @@
       onRegRoleChange();
 
       const hideBoot = () => {
+        window.__ihfbAuthResolved = true;
         const bl = document.getElementById('trainingBootLoader');
         if (bl) { bl.classList.add('hidden'); bl.classList.remove('flex'); }
       };
 
-      // Fetch latest global modules, videos, manuals, assignments & quizzes from Supabase first
+      // Handle OAuth callback immediately before background CMS sync to prevent any login flash/bounce
+      const handledOAuth = await handleOAuthRedirectCallbackIfPresent();
+      if (handledOAuth) {
+        hideBoot();
+        syncGlobalCmsFromSupabase(true).catch(() => {});
+        return;
+      }
+
+      // Fetch latest global modules, videos, manuals, assignments & quizzes from Supabase
       await syncGlobalCmsFromSupabase(false);
 
       // Listen for real-time updates from Admin Console (cross-tab & cloud polling every 10s)
@@ -2416,11 +2427,7 @@
         }
       }, 10000);
 
-      const handledOAuth = await handleOAuthRedirectCallbackIfPresent();
-      if (handledOAuth) {
-        hideBoot();
-        return;
-      }
+
 
       const savedSession = JSON.parse(localStorage.getItem('ihfb_user_session_v4') || 'null');
       if (savedSession && savedSession.email) {
@@ -3665,9 +3672,6 @@ function formatVideoEmbedUrl(rawUrl) {
         m2SimState.lessonVisibility = { u1l1: 'En público', u1l2: 'En público', u2l1: 'Privado', u2l2: 'Privado' };
         m2SimState.realtimeLessonNum = 1;
         m2SimState.realtimeSlideIdx = 1;
-        m2SimState.rtStudentDetailOpen = true;
-        m2SimState.rtRefMaterialOpen = false;
-        m2SimState.rtSelectedStudentId = null;
         m4SimState = {
           step: 1, activeNav: 'hoy', sidebarCollapsed: false, confirmModalOpen: false, browserTab: 'modo_clase',
           syncOn: false, syncActivatedOnce: false, syncDeactivatedAfterSlide3: false,
@@ -4160,42 +4164,19 @@ function formatVideoEmbedUrl(rawUrl) {
         }
       }
 
+      const tabsTopBar = document.getElementById('studioBrowserTabsTopBar');
+      if (tabsTopBar && !(mod.id === 'M4' && m4SimState.step === 6 && !m4SimState.fullscreenOn)) {
+        tabsTopBar.classList.add('hidden');
+      }
       const chromeBar = document.getElementById('studioBrowserChromeBar');
-      const tabsBar = document.getElementById('studioBrowserTabsBar');
       const urlEl = document.getElementById('studioBrowserUrlText');
       if (chromeBar && urlEl) {
-        if (urlText) {
+        if (urlText && !(mod.id === 'M4' && m4SimState.step === 6 && m4SimState.fullscreenOn)) {
           chromeBar.classList.remove('hidden');
           urlEl.textContent = urlText;
         } else {
           chromeBar.classList.add('hidden');
         }
-      }
-      if (tabsBar) {
-        if (mod && mod.id === 'M4' && m4SimState && m4SimState.step === 6 && !m4SimState.fullscreenOn) {
-          tabsBar.classList.remove('hidden');
-          tabsBar.innerHTML = `
-            <button type="button" onclick="m4SimState.browserTab='portal'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
-                    class="px-3.5 py-1.5 rounded-t-lg flex items-center gap-2 max-w-[195px] transition cursor-pointer ${m4SimState.browserTab==='portal' ? 'bg-[#E8EAED] text-slate-900 font-bold shadow-2xs' : 'bg-transparent hover:bg-white/50 text-slate-600 font-medium'}">
-              <span class="w-3.5 h-3.5 rounded bg-[#0B0F17] text-white flex items-center justify-center text-[8px] shrink-0">✦</span>
-              <span class="truncate">Portal AIDT</span>
-              <span class="text-slate-400 text-[10px] ml-1">×</span>
-            </button>
-            <button type="button" onclick="m4SimState.browserTab='modo_clase'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
-                    class="px-3.5 py-1.5 rounded-t-lg flex items-center gap-2 max-w-[195px] transition cursor-pointer ${m4SimState.browserTab==='modo_clase' ? 'bg-[#E8EAED] text-slate-900 font-bold shadow-2xs' : 'bg-transparent hover:bg-white/50 text-slate-600 font-medium'}">
-              <span class="w-3.5 h-3.5 rounded bg-[#181C24] text-white flex items-center justify-center text-[8px] shrink-0"><i class="fa-solid fa-chalkboard"></i></span>
-              <span class="truncate">Modo Clase</span>
-              <span class="text-slate-400 text-[10px] ml-1">×</span>
-            </button>
-            <span class="px-2 py-1 text-slate-500 text-xs">+</span>
-          `;
-        } else {
-          tabsBar.classList.add('hidden');
-          tabsBar.innerHTML = '';
-        }
-      }
-      if (chromeBar && mod && mod.id === 'M4' && m4SimState && m4SimState.step === 6 && m4SimState.fullscreenOn) {
-        chromeBar.classList.add('hidden');
       }
 
       return `<div class="flex-1 min-h-full flex flex-col">${innerHTML}</div>`;
@@ -6185,7 +6166,7 @@ function formatVideoEmbedUrl(rawUrl) {
               <div class="flex items-center gap-1.5 shrink-0">
                 ${curSlideObj.isSummary ? '' : `
                   <button type="button" onclick="if(currentSelectedModuleId==='M4'){clearSimMistakeToast(); if(m4SimState.step===6){m4SimState.browserTab='modo_clase';}else{m4SimState.confirmModalOpen=true;} renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));}"
-                          class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 hover:border-[#2563EB] text-slate-700 hover:text-[#2563EB] font-semibold shadow-2xs flex items-center gap-1.5 transition cursor-pointer">
+                          class="px-3 py-1 rounded-lg border border-slate-200 bg-white ${currentSelectedModuleId==='M4' ? 'hover:border-[#2563EB] hover:bg-blue-50/60 cursor-pointer' : ''} text-slate-700 font-semibold shadow-2xs flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-rotate text-slate-400"></i>
                     <span>Modo Clase</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-400"></i>
@@ -11870,7 +11851,6 @@ function formatVideoEmbedUrl(rawUrl) {
       const prevCenterSlideScrollTop = (document.getElementById('m4CenterSlideScroll') || {}).scrollTop || 0;
       const prevStuDetailScrollTop = (document.getElementById('m4StuDetailListScroll') || {}).scrollTop || 0;
       const prevRcScrollTop = (document.getElementById('m2RollCallStudentsScroll') || {}).scrollTop || 0;
-      const prevStuPaneScrollTop = (document.getElementById('m4StuIndependentScroll') || {}).scrollTop || 0;
 
       const mod = ALL_MODULES_MASTER.find(m => m.id === "M4");
       let pct = 0;
@@ -11903,12 +11883,35 @@ function formatVideoEmbedUrl(rawUrl) {
         3: "https://aidt.app/class-room?year=2026",
         4: navUrlMap[m4SimState.activeNav || 'hoy'],
         5: navUrlMap[m4SimState.activeNav || 'realtime'],
-        6: m4SimState.fullscreenOn
-          ? ""
-          : (m4SimState.browserTab === 'portal'
-              ? "https://aidt.app/class-room/6A-lang/real-time"
-              : "https://aidt.app/class-room/6A-lang/live-mode")
+        6: m4SimState.browserTab === 'portal'
+          ? "https://aidt.app/class-room/6A-lang/real-time"
+          : "https://aidt.app/class-room/6A-lang/live-mode"
       };
+
+      // Update Browser Tabs Bar ABOVE the Address Bar (Point 3)
+      const tabsTopBar = document.getElementById('studioBrowserTabsTopBar');
+      if (tabsTopBar) {
+        if (m4SimState.step === 6 && !m4SimState.fullscreenOn) {
+          tabsTopBar.classList.remove('hidden');
+          tabsTopBar.innerHTML = `
+            <button type="button" onclick="m4SimState.browserTab='portal'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
+                    class="px-3.5 py-1.5 rounded-t-lg flex items-center gap-2 max-w-[195px] transition cursor-pointer ${m4SimState.browserTab==='portal' ? 'bg-[#E8EAED] text-slate-900 font-bold shadow-2xs' : 'bg-transparent hover:bg-white/40 text-slate-600 font-medium'}">
+              <span class="w-3.5 h-3.5 rounded bg-[#0B0F17] text-white flex items-center justify-center text-[8px] shrink-0">✦</span>
+              <span class="truncate">Portal AIDT</span>
+              <span class="text-slate-400 text-[10px] ml-1">×</span>
+            </button>
+            <button type="button" onclick="m4SimState.browserTab='modo_clase'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
+                    class="px-3.5 py-1.5 rounded-t-lg flex items-center gap-2 max-w-[195px] transition cursor-pointer ${m4SimState.browserTab==='modo_clase' ? 'bg-[#E8EAED] text-slate-900 font-bold shadow-2xs' : 'bg-transparent hover:bg-white/40 text-slate-600 font-medium'}">
+              <span class="w-3.5 h-3.5 rounded bg-[#181C24] text-white flex items-center justify-center text-[8px] shrink-0"><i class="fa-solid fa-chalkboard"></i></span>
+              <span class="truncate">Modo Clase</span>
+              <span class="text-slate-400 text-[10px] ml-1">×</span>
+            </button>
+            <span class="px-2 py-1 text-slate-500 text-xs">+</span>
+          `;
+        } else {
+          tabsTopBar.classList.add('hidden');
+        }
+      }
 
       let viewportHTML = "";
       if (m4SimState.step === 1) {
@@ -11916,14 +11919,13 @@ function formatVideoEmbedUrl(rawUrl) {
       } else if (m4SimState.step === 2) {
         viewportHTML = renderSharedGoogleAccountChooser("m4SimState.step=3; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))");
       } else if (m4SimState.step === 3) {
-        viewportHTML = renderSharedListaDeAulas("6A-lang", "m2SimState.activeClassId='6A-lang'; m2SimState.rtStudentDetailOpen=true; m2SimState.rtRefMaterialOpen=false; m4SimState.step=4; m4SimState.activeNav='hoy'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))", "Ingresa al aula 6A Clase de Lenguaje.");
+        viewportHTML = renderSharedListaDeAulas("6A-lang", "m2SimState.activeClassId='6A-lang'; m2SimState.rtStudentDetailOpen=true; m4SimState.step=4; m4SimState.activeNav='hoy'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))", "Ingresa al aula 6A Clase de Lenguaje.");
       } else if (m4SimState.step === 4 || m4SimState.step === 5 || (m4SimState.step === 6 && m4SimState.browserTab === 'portal')) {
         const curNav = m4SimState.activeNav || (m4SimState.step === 4 ? 'hoy' : 'realtime');
         let bodyHTML = '';
         if (curNav === 'hoy') {
           bodyHTML = renderSharedClaseDeHoyHTML('M3').replace("onM3SidebarNav('realtime')", "onM4SidebarNav('realtime')");
         } else if (curNav === 'realtime') {
-          // Exact Clase regular en tiempo real workspace (Detalle por estudiante 10 open, using its own Modo Clase button!)
           bodyHTML = renderM2RealtimeClassroomWorkspace();
         } else {
           bodyHTML = renderM2SecondarySubViewHTML(curNav);
@@ -11941,12 +11943,13 @@ function formatVideoEmbedUrl(rawUrl) {
               </p>
               <div class="flex justify-end gap-2.5 pt-2">
                 <button type="button" onclick="m4SimState.confirmModalOpen=false; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Cancelar</button>
-                <button type="button" onclick="clearSimMistakeToast(); m4SimState.confirmModalOpen=false; m4SimState.step=6; m4SimState.browserTab='modo_clase'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">Activar Modo Clase</button>
+                <button type="button" onclick="clearSimMistakeToast(); m4SimState.confirmModalOpen=false; m4SimState.step=6; m4SimState.browserTab='modo_clase'; m2SimState.rtStudentDetailOpen=false; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">Activar Modo Clase</button>
               </div>
             </div>
           </div>
         ` : '';
 
+        // Point 2: Only "Pasar lista" in top-right header; user clicks the native "Modo Clase" button inside the classroom workspace
         viewportHTML = renderClonedAidtClassroomFrame({
           classId: '6A-lang',
           activeNav: curNav,
@@ -11963,90 +11966,90 @@ function formatVideoEmbedUrl(rawUrl) {
         // STEP 6: NEW TAB "Modo Clase" for 6A Clase de Lenguaje — (1) Construcción - Producto: Un texto instructivo
         const sIdx = m4SimState.selectedSlide || 1;
         const m4SlidesCatalog = [
-          { num: 1, stage: "Repaso y anticipación", title: "Detectives de información" },
-          { num: 2, stage: "Comprensión", title: "¡Entendamos las tablas! (1)" },
-          { num: 3, stage: "Comprensión", title: "¡Entendamos las tablas! (2)" },
-          { num: 4, stage: "Ejercitación modelada y guiada", title: "La tabla del recreo" },
-          { num: 5, stage: "Ejercitación modelada y guiada", title: "P1" },
-          { num: 6, stage: "Ejercitación modelada y guiada", title: "P2" },
-          { num: 7, stage: "Ejercitación modelada y guiada", title: "P3" },
-          { num: 8, stage: "Ejercitación modelada y guiada", title: "P4" }
+          { num: 1, stage: "Repaso y anticipación", title: "Detectives de información", score: "6 / 10" },
+          { num: 2, stage: "Comprensión", title: "¡Entendamos las tablas! (1)", score: "6 / 10" },
+          { num: 3, stage: "Comprensión", title: "¡Entendamos las tablas! (2)", score: "6 / 10" },
+          { num: 4, stage: "Ejercitación modelada y guiada", title: "La tabla del recreo", score: "6 / 10" },
+          { num: 5, stage: "Ejercitación modelada y guiada", title: "P1", score: "6 / 10" },
+          { num: 6, stage: "Ejercitación modelada y guiada", title: "P2", score: "6 / 10" },
+          { num: 7, stage: "Ejercitación modelada y guiada", title: "P3", score: "6 / 10" },
+          { num: 8, stage: "Ejercitación modelada y guiada", title: "P4", score: "6 / 10" }
         ];
         const curSlideMeta = m4SlidesCatalog.find(x => x.num === sIdx) || m4SlidesCatalog[0];
 
-        // Visual Miniatures matching the exact Language slides in the left dark rail
-        const renderSlideMiniaturePreview = (num) => {
-          if (num === 1) {
+        // Mini-replicated visual thumbnails of each Language slide for the Left Sidebar (Point 4)
+        const renderSlideMiniThumbHTML = (slNum) => {
+          if (slNum === 1) {
             return `
               <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-                <div class="text-[6px] font-bold text-slate-700 truncate">Observemos las imágenes.</div>
+                <div class="text-[5.5px] font-bold text-slate-700 truncate">Observemos las imágenes.</div>
                 <div class="grid grid-cols-3 gap-1 flex-1 pt-0.5">
-                  <div class="rounded-xs bg-pink-50 border border-pink-200 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold rounded-2xs">A</span><span class="text-[5px] text-orange-600 font-bold">Lista</span></div>
-                  <div class="rounded-xs bg-amber-50 border border-amber-200 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold rounded-2xs">B</span><span class="text-[5px] text-red-700 font-bold">Menú</span></div>
-                  <div class="rounded-xs bg-yellow-50 border border-yellow-300 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold rounded-2xs">C</span><span class="text-[5px] text-amber-800 font-bold">Horario</span></div>
+                  <div class="rounded-xs bg-pink-50 border border-pink-200 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">A</span><span class="text-[6px] text-orange-500 font-bold">Invitados</span></div>
+                  <div class="rounded-xs bg-amber-100 border border-amber-300 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">B</span><span class="text-[6px] text-red-700 font-bold">Menú</span></div>
+                  <div class="rounded-xs bg-amber-50 border border-yellow-400 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">C</span><span class="text-[6px] text-amber-700 font-bold">Horario</span></div>
                 </div>
               </div>
             `;
           }
-          if (num === 2) {
+          if (slNum === 2) {
             return `
-              <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex items-center justify-center overflow-hidden">
-                <div class="w-4/5 h-full rounded bg-amber-50 border-2 border-amber-500 p-1 flex flex-col justify-between">
-                  <div class="text-[5.5px] font-extrabold text-amber-800 text-center truncate">Horario de Actividades del Campamento</div>
-                  <div class="grid grid-cols-3 gap-0.5 text-[4.5px] font-bold text-center">
-                    <span class="bg-white border border-slate-200"></span><span class="bg-[#78B13F] text-white">Sáb</span><span class="bg-[#78B13F] text-white">Dom</span>
+              <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col items-center justify-center overflow-hidden">
+                <div class="w-4/5 rounded border-2 border-amber-500 bg-amber-50 p-1 text-center">
+                  <div class="text-[5.5px] font-extrabold text-amber-700 leading-none">Horario de Actividades</div>
+                  <div class="grid grid-cols-3 gap-0.5 mt-0.5 text-[4.5px]">
+                    <span class="bg-slate-200"></span><span class="bg-[#78B13F] text-white">Sáb</span><span class="bg-[#78B13F] text-white">Dom</span>
                     <span class="bg-[#FACC15]">9:00</span><span class="bg-white">Carpas</span><span class="bg-white">Caminata</span>
                   </div>
                 </div>
               </div>
             `;
           }
-          if (num === 3) {
+          if (slNum === 3) {
             return `
               <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-                <div class="text-[6.5px] font-extrabold text-slate-900 text-center">Horario de deportes</div>
-                <div class="grid grid-cols-4 gap-0.5 text-[5px] font-bold text-center border border-slate-400">
+                <div class="text-[6.5px] font-extrabold text-slate-900 text-center leading-none">Horario de deportes</div>
+                <div class="grid grid-cols-4 text-center text-[6px] leading-none"><span>⚾</span><span>🏐</span><span>🏀</span><span>⚽</span></div>
+                <div class="grid grid-cols-4 gap-px bg-slate-600 border border-slate-600 text-[4.5px] text-center font-bold">
                   <span class="bg-[#C7D2FE]">Hora</span><span class="bg-[#FED7AA]">Mié</span><span class="bg-[#FED7AA]">Vie</span><span class="bg-[#FED7AA]">(C)</span>
                   <span class="bg-[#E0E7FF]">(A)</span><span class="bg-white">Fútbol</span><span class="bg-white">Básquet</span><span class="bg-white">Nat.</span>
                 </div>
               </div>
             `;
           }
-          if (num === 4) {
+          if (slNum === 4) {
             return `
               <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-                <div class="h-3 rounded-full bg-[#EAF7EE] px-1.5 flex items-center gap-1">
+                <div class="h-2.5 rounded-full bg-[#EAF7EE] px-1.5 flex items-center gap-1">
                   <span class="text-[#16A34A] text-[6px]">▶</span>
-                  <div class="h-0.5 flex-1 bg-emerald-300"></div>
+                  <span class="flex-1 h-0.5 bg-emerald-300"></span>
                 </div>
                 <div class="rounded bg-[#FCE7B2] p-1 text-center">
-                  <div class="text-[5.5px] font-extrabold text-[#2563EB]">¿Dónde jugamos en el recreo?</div>
-                  <div class="grid grid-cols-3 gap-0.5 mt-0.5 text-[4.5px] font-bold">
-                    <span class="bg-[#5EEAD4]">1.°</span><span class="bg-white">Pelota</span><span class="bg-white">Película</span>
+                  <div class="text-[5.5px] font-extrabold text-[#2563EB] leading-none">¿Dónde jugamos en el recreo?</div>
+                  <div class="grid grid-cols-4 gap-0.5 mt-0.5 text-[4px] font-bold">
+                    <span class="bg-[#FDE68A]">Grado</span><span class="bg-[#FB923C]">Patio</span><span class="bg-[#FB923C]">Cancha</span><span class="bg-[#FB923C]">Salón</span>
                   </div>
                 </div>
               </div>
             `;
           }
           const qShortMap = {
-            5: "¿Qué actividad realiza 1.° grado en el Salón de Clases?",
-            6: "¿En qué lugar juega 3.° grado a «Tiros libres»?",
-            7: "Si queremos saber todas las actividades de 4.° grado...",
-            8: "¿Cuál grado no tiene actividad en el Patio Central?"
+            5: "¿Qué actividad realiza 1.° grado?",
+            6: "¿En qué lugar juega 3.° grado?",
+            7: "¿Qué parte de la tabla leemos?",
+            8: "¿Cuál grado no tiene actividad?"
           };
           return `
             <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden text-left">
-              <div class="text-[5.5px] font-extrabold text-slate-800 truncate">${qShortMap[num] || 'Pregunta'}</div>
-              <div class="space-y-0.5 text-[5px] text-slate-500">
-                <div>Ⓐ Opción A</div>
-                <div>Ⓑ Opción B</div>
-                <div>Ⓒ Opción C</div>
+              <div class="text-[5.5px] font-extrabold text-slate-800 truncate">${qShortMap[slNum] || 'Pregunta'}</div>
+              <div class="space-y-0.5 text-[4.8px] text-slate-600">
+                <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full border border-slate-400 inline-flex items-center justify-center">A</span><span>Opción A</span></div>
+                <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full border border-slate-400 inline-flex items-center justify-center">B</span><span>Opción B</span></div>
               </div>
             </div>
           `;
         };
 
-        // Student roster & detail panel (exact same as Clase regular en tiempo real / image_3c4b26.png)
+        // Student roster & detail panel
         const m4StudentRows = [
           { id: "hernandez", n: 1, name: "Hernández A...", fullName: "Hernández Aguilar, Carlos", dot: "bg-amber-400", status: "", time: "00:00:00" },
           { id: "alvarado", n: 2, name: "Alvarado Gu...", fullName: "Alvarado Guerrero, Jake Santiago", dot: "bg-emerald-500", status: sIdx === 3 ? "○ (A) 2:00 PM, (B..." : (sIdx === 5 ? "× Juega juegos d..." : "○ C"), time: "00:01:45" },
@@ -12060,7 +12063,7 @@ function formatVideoEmbedUrl(rawUrl) {
           { id: "juarez", n: 10, name: "Juárez Rivas,...", fullName: "Juárez Rivas, Carlos Eduardo", dot: "bg-emerald-500", status: sIdx === 3 ? "○ (A) 2:00 PM, (B..." : (sIdx === 5 ? "○ Ve una película." : "○ C"), time: "00:01:10" }
         ];
 
-        // Roll Call Modal ("Lista de asistencia") identical to Clase regular en tiempo real
+        // Roll Call Modal ("Lista de asistencia")
         const attDateToday = m2SimState.attendanceDate || '2026-11-29';
         const recordsToday = m2SimState.attendanceByDate[attDateToday] || m2SimState.attendanceByDate['2026-11-29'];
         const rcNamesMap = {
@@ -12152,18 +12155,16 @@ function formatVideoEmbedUrl(rawUrl) {
           </div>
         ` : '';
 
-        // Independent Split Screen Logic (just like Práctica 3 / M3: `Vista de docente` | `Vista de estudiante`)
-        const showDualIndependentScreens = !m4SimState.fullscreenOn && (
+        // Split Screen Logic: Two completely independent viewports side-by-side (`Vista de docente` | `Vista de estudiante`)
+        const showSplitStudent = !m4SimState.fullscreenOn && (
           m4SimState.syncOn ||
           m4SimState.lockOn ||
-          m4SimState.unlockBannerVisible ||
           (m4SimState.refSaved && m4SimState.refDrawerOpen)
         );
 
         const zoomScaleMap = { 100: 1, 125: 1.07, 150: 1.14, 75: 0.88 };
         const curZoomScale = zoomScaleMap[m4SimState.zoomLevel] || 1;
 
-        // Render Teacher Slide Body (Language 6th Grade)
         const renderM4TeacherSlideContent = (slideNum) => {
           if (slideNum === 3) {
             return `
@@ -12234,14 +12235,139 @@ function formatVideoEmbedUrl(rawUrl) {
           return renderSharedLanguageSlideHTML(1, slideNum, false, slideNum === 1 ? 'C' : '', false, '');
         };
 
-        // Identical Reference Material Drawer to Clase regular en tiempo real (PDF p.8-10)
-        const refList = m4SimState.refSortOrder === 'az'
+        // Independent Student Screen (Right Window when Dual Screen is Active)
+        const stuActiveNum = m4SimState.syncOn ? sIdx : (m4SimState.stuSlideNum || sIdx);
+        const stuSlidesList = [
+          { num: 1, stage: "Repaso y anticipación", title: "Detectives de información", time: "01:35", done: false },
+          { num: 2, stage: "Comprensión", title: "¡Entendamos las tablas! (1)", time: "00:00", done: false },
+          { num: 3, stage: "Comprensión", title: "¡Entendamos las tablas! (2)", time: "00:04", done: false },
+          { num: 4, stage: "Ejercitación modelada y guiada", title: "La tabla del recreo", time: "00:01", done: true },
+          { num: 5, stage: "Ejercitación modelada y guiada", title: "P1", time: "00:00", done: false },
+          { num: 6, stage: "Ejercitación modelada y guiada", title: "P2", time: "00:00", done: false },
+          { num: 7, stage: "Ejercitación modelada y guiada", title: "P3", time: "00:00", done: false },
+          { num: 8, stage: "Ejercitación modelada y guiada", title: "P4", time: "00:00", done: false }
+        ];
+        const slideHasSharedRef = m4SimState.refSaved && stuActiveNum === 3;
+
+        const independentStudentWindowHTML = `
+          <div class="xl:col-span-6 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white relative">
+            <div class="px-3 py-1.5 bg-[#064E3B] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0">
+              <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
+              <span class="text-emerald-200 font-mono">Carlos Hernández Aguilar (CH)</span>
+            </div>
+
+            ${m4SimState.syncOn ? `
+              <div class="py-1.5 px-3 bg-[#16A34A] text-white text-[11px] font-bold text-center flex items-center justify-center gap-1.5 shrink-0">
+                <i class="fa-solid fa-rotate text-[10px]"></i>
+                <span>Modo de clase sincronizada</span>
+              </div>
+            ` : ''}
+
+            <!-- Student Top Bar -->
+            <div class="px-3.5 py-2 bg-white border-b border-slate-200 flex items-center justify-between text-[11px] shrink-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-slate-500 font-semibold">‹ Lista de clases regulares</span>
+                <span class="font-extrabold text-slate-900">Aprender</span>
+                <span class="text-slate-500 truncate hidden sm:inline">Clase de Lenguaje – Clase de Lenguaje 6° grado</span>
+              </div>
+              <span class="w-6 h-6 rounded-full bg-[#F97316] text-white font-bold text-[10px] flex items-center justify-center shrink-0">CH</span>
+            </div>
+
+            <!-- Student Body -->
+            <div class="flex-1 flex overflow-hidden relative">
+              <div class="w-44 bg-white border-r border-slate-200 p-2.5 overflow-y-auto custom-scroll space-y-2 text-[10px] shrink-0 hidden sm:block">
+                <div class="px-2 py-1 rounded-full border border-slate-200 text-slate-700 font-bold text-center">
+                  <i class="fa-solid fa-list mr-1"></i>Lista de clases: 1 / 1
+                </div>
+                <div class="space-y-0.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[9px]"><i class="fa-solid fa-lock-open text-[8px]"></i>En público</span>
+                  <div class="font-extrabold text-slate-900 text-[11px] leading-snug">(1) Construcción - Producto: Un texto instructivo</div>
+                  <div class="text-slate-400 text-[9.5px]">Repaso</div>
+                </div>
+                <div class="space-y-1 pt-1 border-t border-slate-100">
+                  ${stuSlidesList.map(st => `
+                    <button type="button" onclick="handleM4StudentSlideClick(${st.num})"
+                            class="w-full px-2 py-1.5 rounded-lg text-left flex items-center gap-1.5 transition cursor-pointer ${stuActiveNum===st.num ? 'bg-blue-50 border border-blue-200 font-bold text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
+                      ${st.done ? '<span class="text-emerald-600 font-bold">✓</span>' : '<span class="w-2.5 h-2.5 rounded-full border border-dashed border-slate-300 shrink-0"></span>'}
+                      <span class="font-mono text-[9px] text-slate-400">${st.time}</span>
+                      <span class="truncate">· ${st.title}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="flex-1 p-3.5 bg-white overflow-y-auto custom-scroll flex flex-col justify-between relative">
+                <div class="flex items-center justify-between pb-2">
+                  <span class="w-7 h-7 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-layer-group"></i></span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-500 flex items-center justify-center text-xs"><i class="fa-solid fa-pen"></i></span>
+                    <button type="button" onclick="m4SimState.stuRefOpen=!m4SimState.stuRefOpen; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
+                            title="Material de referencia"
+                            class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs cursor-pointer ${m4SimState.stuRefOpen ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}">
+                      <i class="fa-solid fa-puzzle-piece"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="my-auto">
+                  ${stuActiveNum === 3 ? renderM4TeacherSlideContent(3) : renderSharedLanguageSlideHTML(1, stuActiveNum, true, '', false, '')}
+                </div>
+
+                <div class="pt-2 flex justify-end">
+                  <span class="px-3 py-1 rounded-full bg-white border border-slate-200 shadow-xs text-[10px] font-bold text-slate-700 flex items-center gap-1">
+                    <i class="fa-solid fa-robot text-[#2563EB]"></i> Tutor AI
+                  </span>
+                </div>
+              </div>
+
+              ${m4SimState.stuRefOpen ? `
+                <div class="w-44 bg-white border-l border-slate-200 p-3 flex flex-col justify-between text-xs shrink-0">
+                  <div class="space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                      <span class="font-extrabold text-slate-900">Material de referencia</span>
+                      <button type="button" onclick="m4SimState.stuRefOpen=false; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
+                    </div>
+                    ${slideHasSharedRef ? `
+                      <div class="p-2 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                        <div class="font-extrabold text-slate-900 truncate">${m4SimState.refTitle || 'Ejemplo'}</div>
+                        ${m4SimState.refImageDataUrl
+                          ? `<img src="${m4SimState.refImageDataUrl}" alt="${m4SimState.refTitle}" class="w-full max-h-28 object-contain rounded-lg bg-white border border-slate-100">`
+                          : `<div class="h-20 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 text-xl"><i class="fa-regular fa-image"></i></div>`}
+                        <button type="button" onclick="triggerM4StudentImageDownload()"
+                                class="w-full py-1.5 px-2 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[10.5px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                          <i class="fa-solid fa-download text-[9px]"></i>
+                          <span>Guardar imagen como...</span>
+                        </button>
+                      </div>
+                    ` : `
+                      <div class="py-10 text-center space-y-1.5 text-[10.5px] text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass text-base"></i>
+                        <div>No se han añadido materiales de referencia en esta actividad.</div>
+                      </div>
+                    `}
+                  </div>
+                  <span></span>
+                </div>
+              ` : ''}
+            </div>
+
+            ${m4SimState.lockOn ? `
+              <div class="absolute inset-0 bg-slate-950/75 backdrop-blur-[2px] text-white flex flex-col items-center justify-center p-6 text-center space-y-2.5 z-30 select-none">
+                <i class="fa-solid fa-lock text-2xl"></i>
+                <div class="text-sm font-extrabold">Pantalla bloqueada. Presta atención a la pantalla del profesor.</div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        // Identical "Material de referencia" drawer matching Clase regular en tiempo real (Point 4)
+        const refListSorted = m4SimState.refSortOrder === 'az'
           ? [...(m4SimState.refItems || [])].sort((a, b) => (a.title || '').localeCompare(b.title || ''))
           : (m4SimState.refItems || []);
-        const canSaveRefM4 = !!(m4SimState.refTitle || '').trim() && (!!m4SimState.refImageName || !!(m4SimState.refBody || '').trim());
+        const canSaveM4Ref = !!(m4SimState.refTitle || '').trim() && (!!m4SimState.refImageName || !!(m4SimState.refBody || '').trim());
 
-        const referenceMaterialDrawerHTML = (!m4SimState.fullscreenOn && m4SimState.refDrawerOpen) ? `
-          <div class="${showDualIndependentScreens ? 'w-56 shrink-0' : 'col-span-12 sm:col-span-3'} bg-white border-l border-slate-200 p-4 flex flex-col justify-between overflow-y-auto custom-scroll">
+        const identicalRefDrawerHTML = (!m4SimState.fullscreenOn && m4SimState.refDrawerOpen) ? `
+          <div class="w-[275px] xl:w-[295px] shrink-0 bg-white border-l border-slate-200 p-4 flex flex-col justify-between overflow-hidden">
             <div class="space-y-2.5 shrink-0">
               <div class="flex items-center justify-between">
                 <span class="text-sm font-extrabold text-slate-900">Material de referencia</span>
@@ -12252,7 +12378,7 @@ function formatVideoEmbedUrl(rawUrl) {
                 <span class="pb-2 border-b-2 border-[#2563EB] text-[#2563EB]">Mi material</span>
               </div>
 
-              ${refList.length > 0 ? `
+              ${refListSorted.length > 0 ? `
                 <div class="pt-0.5">
                   <select onchange="m4SimState.refSortOrder=this.value; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
                           class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 cursor-pointer">
@@ -12264,7 +12390,7 @@ function formatVideoEmbedUrl(rawUrl) {
             </div>
 
             <div class="flex-1 overflow-y-auto custom-scroll my-2.5 pr-0.5 flex flex-col">
-              ${refList.length === 0 ? `
+              ${refListSorted.length === 0 ? `
                 <div class="flex-1 rounded-2xl border border-dashed border-slate-200 bg-white p-4 flex flex-col items-center justify-center text-center space-y-2.5">
                   <div class="relative w-14 h-14 flex items-center justify-center text-slate-300">
                     <i class="fa-regular fa-file-lines text-4xl text-slate-200"></i>
@@ -12277,11 +12403,11 @@ function formatVideoEmbedUrl(rawUrl) {
                 </div>
               ` : `
                 <div class="space-y-3">
-                  ${refList.map(item => `
+                  ${refListSorted.map(item => `
                     <div class="p-3 rounded-2xl border border-slate-200/90 bg-white hover:border-slate-300 transition space-y-2 text-xs relative shadow-2xs">
                       <div class="flex items-center justify-between gap-2">
                         <div class="font-extrabold text-slate-900 truncate">${item.title}</div>
-                        <span class="text-slate-400 font-bold text-xs">•••</span>
+                        <span class="w-6 h-6 rounded-lg text-slate-500 flex items-center justify-center font-bold shrink-0">•••</span>
                       </div>
                       ${item.dataUrl ? `
                         <div class="rounded-xl border border-slate-100 bg-[#FAFAFA] p-1.5 flex items-center justify-center">
@@ -12298,7 +12424,7 @@ function formatVideoEmbedUrl(rawUrl) {
             <div class="shrink-0">
               ${m4SimState.refAddingForm ? `
                 <div class="space-y-2.5 text-xs bg-white pt-1">
-                  <input type="text" value="${m4SimState.refTitle || ''}" oninput="m4SimState.refTitle=this.value; const btn=document.getElementById('btnSaveM4RefMat'); if(btn){ const ok=!!this.value.trim() && (!!m4SimState.refImageName || !!(m4SimState.refBody||'').trim()); btn.disabled=!ok; btn.style.backgroundColor=ok?'#10B981':'#B8D4FE'; }"
+                  <input type="text" value="${m4SimState.refTitle || ''}" oninput="m4SimState.refTitle=this.value; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
                          placeholder="Ingrese título"
                          class="w-full px-3.5 py-2 rounded-xl border border-slate-900 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none">
 
@@ -12320,10 +12446,10 @@ function formatVideoEmbedUrl(rawUrl) {
                       <label class="flex items-center gap-1.5 hover:text-slate-900 cursor-pointer">
                         <input type="file" accept="image/*" onchange="handleM4RefImageFileSelect(this)" class="hidden">
                         <i class="fa-regular fa-image text-slate-500"></i>
-                        <span>Añadir imagen</span>
+                        <span>Agregar imagen</span>
                       </label>
                       <button type="button" onclick="loadM4SampleRefImage()" class="text-[10px] font-bold text-[#2563EB] hover:underline cursor-pointer">
-                        Usar ejemplo
+                        Imagen ejemplo
                       </button>
                     </div>
                   </div>
@@ -12333,9 +12459,9 @@ function formatVideoEmbedUrl(rawUrl) {
                             class="px-3 py-2 text-xs font-semibold text-slate-700 hover:text-slate-950 cursor-pointer">
                       Cancelar
                     </button>
-                    <button type="button" id="btnSaveM4RefMat" ${canSaveRefM4 ? '' : 'disabled'} onclick="saveM4RefMaterial()"
-                            style="background-color:${canSaveRefM4 ? '#10B981' : '#B8D4FE'};"
-                            class="px-4 py-2 rounded-xl text-white font-bold text-xs transition ${canSaveRefM4 ? 'shadow-2xs cursor-pointer' : 'cursor-not-allowed'}">
+                    <button type="button" ${canSaveM4Ref ? '' : 'disabled'} onclick="saveM4RefMaterial()"
+                            style="background-color:${canSaveM4Ref ? '#10B981' : '#B8D4FE'};"
+                            class="px-4 py-2 rounded-xl text-white font-bold text-xs transition ${canSaveM4Ref ? 'shadow-2xs cursor-pointer' : 'cursor-not-allowed'}">
                       Guardar
                     </button>
                   </div>
@@ -12354,43 +12480,41 @@ function formatVideoEmbedUrl(rawUrl) {
 
         const selDetailStuM4 = m4StudentRows.find(s => s.id === m2SimState.rtSelectedStudentId) || null;
 
-        // Teacher Modo Clase Workspace (used standalone OR inside Left Independent Pane during Split View)
-        const teacherModoClasePaneHTML = `
-          <div class="flex flex-col flex-1 h-full bg-white select-none overflow-hidden relative">
-            <!-- Fullscreen Esc Instruction Toast + Top-Center X Exit Button (literal full-viewport without borders) -->
+        // Teacher Screen Body (with literal edge-to-edge fullscreen when m4SimState.fullscreenOn is true)
+        const teacherLiveWindowHTML = `
+          <div class="flex flex-col flex-1 h-full bg-white select-none overflow-hidden relative ${m4SimState.fullscreenOn ? '' : 'rounded-none'}">
             ${m4SimState.fullscreenOn ? `
-              <div style="background-color:rgba(17,24,39,0.92);" class="absolute top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg text-white text-xs font-medium shadow-2xl flex items-center gap-2 border border-slate-700">
+              <!-- Literal 100% Edge-to-Edge Fullscreen Overlay Controls (No top toolbar, no borders) -->
+              <div style="background-color:rgba(17,24,39,0.92);" class="absolute top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg text-white text-xs font-medium shadow-2xl flex items-center gap-2">
                 <span>global-aidt-base.vercel.app – Para salir de la pantalla completa, presiona</span>
                 <kbd class="px-1.5 py-0.5 rounded border border-slate-400 bg-slate-800 font-mono text-[11px] font-bold">Esc</kbd>
               </div>
               <button type="button" onclick="exitM4Fullscreen()" title="Salir de pantalla completa"
-                      class="absolute top-14 left-1/2 -translate-x-1/2 z-50 w-10 h-10 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white border border-slate-600 flex items-center justify-center text-base shadow-xl cursor-pointer">
+                      class="absolute top-3 right-5 z-50 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white flex items-center justify-center text-base shadow-xl cursor-pointer">
                 ×
               </button>
-            ` : ''}
-
-            <!-- Dark Modo Clase Top Toolbar (#181C24) — Hidden in literal Fullscreen mode -->
-            ${!m4SimState.fullscreenOn ? `
-              <div class="px-3.5 py-2 bg-[#181C24] text-white flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
-                <div class="flex items-center gap-2">
+            ` : `
+              <!-- Dark Modo Clase Top Toolbar (#181C24) -->
+              <div class="px-4 py-2 bg-[#181C24] text-white flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
+                <div class="flex items-center gap-2.5">
                   <span class="font-extrabold text-slate-100">Clase de Lenguaje</span>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <button type="button" onclick="toggleM4Lock()"
-                          class="px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition cursor-pointer ${m4SimState.lockOn ? 'bg-white text-slate-900 ring-2 ring-[#10B981]' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
+                          class="px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition cursor-pointer ${m4SimState.lockOn ? 'bg-white text-slate-900 ring-2 ring-[#10B981]' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
                     <i class="fa-solid fa-lock text-[10px]"></i>
                     <span>Bloqueo de pantalla:${m4SimState.lockOn ? 'ON' : 'OFF'}</span>
                   </button>
 
                   <button type="button" onclick="toggleM4Sync()"
-                          class="px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition cursor-pointer ${m4SimState.syncOn ? 'bg-white text-slate-900 ring-2 ring-[#10B981]' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
+                          class="px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition cursor-pointer ${m4SimState.syncOn ? 'bg-white text-slate-900 ring-2 ring-[#10B981]' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
                     <i class="fa-solid fa-rotate text-[10px]"></i>
                     <span>Sincronización:${m4SimState.syncOn ? 'ON' : 'OFF'}</span>
                   </button>
 
                   <button type="button" onclick="toggleM4Whiteboard()"
-                          class="px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition cursor-pointer ${m4SimState.whiteboardOn ? 'bg-white text-slate-900 ring-2 ring-[#10B981]' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
+                          class="px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition cursor-pointer ${m4SimState.whiteboardOn ? 'bg-white text-slate-900 ring-2 ring-[#10B981]' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
                     <i class="fa-solid fa-pen text-[10px]"></i>
                     <span>Pizarra:${m4SimState.whiteboardOn ? 'ON' : 'OFF'}</span>
                   </button>
@@ -12427,13 +12551,13 @@ function formatVideoEmbedUrl(rawUrl) {
                   </button>
                 </div>
               </div>
-            ` : ''}
+            `}
 
-            <!-- Main Modo Clase Body -->
-            <div class="flex-1 flex overflow-hidden relative">
-              <!-- Left Dark Slide Sidebar with Authentic Miniature Thumbnails (Hidden in Fullscreen) -->
+            <!-- Flex Workspace inside Teacher Live Window (Balanced Proportions on Any Monitor) -->
+            <div class="flex-1 flex relative overflow-hidden">
+              <!-- Left Dark Slide Sidebar with Mini-Replicated Class Thumbnails -->
               ${!m4SimState.fullscreenOn ? `
-                <div id="m4LeftSlidesScroll" class="w-40 sm:w-44 bg-[#1E232D] text-white p-2.5 space-y-2.5 border-r border-slate-700 overflow-y-auto custom-scroll shrink-0">
+                <div id="m4LeftSlidesScroll" class="w-[185px] xl:w-[205px] shrink-0 bg-[#1E232D] text-white p-2.5 space-y-2.5 border-r border-slate-700 overflow-y-auto custom-scroll">
                   <div class="text-[10px] text-slate-400">Clase de Lenguaje 6° grado</div>
                   <div class="text-[11px] font-bold leading-snug">(1) Construcción - Producto: Un texto instructivo</div>
                   <div class="space-y-2 pt-1">
@@ -12443,12 +12567,12 @@ function formatVideoEmbedUrl(rawUrl) {
                         ${sl.num === 2 ? `<div class="text-[10px] text-emerald-400 font-bold pt-1">● Comprensión</div>` : ''}
                         ${sl.num === 4 ? `<div class="text-[10px] text-emerald-400 font-bold pt-1">● Ejercitación modelada y guiada</div>` : ''}
                         <div onclick="selectM4Slide(${sl.num})"
-                             class="p-1.5 rounded-lg border-2 transition cursor-pointer ${sIdx === sl.num ? 'border-[#3B82F6] bg-white text-slate-900 shadow-sm' : 'border-slate-700 bg-white/95 text-slate-700 opacity-85 hover:opacity-100'}">
+                             class="p-2 rounded-lg border-2 transition cursor-pointer ${sIdx === sl.num ? 'border-[#3B82F6] bg-white text-slate-900 shadow-sm' : 'border-slate-700 bg-white/95 text-slate-700 opacity-85 hover:opacity-100'}">
                           <div class="flex items-center justify-between text-[9px] font-bold mb-1">
                             <span>${sl.num}</span>
                             <span class="px-1.5 py-0.2 rounded bg-blue-50 text-[#2563EB] font-mono">👥 6/10</span>
                           </div>
-                          ${renderSlideMiniaturePreview(sl.num)}
+                          ${renderSlideMiniThumbHTML(sl.num)}
                           <div class="text-[9.5px] font-extrabold mt-1 truncate">${sl.title}</div>
                         </div>
                       </div>
@@ -12457,75 +12581,76 @@ function formatVideoEmbedUrl(rawUrl) {
                 </div>
               ` : ''}
 
-              <!-- Center Teacher Slide Area — Balanced Aspect Ratio on Both Laptops & Large Monitors -->
-              <div id="m4CenterSlideScroll" class="flex-1 p-5 sm:p-8 bg-white relative flex flex-col justify-between overflow-y-auto custom-scroll">
-                ${!m4SimState.fullscreenOn && m4SimState.whiteboardOn ? `
-                  <div class="mx-auto mb-3 px-3.5 py-2 rounded-2xl bg-white border border-slate-200 shadow-xl flex flex-wrap items-center gap-2 z-20 text-xs">
-                    <button type="button" onclick="m4SimState.wbTool='hand'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" title="1. Mano"
-                            class="px-2 py-1 rounded-lg flex items-center gap-0.5 cursor-pointer ${m4SimState.wbTool==='hand'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}">
-                      <i class="fa-regular fa-hand"></i><sup class="text-[8px]">1</sup>
-                    </button>
-                    <button type="button" onclick="m4SimState.wbTool='pointer'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" title="2. Puntero"
-                            class="px-2 py-1 rounded-lg flex items-center gap-0.5 cursor-pointer ${m4SimState.wbTool==='pointer'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}">
-                      <i class="fa-solid fa-arrow-pointer"></i><sup class="text-[8px]">2</sup>
-                    </button>
-                    <button type="button" onclick="m4SimState.wbTool='pencil'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" title="3. Lápiz"
-                            class="px-2 py-1 rounded-lg flex items-center gap-0.5 cursor-pointer ${m4SimState.wbTool==='pencil'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}">
-                      <i class="fa-solid fa-pencil"></i><sup class="text-[8px]">3</sup>
-                    </button>
-                    <button type="button" onclick="m4SimState.wbTool='eraser'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" title="4. Borrador"
-                            class="px-2 py-1 rounded-lg flex items-center gap-0.5 cursor-pointer ${m4SimState.wbTool==='eraser'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}">
-                      <i class="fa-solid fa-eraser"></i><sup class="text-[8px]">4</sup>
-                    </button>
-                    <button type="button" onclick="m4SimState.wbTool='text'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" title="5. Texto"
-                            class="px-2 py-1 rounded-lg flex items-center gap-0.5 font-serif font-extrabold cursor-pointer ${m4SimState.wbTool==='text'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}">
-                      <span>T</span><sup class="text-[8px] font-sans">5</sup>
-                    </button>
-                    <button type="button" onclick="m4SimState.wbTool='line'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" title="6. Línea"
-                            class="px-2 py-1 rounded-lg flex items-center gap-0.5 cursor-pointer ${m4SimState.wbTool==='line'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}">
-                      <i class="fa-solid fa-slash"></i><sup class="text-[8px]">6</sup>
-                    </button>
-                    <label title="7. Imagen" class="px-2 py-1 rounded-lg flex items-center gap-0.5 text-slate-600 hover:bg-slate-100 cursor-pointer">
-                      <input type="file" accept="image/*" onchange="handleM4WbImageUpload(this)" class="hidden">
-                      <i class="fa-regular fa-image"></i><sup class="text-[8px]">7</sup>
-                    </label>
-                    <div class="h-4 w-px bg-slate-200"></div>
-                    ${['#0F172A','#2563EB','#10B981','#FACC15','#EF4444','#EC4899','#F97316'].map(col => `
-                      <button type="button" onclick="m4SimState.wbColor='${col}'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
-                              class="w-4 h-4 rounded-full cursor-pointer ${m4SimState.wbColor===col?'ring-2 ring-offset-1 ring-slate-900':''}" style="background:${col};"></button>
-                    `).join('')}
-                    <button type="button" onclick="clearM4TeacherWhiteboard()" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-bold text-[10px] cursor-pointer">Limpiar</button>
-                  </div>
-                ` : ''}
-
-                <!-- Centered Balanced Slide Box (`max-w-[780px] mx-auto w-full`) so it looks square/proportioned even on wide monitors -->
-                <div id="m4TeacherSlideStage" class="max-w-[780px] mx-auto w-full my-auto space-y-3 transition-transform origin-top relative ${!m4SimState.fullscreenOn && m4SimState.whiteboardOn ? 'rounded-2xl border-2 border-[#3B82F6] p-3' : ''}"
-                     style="transform: scale(${curZoomScale});">
-                  <div class="flex items-center justify-between text-xs text-slate-400">
-                    <span class="font-bold text-slate-500">${curSlideMeta.title}</span>
-                    ${selDetailStuM4 ? `<span class="px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] font-bold">Viendo respuesta de: ${selDetailStuM4.fullName}</span>` : ''}
-                  </div>
-                  ${renderM4TeacherSlideContent(sIdx)}
-                  ${(!m4SimState.fullscreenOn && (m4SimState.whiteboardOn || (m4SimState.wbObjects && m4SimState.wbObjects.length > 0))) ? `
-                    <canvas id="m4TeacherWhiteboardCanvas"
-                            class="absolute inset-0 w-full h-full z-10 ${!m4SimState.whiteboardOn || m4SimState.wbTool==='pointer' ? 'pointer-events-none' : (m4SimState.wbTool==='hand' ? 'cursor-grab active:cursor-grabbing' : (m4SimState.wbTool==='text' ? 'cursor-text' : 'cursor-crosshair'))}"></canvas>
+              <!-- Center Teacher Canvas (Proportional Max-Width Container so it never stretches wide on large monitors) -->
+              <div id="m4CenterSlideScroll" class="flex-1 min-w-0 p-5 sm:p-6 bg-white relative flex flex-col justify-between overflow-y-auto custom-scroll">
+                <div class="max-w-[780px] w-full mx-auto flex-1 flex flex-col justify-between space-y-3">
+                  <!-- Floating 7-Tool Whiteboard Palette -->
+                  ${m4SimState.whiteboardOn && !m4SimState.fullscreenOn ? `
+                    <div class="mx-auto mb-2 px-3.5 py-2 rounded-2xl bg-white border border-slate-200 shadow-xl flex flex-wrap items-center gap-2 z-20 text-xs">
+                      <button type="button" onclick="m4SimState.wbTool='hand'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" title="1. Mano"
+                              class="px-2 py-1 rounded-lg flex items-center gap-0.5 cursor-pointer ${m4SimState.wbTool==='hand'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}">
+                        <i class="fa-regular fa-hand"></i><sup class="text-[8px]">1</sup>
+                      </button>
+                      <button type="button" onclick="m4SimState.wbTool='pointer'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" title="2. Puntero"
+                              class="px-2 py-1 rounded-lg flex items-center gap-0.5 cursor-pointer ${m4SimState.wbTool==='pointer'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}">
+                        <i class="fa-solid fa-arrow-pointer"></i><sup class="text-[8px]">2</sup>
+                      </button>
+                      <button type="button" onclick="m4SimState.wbTool='pencil'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" title="3. Lápiz"
+                              class="px-2 py-1 rounded-lg flex items-center gap-0.5 cursor-pointer ${m4SimState.wbTool==='pencil'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}">
+                        <i class="fa-solid fa-pencil"></i><sup class="text-[8px]">3</sup>
+                      </button>
+                      <button type="button" onclick="m4SimState.wbTool='eraser'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" title="4. Borrador"
+                              class="px-2 py-1 rounded-lg flex items-center gap-0.5 cursor-pointer ${m4SimState.wbTool==='eraser'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}">
+                        <i class="fa-solid fa-eraser"></i><sup class="text-[8px]">4</sup>
+                      </button>
+                      <button type="button" onclick="m4SimState.wbTool='text'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" title="5. Texto"
+                              class="px-2 py-1 rounded-lg flex items-center gap-0.5 font-serif font-extrabold cursor-pointer ${m4SimState.wbTool==='text'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}">
+                        <span>T</span><sup class="text-[8px] font-sans">5</sup>
+                      </button>
+                      <button type="button" onclick="m4SimState.wbTool='line'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" title="6. Línea"
+                              class="px-2 py-1 rounded-lg flex items-center gap-0.5 cursor-pointer ${m4SimState.wbTool==='line'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}">
+                        <i class="fa-solid fa-slash"></i><sup class="text-[8px]">6</sup>
+                      </button>
+                      <label title="7. Imagen" class="px-2 py-1 rounded-lg flex items-center gap-0.5 text-slate-600 hover:bg-slate-100 cursor-pointer">
+                        <input type="file" accept="image/*" onchange="handleM4WbImageUpload(this)" class="hidden">
+                        <i class="fa-regular fa-image"></i><sup class="text-[8px]">7</sup>
+                      </label>
+                      <div class="h-4 w-px bg-slate-200"></div>
+                      ${['#0F172A','#2563EB','#10B981','#FACC15','#EF4444','#EC4899','#F97316'].map(col => `
+                        <button type="button" onclick="m4SimState.wbColor='${col}'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
+                                class="w-4 h-4 rounded-full cursor-pointer ${m4SimState.wbColor===col?'ring-2 ring-offset-1 ring-slate-900':''}" style="background:${col};"></button>
+                      `).join('')}
+                      <button type="button" onclick="clearM4TeacherWhiteboard()" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-bold text-[10px] cursor-pointer">Limpiar</button>
+                    </div>
                   ` : ''}
-                </div>
 
-                ${!m4SimState.fullscreenOn ? `
-                  <div class="max-w-[780px] mx-auto w-full pt-4 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
+                  <!-- Slide Stage with Interactive Freehand Canvas Overlay -->
+                  <div id="m4TeacherSlideStage" class="space-y-3 transition-transform origin-top relative ${m4SimState.whiteboardOn && !m4SimState.fullscreenOn ? 'rounded-2xl border-2 border-[#3B82F6] p-3' : ''}"
+                       style="transform: scale(${curZoomScale});">
+                    <div class="flex items-center justify-between text-xs text-slate-400">
+                      <span class="font-bold text-slate-500">${curSlideMeta.title}</span>
+                      ${selDetailStuM4 ? `<span class="px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] font-bold">Viendo respuesta de: ${selDetailStuM4.fullName}</span>` : ''}
+                    </div>
+                    ${renderM4TeacherSlideContent(sIdx)}
+                    ${(m4SimState.whiteboardOn || (m4SimState.wbObjects && m4SimState.wbObjects.length > 0)) ? `
+                      <canvas id="m4TeacherWhiteboardCanvas"
+                              class="absolute inset-0 w-full h-full z-10 ${!m4SimState.whiteboardOn || m4SimState.wbTool==='pointer' ? 'pointer-events-none' : (m4SimState.wbTool==='hand' ? 'cursor-grab active:cursor-grabbing' : (m4SimState.wbTool==='text' ? 'cursor-text' : 'cursor-crosshair'))}"></canvas>
+                    ` : ''}
+                  </div>
+
+                  <div class="pt-4 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
                     <span>🏷️ Construcción - Producto: Un texto instructivo</span>
                     <span class="px-4 py-1.5 rounded-xl bg-slate-200 text-slate-500 font-bold">Ver resultados</span>
                   </div>
-                ` : ''}
+                </div>
               </div>
 
-              <!-- Right Drawer: Material de referencia (100% Identical to Clase regular en tiempo real) -->
-              ${referenceMaterialDrawerHTML}
+              <!-- Identical Material de referencia Right Drawer -->
+              ${identicalRefDrawerHTML}
 
-              <!-- Right Drawer: Detalle por estudiante 10 -->
+              <!-- Detalle por estudiante 10 Right Drawer -->
               ${!m4SimState.fullscreenOn && !m4SimState.refDrawerOpen && m2SimState.rtStudentDetailOpen ? `
-                <div class="w-56 sm:w-64 bg-white border-l border-slate-200 p-3.5 flex flex-col overflow-hidden shrink-0">
+                <div class="w-[265px] xl:w-[285px] shrink-0 bg-white border-l border-slate-200 p-3.5 flex flex-col overflow-hidden">
                   <div class="space-y-2.5 shrink-0">
                     <div class="flex items-center justify-between">
                       <span class="text-xs font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#10B981]">10</span></span>
@@ -12586,156 +12711,21 @@ function formatVideoEmbedUrl(rawUrl) {
           </div>
         `;
 
-        if (showDualIndependentScreens) {
-          // Independent Side-by-Side Views (just like Práctica 3 / M3: `Vista de docente` | `Vista de estudiante`)
-          const stuActiveNum = m4SimState.syncOn ? sIdx : (m4SimState.stuSlideNum || sIdx);
-          const stuSlidesList = [
-            { num: 1, title: "Detectives de información", time: "01:35", done: false },
-            { num: 2, title: "¡Entendamos las tablas! (1)", time: "00:00", done: false },
-            { num: 3, title: "¡Entendamos las tablas! (2)", time: "00:04", done: false },
-            { num: 4, title: "La tabla del recreo", time: "00:01", done: true },
-            { num: 5, title: "P1", time: "00:00", done: false },
-            { num: 6, title: "P2", time: "00:00", done: false },
-            { num: 7, title: "P3", time: "00:00", done: false },
-            { num: 8, title: "P4", time: "00:00", done: false }
-          ];
-          const slideHasSharedRef = m4SimState.refSaved && stuActiveNum === 3;
-
-          const studentIndependentPaneHTML = `
-            <div class="flex flex-col flex-1 h-full bg-white overflow-hidden relative">
-              ${m4SimState.syncOn ? `
-                <div class="py-1.5 px-3 bg-[#16A34A] text-white text-[11px] font-bold text-center flex items-center justify-center gap-1.5 shrink-0">
-                  <i class="fa-solid fa-rotate text-[10px]"></i>
-                  <span>Modo de clase sincronizada</span>
-                </div>
-              ` : ''}
-
-              ${m4SimState.unlockBannerVisible ? `
-                <div class="py-1.5 px-4 bg-[#111827] text-white text-[11px] font-bold text-center shrink-0 flex items-center justify-center gap-2">
-                  <span>Se ha desbloqueado la pantalla.</span>
-                  <button type="button" onclick="m4SimState.unlockBannerVisible=false; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="text-slate-400 hover:text-white text-xs cursor-pointer">×</button>
-                </div>
-              ` : ''}
-
-              <div class="px-3.5 py-2 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between text-[11px] shrink-0">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="px-2 py-0.5 rounded bg-slate-200/70 text-slate-700 font-semibold">‹ Lista de clases regulares</span>
-                  <span class="font-extrabold text-slate-900">Aprender</span>
-                  <span class="text-slate-500 truncate hidden sm:inline">Clase de Lenguaje – Clase de Lenguaje 6° grado</span>
-                </div>
-                <span class="w-6 h-6 rounded-full bg-[#F97316] text-white font-bold text-[10px] flex items-center justify-center shrink-0">CH</span>
-              </div>
-
-              <div class="flex-1 flex overflow-hidden relative">
-                <!-- Student Left Slide List -->
-                <div class="w-44 bg-white border-r border-slate-200 p-2.5 overflow-y-auto custom-scroll space-y-2 text-[10px] shrink-0">
-                  <div class="px-2 py-1 rounded-full border border-slate-200 text-slate-700 font-bold text-center">
-                    <i class="fa-solid fa-list mr-1"></i>Lista de clases: 1 / 1
-                  </div>
-                  <div class="space-y-0.5">
-                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[9px]"><i class="fa-solid fa-lock-open text-[8px]"></i>En público</span>
-                    <div class="font-extrabold text-slate-900 text-[11px] leading-snug">(1) Construcción - Producto: Un texto instructivo</div>
-                    <div class="text-slate-400 text-[9.5px]">Repaso</div>
-                  </div>
-                  <div class="space-y-1 pt-1 border-t border-slate-100">
-                    ${stuSlidesList.map(st => `
-                      <button type="button" onclick="handleM4StudentSlideClick(${st.num})"
-                              class="w-full px-2 py-1.5 rounded-lg text-left flex items-center gap-1.5 transition cursor-pointer ${stuActiveNum===st.num ? 'bg-blue-50 border border-blue-200 font-bold text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
-                        ${st.done ? '<span class="text-emerald-600 font-bold">✓</span>' : '<span class="w-2.5 h-2.5 rounded-full border border-dashed border-slate-300 shrink-0"></span>'}
-                        <span class="font-mono text-[9px] text-slate-400">${st.time}</span>
-                        <span class="truncate">· ${st.title}</span>
-                      </button>
-                    `).join('')}
-                  </div>
-                </div>
-
-                <!-- Student Center Canvas -->
-                <div id="m4StuIndependentScroll" class="flex-1 p-4 bg-white overflow-y-auto custom-scroll flex flex-col justify-between relative">
-                  <div class="flex items-center justify-between pb-2">
-                    <span class="w-7 h-7 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-layer-group"></i></span>
-                    <div class="flex items-center gap-1.5">
-                      <span class="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-500 flex items-center justify-center text-xs"><i class="fa-solid fa-pen"></i></span>
-                      <button type="button" onclick="m4SimState.stuRefOpen=!m4SimState.stuRefOpen; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
-                              title="Material de referencia"
-                              class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs cursor-pointer ${m4SimState.stuRefOpen ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}">
-                        <i class="fa-solid fa-puzzle-piece"></i>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="my-auto">
-                    ${stuActiveNum === 3 ? renderM4TeacherSlideContent(3) : renderSharedLanguageSlideHTML(1, stuActiveNum, true, '', false, '')}
-                  </div>
-
-                  <div class="pt-2 flex justify-end">
-                    <span class="px-3 py-1 rounded-full bg-white border border-slate-200 shadow-xs text-[10px] font-bold text-slate-700 flex items-center gap-1">
-                      <i class="fa-solid fa-robot text-[#2563EB]"></i> Tutor AI
-                    </span>
-                  </div>
-                </div>
-
-                <!-- Student Reference Material Drawer -->
-                ${m4SimState.stuRefOpen ? `
-                  <div class="w-48 bg-white border-l border-slate-200 p-3 flex flex-col justify-between text-xs shrink-0">
-                    <div class="space-y-2.5">
-                      <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                        <span class="font-extrabold text-slate-900">Material de referencia</span>
-                        <button type="button" onclick="m4SimState.stuRefOpen=false; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
-                      </div>
-                      ${slideHasSharedRef ? `
-                        <div class="p-2 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-                          <div class="font-extrabold text-slate-900 truncate">${m4SimState.refTitle || 'Ejemplo'}</div>
-                          ${m4SimState.refImageDataUrl
-                            ? `<img src="${m4SimState.refImageDataUrl}" alt="${m4SimState.refTitle}" class="w-full max-h-28 object-contain rounded-lg bg-white border border-slate-100">`
-                            : `<div class="h-20 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 text-xl"><i class="fa-regular fa-image"></i></div>`}
-                          <button type="button" onclick="triggerM4StudentImageDownload()"
-                                  class="w-full py-1.5 px-2 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[10.5px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
-                            <i class="fa-solid fa-download text-[9px]"></i>
-                            <span>Guardar imagen como...</span>
-                          </button>
-                        </div>
-                      ` : `
-                        <div class="py-10 text-center space-y-1.5 text-[10.5px] text-slate-400">
-                          <i class="fa-solid fa-magnifying-glass text-base"></i>
-                          <div>No se han añadido materiales de referencia.</div>
-                        </div>
-                      `}
-                    </div>
-                    <span></span>
-                  </div>
-                ` : ''}
-              </div>
-
-              ${m4SimState.lockOn ? `
-                <div class="absolute inset-0 bg-slate-950/75 backdrop-blur-[2px] text-white flex flex-col items-center justify-center p-6 text-center space-y-2.5 z-30 select-none">
-                  <i class="fa-solid fa-lock text-2xl"></i>
-                  <div class="text-sm font-extrabold">Pantalla bloqueada. Presta atención a la pantalla del profesor.</div>
-                </div>
-              ` : ''}
-            </div>
-          `;
-
+        if (showSplitStudent) {
           viewportHTML = `
-            <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 bg-slate-200/80 p-2 flex-1 h-full overflow-hidden">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5 bg-slate-200/80 p-2 flex-1 h-full overflow-hidden">
               <div class="xl:col-span-6 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white">
                 <div class="px-3 py-1.5 bg-[#0B0F17] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0">
                   <span><i class="fa-solid fa-chalkboard-user text-[#60A5FA] mr-1.5"></i>Vista de docente</span>
                   <span class="text-slate-400 font-mono">Profesor Oficial</span>
                 </div>
-                ${teacherModoClasePaneHTML}
+                ${teacherLiveWindowHTML}
               </div>
-
-              <div class="xl:col-span-6 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white">
-                <div class="px-3 py-1.5 bg-[#064E3B] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0">
-                  <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
-                  <span class="text-emerald-200 font-mono">Carlos Hernández Aguilar (CH)</span>
-                </div>
-                ${studentIndependentPaneHTML}
-              </div>
+              ${independentStudentWindowHTML}
             </div>
           `;
         } else {
-          viewportHTML = teacherModoClasePaneHTML;
+          viewportHTML = teacherLiveWindowHTML;
         }
       }
 
@@ -12760,8 +12750,6 @@ function formatVideoEmbedUrl(rawUrl) {
       if (newStuDetailScroll && prevStuDetailScrollTop > 0) newStuDetailScroll.scrollTop = prevStuDetailScrollTop;
       const newRcScroll = document.getElementById('m2RollCallStudentsScroll');
       if (newRcScroll && prevRcScrollTop > 0) newRcScroll.scrollTop = prevRcScrollTop;
-      const newStuPaneScroll = document.getElementById('m4StuIndependentScroll');
-      if (newStuPaneScroll && prevStuPaneScrollTop > 0) newStuPaneScroll.scrollTop = prevStuPaneScrollTop;
 
       if (m4SimState.step === 6 && m4SimState.browserTab === 'modo_clase') {
         requestAnimationFrame(initM4TeacherWhiteboardCanvas);
@@ -12976,7 +12964,6 @@ function formatVideoEmbedUrl(rawUrl) {
           redrawM4TeacherWhiteboard();
           return;
         }
-        // Freehand pencil
         m4WbActiveAction = true;
         m4WbCurrentObj = {
           type: 'stroke',
@@ -13020,7 +13007,6 @@ function formatVideoEmbedUrl(rawUrl) {
         if (m4WbCurrentObj) {
           ensureM4WbObjects();
           m4SimState.wbObjects.push(m4WbCurrentObj);
-          // Validate freehand red circle around "Horario de deportes" on Slide 3
           if (m4WbCurrentObj.type === 'stroke' && m4WbCurrentObj.points.length >= 6) {
             if (m4SimState.selectedSlide !== 3) {
               showSimMistakeToast('Pista: ubícate primero en la slide 3 «¡Entendamos las tablas! (2)» para rodear «Horario de deportes».');
@@ -13052,7 +13038,6 @@ function formatVideoEmbedUrl(rawUrl) {
       m4SimState.activeNav = key;
       if (key === 'realtime') {
         m2SimState.rtStudentDetailOpen = true;
-        m2SimState.rtRefMaterialOpen = false;
         if (m4SimState.step === 4) m4SimState.step = 5;
       }
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
@@ -13064,7 +13049,6 @@ function formatVideoEmbedUrl(rawUrl) {
         m4SimState.syncOn = true;
         m4SimState.syncActivatedOnce = true;
         m4SimState.lockOn = false;
-        m4SimState.unlockBannerVisible = false;
         m4SimState.stuSlideNum = m4SimState.selectedSlide || 1;
         if (m4SimState.selectedSlide === 3) {
           m4SimState.slide3Synced = true;
@@ -13111,14 +13095,11 @@ function formatVideoEmbedUrl(rawUrl) {
         m4SimState.lockActivatedOnce = true;
         m4SimState.syncOn = false;
         m4SimState.whiteboardOn = false;
-        m4SimState.unlockBannerVisible = false;
       } else {
         m4SimState.lockOn = false;
         if (m4SimState.lockActivatedOnce) {
           m4SimState.lockDeactivatedAfterOn = true;
         }
-        // Per specification: after deactivating screen lock, returns to single Teacher View
-        m4SimState.unlockBannerVisible = false;
       }
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
     }
@@ -13174,7 +13155,7 @@ function formatVideoEmbedUrl(rawUrl) {
         return;
       }
       if (!m4SimState.refImageName) {
-        showSimMistakeToast('Haz clic en «Añadir imagen» para seleccionar una imagen antes de guardar.');
+        showSimMistakeToast('Haz clic en «Agregar imagen» para seleccionar una imagen antes de guardar.');
         return;
       }
       clearSimMistakeToast();
@@ -16081,3 +16062,5 @@ function formatVideoEmbedUrl(rawUrl) {
   </script>
 </body>
 </html>
+
+  
