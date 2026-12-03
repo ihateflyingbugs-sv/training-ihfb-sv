@@ -182,6 +182,11 @@
     body { top: 0px !important; position: static !important; }
     .goog-text-highlight { background-color: transparent !important; box-shadow: none !important; }
     #google_translate_element { display: none !important; }
+    #quizQuestionsContainer, #quizQuestionsContainer label, #quizQuestionsContainer input, #quizQuestionsContainer button, #quizQuestionsContainer select, #quizQuestionsContainer textarea {
+      pointer-events: auto !important;
+      position: relative;
+      z-index: 10;
+    }
   </style>
 
   <div id="google_translate_element" style="display:none !important;"></div>
@@ -3738,12 +3743,17 @@ function formatVideoEmbedUrl(rawUrl) {
           { text: "Haz clic en «Iniciar sesión con Google» y elige tu cuenta institucional.", done: m4SimState.step > 2 },
           { text: "Ingresa al aula «6A Clase de Lenguaje» haciendo clic en «Ir al aula >».", done: m4SimState.step > 3 },
           { text: "En «Clase de hoy», haz clic en el botón «Iniciar clase ›».", done: m4SimState.step > 4 },
-          { text: "En «Clase regular en tiempo real», haz clic en «Modo Clase» y confirma «Activar Modo Clase» (se abrirá la pestaña Modo Clase).", done: m4SimState.step === 6 },
-          { text: "Activa «Sincronización: ON», selecciona la slide 3 «¡Entendamos las tablas! (2)» en el panel izquierdo y luego desactívala («Sincronización: OFF»).", done: m4SimState.step === 6 && m4SimState.slide3Synced && m4SimState.syncDeactivatedAfterSlide3 },
-          { text: "Activa «Bloqueo de pantalla: ON» y luego desactívalo («Bloqueo de pantalla: OFF»).", done: m4SimState.step === 6 && m4SimState.lockActivatedOnce && m4SimState.lockDeactivatedAfterOn },
-          { text: "Activa «Pizarra: ON», elige el Lápiz en color rojo y traza a mano un círculo alrededor de «Horario de deportes»; luego desactiva «Pizarra: OFF».", done: m4SimState.step === 6 && m4SimState.wbCircleDrawn && m4SimState.wbDeactivatedAfterDraw },
-          { text: "Abre «Material de referencia» (pieza de rompecabezas), agrega uno con título e imagen, presiona «Guardar» y cierra el menú.", done: m4SimState.step === 6 && m4SimState.refSaved && m4SimState.refClosedAfterSave },
-          { text: "Activa «Pantalla completa» y sal de ella (Esc, X superior o el ícono); luego recorre el Zoom: 125% → 150% → 75% → 100%.", done: m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn && m4SimState.zoomReturned100 }
+          { text: "En «Clase regular en tiempo real», haz clic en «Modo Clase» y confirma «Activar Modo Clase».", done: m4SimState.step === 6 },
+          { text: "Activa «Sincronización: ON» y selecciona la slide 3 «¡Entendamos las tablas! (2)» en el panel izquierdo.", done: m4SimState.step === 6 && m4SimState.slide3Synced },
+          { text: "Apaga «Sincronización: ON» para dejarla en «Sincronización: OFF» antes de continuar.", done: m4SimState.step === 6 && m4SimState.slide3Synced && m4SimState.syncDeactivatedAfterSlide3 },
+          { text: "Activa «Bloqueo de pantalla: ON» para comprobar el bloqueo en la vista del estudiante.", done: m4SimState.step === 6 && m4SimState.lockActivatedOnce },
+          { text: "Apaga «Bloqueo de pantalla: ON» para dejarlo en «Bloqueo de pantalla: OFF».", done: m4SimState.step === 6 && m4SimState.lockActivatedOnce && m4SimState.lockDeactivatedAfterOn },
+          { text: "Activa «Pizarra: ON», selecciona el lápiz rojo y rodea a mano «Horario de deportes».", done: m4SimState.step === 6 && m4SimState.wbCircleDrawn },
+          { text: "Apaga «Pizarra: ON» para dejarla en «Pizarra: OFF».", done: m4SimState.step === 6 && m4SimState.wbCircleDrawn && m4SimState.wbDeactivatedAfterDraw },
+          { text: "Abre «Material de referencia» (pieza de rompecabezas), agrega un recurso con título e imagen y haz clic en «Guardar».", done: m4SimState.step === 6 && m4SimState.refSaved },
+          { text: "Cierra el panel «Material de referencia» (botón × o el ícono de rompecabezas) para continuar.", done: m4SimState.step === 6 && m4SimState.refSaved && m4SimState.refClosedAfterSave },
+          { text: "Activa «Pantalla completa» y luego sal de ella (tecla Esc, botón × superior o el ícono).", done: m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn },
+          { text: "Recorre el botón de Zoom hasta volver a 100% (125% → 150% → 75% → 100%).", done: m4SimState.step === 6 && m4SimState.zoomReturned100 }
         ];
       }
       if (modId === "M5") {
@@ -12087,7 +12097,7 @@ function formatVideoEmbedUrl(rawUrl) {
         const rollCallModalHTML = m2SimState.rtRollCallModalOpen ? `
           <div onclick="m2SimState.rtRollCallModalOpen=false; m2SimState.rtRollCallOpenMenuId=null; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
                class="absolute inset-0 bg-slate-950/50 z-50 flex items-center justify-center p-4">
-            <div onclick="event.stopPropagation(); if(m2SimState.rtRollCallOpenMenuId){m2SimState.rtRollCallOpenMenuId=null; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));}" style="background-color:#FFFFFF;" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
+            <div onclick="event.stopPropagation(); if(m2SimState.rtRollCallOpenMenuId){m2SimState.rtRollCallOpenMenuId=null; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));}" style="background-color:#FFFFFF;" class="w-[92vw] max-w-[440px] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
               <div class="px-5 pt-4 pb-2 border-b border-slate-100 space-y-3 shrink-0">
                 <div class="text-base font-extrabold text-slate-900">Lista de asistencia</div>
                 <div class="flex items-center justify-between gap-2">
@@ -12275,7 +12285,22 @@ function formatVideoEmbedUrl(rawUrl) {
 
             <!-- Student Body -->
             <div class="flex-1 flex overflow-hidden relative">
-              <div class="w-44 bg-white border-r border-slate-200 p-2.5 overflow-y-auto custom-scroll space-y-2 text-[10px] shrink-0 hidden sm:block">
+              <div class="w-12 bg-white border-r border-slate-200 p-1.5 overflow-y-auto custom-scroll space-y-1.5 text-[10px] shrink-0 flex flex-col items-center" title="Panel lateral contraído">
+                <div class="w-8 h-7 rounded-lg border border-slate-200 text-slate-700 font-bold flex items-center justify-center text-[9.5px]" title="Lista de clases: 1 / 1">
+                  <i class="fa-solid fa-list"></i>
+                </div>
+                <div class="space-y-1 pt-1 border-t border-slate-100 w-full">
+                  ${stuSlidesList.map(st => `
+                    <button type="button" onclick="handleM4StudentSlideClick(${st.num})"
+                            title="${st.num}. ${st.title}"
+                            class="w-full py-1.5 rounded-lg text-center flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${stuActiveNum===st.num ? 'bg-blue-50 border border-blue-300 font-extrabold text-[#2563EB]' : 'text-slate-600 hover:bg-slate-50'}">
+                      <span class="font-mono text-[9.5px]">${st.num}</span>
+                      ${st.done ? '<span class="text-emerald-600 text-[8px] leading-none">✓</span>' : ''}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="hidden">
                 <div class="px-2 py-1 rounded-full border border-slate-200 text-slate-700 font-bold text-center">
                   <i class="fa-solid fa-list mr-1"></i>Lista de clases: 1 / 1
                 </div>
@@ -12296,7 +12321,7 @@ function formatVideoEmbedUrl(rawUrl) {
                 </div>
               </div>
 
-              <div class="flex-1 p-3.5 bg-white overflow-y-auto custom-scroll flex flex-col justify-between relative">
+              <div class="flex-1 min-w-0 p-3 bg-white overflow-y-auto custom-scroll flex flex-col justify-between relative">
                 <div class="flex items-center justify-between pb-2">
                   <span class="w-7 h-7 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-layer-group"></i></span>
                   <div class="flex items-center gap-1.5">
@@ -12486,7 +12511,7 @@ function formatVideoEmbedUrl(rawUrl) {
             ${m4SimState.fullscreenOn ? `
               <!-- Literal 100% Edge-to-Edge Fullscreen Overlay Controls (No top toolbar, no borders) -->
               <div style="background-color:rgba(17,24,39,0.92);" class="absolute top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg text-white text-xs font-medium shadow-2xl flex items-center gap-2">
-                <span>global-aidt-base.vercel.app – Para salir de la pantalla completa, presiona</span>
+                <span>Para salir de la pantalla completa, presiona</span>
                 <kbd class="px-1.5 py-0.5 rounded border border-slate-400 bg-slate-800 font-mono text-[11px] font-bold">Esc</kbd>
               </div>
               <button type="button" onclick="exitM4Fullscreen()" title="Salir de pantalla completa"
@@ -12555,9 +12580,20 @@ function formatVideoEmbedUrl(rawUrl) {
 
             <!-- Flex Workspace inside Teacher Live Window (Balanced Proportions on Any Monitor) -->
             <div class="flex-1 flex relative overflow-hidden">
-              <!-- Left Dark Slide Sidebar with Mini-Replicated Class Thumbnails -->
-              ${!m4SimState.fullscreenOn ? `
-                <div id="m4LeftSlidesScroll" class="w-[185px] xl:w-[205px] shrink-0 bg-[#1E232D] text-white p-2.5 space-y-2.5 border-r border-slate-700 overflow-y-auto custom-scroll">
+              <!-- Left Dark Slide Sidebar with Mini-Replicated Class Thumbnails (Auto-collapsed in Dual Split View for balanced proportions) -->
+              ${!m4SimState.fullscreenOn ? (showSplitStudent ? `
+                <div id="m4LeftSlidesScroll" class="w-14 shrink-0 bg-[#1E232D] text-white p-1.5 space-y-1.5 border-r border-slate-700 overflow-y-auto custom-scroll flex flex-col items-center">
+                  <div class="text-[9px] font-mono text-slate-400 py-1 border-b border-slate-700 w-full text-center">6A</div>
+                  ${m4SlidesCatalog.map(sl => `
+                    <button type="button" onclick="selectM4Slide(${sl.num})" title="${sl.num}. ${sl.title}"
+                            class="w-full py-1.5 px-1 rounded-lg border text-center transition cursor-pointer flex flex-col items-center gap-0.5 ${sIdx === sl.num ? 'border-[#3B82F6] bg-white text-slate-900 font-extrabold shadow-xs' : 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700'}">
+                      <span class="font-mono text-[10px]">${sl.num}</span>
+                      <span class="text-[7px] leading-none opacity-75">6/10</span>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : `
+                <div id="m4LeftSlidesScroll" class="w-[165px] lg:w-[195px] shrink-0 bg-[#1E232D] text-white p-2.5 space-y-2.5 border-r border-slate-700 overflow-y-auto custom-scroll">
                   <div class="text-[10px] text-slate-400">Clase de Lenguaje 6° grado</div>
                   <div class="text-[11px] font-bold leading-snug">(1) Construcción - Producto: Un texto instructivo</div>
                   <div class="space-y-2 pt-1">
@@ -12579,7 +12615,7 @@ function formatVideoEmbedUrl(rawUrl) {
                     `).join('')}
                   </div>
                 </div>
-              ` : ''}
+              `) : ''}
 
               <!-- Center Teacher Canvas (Proportional Max-Width Container so it never stretches wide on large monitors) -->
               <div id="m4CenterSlideScroll" class="flex-1 min-w-0 p-5 sm:p-6 bg-white relative flex flex-col justify-between overflow-y-auto custom-scroll">
@@ -13033,7 +13069,24 @@ function formatVideoEmbedUrl(rawUrl) {
       redrawM4TeacherWhiteboard();
     }
 
+    function getM4ActiveStageIndex() {
+      if (!m4SimState.syncDeactivatedAfterSlide3) return 1; // Sincronización ON -> Slide 3 -> OFF
+      if (!m4SimState.lockDeactivatedAfterOn) return 2;    // Bloqueo ON -> OFF
+      if (!m4SimState.wbDeactivatedAfterDraw) return 3;    // Pizarra ON -> Círculo rojo -> OFF
+      if (!m4SimState.refClosedAfterSave) return 4;        // Material de referencia -> Guardar -> Cerrar
+      if (!m4SimState.fullscreenExitedAfterOn) return 5;   // Pantalla completa -> Salir
+      return 6;                                            // Zoom 125% -> 150% -> 75% -> 100%
+    }
+
     function onM4SidebarNav(key) {
+      if (m4SimState.step === 4 && key !== 'hoy' && key !== 'realtime') {
+        showSimMistakeToast('Sigue la indicación actual: en «Clase de hoy», haz clic en el botón «Iniciar clase ›».');
+        return;
+      }
+      if (m4SimState.step === 5 && key !== 'realtime') {
+        showSimMistakeToast('Sigue la indicación actual: en «Clase regular en tiempo real», haz clic en «Modo Clase».');
+        return;
+      }
       clearSimMistakeToast();
       m4SimState.activeNav = key;
       if (key === 'realtime') {
@@ -13044,8 +13097,12 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function toggleM4Sync() {
-      clearSimMistakeToast();
+      if (getM4ActiveStageIndex() !== 1) {
+        showSimMistakeToast('Acción restringida: completa primero la indicación actual en el panel izquierdo.');
+        return;
+      }
       if (!m4SimState.syncOn) {
+        clearSimMistakeToast();
         m4SimState.syncOn = true;
         m4SimState.syncActivatedOnce = true;
         m4SimState.lockOn = false;
@@ -13054,15 +13111,27 @@ function formatVideoEmbedUrl(rawUrl) {
           m4SimState.slide3Synced = true;
         }
       } else {
-        m4SimState.syncOn = false;
-        if (m4SimState.slide3Synced) {
-          m4SimState.syncDeactivatedAfterSlide3 = true;
+        if (!m4SimState.slide3Synced) {
+          showSimMistakeToast('Antes de apagar «Sincronización: ON», selecciona la slide 3 «¡Entendamos las tablas! (2)» en el panel izquierdo.');
+          return;
         }
+        clearSimMistakeToast();
+        m4SimState.syncOn = false;
+        m4SimState.syncDeactivatedAfterSlide3 = true;
       }
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
     }
 
     function selectM4Slide(sNum) {
+      const stg = getM4ActiveStageIndex();
+      if (stg === 1 && !m4SimState.syncOn) {
+        showSimMistakeToast('Primero enciende «Sincronización: ON» antes de cambiar de diapositiva.');
+        return;
+      }
+      if (stg !== 1 && stg !== 3) {
+        showSimMistakeToast('Acción restringida: sigue exactamente la indicación mostrada a la izquierda.');
+        return;
+      }
       clearSimMistakeToast();
       m4SimState.selectedSlide = sNum;
       if (m4SimState.syncOn) {
@@ -13089,6 +13158,10 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function toggleM4Lock() {
+      if (getM4ActiveStageIndex() !== 2) {
+        showSimMistakeToast('Acción restringida: completa primero la indicación actual antes de usar Bloqueo de pantalla.');
+        return;
+      }
       clearSimMistakeToast();
       if (!m4SimState.lockOn) {
         m4SimState.lockOn = true;
@@ -13105,20 +13178,35 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function toggleM4Whiteboard() {
-      clearSimMistakeToast();
+      if (getM4ActiveStageIndex() !== 3) {
+        showSimMistakeToast('Acción restringida: completa primero la indicación actual antes de usar la Pizarra.');
+        return;
+      }
       if (!m4SimState.whiteboardOn) {
+        clearSimMistakeToast();
         m4SimState.whiteboardOn = true;
         m4SimState.lockOn = false;
       } else {
-        m4SimState.whiteboardOn = false;
-        if (m4SimState.wbCircleDrawn) {
-          m4SimState.wbDeactivatedAfterDraw = true;
+        if (!m4SimState.wbCircleDrawn) {
+          showSimMistakeToast('Antes de apagar la Pizarra, rodea a mano «Horario de deportes» con el lápiz rojo.');
+          return;
         }
+        clearSimMistakeToast();
+        m4SimState.whiteboardOn = false;
+        m4SimState.wbDeactivatedAfterDraw = true;
       }
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
     }
 
     function toggleM4RefDrawer() {
+      if (getM4ActiveStageIndex() !== 4) {
+        showSimMistakeToast('Acción restringida: completa primero la indicación actual antes de abrir Material de referencia.');
+        return;
+      }
+      if (m4SimState.refDrawerOpen && !m4SimState.refSaved) {
+        showSimMistakeToast('Primero agrega un material de referencia con título e imagen y presiona «Guardar» antes de cerrar el menú.');
+        return;
+      }
       clearSimMistakeToast();
       m4SimState.whiteboardOn = false;
       m2SimState.rtStudentDetailOpen = false;
@@ -13185,6 +13273,10 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function toggleM4Fullscreen() {
+      if (getM4ActiveStageIndex() !== 5) {
+        showSimMistakeToast('Acción restringida: completa primero la indicación actual antes de usar Pantalla completa.');
+        return;
+      }
       clearSimMistakeToast();
       if (!m4SimState.fullscreenOn) {
         m4SimState.fullscreenOn = true;
@@ -13209,6 +13301,10 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function cycleM4Zoom() {
+      if (getM4ActiveStageIndex() !== 6) {
+        showSimMistakeToast('Acción restringida: completa primero la indicación actual antes de usar el Zoom.');
+        return;
+      }
       clearSimMistakeToast();
       const cur = m4SimState.zoomLevel || 100;
       if (cur === 100) {
@@ -15164,8 +15260,9 @@ function formatVideoEmbedUrl(rawUrl) {
             </div>
             <div class="space-y-2">
               ${(qItem.options || []).map((opt, oIdx) => `
-                <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200 hover:border-[#1A64FF] text-xs cursor-pointer transition">
-                  <input type="radio" name="q_${idx}" value="${oIdx}" class="w-4 h-4 accent-[#1A64FF] cursor-pointer">
+                <label onclick="const r=this.querySelector('input[type=radio]'); if(r){r.checked=true;} this.parentElement.querySelectorAll('label').forEach(l=>{l.classList.remove('border-[#1A64FF]','bg-blue-50/70'); l.classList.add('border-slate-200','bg-white');}); this.classList.remove('border-slate-200','bg-white'); this.classList.add('border-[#1A64FF]','bg-blue-50/70');"
+                       class="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200 hover:border-[#1A64FF] text-xs cursor-pointer transition select-none">
+                  <input type="radio" name="q_${idx}" value="${oIdx}" class="w-4 h-4 accent-[#1A64FF] cursor-pointer shrink-0">
                   <span class="text-slate-800 font-medium">${escapeQuizHtml(opt)}</span>
                 </label>
               `).join('')}
@@ -16062,5 +16159,3 @@ function formatVideoEmbedUrl(rawUrl) {
   </script>
 </body>
 </html>
-
-  
