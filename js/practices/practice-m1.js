@@ -1,4 +1,10 @@
-function onM1DoneClassroomNav() {
+function onM1DoneClassroomNav(key) {
+      if (isPracticeAt100('M1')) {
+        clearSimMistakeToast();
+        m2SimState.activeNav = key || 'hoy';
+        renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'));
+        return;
+      }
       showSimMistakeToast('Haz clic en el botón «Finalizar práctica» para registrar tu avance.');
     }
 
@@ -172,13 +178,13 @@ function onM1DoneClassroomNav() {
       } else {
         viewportHTML = renderClonedAidtClassroomFrame({
           classId: '6A-math',
-          activeNav: 'hoy',
+          activeNav: m2SimState.activeNav || 'hoy',
           sidebarCollapsed: false,
           onNavFn: 'onM1DoneClassroomNav',
           onToggleCollapseJs: "showSimMistakeToast('Haz clic en el botón «Finalizar práctica» para registrar tu avance.')",
           onBackToClassesJs: "m1SimStep=5; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))",
           onLogoutJs: "m1SimStep=3; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))",
-          bodyHTML: renderSharedClaseDeHoyHTML('M1')
+          bodyHTML: (m2SimState.activeNav && m2SimState.activeNav !== 'hoy') ? (m2SimState.activeNav === 'realtime' ? renderM2RealtimeClassroomWorkspace() : renderM2SecondarySubViewHTML(m2SimState.activeNav)) : renderSharedClaseDeHoyHTML('M1')
         });
       }
 
