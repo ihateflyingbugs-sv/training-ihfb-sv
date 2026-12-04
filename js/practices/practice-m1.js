@@ -1,3 +1,6 @@
+// =================================================================================================
+// PRÁCTICA 1 (M1): ACCESO E INICIO DE SESIÓN (100% AISLADA — PLAN 17)
+// =================================================================================================
 function onM1DoneClassroomNav(key) {
       if (isPracticeAt100('M1')) {
         clearSimMistakeToast();
@@ -194,3 +197,12 @@ function onM1DoneClassroomNav(key) {
     // =================================================================================================
     // PRÁCTICA M2: NAVEGACIÓN Y GESTIÓN DE CLASES (CLON EXACTO PÁGINAS 149–158)
     // =================================================================================================
+
+    window.__aidtModuleRenderers['M1'] = renderM1PlatformSimulator;
+    window.__aidtModuleHooks['M1'] = {
+      onHoyStartClass: () => { if (!isPracticeAt100('M1')) showSimMistakeToast('Haz clic en el botón «Finalizar práctica» para registrar tu avance.'); },
+      onHoyContinueClass: () => { if (!isPracticeAt100('M1')) showSimMistakeToast('Haz clic en el botón «Finalizar práctica» para registrar tu avance.'); },
+      onHoyProgressLink: () => { if (isPracticeAt100('M1')) { m2SimState.activeNav = 'progreso'; rerenderActiveClassroomSim(); } else { showSimMistakeToast('Haz clic en el botón «Finalizar práctica» para registrar tu avance.'); } },
+      onHoyScatterClick: () => { if (!isPracticeAt100('M1')) showSimMistakeToast('Haz clic en el botón «Finalizar práctica» para registrar tu avance.'); },
+      onHoyPerfStudentClick: () => { if (!isPracticeAt100('M1')) showSimMistakeToast('Haz clic en el botón «Finalizar práctica» para registrar tu avance.'); }
+    };
