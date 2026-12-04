@@ -72,14 +72,14 @@
         5: "https://aidt.app/class-room/6A-lang/real-time/lesson-1"
       };
 
-      const logoutToLoginJs = "m2SimState.profileMenuOpen=false; m2SimState.step=1; m2SimState.activeNav='hoy'; m2SimState.progressStudentFilter='Toda la clase'; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))";
-      const toggleProfileJs = "m2SimState.profileMenuOpen=!m2SimState.profileMenuOpen; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))";
+      const logoutToLoginJs = "m2SimState.profileMenuOpen=false; m2SimState.step=1; m2SimState.activeNav='hoy'; m2SimState.progressStudentFilter='Toda la clase'; rerenderActiveClassroomSim()";
+      const toggleProfileJs = "m2SimState.profileMenuOpen=!m2SimState.profileMenuOpen; rerenderActiveClassroomSim()";
 
       let viewportHTML = "";
       if (m2SimState.step === 1) {
-        viewportHTML = renderSharedAidtLoginScreen("m2SimState.step=2; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))");
+        viewportHTML = renderSharedAidtLoginScreen("m2SimState.step=2; rerenderActiveClassroomSim()");
       } else if (m2SimState.step === 2) {
-        viewportHTML = renderSharedGoogleAccountChooser("m2SimState.step=3; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))");
+        viewportHTML = renderSharedGoogleAccountChooser("m2SimState.step=3; rerenderActiveClassroomSim()");
       } else if (m2SimState.step === 3) {
         const listThemeMap = {
           basico: { pageBg: 'bg-white', tabBorder: 'border-slate-900 text-slate-900', countText: 'text-emerald-600', btnBorder: 'border-slate-300 text-slate-800 hover:bg-slate-50', orgBadge: 'bg-[#0B0F17] text-white' },
@@ -99,7 +99,7 @@
           { id: "2A-lang", title: "2A Clase de Lenguaje", meta: "2 / - / - / A / Lenguaje / Clase", color: m2SimState.classroomTheme === 'morado' ? "bg-[#9333EA]" : "bg-[#2563EB]" }
         ];
         viewportHTML = `
-          <div onclick="if(m2SimState.profileMenuOpen){m2SimState.profileMenuOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));}" class="${curListTheme.pageBg} flex-1 min-h-full flex flex-col">
+          <div onclick="if(m2SimState.profileMenuOpen){m2SimState.profileMenuOpen=false; rerenderActiveClassroomSim();}" class="${curListTheme.pageBg} flex-1 min-h-full flex flex-col">
             <div class="px-6 py-3 border-b border-slate-200/80 flex items-center justify-between text-xs sticky top-0 bg-white z-20">
               <div class="flex items-center gap-2">
                 <span class="w-6 h-6 rounded-md ${curListTheme.orgBadge} flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg></span>
@@ -126,7 +126,7 @@
               </div>
 
               <div class="flex items-center gap-3">
-                <select onchange="m2SimState.classroomYear=this.value; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-800 bg-white cursor-pointer outline-none focus:border-[#2563EB]">
+                <select onchange="m2SimState.classroomYear=this.value; rerenderActiveClassroomSim()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-800 bg-white cursor-pointer outline-none focus:border-[#2563EB]">
                   <option value="2026" ${yr==='2026'?'selected':''}>2026</option>
                   <option value="2025" ${yr==='2025'?'selected':''}>2025</option>
                 </select>
@@ -147,7 +147,7 @@
                           <div class="text-[11px] text-slate-400 mt-0.5">${c.meta}</div>
                         </div>
                       </div>
-                      <button type="button" onclick="${isTarget ? `clearSimMistakeToast(); m2SimState.activeClassId='${c.id}'; m2SimState.step=4; m2SimState.activeNav='hoy'; m2SimState.visitedHoy=true; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))` : `showSimMistakeToast('Según la indicación, ingresa primero al aula 6A Clase de Lenguaje. Una vez adentro podrás cambiar de materia en el desplegable superior izquierdo.')`}"
+                      <button type="button" onclick="${isTarget ? `clearSimMistakeToast(); m2SimState.activeClassId='${c.id}'; m2SimState.step=4; m2SimState.activeNav='hoy'; m2SimState.visitedHoy=true; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; rerenderActiveClassroomSim()` : `showSimMistakeToast('Según la indicación, ingresa primero al aula 6A Clase de Lenguaje. Una vez adentro podrás cambiar de materia en el desplegable superior izquierdo.')`}"
                               class="px-4 py-2 rounded-xl border ${curListTheme.btnBorder} text-xs font-bold transition shrink-0 cursor-pointer">
                         Ir al aula &nbsp;›
                       </button>
@@ -199,7 +199,7 @@
         const sidebarHTML = m2SimState.sidebarCollapsed ? `
           <div class="w-14 h-full ${curThemeStyle.sidebarBg} border-r flex flex-col justify-between items-center py-3 shrink-0 select-none z-20 transition-colors">
             <div class="space-y-3 flex flex-col items-center w-full">
-              <button type="button" onclick="m2SimState.sidebarCollapsed=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" title="Expandir menú" class="w-9 h-9 rounded-lg hover:bg-black/5 text-slate-600 flex items-center justify-center text-xs cursor-pointer">
+              <button type="button" onclick="m2SimState.sidebarCollapsed=false; rerenderActiveClassroomSim()" title="Expandir menú" class="w-9 h-9 rounded-lg hover:bg-black/5 text-slate-600 flex items-center justify-center text-xs cursor-pointer">
                 <i class="fa-solid fa-angles-right"></i>
               </button>
               <div class="w-8 h-px bg-slate-200/80"></div>
@@ -215,7 +215,7 @@
                 </button>
               `).join('')}
             </div>
-            <button type="button" onclick="m2SimState.step=3; m2SimState.progressStudentFilter='Toda la clase'; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" title="Ir a Lista de Aulas" class="w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 flex items-center justify-center text-xs cursor-pointer">
+            <button type="button" onclick="m2SimState.step=3; m2SimState.progressStudentFilter='Toda la clase'; rerenderActiveClassroomSim()" title="Ir a Lista de Aulas" class="w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 flex items-center justify-center text-xs cursor-pointer">
               <i class="fa-solid fa-house"></i>
             </button>
           </div>
@@ -223,12 +223,12 @@
           <div class="w-56 h-full ${curThemeStyle.sidebarBg} border-r flex flex-col justify-between shrink-0 select-none z-20 transition-colors">
             <div class="p-3 space-y-4 overflow-y-auto custom-scroll">
               <div class="flex items-center justify-between px-2 py-1.5 relative">
-                <button type="button" onclick="event.stopPropagation(); m2SimState.classDropdownOpen=!m2SimState.classDropdownOpen; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                <button type="button" onclick="event.stopPropagation(); m2SimState.classDropdownOpen=!m2SimState.classDropdownOpen; rerenderActiveClassroomSim()"
                         class="flex items-center gap-1 text-xs font-extrabold text-slate-900 truncate hover:text-[#2563EB] cursor-pointer">
                   <span class="truncate">${({ '6A-math': '6A Clase de M...', '6A-lang': '6A Clase de Le...', '2A-math': '2A Clase de M...', '2A-lang': '2A Clase de Le...' })[m2SimState.activeClassId || '6A-lang']}</span>
                   <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-0.5"></i>
                 </button>
-                <button type="button" onclick="m2SimState.sidebarCollapsed=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" title="Contraer menú" class="w-6 h-6 rounded hover:bg-black/5 text-slate-400 hover:text-slate-700 flex items-center justify-center text-xs cursor-pointer">×</button>
+                <button type="button" onclick="m2SimState.sidebarCollapsed=true; rerenderActiveClassroomSim()" title="Contraer menú" class="w-6 h-6 rounded hover:bg-black/5 text-slate-400 hover:text-slate-700 flex items-center justify-center text-xs cursor-pointer">×</button>
                 ${m2SimState.classDropdownOpen ? `
                   <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-1 top-9 z-50 w-48 bg-white rounded-2xl border border-slate-200 shadow-2xl py-1.5 text-xs">
                     ${(m2SimState.classroomYear === '2025' ? [
@@ -240,7 +240,7 @@
                       { id: '2A-math', label: '2A Clase de Matemática' },
                       { id: '2A-lang', label: '2A Clase de Lenguaje' }
                     ]).map(opt => `
-                      <button type="button" onclick="m2SimState.activeClassId='${opt.id}'; m2SimState.classDropdownOpen=false; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+                      <button type="button" onclick="m2SimState.activeClassId='${opt.id}'; m2SimState.classDropdownOpen=false; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; rerenderActiveClassroomSim()"
                               class="w-full px-3.5 py-2 text-left transition cursor-pointer ${m2SimState.activeClassId===opt.id ? 'bg-slate-100 font-extrabold text-slate-900' : 'text-slate-700 hover:bg-slate-50 font-medium'}">
                         ${opt.label}
                       </button>
@@ -271,7 +271,7 @@
             </div>
 
             <div class="p-3 border-t border-slate-200/70 shrink-0">
-              <button type="button" onclick="m2SimState.step=3; m2SimState.progressStudentFilter='Toda la clase'; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))" class="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer">
+              <button type="button" onclick="m2SimState.step=3; m2SimState.progressStudentFilter='Toda la clase'; rerenderActiveClassroomSim()" class="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer">
                 <i class="fa-solid fa-house text-[10px] text-slate-500"></i>
                 <span>Ir a Lista de Aulas</span>
               </button>
@@ -420,7 +420,7 @@
                        class="px-3.5 py-1.5 rounded-full font-bold text-xs cursor-not-allowed opacity-90 shrink-0">
                  Pasar lista
                </button>`
-            : `<button type="button" onclick="m2SimState.rtRollCallModalOpen=true; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'))"
+            : `<button type="button" onclick="m2SimState.rtRollCallModalOpen=true; rerenderActiveClassroomSim()"
                        style="background:linear-gradient(90deg,#A855F7 0%,#3B82F6 100%);"
                        class="px-3.5 py-1.5 rounded-xl text-white font-bold text-xs shadow-2xs hover:opacity-95 transition cursor-pointer shrink-0">
                  Pasar lista
@@ -428,7 +428,7 @@
         ) : '';
 
         const teacherSinglePaneHTML = `
-          <div onclick="if(m2SimState.profileMenuOpen){m2SimState.profileMenuOpen=false; renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));}" class="flex flex-1 h-full overflow-hidden bg-white relative">
+          <div onclick="if(m2SimState.profileMenuOpen){m2SimState.profileMenuOpen=false; rerenderActiveClassroomSim();}" class="flex flex-1 h-full overflow-hidden bg-white relative">
             ${sidebarHTML}
             <div id="m2RightScrollArea" class="flex-1 min-w-0 h-full overflow-y-auto custom-scroll p-4 sm:p-5 bg-[#FBFBFD] space-y-3">
               <div class="flex items-center justify-between gap-2 text-xs border-b border-slate-200/70 pb-2">
@@ -449,7 +449,7 @@
           </div>
         `;
 
-        if (effectiveActiveNav === 'lista_clases') {
+        if (effectiveActiveNav === 'lista_clases' || effectiveActiveNav === 'realtime') {
           viewportHTML = `
             <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 bg-slate-200/80 p-2 flex-1 h-full overflow-hidden">
               <div class="xl:col-span-6 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white">
@@ -465,7 +465,7 @@
                   <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
                   <span class="text-emerald-200 font-mono">Carlos Hernández Aguilar (CH)</span>
                 </div>
-                ${renderM3StudentRightPaneHTML()}
+                ${renderSharedStudentRightPaneHTML()}
               </div>
             </div>
           `;
@@ -554,6 +554,10 @@
       m2SimState.rtRollCallModalOpen = false;
       if (key === 'hoy') m2SimState.visitedHoy = true;
       if (key === 'lista_clases' && m2SimState.continuedPrevClassClicked) m2SimState.editarClaseFromEmptyClicked = true;
+      if (key === 'realtime' && m2SimState.lessonVisibility.u1l1 === 'En público' && m2SimState.realtimeLessonNum === 1) {
+        m2SimState.viewedClass1InRealtime = true;
+        m2SimState.editarClaseFromEmptyClicked = true;
+      }
       clearSimMistakeToast();
       const vp = document.getElementById('practiceStudioViewport');
       rerenderActiveClassroomSim();
@@ -612,7 +616,15 @@
     }
 
     function validateM2StartClass() {
-      
+      if (isPracticeAt100('M2')) {
+        m2SimState.activeNav = 'realtime';
+        rerenderActiveClassroomSim();
+        return;
+      }
+      if (m2SimState.lowestScatterClicked && m2SimState.lowestEvalStudentClicked) {
+        validateM2ContinuePrevClass();
+        return;
+      }
       showSimMistakeToast('En «Resumen de la clase anterior», haz clic en el botón «Continuar ›» para continuar con la clase pendiente.');
     }
 
