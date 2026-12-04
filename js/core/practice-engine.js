@@ -81,12 +81,20 @@
       ]
     };
 
+    function isPracticeAt100(modId) {
+      const m = modId || currentSelectedModuleId;
+      return (simMaxPctByModule[m] || 0) >= 100;
+    }
+
     function showSimMistakeToast(reasonText) {
       const modId = currentSelectedModuleId;
+      if (isPracticeAt100(modId)) {
+        clearSimMistakeToast();
+        return;
+      }
       if (MODULE_EXCLUSIVE_ALLOWED_TOASTS[modId]) {
         const allowed = MODULE_EXCLUSIVE_ALLOWED_TOASTS[modId];
         if (!allowed.includes(reasonText)) {
-          // Block any cross-module toast at the root!
           return;
         }
       }
@@ -232,7 +240,7 @@
       if (modId === "M7") m7SimState = { step: 1, navTab: 'diaria', diariaSubTab: 'escuelas', visitedImpl: false, searchQuery: '', selectedSchool: null, classSearch: '', selectedGroup: null, inGroupPanel: false, panelStudent: 'Toda la clase', inspectedElena: false };
     }
 
-    function getProgressiveChecklistItems(modId) {
+    function _computeRawChecklistItems(modId) {
       if (modId === "M1") {
         return [
           { text: "Abre el navegador Google Chrome.", done: m1SimStep > 1 },
@@ -329,7 +337,15 @@
       return [{ text: "Completa los pasos operativos indicados en el área de trabajo.", done: false }];
     }
 
-    function renderLeftRailProgressiveChecklist(modId) {
+        function getProgressiveChecklistItems(modId) {
+      const rawItems = _computeRawChecklistItems(modId);
+      if ((simMaxPctByModule[modId] || 0) >= 100) {
+        return rawItems.map(it => ({ text: it.text, done: true }));
+      }
+      return rawItems;
+    }
+
+function renderLeftRailProgressiveChecklist(modId) {
       const box = document.getElementById('studioProgressiveChecklist');
       const countEl = document.getElementById('studioStepCountBadge');
       if (!box) return;
