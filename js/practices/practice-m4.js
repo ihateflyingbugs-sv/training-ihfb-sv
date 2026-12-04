@@ -1215,6 +1215,37 @@ function renderM4ClassModeToolsSimulator(container) {
       redrawM4TeacherWhiteboard();
     }
 
+        function getM4StageWrongToolToast(stg) {
+      if (stg === 1) {
+        return !m4SimState.slide3Synced
+          ? 'Activa «Sincronización: ON» y luego dirígete a la Actividad 3.'
+          : 'Desactiva «Sincronización: OFF» antes de continuar.';
+      }
+      if (stg === 2) {
+        return !m4SimState.lockActivatedOnce
+          ? 'Activa «Bloqueo de pantalla: ON» y observa el cambio en la pantalla del estudiante.'
+          : 'Desactiva «Bloqueo de pantalla: OFF» antes de continuar.';
+      }
+      if (stg === 3) {
+        return !m4SimState.wbCircleDrawn
+          ? 'Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título «Horario de deportes».'
+          : 'Desactiva «Pizarra: OFF» antes de continuar.';
+      }
+      if (stg === 4) {
+        if (!m4SimState.refSaved) return 'Abre «Material de referencia», coloca «Ejemplo» en el título, añade una imagen desde tu equipo y presiona «Guardar».';
+        if (!m4SimState.stuRefVerified) return 'Haz clic en el ícono de Material de referencia en la Vista de estudiante para comprobar que recibió el archivo.';
+        return 'Cierra el menú de «Material de referencia» haciendo clic en la ×.';
+      }
+      if (stg === 5) {
+        return !m4SimState.fullscreenActivatedOnce
+          ? 'Activa el ícono de «Pantalla completa» en la barra superior.'
+          : 'Presiona la tecla Esc o haz clic en la × superior para salir de la pantalla completa.';
+      }
+      return !(m4SimState.zoomReached150 || m4SimState.zoomReturned100)
+        ? 'Haz clic en el control de Zoom hasta llevar la Actividad actual al 150%.'
+        : 'Regresa el Zoom de la pantalla al 100% antes de finalizar.';
+    }
+
     function getM4ActiveStageIndex() {
       if (!m4SimState.syncDeactivatedAfterSlide3) return 1; // Sincronización ON -> Slide 3 -> OFF
       if (!m4SimState.lockDeactivatedAfterOn) return 2;    // Bloqueo ON -> OFF
@@ -1251,8 +1282,8 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function toggleM4Sync() {
-      if (getM4ActiveStageIndex() !== 1) {
-        showSimMistakeToast('Activa «Sincronización: ON» y luego dirígete a la Actividad 3.');
+      if (!isPracticeAt100('M4') && getM4ActiveStageIndex() !== 1) {
+        showSimMistakeToast(getM4StageWrongToolToast(getM4ActiveStageIndex()));
         return;
       }
       if (!m4SimState.syncOn) {
@@ -1312,8 +1343,8 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function toggleM4Lock() {
-      if (getM4ActiveStageIndex() !== 2) {
-        showSimMistakeToast('Activa «Bloqueo de pantalla: ON» y observa el cambio en la pantalla del estudiante.');
+      if (!isPracticeAt100('M4') && getM4ActiveStageIndex() !== 2) {
+        showSimMistakeToast(getM4StageWrongToolToast(getM4ActiveStageIndex()));
         return;
       }
       clearSimMistakeToast();
@@ -1332,8 +1363,8 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function toggleM4Whiteboard() {
-      if (getM4ActiveStageIndex() !== 3) {
-        showSimMistakeToast('Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título «Horario de deportes».');
+      if (!isPracticeAt100('M4') && getM4ActiveStageIndex() !== 3) {
+        showSimMistakeToast(getM4StageWrongToolToast(getM4ActiveStageIndex()));
         return;
       }
       if (!m4SimState.whiteboardOn) {
@@ -1353,8 +1384,8 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function toggleM4RefDrawer() {
-      if (getM4ActiveStageIndex() !== 4) {
-        showSimMistakeToast('Abre «Material de referencia», coloca «Ejemplo» en el título, añade una imagen desde tu equipo y presiona «Guardar».');
+      if (!isPracticeAt100('M4') && getM4ActiveStageIndex() !== 4) {
+        showSimMistakeToast(getM4StageWrongToolToast(getM4ActiveStageIndex()));
         return;
       }
       if (m4SimState.refDrawerOpen && !m4SimState.refSaved) {
@@ -1484,8 +1515,8 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function cycleM4Zoom() {
-      if (getM4ActiveStageIndex() !== 6) {
-        showSimMistakeToast('Haz clic en el control de Zoom hasta llevar la Actividad actual al 150%.');
+      if (!isPracticeAt100('M4') && getM4ActiveStageIndex() !== 6) {
+        showSimMistakeToast(getM4StageWrongToolToast(getM4ActiveStageIndex()));
         return;
       }
       clearSimMistakeToast();
