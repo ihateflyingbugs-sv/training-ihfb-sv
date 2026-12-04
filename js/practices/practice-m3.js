@@ -1351,16 +1351,18 @@ function renderM3StudentRightPaneHTML() {
         clearSimMistakeToast();
         m3SimState.attendanceOn = true;
         m3SimState.attendanceHasStarted = true;
-        m3SimState.attendanceTurnedOffAfterOn = false;
+        if (!isPracticeAt100('M3')) m3SimState.attendanceTurnedOffAfterOn = false;
         m3SimState.stuView = 'lista_clases';
       } else {
-        if (m3SimState.luisStatus === 'Asistencia' && m3SimState.deviceReported && !m3SimState.notesWritten) {
-          showSimMistakeToast('Escribe en Notas.');
-          return;
-        }
-        if (m3SimState.luisStatus !== 'Asistencia' || !m3SimState.deviceReported || !m3SimState.notesWritten) {
-          showSimMistakeToast('Actualiza el registro de Alvarado Guerrero, Jake Santiago, reporta su dispositivo y escribe el detalle.');
-          return;
+        if (!isPracticeAt100('M3')) {
+          if (m3SimState.luisStatus === 'Asistencia' && m3SimState.deviceReported && !m3SimState.notesWritten) {
+            showSimMistakeToast('Escribe en Notas.');
+            return;
+          }
+          if (m3SimState.luisStatus !== 'Asistencia' || !m3SimState.deviceReported || !m3SimState.notesWritten) {
+            showSimMistakeToast('Actualiza el registro de Alvarado Guerrero, Jake Santiago, reporta su dispositivo y escribe el detalle.');
+            return;
+          }
         }
         clearSimMistakeToast();
         m3SimState.attendanceOn = false;
@@ -1648,21 +1650,23 @@ function renderM3StudentRightPaneHTML() {
     }
 
     function validateM3AttendanceClose() {
-      if (!m3SimState.attendanceHasStarted) {
-        showSimMistakeToast('Activa primero el botón para registrar la asistencia de forma automática.');
-        return;
-      }
-      if (m3SimState.luisStatus === 'Asistencia' && m3SimState.deviceReported && !m3SimState.notesWritten) {
-        showSimMistakeToast('Escribe en Notas.');
-        return;
-      }
-      if (m3SimState.luisStatus !== 'Asistencia' || !m3SimState.deviceReported || !m3SimState.notesWritten) {
-        showSimMistakeToast('Actualiza el registro de Alvarado Guerrero, Jake Santiago, reporta su dispositivo y escribe el detalle.');
-        return;
-      }
-      if (!m3SimState.attendanceTurnedOffAfterOn) {
-        showSimMistakeToast('Apaga el botón de pasar lista y cierra la ventana.');
-        return;
+      if (!isPracticeAt100('M3')) {
+        if (!m3SimState.attendanceHasStarted) {
+          showSimMistakeToast('Activa primero el botón para registrar la asistencia de forma automática.');
+          return;
+        }
+        if (m3SimState.luisStatus === 'Asistencia' && m3SimState.deviceReported && !m3SimState.notesWritten) {
+          showSimMistakeToast('Escribe en Notas.');
+          return;
+        }
+        if (m3SimState.luisStatus !== 'Asistencia' || !m3SimState.deviceReported || !m3SimState.notesWritten) {
+          showSimMistakeToast('Actualiza el registro de Alvarado Guerrero, Jake Santiago, reporta su dispositivo y escribe el detalle.');
+          return;
+        }
+        if (!m3SimState.attendanceTurnedOffAfterOn) {
+          showSimMistakeToast('Apaga el botón de pasar lista y cierra la ventana.');
+          return;
+        }
       }
       clearSimMistakeToast();
       m3SimState.attendanceModalOpen = false;
