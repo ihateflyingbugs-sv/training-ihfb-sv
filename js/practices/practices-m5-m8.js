@@ -1352,3 +1352,20 @@ function renderM5MonitoringMetricsSimulator(container) {
       }
       closePracticeStudioModal(true);
     }
+
+    window.__aidtModuleRenderers['M5'] = renderM5MonitoringMetricsSimulator;
+    window.__aidtModuleHooks['M5'] = {
+      enableClassModeBtn: true,
+      onOpenRealtimeSlide: () => { m5SimState.activeNav = 'realtime'; },
+      onEnterClassMode: () => {
+        clearSimMistakeToast();
+        if (m5SimState.step === 6) m5SimState.browserTab = 'modo_clase';
+        m5SimState.confirmModalOpen = true;
+        renderM5MonitoringMetricsSimulator(document.getElementById('practiceStudioViewport'));
+      }
+    };
+    window.__aidtModuleRenderers['M6'] = renderM6ClassFlowSimulator;
+    window.__aidtModuleHooks['M6'] = {
+      onOpenRealtimeSlide: () => { m6SimState.activeNav = 'realtime'; }
+    };
+    window.__aidtModuleRenderers['M7'] = renderM7SupervisorSimulator;
