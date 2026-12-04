@@ -1230,11 +1230,11 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function onM4SidebarNav(key) {
-      if (m4SimState.step === 4 && key !== 'hoy' && key !== 'realtime') {
+      if (!isPracticeAt100('M4') && m4SimState.step === 4 && key !== 'hoy' && key !== 'realtime') {
         showSimMistakeToast('En «Clase de hoy», haz clic en el botón «Iniciar clase ›».');
         return;
       }
-      if (m4SimState.step === 5 && key !== 'realtime') {
+      if (!isPracticeAt100('M4') && m4SimState.step === 5 && key !== 'realtime') {
         showSimMistakeToast('Haz clic en el botón «Modo Clase» para ingresar.');
         return;
       }
