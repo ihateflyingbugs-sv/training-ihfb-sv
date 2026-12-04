@@ -3595,11 +3595,63 @@ function formatVideoEmbedUrl(rawUrl) {
       switchTab('practicas');
     }
 
+    function onM3BlockedHoyAction() {
+      showSimMistakeToast('Primero dirígete a la sección «Lista de clases regulares».');
+    }
+
+    function onM4BlockedHoyAction() {
+      showSimMistakeToast('En «Clase de hoy», haz clic en el botón «Iniciar clase ›».');
+    }
+
     function showSimMistakeToast(reasonText) {
       const errBanner = document.getElementById('simMistakeBanner');
       const errMsg = document.getElementById('simMistakeText');
       if (!errBanner || !errMsg) return;
-      errMsg.textContent = reasonText;
+
+      // Strict per-module isolation firewall: never display messages belonging to another practice
+      let sanitizedMsg = String(reasonText || '');
+      const m2OnlySignatures = [
+        'Progreso de los estudiantes',
+        'Desempeño de los estudiantes',
+        'Resumen de la clase anterior',
+        'Construcción - Producto',
+        'Información del aula',
+        'Control de asistencia',
+        'viernes, 27 de noviembre'
+      ];
+      const m3OnlySignatures = [
+        'Conozcamos el litro',
+        'Alvarado Guerrero, Jake Santiago',
+        'pasar lista'
+      ];
+      const m4OnlySignatures = [
+        'Modo Clase',
+        'Sincronización:',
+        'Bloqueo de pantalla:',
+        'Horario de deportes',
+        'Material de referencia',
+        'Pantalla completa'
+      ];
+
+      if (currentSelectedModuleId === 'M1') {
+        if ([...m2OnlySignatures, ...m3OnlySignatures, ...m4OnlySignatures].some(sig => sanitizedMsg.includes(sig))) {
+          sanitizedMsg = 'Haz clic en el botón «Finalizar práctica» para registrar tu avance.';
+        }
+      } else if (currentSelectedModuleId === 'M2') {
+        if ([...m3OnlySignatures, ...m4OnlySignatures].some(sig => sanitizedMsg.includes(sig))) {
+          sanitizedMsg = 'Completa primero las indicaciones pendientes en la Práctica 2.';
+        }
+      } else if (currentSelectedModuleId === 'M3') {
+        if ([...m2OnlySignatures, ...m4OnlySignatures].some(sig => sanitizedMsg.includes(sig))) {
+          sanitizedMsg = 'Primero dirígete a la sección «Lista de clases regulares».';
+        }
+      } else if (currentSelectedModuleId === 'M4') {
+        if ([...m2OnlySignatures, ...m3OnlySignatures].some(sig => sanitizedMsg.includes(sig))) {
+          sanitizedMsg = 'En «Clase de hoy», haz clic en el botón «Iniciar clase ›».';
+        }
+      }
+
+      errMsg.textContent = sanitizedMsg;
       errBanner.classList.remove('hidden');
       errBanner.classList.remove('sim-shake');
       void errBanner.offsetWidth;
@@ -4491,6 +4543,82 @@ function formatVideoEmbedUrl(rawUrl) {
       }
     }
 
+        function renderM1ClaseDeHoyDoneHTML() {
+      const m1Msg = "showSimMistakeToast('Haz clic en el botón «Finalizar práctica» para registrar tu avance.')";
+      return `
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-[#EC4899] text-white flex items-center justify-center text-xs font-mono font-extrabold shadow-xs">○=<br>×≡</div>
+            <div>
+              <h4 class="text-base font-extrabold text-slate-900">Clase de Matemática</h4>
+              <div class="text-[11px] text-slate-500">6° grado, sección "A"</div>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-slate-700">martes, 1 de dic de 2026</span>
+        </div>
+
+        <div style="background: radial-gradient(circle at 92% 65%, rgba(99, 102, 241, 0.22) 0%, rgba(168, 85, 247, 0.09) 32%, #FFFFFF 68%); border: 1.5px solid #3B82F6;" class="p-4 sm:p-5 rounded-2xl shadow-xs flex items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="text-[11px] font-bold text-[#1A64FF] flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#1A64FF]"></span>Clase de hoy</div>
+            <div class="text-[11px] text-slate-400">Repaso</div>
+            <div class="text-base sm:text-lg font-extrabold text-slate-900">(2) 2.8.2.2 Conozcamos el litro como unidad de medida</div>
+            <div class="text-[11px] text-slate-500"><i class="fa-solid fa-tag text-slate-400 mr-1"></i>El litro (L)</div>
+          </div>
+          <button type="button" onclick="${m1Msg}" style="background: linear-gradient(90deg, #A855F7 0%, #3B82F6 100%);" class="px-5 py-2.5 rounded-xl hover:opacity-95 text-white text-xs font-bold shadow-sm transition cursor-pointer shrink-0">
+            Iniciar clase ›
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5 p-4 rounded-2xl bg-white border border-slate-200/80 space-y-2">
+            <div>
+              <div class="text-xs font-extrabold text-slate-900">Progreso general</div>
+              <div class="text-[11px] text-slate-500">Clases Completadas a la fecha: <strong>5 de 10</strong></div>
+            </div>
+            <div class="flex items-center justify-between gap-3 pt-1">
+              <div class="relative w-44 h-28 flex items-end justify-center shrink-0">
+                <svg viewBox="0 0 220 124" class="w-full h-full overflow-visible">
+                  <path d="M 18 108 A 92 92 0 0 1 60 32 L 78 54 A 62 62 0 0 0 48 108 Z" fill="#BAE6FD" stroke="#38BDF8" stroke-width="1"/>
+                  <path d="M 63 30 A 92 92 0 0 1 157 30 L 139 54 A 62 62 0 0 0 81 54 Z" fill="#FED7AA" stroke="#FB923C" stroke-width="1"/>
+                  <path d="M 160 32 A 92 92 0 0 1 190 68 L 162 80 A 62 62 0 0 0 142 54 Z" fill="#FECDD3" stroke="#F43F5E" stroke-width="1"/>
+                  <path d="M 191 71 A 92 92 0 0 1 202 108 L 172 108 A 62 62 0 0 0 163 83 Z" fill="#E5E7EB" stroke="#94A3B8" stroke-width="1"/>
+                </svg>
+                <span class="absolute bottom-1.5 text-xl font-extrabold text-slate-900 tracking-tight">80.1<span class="text-xs font-bold ml-0.5">%</span></span>
+              </div>
+              <div class="space-y-2 text-[11px] text-slate-600 pr-1">
+                <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-[#BAE6FD] border border-[#38BDF8]"></span><span>Completadas <strong class="text-slate-900">0</strong></span></div>
+                <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-[#FED7AA] border border-[#FB923C]"></span><span>En curso <strong class="text-slate-900">0</strong></span></div>
+                <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-[#FECDD3] border border-[#F43F5E]"></span><span>Pendientes <strong class="text-slate-900">0</strong></span></div>
+                <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-slate-200 border border-slate-400"></span><span>Programadas <strong class="text-slate-900">10</strong></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 p-4 rounded-2xl bg-white border border-slate-200/80 flex flex-col justify-between space-y-3">
+            <div class="text-xs font-extrabold text-slate-900">Resumen de la clase anterior</div>
+            <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-1">
+              <span class="text-[10.5px] font-bold text-amber-700">En curso: 20%</span>
+              <div class="text-xs sm:text-sm font-extrabold text-slate-900">(1) 2.8.2.1 Comparemos la capacidad de recipientes</div>
+              <div class="text-[11px] text-slate-500"><i class="fa-solid fa-tag mr-1"></i>Comparación de capacidad <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] ml-1">+1</span></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-600 pt-1">
+              <span>Hay una clase anterior sin completar. ¿Desea continuar y completarla?</span>
+              <button type="button" onclick="${m1Msg}" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#1A64FF] text-white font-bold transition cursor-pointer shrink-0">
+                Continuar ›
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div onclick="${m1Msg}" class="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-3 cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+            <span>Has ingresado correctamente al aula <strong>6A Clase de Matemática (2026)</strong>. Presiona el botón verde <strong>«Finalizar práctica»</strong> en el panel izquierdo para registrar tu avance.</span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderM1PlatformSimulator(container) {
       const mod = ALL_MODULES_MASTER.find(m => m.id === "M1");
       const pctMap = { 1: 0, 2: 20, 3: 45, 4: 70, 5: 90, 6: 100 };
@@ -4655,7 +4783,7 @@ function formatVideoEmbedUrl(rawUrl) {
           onToggleCollapseJs: "showSimMistakeToast('Ya completaste todos los pasos al 100%. Haz clic en «Finalizar práctica» para registrar tu nota.')",
           onBackToClassesJs: "m1SimStep=5; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))",
           onLogoutJs: "m1SimStep=3; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))",
-          bodyHTML: renderSharedClaseDeHoyHTML('M1')
+          bodyHTML: renderM1ClaseDeHoyDoneHTML()
         });
       }
 
@@ -8450,7 +8578,7 @@ function formatVideoEmbedUrl(rawUrl) {
               ${rows.map((r, i) => {
                 const isSelected = highlightLowestId && m2SimState.lowestEvalStudentClicked && r.id === highlightLowestId;
                 return `
-                  <tr onclick="onM2SelectPerformanceStudent('${r.id}')" class="transition cursor-pointer ${isSelected ? 'bg-emerald-50/90 ring-1 ring-emerald-400' : 'hover:bg-slate-50'}">
+                  <tr onclick="${mode === 'M2' ? `onM2SelectPerformanceStudent('${r.id}')` : (mode === 'M3' ? `showSimMistakeToast('Primero dirígete a la sección «Lista de clases regulares».')` : `showSimMistakeToast('En «Clase de hoy», haz clic en el botón «Iniciar clase ›».')`)}" class="transition cursor-pointer ${isSelected ? 'bg-emerald-50/90 ring-1 ring-emerald-400' : 'hover:bg-slate-50'}">
                     <td class="py-2.5 pr-2 font-mono text-[10.5px] text-slate-400">${i + 1}</td>
                     <td class="py-2.5 pr-2">${statusBadgeMap[r.cat]}</td>
                     <td class="py-2.5 pr-3">
@@ -8559,7 +8687,7 @@ function formatVideoEmbedUrl(rawUrl) {
                 </div>
                 <div class="flex items-center justify-between text-[11px] text-slate-600 pt-1">
                   <span>Hay una clase anterior sin completar. ¿Desea continuar y completarla?</span>
-                  <button type="button" onclick="${mode === 'M3' ? "showSimMistakeToast('Revisa tu acción. Primero dirígete a la sección «Lista de clases regulares».')" : "validateM2ContinuePrevClass()"}" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#1A64FF] text-white font-bold transition cursor-pointer shrink-0">
+                  <button type="button" onclick="${mode === 'M2' ? "validateM2ContinuePrevClass()" : (mode === 'M3' ? "showSimMistakeToast('Primero dirígete a la sección «Lista de clases regulares».')" : "showSimMistakeToast('En «Clase de hoy», haz clic en el botón «Iniciar clase ›».')")}" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#1A64FF] text-white font-bold transition cursor-pointer shrink-0">
                     Continuar ›
                   </button>
                 </div>
@@ -8573,7 +8701,7 @@ function formatVideoEmbedUrl(rawUrl) {
                     <span class="font-extrabold text-slate-900 shrink-0">Progreso de los estudiantes</span>
                     <span class="text-[10px] text-slate-400 truncate">Relación entre el c...</span>
                   </div>
-                  <button type="button" onclick="${mode === 'M3' ? "onM3SidebarNav('progreso')" : "onM2SidebarNav('progreso')"}" class="text-[10.5px] text-slate-500 hover:text-slate-900 shrink-0 cursor-pointer">Ver progreso detallado ›</button>
+                  <button type="button" onclick="${mode === 'M2' ? "onM2SidebarNav('progreso')" : (mode === 'M3' ? "showSimMistakeToast('Primero dirígete a la sección «Lista de clases regulares».')" : "showSimMistakeToast('En «Clase de hoy», haz clic en el botón «Iniciar clase ›».')")}" class="text-[10.5px] text-slate-500 hover:text-slate-900 shrink-0 cursor-pointer">Ver progreso detallado ›</button>
                 </div>
 
                 <div class="flex items-center pt-1">
@@ -8600,7 +8728,7 @@ function formatVideoEmbedUrl(rawUrl) {
                         const isLowPicked = d.low && m2SimState.lowestScatterClicked;
                         const tooltipPos = d.y > 55 ? 'left-5 bottom-2' : 'left-5 top-2';
                         return `
-                          <div onclick="onM2ClickScatterDot('${d.id}')" class="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 hover:z-50" style="left:${d.x}%; top:${d.y}%;">
+                          <div onclick="${mode === 'M2' ? `onM2ClickScatterDot('${d.id}')` : (mode === 'M3' ? `showSimMistakeToast('Primero dirígete a la sección «Lista de clases regulares».')` : `showSimMistakeToast('En «Clase de hoy», haz clic en el botón «Iniciar clase ›».')`)}" class="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 hover:z-50" style="left:${d.x}%; top:${d.y}%;">
                             <div class="w-4 h-4 rounded-full transition ${isLowPicked ? 'bg-purple-600 border-2 border-purple-900 ring-4 ring-purple-300 scale-125' : 'bg-purple-400/45 border-2 border-purple-500 group-hover:bg-purple-600 group-hover:scale-125'}"></div>
                             <div style="background-color:#FFFFFF;" class="hidden group-hover:block absolute ${tooltipPos} z-50 w-56 p-3 rounded-2xl bg-white opacity-100 border border-slate-200 shadow-[0_12px_32px_rgba(15,23,42,0.22)] text-[11px] space-y-1.5 pointer-events-none">
                               <div class="flex items-center gap-2 font-bold text-slate-900">
@@ -8631,12 +8759,12 @@ function formatVideoEmbedUrl(rawUrl) {
                   <p class="text-[10.5px] text-slate-600 mt-0.5">El avance reciente de las clases difiere un poco del flujo recomendado.</p>
                 </div>
                 <div id="m2ObsTabsScrollBar" style="overflow-x:auto; scrollbar-width:thin;" class="flex items-center gap-1.5 border-b border-slate-200 pb-2 text-[10.5px] font-bold whitespace-nowrap">
-                  <button type="button" data-obs-tab="total" onclick="event.preventDefault(); onM2SelectObsTab('total')" class="px-2.5 py-1 rounded-full transition cursor-pointer shrink-0 ${m2SimState.selectedObsTab==='total' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}">Total 10</button>
-                  <button type="button" data-obs-tab="revisión" onclick="event.preventDefault(); onM2SelectObsTab('revisión')" class="px-2.5 py-1 rounded-full transition cursor-pointer shrink-0 ${m2SimState.selectedObsTab==='revisión' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1"></span>Revisión inmediata 2</button>
-                  <button type="button" data-obs-tab="atención" onclick="event.preventDefault(); onM2SelectObsTab('atención')" class="px-2.5 py-1 rounded-full transition cursor-pointer shrink-0 ${m2SimState.selectedObsTab==='atención' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-orange-500 mr-1"></span>Requiere atención 1</button>
-                  <button type="button" data-obs-tab="observación" onclick="event.preventDefault(); onM2SelectObsTab('observación')" class="px-2.5 py-1 rounded-full transition cursor-pointer shrink-0 ${m2SimState.selectedObsTab==='observación' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-amber-400 mr-1"></span>Requiere observación 1</button>
-                  <button type="button" data-obs-tab="evaluación" onclick="event.preventDefault(); onM2SelectObsTab('evaluación')" class="px-2.5 py-1 rounded-full transition cursor-pointer shrink-0 ${m2SimState.selectedObsTab==='evaluación' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-flex w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-500 items-center justify-center text-[8px] mr-1"><i class="fa-solid fa-comment-dots"></i></span>Evaluación en espera 2</button>
-                  <button type="button" data-obs-tab="sin_problemas" onclick="event.preventDefault(); onM2SelectObsTab('sin_problemas')" class="px-2.5 py-1 rounded-full transition cursor-pointer shrink-0 ${m2SimState.selectedObsTab==='sin_problemas' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>Sin problemas 4</button>
+                  <button type="button" data-obs-tab="total" onclick="event.preventDefault(); ${mode === 'M2' ? 'onM2SelectObsTab' : (mode === 'M3' ? 'onM3BlockedHoyAction' : 'onM4BlockedHoyAction')}('total')" class="px-2.5 py-1 rounded-full transition cursor-pointer shrink-0 ${m2SimState.selectedObsTab==='total' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}">Total 10</button>
+                  <button type="button" data-obs-tab="revisión" onclick="event.preventDefault(); ${mode === 'M2' ? 'onM2SelectObsTab' : (mode === 'M3' ? 'onM3BlockedHoyAction' : 'onM4BlockedHoyAction')}('revisión')" class="px-2.5 py-1 rounded-full transition cursor-pointer shrink-0 ${m2SimState.selectedObsTab==='revisión' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1"></span>Revisión inmediata 2</button>
+                  <button type="button" data-obs-tab="atención" onclick="event.preventDefault(); ${mode === 'M2' ? 'onM2SelectObsTab' : (mode === 'M3' ? 'onM3BlockedHoyAction' : 'onM4BlockedHoyAction')}('atención')" class="px-2.5 py-1 rounded-full transition cursor-pointer shrink-0 ${m2SimState.selectedObsTab==='atención' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-orange-500 mr-1"></span>Requiere atención 1</button>
+                  <button type="button" data-obs-tab="observación" onclick="event.preventDefault(); ${mode === 'M2' ? 'onM2SelectObsTab' : (mode === 'M3' ? 'onM3BlockedHoyAction' : 'onM4BlockedHoyAction')}('observación')" class="px-2.5 py-1 rounded-full transition cursor-pointer shrink-0 ${m2SimState.selectedObsTab==='observación' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-amber-400 mr-1"></span>Requiere observación 1</button>
+                  <button type="button" data-obs-tab="evaluación" onclick="event.preventDefault(); ${mode === 'M2' ? 'onM2SelectObsTab' : (mode === 'M3' ? 'onM3BlockedHoyAction' : 'onM4BlockedHoyAction')}('evaluación')" class="px-2.5 py-1 rounded-full transition cursor-pointer shrink-0 ${m2SimState.selectedObsTab==='evaluación' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-flex w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-500 items-center justify-center text-[8px] mr-1"><i class="fa-solid fa-comment-dots"></i></span>Evaluación en espera 2</button>
+                  <button type="button" data-obs-tab="sin_problemas" onclick="event.preventDefault(); ${mode === 'M2' ? 'onM2SelectObsTab' : (mode === 'M3' ? 'onM3BlockedHoyAction' : 'onM4BlockedHoyAction')}('sin_problemas')" class="px-2.5 py-1 rounded-full transition cursor-pointer shrink-0 ${m2SimState.selectedObsTab==='sin_problemas' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}"><span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>Sin problemas 4</button>
                 </div>
                 ${obsDataMap[m2SimState.selectedObsTab] || obsDataMap['revisión']}
               </div>
@@ -9735,6 +9863,7 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function onM2ClickScatterDot(studentId) {
+      if (currentSelectedModuleId !== 'M2') return;
       if (studentId === 'hernandez') {
         clearSimMistakeToast();
         m2SimState.lowestScatterClicked = true;
@@ -9745,6 +9874,7 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function onM2SelectObsTab(tabKey) {
+      if (currentSelectedModuleId !== 'M2') return;
       if (currentSelectedModuleId === 'M2' && !m2SimState.lowestScatterClicked) {
         showSimMistakeToast('Completa primero la indicación anterior en «Progreso de los estudiantes».');
         return;
@@ -9765,6 +9895,7 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function onM2SelectPerformanceStudent(studentId) {
+      if (currentSelectedModuleId !== 'M2') return;
       if (currentSelectedModuleId === 'M2' && !m2SimState.lowestScatterClicked) {
         showSimMistakeToast('Completa primero la indicación anterior en «Progreso de los estudiantes».');
         return;
@@ -9783,10 +9914,12 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
     function validateM2StartClass() {
+      if (currentSelectedModuleId !== 'M2') return;
       showSimMistakeToast('En «Resumen de la clase anterior», haz clic en el botón «Continuar ›» para continuar con la clase pendiente.');
     }
 
     function validateM2ContinuePrevClass() {
+      if (currentSelectedModuleId !== 'M2') return;
       if (!m2SimState.lowestScatterClicked) {
         showSimMistakeToast('Pista: primero revisa «Progreso de los estudiantes» en «Clase de hoy» e identifica en el gráfico al estudiante con menor tasa de aciertos.');
         return;
