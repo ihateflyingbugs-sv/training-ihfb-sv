@@ -1,3 +1,6 @@
+// =================================================================================================
+// PRÁCTICA 4 (M4): FUNCIONES EN MODO CLASE (100% AISLADA — PLAN 17)
+// =================================================================================================
 function renderM4ClassModeToolsSimulator(container) {
       const prevRightScrollTop = (document.getElementById('m2RightScrollArea') || {}).scrollTop || 0;
       const prevLeftSlideScrollTop = (document.getElementById('m4LeftSlidesScroll') || {}).scrollTop || 0;
@@ -1549,3 +1552,20 @@ function renderM4ClassModeToolsSimulator(container) {
         // =================================================================================================
     // PRÁCTICA M5: MONITOREO Y MÉTRICAS DEL AULA (100% CLONADA SOBRE LA PLATAFORMA AIDT)
     // =================================================================================================
+
+    window.__aidtModuleRenderers['M4'] = renderM4ClassModeToolsSimulator;
+    window.__aidtModuleHooks['M4'] = {
+      enableClassModeBtn: true,
+      onHoyStartClass: () => startM4TodayClass(),
+      onHoyContinueClass: () => { if (!isPracticeAt100('M4')) showSimMistakeToast('En «Clase de hoy», haz clic en el botón «Iniciar clase ›».'); },
+      onHoyProgressLink: () => onM4SidebarNav('progreso'),
+      onHoyScatterClick: () => {},
+      onHoyPerfStudentClick: () => {},
+      onOpenRealtimeSlide: () => { m4SimState.activeNav = 'realtime'; },
+      onEnterClassMode: () => {
+        clearSimMistakeToast();
+        if (m4SimState.step === 6) m4SimState.browserTab = 'modo_clase';
+        m4SimState.confirmModalOpen = true;
+        renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
+      }
+    };
