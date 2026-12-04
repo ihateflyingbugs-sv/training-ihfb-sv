@@ -193,7 +193,7 @@
                           class="w-full px-3 py-1.5 text-left hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 cursor-pointer">
                     <span class="w-2 h-2 rounded-full bg-slate-400"></span>Comprobar
                   </button>
-                  <button type="button" onclick="m3SimState.luisStatus='Ausente'; showSimMistakeToast('Revisa que el estado de asistencia sea correcto.'); m3SimState.luisMenuOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                  <button type="button" onclick="m3SimState.luisStatus='Ausente'; showSimMistakeToast('Selecciona el estado de asistencia correcto.'); m3SimState.luisMenuOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
                           class="w-full px-3 py-1.5 text-left hover:bg-amber-50 text-amber-700 font-semibold flex items-center gap-2 cursor-pointer">
                     <span class="w-2 h-2 rounded-full bg-amber-500"></span>Ausente
                   </button>
@@ -278,7 +278,7 @@
       if (newAiModalM3 && prevAiModalTopM3 > 0) newAiModalM3.scrollTop = prevAiModalTopM3;
       if (m3SimState.stuWhiteboardOpen) { requestAnimationFrame(initM3StudentWhiteboardCanvas); }
       if (m3SimState.step === 5 && m3SimState.stuView === 'aprender' && !m3StudentTimerInterval) {
-        startM3StudentExerciseTimer();
+        startSharedStudentExerciseTimer();
       }
     }
 
@@ -288,14 +288,21 @@
         return;
       }
       if (key === 'realtime' && m3SimState.step < 5) {
+        if ((m2SimState.lessonVisibility.u1l2 || 'Privado') === 'En público') {
+          clearSimMistakeToast();
+          m3SimState.step = 5;
+          m3SimState.activeNav = 'realtime';
+          m3SimState.stuLessonNum = 2;
+          m2SimState.realtimeLessonNum = 2;
+          m2SimState.realtimeSlideIdx = 1;
+          rerenderActiveClassroomSim();
+          return;
+        }
         if (m3SimState.activeNav !== 'lista_clases') {
           showSimMistakeToast('Primero dirígete a la sección «Lista de clases regulares».');
           return;
-        } else if ((m2SimState.lessonVisibility.u1l2 || 'Privado') !== 'En público') {
-          showSimMistakeToast('Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.');
-          return;
         } else {
-          showSimMistakeToast('Ingresa a la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».');
+          showSimMistakeToast('Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.');
           return;
         }
       }
