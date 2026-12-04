@@ -1,0 +1,152 @@
+html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      top: 0px !important;
+      margin-top: 0px !important;
+      position: static !important;
+      background-color: #EBF0F7;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    html {
+      font-size: clamp(13.5px, 0.22vw + 12.6px, 15.5px);
+    }
+    h1, h2, h3, h4, .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    .modal-glass {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .pro-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03), 0 8px 24px -6px rgba(15, 23, 42, 0.04);
+    }
+
+    .pro-input {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      font-size: 13.5px;
+      color: #0F172A;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pro-input:focus {
+      outline: none;
+      border-color: #1A64FF;
+      box-shadow: 0 0 0 3px rgba(26, 100, 255, 0.12);
+    }
+
+    .tri-hairline {
+      height: 1px;
+      background: rgba(148, 163, 184, 0.28);
+    }
+
+    #appSidebar {
+      transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s ease;
+    }
+    #appSidebar.sidebar-collapsed {
+      width: 4.75rem;
+    }
+    #appSidebar.sidebar-collapsed .sb-hide {
+      display: none !important;
+    }
+    #appSidebar.sidebar-collapsed .sb-center {
+      justify-content: center !important;
+      padding-left: 0.5rem !important;
+      padding-right: 0.5rem !important;
+    }
+    #appSidebar.sidebar-collapsed .nav-btn {
+      justify-content: center !important;
+      padding-left: 0.65rem !important;
+      padding-right: 0.65rem !important;
+    }
+    /* Floating Tooltip Balloons ("globos") when sidebar is collapsed */
+    #appSidebar.sidebar-collapsed .nav-item-wrap:hover .sb-balloon {
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: translateX(0) !important;
+    }
+    /* Hover flyout sub-tab for Modules list */
+    .modules-hover-wrap:hover .modules-flyout-menu {
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: translateX(0) !important;
+    }
+
+    @keyframes simErrorShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    @keyframes aidtDrawerSlideIn {
+      0% { opacity: 0.4; transform: translateX(-100%); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+    .aidt-drawer-slide-in {
+      animation: aidtDrawerSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .sim-shake {
+      animation: simErrorShake 0.35s ease-in-out;
+    }
+
+    @keyframes subtleFinishPulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.32); }
+      50% { opacity: 0.72; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0); }
+    }
+    .btn-finish-practice-subtle {
+      animation: subtleFinishPulse 1.8s ease-in-out infinite;
+    }
+    @keyframes prominentFinishBounceGlow {
+      0%, 100% {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75), 0 10px 25px -5px rgba(16, 185, 129, 0.5);
+      }
+      50% {
+        transform: scale(1.035) translateY(-2px);
+        opacity: 0.85;
+        box-shadow: 0 0 0 8px rgba(16, 185, 129, 0), 0 14px 30px -4px rgba(16, 185, 129, 0.75);
+      }
+    }
+    .btn-finish-practice-prominent {
+      animation: prominentFinishBounceGlow 1.15s ease-in-out infinite;
+    }
+
+    /* Suppress Google Translate Top Banner */
+    .goog-te-banner-frame,
+    .goog-te-banner-frame.skiptranslate,
+    iframe.goog-te-banner-frame,
+    iframe.skiptranslate,
+    .VIpgJd-ZVi9od-ORHb-OEVmcd,
+    .VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+    .VIpgJd-ZVi9od-l4eHX-hSRGPd,
+    #goog-gt-tt,
+    .goog-te-balloon-frame,
+    .goog-tooltip,
+    .goog-tooltip:hover {
+      display: none !important;
+      visibility: hidden !important;
+      height: 0px !important;
+      width: 0px !important;
+      max-height: 0px !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      position: fixed !important;
+      top: -9999px !important;
+    }
+    body { top: 0px !important; position: static !important; }
+    .goog-text-highlight { background-color: transparent !important; box-shadow: none !important; }
+    #google_translate_element { display: none !important; }
+    #quizQuestionsContainer, #quizQuestionsContainer label, #quizQuestionsContainer input, #quizQuestionsContainer button, #quizQuestionsContainer select, #quizQuestionsContainer textarea {
+      pointer-events: auto !important;
+      position: relative;
+      z-index: 10;
+    }
