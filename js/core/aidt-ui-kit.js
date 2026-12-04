@@ -145,7 +145,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
             m2SimState.rtAudioProgressPct = 0;
             if (m2AudioTimerInterval) { clearInterval(m2AudioTimerInterval); m2AudioTimerInterval = null; }
             const vp = document.getElementById('practiceStudioViewport');
-            if (vp) renderM2NavigationSimulator(vp);
+            if (vp) rerenderActiveClassroomSim();
           };
           m2SimState.rtAudioPlaying = true;
           m2AudioTimerInterval = setInterval(() => {
@@ -157,7 +157,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
             if (rangeEl) rangeEl.value = Math.round(m2SimState.rtAudioProgressPct);
             if (timeEl) timeEl.textContent = `0:${String(secs).padStart(2, '0')} / 0:34`;
           }, 900);
-          renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+          rerenderActiveClassroomSim();
           window.speechSynthesis.speak(utter);
         };
         if ((window.speechSynthesis.getVoices() || []).length === 0) {
@@ -170,7 +170,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
         }
       } else {
         m2SimState.rtAudioPlaying = true;
-        renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+        rerenderActiveClassroomSim();
       }
     }
 
@@ -179,7 +179,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         if (m2AudioTimerInterval) { clearInterval(m2AudioTimerInterval); m2AudioTimerInterval = null; }
         m2SimState.rtAudioPlaying = false;
-        renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+        rerenderActiveClassroomSim();
         return;
       }
       startSharedAudioSpeechAtPct(m2SimState.rtAudioProgressPct >= 98 ? 0 : (m2SimState.rtAudioProgressPct || 0));
@@ -191,7 +191,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       if (m2SimState.rtAudioPlaying) {
         startSharedAudioSpeechAtPct(target);
       } else {
-        renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+        rerenderActiveClassroomSim();
       }
     }
 
@@ -205,7 +205,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       const reader = new FileReader();
       reader.onload = (ev) => {
         m2SimState.classCoverPreviewDataUrl = ev.target.result || '';
-        renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+        rerenderActiveClassroomSim();
       };
       reader.readAsDataURL(file);
     }
@@ -229,19 +229,19 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       const reader = new FileReader();
       reader.onload = (ev) => {
         m2SimState.rtRefDraftDataUrl = ev.target.result || '';
-        renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+        rerenderActiveClassroomSim();
       };
       reader.readAsDataURL(file);
     }
 
     function triggerM2RefToast(typeKey) {
       m2SimState.rtRefToastType = typeKey;
-      renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+      rerenderActiveClassroomSim();
       setTimeout(() => {
         if (m2SimState.rtRefToastType === typeKey) {
           m2SimState.rtRefToastType = null;
           const vp = document.getElementById('practiceStudioViewport');
-          if (vp) renderM2NavigationSimulator(vp);
+          if (vp) rerenderActiveClassroomSim();
         }
       }, 3600);
     }
@@ -306,7 +306,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       m2SimState.rtRefDraftFileSize = item.fileSize || '';
       m2SimState.rtRefDraftFileType = item.fileType || '';
       m2SimState.rtRefDraftDataUrl = item.dataUrl || '';
-      renderM2NavigationSimulator(document.getElementById('practiceStudioViewport'));
+      rerenderActiveClassroomSim();
     }
 
     function confirmDeleteM2ReferenceMaterial() {
@@ -6352,3 +6352,10 @@ function renderSharedStudentRightPaneHTML() {
         </div>
       `;
     }
+
+    window.renderM3StudentRightPaneHTML = renderSharedStudentRightPaneHTML;
+    window.startM3StudentExerciseTimer = startSharedStudentExerciseTimer;
+    window.selectM3StudentSlide = selectSharedStudentSlide;
+    window.selectM3StudentAnswer = selectSharedStudentAnswer;
+    window.revealM3StudentResult = revealSharedStudentResult;
+    window.sendM3StudentTutorial = sendSharedStudentTutorial;
