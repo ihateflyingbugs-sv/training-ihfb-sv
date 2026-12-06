@@ -1628,7 +1628,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${curSlideObj.isSummary ? '' : `
-                  <button type="button" onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onEnterClassMode){window.__aidtModuleHooks[currentSelectedModuleId].onEnterClassMode();} renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));} else if(currentSelectedModuleId==='M5'){clearSimMistakeToast(); m5SimState.confirmModalOpen=true; renderM5MonitoringMetricsSimulator(document.getElementById('practiceStudioViewport'));}"
+                  <button type="button" onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onEnterClassMode){window.__aidtModuleHooks[currentSelectedModuleId].onEnterClassMode();} else if(currentSelectedModuleId==='M5'){clearSimMistakeToast(); m5SimState.confirmModalOpen=true; renderM5MonitoringMetricsSimulator(document.getElementById('practiceStudioViewport'));}"
                           class="px-3 py-1 rounded-lg border border-slate-200 bg-white ${window.__aidtModuleHooks[currentSelectedModuleId]?.enableClassModeBtn ? 'hover:border-[#2563EB] hover:bg-blue-50/60 cursor-pointer' : ''} text-slate-700 font-semibold shadow-2xs flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-rotate text-slate-400"></i>
                     <span>Modo Clase</span>
