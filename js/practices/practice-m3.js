@@ -71,7 +71,7 @@ window.__aidtPracticeConfigs.M3 = {
       id: 11,
       instruccion: 'Haz clic en «Finalizar práctica».',
       revisionDefault: 'Haz clic en "Finalizar práctica".',
-      isDone: () => isPracticeAt100('M3') && !!ensureProgressEntry('M3').practiceCompleted
+      isDone: () => isPracticeAt100('M3')
     }
   ]
 };
