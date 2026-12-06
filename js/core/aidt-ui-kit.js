@@ -4114,7 +4114,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                     { id: '2A-math', label: '2A Clase de Matemática' },
                     { id: '2A-lang', label: '2A Clase de Lenguaje' }
                   ]).map(opt => `
-                    <button type="button" onclick="if('${opt.id}' !== m2SimState.activeClassId){ showSimMistakeToast('Permanece en el aula asignada para esta práctica.'); m2SimState.classDropdownOpen=false; rerenderActiveClassroomSim(); return; } m2SimState.classDropdownOpen=false; rerenderActiveClassroomSim()"
+                    <button type="button" onclick="if(!isPracticeAt100() && '${opt.id}' !== m2SimState.activeClassId){ showSimMistakeToast('Permanece en el aula asignada para esta práctica.'); m2SimState.classDropdownOpen=false; rerenderActiveClassroomSim(); return; } m2SimState.classDropdownOpen=false; rerenderActiveClassroomSim()"
                             class="w-full px-3.5 py-2 text-left transition cursor-pointer ${classId===opt.id ? 'bg-slate-100 font-extrabold text-slate-900' : 'text-slate-700 hover:bg-slate-50 font-medium'}">
                       ${opt.label}
                     </button>
