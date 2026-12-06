@@ -1,4 +1,89 @@
 // =================================================================================================
+// CONFIGURACIÓN EDITABLE DE ADMINISTRADOR — PRÁCTICA 2 (M2)
+// Edita aquí los textos de "instruccion" o "revisionDefault" sin tocar la lógica interna.
+// =================================================================================================
+window.__aidtPracticeConfigs = window.__aidtPracticeConfigs || {};
+window.__aidtPracticeConfigs.M2 = {
+  id: 'M2',
+  title: 'Navegación y Gestión de Clases',
+  steps: [
+    {
+      id: 1,
+      instruccion: 'Inicia sesión en la plataforma.',
+      revisionDefault: 'Haz clic en el botón "Iniciar sesión con Google".',
+      isDone: () => m2SimState.step > 1
+    },
+    {
+      id: 2,
+      instruccion: 'En la ventana de selección, elige la cuenta institucional para acceder a la plataforma.',
+      revisionDefault: 'Selecciona tu cuenta institucional para acceder a la plataforma.',
+      isDone: () => m2SimState.step > 2
+    },
+    {
+      id: 3,
+      instruccion: 'Ingresa al aula 6A Clase de Lenguaje.',
+      revisionDefault: 'Ingresa al aula "6A Clase de Lenguaje" en la opción "Ir al aula".',
+      isDone: () => m2SimState.step >= 4 && m2SimState.activeClassId === '6A-lang'
+    },
+    {
+      id: 4,
+      instruccion: 'Revisa el «Progreso de los estudiantes» y haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.',
+      revisionDefault: 'En "Progreso de los estudiantes", haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.',
+      isDone: () => m2SimState.step >= 4 && !!m2SimState.lowestScatterClicked
+    },
+    {
+      id: 5,
+      instruccion: 'Dirígete a «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».',
+      revisionDefault: 'En "Desempeño de los estudiantes", selecciona "Evaluación en espera" y haz clic sobre el nombre del estudiante con menor porcentaje en "Tasa de finalización de clases".',
+      isDone: () => m2SimState.step >= 4 && !!m2SimState.lowestEvalStudentClicked
+    },
+    {
+      id: 6,
+      instruccion: 'Revisa las demás secciones de Clase de hoy y, si hay una clase pendiente, continúa con ella.',
+      revisionDefault: 'En "Resumen de la clase anterior", haz clic en el botón "Continuar ›" para continuar con la clase pendiente.',
+      isDone: () => m2SimState.step >= 4 && !!m2SimState.continuedPrevClassClicked
+    },
+    {
+      id: 7,
+      instruccion: 'Ya que la clase está en privado debes cambiar la configuración de visualización.',
+      revisionDefault: 'Debes cambiar la configuración de la visibilidad de la clase.',
+      isDone: () => m2SimState.step >= 4 && (!!m2SimState.editarClaseFromEmptyClicked || m2SimState.activeNav === 'lista_clases' || m2SimState.lessonVisibility.u1l1 === 'En público')
+    },
+    {
+      id: 8,
+      instruccion: 'Cambia la visibilidad de la lección (1) Construcción - Producto: Un texto instructivo a «En público» y accede a la clase.',
+      revisionDefault: 'Debes cambiar la configuración de la visibilidad de la clase.',
+      isDone: () => (
+        m2SimState.step >= 4 &&
+        m2SimState.lessonVisibility.u1l1 === 'En público' &&
+        m2SimState.lessonVisibility.u1l2 === 'Privado' &&
+        m2SimState.lessonVisibility.u2l1 === 'Privado' &&
+        m2SimState.lessonVisibility.u2l2 === 'Privado' &&
+        !!m2SimState.viewedClass1InRealtime
+      )
+    },
+    {
+      id: 9,
+      instruccion: 'Antes de dar inicio con la clase dirígete a Información de aula y cambia el tema por el color Morado.',
+      revisionDefault: 'Dirígete a "Información del aula" y cambia el tema por el color "Morado".',
+      isDone: () => m2SimState.step >= 4 && m2SimState.classroomTheme === 'morado'
+    },
+    {
+      id: 10,
+      instruccion: 'Por último, dirígete al Control de asistencia y descarga en formato Excel la asistencia con la fecha Viernes 27 de noviembre.',
+      revisionDefault: 'En "Control de asistencia", selecciona primero la fecha "viernes, 27 de noviembre" y descarga el archivo Excel.',
+      isDone: () => m2SimState.step >= 4 && (m2SimState.attendanceDownloadedFile || '').startsWith('20261127-')
+    },
+    {
+      id: 11,
+      instruccion: 'Haz clic en Finalizar práctica.',
+      revisionDefault: 'Completa todas las indicaciones hasta alcanzar el 100% y haz clic en "Finalizar práctica".',
+      isDone: () => isPracticeAt100('M2') && !!ensureProgressEntry('M2').practiceCompleted
+    }
+  ]
+};
+
+// =================================================================================================
 // PRÁCTICA 2 (M2): NAVEGACIÓN Y GESTIÓN DE CLASES (100% AISLADA — PLAN 17)
 // =================================================================================================
     function renderM2NavigationSimulator(container) {
@@ -147,7 +232,7 @@
                           <div class="text-[11px] text-slate-400 mt-0.5">${c.meta}</div>
                         </div>
                       </div>
-                      <button type="button" onclick="${isTarget ? `clearSimMistakeToast(); m2SimState.activeClassId='${c.id}'; m2SimState.step=4; m2SimState.activeNav='hoy'; m2SimState.visitedHoy=true; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; rerenderActiveClassroomSim()` : `showSimMistakeToast('Según la indicación, ingresa primero al aula 6A Clase de Lenguaje. Una vez adentro podrás cambiar de materia en el desplegable superior izquierdo.')`}"
+                      <button type="button" onclick="${isTarget ? `clearSimMistakeToast(); m2SimState.activeClassId='${c.id}'; m2SimState.step=4; m2SimState.activeNav='hoy'; m2SimState.visitedHoy=true; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; rerenderActiveClassroomSim()` : `showSimMistakeToast('Ingresa al aula "6A Clase de Lenguaje" en la opción "Ir al aula".')`}"
                               class="px-4 py-2 rounded-xl border ${curListTheme.btnBorder} text-xs font-bold transition shrink-0 cursor-pointer">
                         Ir al aula &nbsp;›
                       </button>
@@ -521,6 +606,37 @@
       }
     }
 
+        function getM2CurrentStepToast() {
+      if (isPracticeAt100('M2')) return '';
+      if (m2SimState.step === 1) return 'Haz clic en el botón «Iniciar sesión con Google».';
+      if (m2SimState.step === 2) return 'Selecciona tu cuenta institucional para acceder a la plataforma.';
+      if (m2SimState.step === 3) return 'Ingresa al aula «6A Clase de Lenguaje» en la opción «Ir al aula».';
+      if (!m2SimState.lowestScatterClicked) return 'En «Progreso de los estudiantes», haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.';
+      if (!m2SimState.lowestEvalStudentClicked) return 'En «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».';
+      if (!m2SimState.continuedPrevClassClicked) return 'En «Resumen de la clase anterior», haz clic en el botón «Continuar ›» para continuar con la clase pendiente.';
+      if (!m2SimState.editarClaseFromEmptyClicked && m2SimState.activeNav !== 'lista_clases' && m2SimState.lessonVisibility.u1l1 !== 'En público') {
+        return 'Debes cambiar la configuración de la visibilidad de la clase.';
+      }
+      const onlyClass1Public = (
+        m2SimState.lessonVisibility.u1l1 === 'En público' &&
+        m2SimState.lessonVisibility.u1l2 === 'Privado' &&
+        m2SimState.lessonVisibility.u2l1 === 'Privado' &&
+        m2SimState.lessonVisibility.u2l2 === 'Privado'
+      );
+      if (!onlyClass1Public || !m2SimState.viewedClass1InRealtime) {
+        return !onlyClass1Public
+          ? 'Cambia únicamente a «En público» la lección «(1) Construcción - Producto: Un texto instructivo».'
+          : 'Debes cambiar la configuración de la visibilidad de la clase.';
+      }
+      if (m2SimState.classroomTheme !== 'morado') {
+        return 'Dirígete a «Información del aula» y cambia el tema por el color «Morado».';
+      }
+      if (!(m2SimState.attendanceDownloadedFile || '').startsWith('20261127-')) {
+        return 'En «Control de asistencia», selecciona primero la fecha «viernes, 27 de noviembre» y descarga el archivo Excel.';
+      }
+      return 'Completa todas las indicaciones hasta alcanzar el 100% y haz clic en «Finalizar práctica».';
+    }
+
     function onM2SidebarNav(key) {
       if (currentSelectedModuleId === 'M2') {
         const onlyClass1Public = (
@@ -529,17 +645,19 @@
           m2SimState.lessonVisibility.u2l1 === 'Privado' &&
           m2SimState.lessonVisibility.u2l2 === 'Privado'
         );
-        if (key !== 'hoy' && (!m2SimState.lowestScatterClicked || !m2SimState.lowestEvalStudentClicked || !m2SimState.continuedPrevClassClicked)) {
-          showSimMistakeToast('Completa primero las indicaciones pendientes en «Clase de hoy».');
-          return;
-        }
-        if ((key === 'info_aula' || key === 'asistencia') && (!onlyClass1Public || !m2SimState.viewedClass1InRealtime)) {
-          showSimMistakeToast('Cambia la visibilidad de la lección (1) a público y accede a la clase antes de continuar.');
-          return;
-        }
-        if (key === 'asistencia' && m2SimState.classroomTheme !== 'morado') {
-          showSimMistakeToast('Dirígete a «Información del aula» y cambia el tema por el color «Morado».');
-          return;
+        if (!isPracticeAt100('M2')) {
+          if (key !== 'hoy' && (!m2SimState.lowestScatterClicked || !m2SimState.lowestEvalStudentClicked || !m2SimState.continuedPrevClassClicked)) {
+            showSimMistakeToast(getM2CurrentStepToast());
+            return;
+          }
+          if ((key === 'info_aula' || key === 'asistencia') && (!onlyClass1Public || !m2SimState.viewedClass1InRealtime)) {
+            showSimMistakeToast(getM2CurrentStepToast());
+            return;
+          }
+          if (key === 'asistencia' && m2SimState.classroomTheme !== 'morado') {
+            showSimMistakeToast('Dirígete a «Información del aula» y cambia el tema por el color «Morado».');
+            return;
+          }
         }
       }
       if (m2SimState.step === 5) m2SimState.step = 4;
@@ -569,7 +687,12 @@
     }
 
     function onM2ClickScatterDot(studentId) {
-      
+      if (isPracticeAt100('M2')) return;
+      if (m2SimState.lowestScatterClicked) {
+        const nextToast = getM2CurrentStepToast();
+        if (nextToast) showSimMistakeToast(nextToast);
+        return;
+      }
       if (studentId === 'hernandez') {
         clearSimMistakeToast();
         m2SimState.lowestScatterClicked = true;
@@ -581,7 +704,7 @@
 
     function onM2SelectObsTab(tabKey) {
       if (currentSelectedModuleId === 'M2' && !m2SimState.lowestScatterClicked) {
-        showSimMistakeToast('Completa primero la indicación anterior en «Progreso de los estudiantes».');
+        showSimMistakeToast('En «Progreso de los estudiantes», haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.');
         return;
       }
       const prevBar = document.getElementById('m2ObsTabsScrollBar');
@@ -600,9 +723,14 @@
     }
 
     function onM2SelectPerformanceStudent(studentId) {
-      
+      if (isPracticeAt100('M2')) return;
       if (!m2SimState.lowestScatterClicked) {
-        showSimMistakeToast('Completa primero la indicación anterior en «Progreso de los estudiantes».');
+        showSimMistakeToast('En «Progreso de los estudiantes», haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.');
+        return;
+      }
+      if (m2SimState.lowestEvalStudentClicked) {
+        const nextToast = getM2CurrentStepToast();
+        if (nextToast) showSimMistakeToast(nextToast);
         return;
       }
       if (m2SimState.selectedObsTab !== 'evaluación') {
