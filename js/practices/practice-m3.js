@@ -1,4 +1,82 @@
 // =================================================================================================
+// CONFIGURACIÓN EDITABLE DE ADMINISTRADOR — PRÁCTICA 3 (M3)
+// Edita aquí los textos de "instruccion" o "revisionDefault" sin tocar la lógica interna.
+// =================================================================================================
+window.__aidtPracticeConfigs = window.__aidtPracticeConfigs || {};
+window.__aidtPracticeConfigs.M3 = {
+  id: 'M3',
+  title: 'Clase Regular en Tiempo Real y Asistencia',
+  steps: [
+    {
+      id: 1,
+      instruccion: 'Inicia sesión.',
+      revisionDefault: 'Utiliza el método de inicio de sesión recomendado.',
+      isDone: () => m3SimState.step > 1
+    },
+    {
+      id: 2,
+      instruccion: 'Elige la cuenta institucional.',
+      revisionDefault: 'Selecciona tu cuenta institucional registrada para continuar.',
+      isDone: () => m3SimState.step > 2
+    },
+    {
+      id: 3,
+      instruccion: 'Ingresa al aula 6A Clase de Matemática.',
+      revisionDefault: 'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula "6A Clase de Matemática".',
+      isDone: () => m3SimState.step > 3
+    },
+    {
+      id: 4,
+      instruccion: 'Previsualiza «Clase de hoy» y dirígete a «Lista de clases regulares».',
+      revisionDefault: 'Primero dirígete a la sección "Lista de clases regulares".',
+      isDone: () => m3SimState.step >= 4 && (m3SimState.activeNav === 'lista_clases' || m3SimState.step === 5)
+    },
+    {
+      id: 5,
+      instruccion: 'Cambia la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.',
+      revisionDefault: 'Cambia únicamente la configuración de visualización de la Clase 2 "(2) 2.8.2.2 Conozcamos el litro como unidad de medida" para que sea visible.',
+      isDone: () => m3SimState.step >= 4 && m2SimState.lessonVisibility.u1l2 === 'En público'
+    },
+    {
+      id: 6,
+      instruccion: 'Ingresa a la clase.',
+      revisionDefault: 'Ingresa a la Clase 2 "(2) 2.8.2.2 Conozcamos el litro como unidad de medida".',
+      isDone: () => m3SimState.step === 5
+    },
+    {
+      id: 7,
+      instruccion: 'Activa la función «Pasar lista» antes de continuar.',
+      revisionDefault: 'Activa primero el botón superior "Pasar lista" antes de continuar.',
+      isDone: () => m3SimState.step === 5 && (m3SimState.attendanceModalOpen || m3SimState.attendanceClosedAfterOn)
+    },
+    {
+      id: 8,
+      instruccion: 'Enciende el botón para pasar lista.',
+      revisionDefault: 'Activa primero el botón para registrar la asistencia de forma automática.',
+      isDone: () => m3SimState.step === 5 && m3SimState.attendanceHasStarted
+    },
+    {
+      id: 9,
+      instruccion: 'Actualiza el registro que aún aparece en «Comprobar», indicando que el estudiante presenta problemas con su dispositivo y escribe el detalle en «Notas».',
+      revisionDefault: 'Actualiza el registro de Alvarado Guerrero, Jake Santiago, reporta su dispositivo y escribe el detalle.',
+      isDone: () => m3SimState.step === 5 && m3SimState.luisStatus === 'Asistencia' && m3SimState.deviceReported && m3SimState.notesWritten
+    },
+    {
+      id: 10,
+      instruccion: 'Apaga el botón de pasar lista y cierra la ventana.',
+      revisionDefault: 'Apaga el botón de pasar lista y cierra la ventana.',
+      isDone: () => m3SimState.step === 5 && m3SimState.attendanceTurnedOffAfterOn && m3SimState.attendanceClosedAfterOn
+    },
+    {
+      id: 11,
+      instruccion: 'Haz clic en «Finalizar práctica».',
+      revisionDefault: 'Haz clic en "Finalizar práctica".',
+      isDone: () => isPracticeAt100('M3') && !!ensureProgressEntry('M3').practiceCompleted
+    }
+  ]
+};
+
+// =================================================================================================
 // PRÁCTICA 3 (M3): CLASE REGULAR EN TIEMPO REAL Y ASISTENCIA (100% AISLADA — PLAN 17)
 // =================================================================================================
     function toggleM3AttendanceSwitch() {
@@ -79,9 +157,9 @@
 
       let viewportHTML = "";
       if (m3SimState.step === 1) {
-        viewportHTML = renderSharedAidtLoginScreen("m3SimState.step=2; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))");
+        viewportHTML = renderSharedAidtLoginScreen("m3SimState.step=2; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))", "Utiliza el método de inicio de sesión recomendado.");
       } else if (m3SimState.step === 2) {
-        viewportHTML = renderSharedGoogleAccountChooser("m3SimState.step=3; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))");
+        viewportHTML = renderSharedGoogleAccountChooser("m3SimState.step=3; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))", "Selecciona tu cuenta institucional registrada para continuar.");
       } else if (m3SimState.step === 3) {
         viewportHTML = renderSharedListaDeAulas("6A-math", "m2SimState.activeClassId='6A-math'; m3SimState.step=4; m3SimState.activeNav='hoy'; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))", "Ingresa al aula 6A Clase de Matemática.");
       } else {
