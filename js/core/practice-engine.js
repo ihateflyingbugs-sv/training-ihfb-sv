@@ -14,12 +14,29 @@
     }
 
     window.__aidtPracticeConfigs = window.__aidtPracticeConfigs || {};
+    window.__aidtSession = window.__aidtSession || {};
     window.__aidtLastToastTick = 0;
+
+    function getPracticeSession(modId) {
+      const m = modId || currentSelectedModuleId;
+      if (!m) return { completedStepIds: new Set(), maxPct: 0, reached100: false };
+      if (!window.__aidtSession[m]) {
+        window.__aidtSession[m] = { completedStepIds: new Set(), maxPct: 0, reached100: false };
+      }
+      return window.__aidtSession[m];
+    }
+
+    function resetPracticeSession(modId) {
+      const m = modId || currentSelectedModuleId;
+      if (!m) return;
+      window.__aidtSession[m] = { completedStepIds: new Set(), maxPct: 0, reached100: false };
+      simMaxPctByModule[m] = 0;
+    }
 
     function isPracticeAt100(modId) {
       const m = modId || currentSelectedModuleId;
-      const p = (typeof ensureProgressEntry === 'function') ? ensureProgressEntry(m) : null;
-      return (simMaxPctByModule[m] || 0) >= 100 || !!(p && p.practiceCompleted);
+      const sess = getPracticeSession(m);
+      return !!(sess.reached100 || sess.maxPct >= 100 || (simMaxPctByModule[m] || 0) >= 100);
     }
 
     function getActiveStepRule(modId) {
@@ -27,7 +44,16 @@
       if (isPracticeAt100(m)) return null;
       const cfg = window.__aidtPracticeConfigs[m];
       if (!cfg || !Array.isArray(cfg.steps)) return null;
-      return cfg.steps.find(s => !s.isDone()) || null;
+      const sess = getPracticeSession(m);
+      for (const s of cfg.steps) {
+        if (sess.completedStepIds.has(s.id)) continue;
+        if (s.isDone()) {
+          sess.completedStepIds.add(s.id);
+          continue;
+        }
+        return s;
+      }
+      return null;
     }
 
     function getActiveStepDefaultToast(modId) {
@@ -80,12 +106,10 @@
           if (window.__aidtLastToastTick >= clickStart) return;
           const afterRule = getActiveStepRule(modId);
           const afterStepId = afterRule ? afterRule.id : null;
-          // If the active step did not advance and no specific toast was shown, check if an error should display
           if (beforeStepId !== null && beforeStepId === afterStepId) {
             const banner = document.getElementById('simMistakeBanner');
             const isHidden = !banner || banner.classList.contains('hidden');
-            // Only trigger fallback on explicit action buttons/links (not neutral container wrappers or inputs)
-            if (isHidden && interactive.matches('button, a, [role="button"]')) {
+            if (isHidden && interactive.matches('button, a, [role="button"], [onclick]')) {
               const fallbackMsg = getActiveStepDefaultToast(modId);
               if (fallbackMsg) showSimMistakeToast(fallbackMsg);
             }
@@ -229,9 +253,16 @@
     function _computeRawChecklistItems(modId) {
       const cfg = window.__aidtPracticeConfigs && window.__aidtPracticeConfigs[modId];
       if (cfg && Array.isArray(cfg.steps)) {
-        // Return all steps except the final "Finalizar práctica" button step (which is represented by the green button below the list)
+        const sess = getPracticeSession(modId);
         const actionSteps = cfg.steps.filter(s => !/finalizar pr[aá]ctica/i.test(s.instruccion));
-        return actionSteps.map(s => ({ text: s.instruccion, done: !!s.isDone() }));
+        return actionSteps.map(s => {
+          if (sess.completedStepIds.has(s.id) || sess.reached100) {
+            return { text: s.instruccion, done: true };
+          }
+          const nowDone = !!s.isDone();
+          if (nowDone) sess.completedStepIds.add(s.id);
+          return { text: s.instruccion, done: nowDone };
+        });
       }
       if (modId === "M1") {
         return [
@@ -392,6 +423,7 @@ function renderLeftRailProgressiveChecklist(modId) {
       m4SimState.confirmModalOpen = false;
       m4SimState.fullscreenOn = false;
       // ALWAYS start from Step 1 when opening the practice window (single-sitting requirement!)
+      resetPracticeSession(modId);
       resetAllPracticeStatesForModule(modId);
 
       const mod = ALL_MODULES_MASTER.find(m => m.id === modId) || ALL_MODULES_MASTER[0];
@@ -474,7 +506,7 @@ function renderLeftRailProgressiveChecklist(modId) {
 
       // If user closes window mid-way without finishing, discard partial progress and reset to initial state!
       // If the module was ALREADY completed (100% captured on first finish), preserve `p.practiceCompleted = true` untouched!
-      if (modId) simMaxPctByModule[modId] = 0;
+      if (modId) resetPracticeSession(modId);
       resetAllPracticeStatesForModule(currentSelectedModuleId);
 
       const modal = document.getElementById('practiceFullStudioModal');
@@ -491,7 +523,7 @@ function renderLeftRailProgressiveChecklist(modId) {
       const dlI = document.getElementById('studioChromeDownloadIcon');
       if (dlB) dlB.classList.add('hidden');
       if (dlI) { dlI.classList.add('hidden'); dlI.classList.remove('flex'); }
-      simMaxPctByModule[modId] = 0;
+      resetPracticeSession(modId);
       openPracticeStudioModal(modId, true);
     }
 
@@ -721,9 +753,15 @@ function renderLeftRailProgressiveChecklist(modId) {
     }
 
     function renderSimulatorShell(mod, pct, urlText, innerHTML, customMission) {
-      const prevMax = simMaxPctByModule[mod.id] || 0;
-      const safePct = Math.max(prevMax, Math.min(100, Number(pct) || 0));
+      const sess = getPracticeSession(mod.id);
+      const prevMax = Math.max(simMaxPctByModule[mod.id] || 0, sess.maxPct || 0);
+      const safePct = sess.reached100 ? 100 : Math.max(prevMax, Math.min(100, Number(pct) || 0));
       simMaxPctByModule[mod.id] = safePct;
+      sess.maxPct = safePct;
+      if (safePct >= 100) {
+        sess.reached100 = true;
+        clearSimMistakeToast();
+      }
 
       const pctTxt = document.getElementById('simLivePctText');
       if (pctTxt) pctTxt.textContent = `${safePct}%`;
