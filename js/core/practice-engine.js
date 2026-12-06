@@ -13,80 +13,26 @@
       switchTab('practicas');
     }
 
-    const MODULE_EXCLUSIVE_ALLOWED_TOASTS = {
-      M1: [
-        'Abre el navegador indicado.',
-        'Escribe la dirección URL correcta y presiona Enter o «Ir».',
-        'Utiliza el método de inicio de sesión recomendado.',
-        'Selecciona tu cuenta institucional registrada para continuar.',
-        'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Matemática».',
-        'Haz clic en el botón «Finalizar práctica» para registrar tu avance.'
-      ],
-      M2: [
-        'Haz clic en el ícono de Google Chrome en el escritorio.',
-        'Escribe aidt.app en la barra de direcciones del navegador y presiona Enter.',
-        'Haz clic en el botón «Iniciar sesión con Google».',
-        'Selecciona tu cuenta institucional para acceder a la plataforma.',
-        'Ingresa al aula «6A Clase de Lenguaje» en la opción «Ir al aula».',
-        'En «Progreso de los estudiantes», haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.',
-        'En «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».',
-        'En «Resumen de la clase anterior», haz clic en el botón «Continuar ›» para continuar con la clase pendiente.',
-        'Cambia únicamente a «En público» la lección «(1) Construcción - Producto: Un texto instructivo».',
-        'Cambia la visibilidad de la clase',
-        'Dirígete a «Información del aula» y cambia el tema por el color «Morado».',
-        'En «Control de asistencia», selecciona primero la fecha «viernes, 27 de noviembre» y descarga el archivo Excel.',
-        'Completa todas las indicaciones hasta alcanzar el 100% y haz clic en «Finalizar práctica».',
-        'Completa primero la indicación anterior en «Progreso de los estudiantes».',
-        'Completa primero las indicaciones pendientes en «Clase de hoy».',
-        'Permanece en el aula asignada para esta práctica.'
-      ],
-      M3: [
-        'Utiliza el método de inicio de sesión recomendado.',
-        'Selecciona tu cuenta institucional registrada para continuar.',
-        'Ingresa únicamente al aula «6A Clase de Matemática».',
-        'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Matemática».',
-        'Primero dirígete a la sección «Lista de clases regulares».',
-        'Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.',
-        'Ingresa a la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».',
-        'Activa primero el botón superior «Pasar lista» antes de continuar.',
-        'Activa primero el botón para registrar la asistencia de forma automática.',
-        'Debes reportar el dispositivo del estudiante Alvarado Guerrero, Jake Santiago.',
-        'Actualiza el registro de Alvarado Guerrero, Jake Santiago, reporta su dispositivo y escribe el detalle.',
-        'Escribe en Notas.',
-        'Selecciona el estado de asistencia correcto.',
-        'Apaga el botón de pasar lista y cierra la ventana.',
-        'Haz clic en «Finalizar práctica».',
-        'Permanece en el aula asignada para esta práctica.'
-      ],
-      M4: [
-        'Haz clic en «Iniciar sesión con Google».',
-        'Elige tu cuenta institucional para acceder a la plataforma.',
-        'Ingresa únicamente al aula «6A Clase de Lenguaje» en la opción «Ir al aula».',
-        'Ingresa únicamente al aula «6A Clase de Lenguaje del año 2026».',
-        'Ingresa únicamente al aula «6A Clase de Lenguaje».',
-        'En «Clase de hoy», haz clic en el botón «Iniciar clase ›».',
-        'Haz clic en el botón «Modo Clase» para ingresar.',
-        'Activa «Sincronización: ON» y luego dirígete a la Actividad 3.',
-        'Desactiva «Sincronización: OFF» antes de continuar.',
-        'Activa «Bloqueo de pantalla: ON» y observa el cambio en la pantalla del estudiante.',
-        'Desactiva «Bloqueo de pantalla: OFF» antes de continuar.',
-        'Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título «Horario de deportes».',
-        'Desactiva «Pizarra: OFF» antes de continuar.',
-        'Abre «Material de referencia», coloca «Ejemplo» en el título, añade una imagen desde tu equipo y presiona «Guardar».',
-        'Haz clic en el ícono de Material de referencia en la Vista de estudiante para comprobar que recibió el archivo.',
-        'Cierra el menú de «Material de referencia» haciendo clic en la ×.',
-        'Activa el ícono de «Pantalla completa» en la barra superior.',
-        'Presiona la tecla Esc o haz clic en la × superior para salir de la pantalla completa.',
-        'Haz clic en el control de Zoom hasta llevar la Actividad actual al 150%.',
-        'Regresa el Zoom de la pantalla al 100% antes de finalizar.',
-        'Haz clic en el botón «Finalizar práctica» para registrar tu avance.',
-        'Permanece en el aula asignada para esta práctica.'
-      ]
-    };
+    window.__aidtPracticeConfigs = window.__aidtPracticeConfigs || {};
+    window.__aidtLastToastTick = 0;
 
     function isPracticeAt100(modId) {
       const m = modId || currentSelectedModuleId;
-      return (simMaxPctByModule[m] || 0) >= 100;
+      const p = (typeof ensureProgressEntry === 'function') ? ensureProgressEntry(m) : null;
+      return (simMaxPctByModule[m] || 0) >= 100 || !!(p && p.practiceCompleted);
+    }
+
+    function getActiveStepRule(modId) {
+      const m = modId || currentSelectedModuleId;
+      if (isPracticeAt100(m)) return null;
+      const cfg = window.__aidtPracticeConfigs[m];
+      if (!cfg || !Array.isArray(cfg.steps)) return null;
+      return cfg.steps.find(s => !s.isDone()) || null;
+    }
+
+    function getActiveStepDefaultToast(modId) {
+      const rule = getActiveStepRule(modId);
+      return rule ? (rule.revisionDefault || '') : '';
     }
 
     function showSimMistakeToast(reasonText) {
@@ -95,16 +41,13 @@
         clearSimMistakeToast();
         return;
       }
-      if (MODULE_EXCLUSIVE_ALLOWED_TOASTS[modId]) {
-        const allowed = MODULE_EXCLUSIVE_ALLOWED_TOASTS[modId];
-        if (!allowed.includes(reasonText)) {
-          return;
-        }
-      }
+      const msg = reasonText || getActiveStepDefaultToast(modId);
+      if (!msg) return;
+      window.__aidtLastToastTick = Date.now();
       const errBanner = document.getElementById('simMistakeBanner');
       const errMsg = document.getElementById('simMistakeText');
       if (!errBanner || !errMsg) return;
-      errMsg.textContent = reasonText;
+      errMsg.textContent = msg;
       errBanner.classList.remove('hidden');
       errBanner.classList.remove('sim-shake');
       void errBanner.offsetWidth;
@@ -114,6 +57,46 @@
     function clearSimMistakeToast() {
       const errBanner = document.getElementById('simMistakeBanner');
       if (errBanner) errBanner.classList.add('hidden');
+    }
+
+    // Universal fallback guard: if user clicks any interactive control inside the simulator
+    // that does NOT advance the active step and did NOT already emit a specific toast,
+    // show the active step's official "Revisión de acción" message automatically!
+    function installUniversalOutOfOrderGuard() {
+      if (window.__aidtOutOfOrderGuardInstalled) return;
+      window.__aidtOutOfOrderGuardInstalled = true;
+      document.addEventListener('click', function(ev) {
+        const vp = document.getElementById('practiceStudioViewport');
+        if (!vp || !vp.contains(ev.target)) return;
+        const modId = currentSelectedModuleId;
+        if (!modId || isPracticeAt100(modId)) return;
+        const interactive = ev.target.closest('button, a, [role="button"], select, [onclick]');
+        if (!interactive) return;
+        const beforeRule = getActiveStepRule(modId);
+        const beforeStepId = beforeRule ? beforeRule.id : null;
+        const clickStart = Date.now();
+        setTimeout(() => {
+          if (isPracticeAt100(modId)) { clearSimMistakeToast(); return; }
+          if (window.__aidtLastToastTick >= clickStart) return;
+          const afterRule = getActiveStepRule(modId);
+          const afterStepId = afterRule ? afterRule.id : null;
+          // If the active step did not advance and no specific toast was shown, check if an error should display
+          if (beforeStepId !== null && beforeStepId === afterStepId) {
+            const banner = document.getElementById('simMistakeBanner');
+            const isHidden = !banner || banner.classList.contains('hidden');
+            // Only trigger fallback on explicit action buttons/links (not neutral container wrappers or inputs)
+            if (isHidden && interactive.matches('button, a, [role="button"]')) {
+              const fallbackMsg = getActiveStepDefaultToast(modId);
+              if (fallbackMsg) showSimMistakeToast(fallbackMsg);
+            }
+          }
+        }, 40);
+      }, false);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', installUniversalOutOfOrderGuard);
+    } else {
+      installUniversalOutOfOrderGuard();
     }
 
     function resetAllPracticeStatesForModule(modId) {
@@ -244,6 +227,12 @@
     }
 
     function _computeRawChecklistItems(modId) {
+      const cfg = window.__aidtPracticeConfigs && window.__aidtPracticeConfigs[modId];
+      if (cfg && Array.isArray(cfg.steps)) {
+        // Return all steps except the final "Finalizar práctica" button step (which is represented by the green button below the list)
+        const actionSteps = cfg.steps.filter(s => !/finalizar pr[aá]ctica/i.test(s.instruccion));
+        return actionSteps.map(s => ({ text: s.instruccion, done: !!s.isDone() }));
+      }
       if (modId === "M1") {
         return [
           { text: "Abre el navegador Google Chrome.", done: m1SimStep > 1 },
@@ -779,7 +768,8 @@ function renderLeftRailProgressiveChecklist(modId) {
     }
 
     // ==================== SHARED CLONED SCREENS (WELCOME, GOOGLE CHOOSER, LISTA DE AULAS) ====================
-    function renderSharedAidtLoginScreen(onGoogleClickJs, bannerOverride) {
+    function renderSharedAidtLoginScreen(onGoogleClickJs, wrongLoginMsg) {
+      const badLoginToast = wrongLoginMsg || 'Utiliza el método de inicio de sesión recomendado.';
       return `
         <div class="grid grid-cols-1 lg:grid-cols-2 flex-1 min-h-full bg-white">
           <!-- Left Split (#F7F8FA): Exact Clone of aidt.app Welcome -->
@@ -826,7 +816,7 @@ function renderLeftRailProgressiveChecklist(modId) {
                          placeholder="Ingresa tu contraseña"
                          class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-slate-900">
                 </div>
-                <button type="button" onclick="showSimMistakeToast('Utiliza el método de inicio de sesión recomendado.')" class="w-full py-2.5 rounded-lg bg-[#18181B] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">Iniciar sesión</button>
+                <button type="button" onclick="showSimMistakeToast('${badLoginToast.replace(/'/g, "\\'")}')" class="w-full py-2.5 rounded-lg bg-[#18181B] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">Iniciar sesión</button>
               </div>
             </div>
           </div>
@@ -834,7 +824,8 @@ function renderLeftRailProgressiveChecklist(modId) {
       `;
     }
 
-    function renderSharedGoogleAccountChooser(onAccountClickJs) {
+    function renderSharedGoogleAccountChooser(onAccountClickJs, wrongAccountMsg) {
+      const badAccToast = wrongAccountMsg || 'Selecciona tu cuenta institucional registrada para continuar.';
       const userName = (currentUser && currentUser.name) ? currentUser.name : "Participante Institucional";
       const userEmail = (currentUser && currentUser.email) ? currentUser.email : "docente@institucion.edu.sv";
       const localPart = userEmail.includes("@") ? userEmail.split("@")[0] : "usuario";
@@ -860,14 +851,14 @@ function renderLeftRailProgressiveChecklist(modId) {
                     <div class="text-[11px] text-slate-500 truncate">${userEmail}</div>
                   </div>
                 </button>
-                <button type="button" onclick="showSimMistakeToast('Selecciona tu cuenta institucional registrada para continuar.')" class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left transition cursor-pointer">
+                <button type="button" onclick="showSimMistakeToast('${badAccToast.replace(/'/g, "\\'")}')" class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left transition cursor-pointer">
                   <span class="w-8 h-8 rounded-full bg-slate-600 text-white font-bold text-xs flex items-center justify-center shrink-0">${initial}</span>
                   <div class="min-w-0">
                     <div class="text-xs font-semibold text-slate-900 truncate">${userName}</div>
                     <div class="text-[11px] text-slate-500 truncate">${personalGmail}</div>
                   </div>
                 </button>
-                <button type="button" onclick="showSimMistakeToast('Selecciona tu cuenta institucional registrada para continuar.')" class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left text-xs font-semibold text-slate-700 cursor-pointer">
+                <button type="button" onclick="showSimMistakeToast('${badAccToast.replace(/'/g, "\\'")}')" class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left text-xs font-semibold text-slate-700 cursor-pointer">
                   <span class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0"><i class="fa-regular fa-circle-user"></i></span>
                   <span>Usar otra cuenta</span>
                 </button>
