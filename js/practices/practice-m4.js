@@ -10,7 +10,7 @@ window.__aidtPracticeConfigs.M4 = {
     { id: 1, instruccion: 'Inicia sesión en la plataforma.', revisionDefault: 'Haz clic en "Iniciar sesión con Google".', isDone: () => m4SimState.step > 1 },
     { id: 2, instruccion: 'En la ventana de selección, elige la cuenta institucional para acceder a la plataforma.', revisionDefault: 'Elige tu cuenta institucional para acceder a la plataforma.', isDone: () => m4SimState.step > 2 },
     { id: 3, instruccion: 'Ingresa al aula 6A Clase de Lenguaje.', revisionDefault: 'Ingresa únicamente al aula "6A Clase de Lenguaje".', isDone: () => m4SimState.step > 3 },
-    { id: 4, instruccion: 'En el menú clase de hoy inicia la sesión de este día.', revisionDefault: 'En "Clase de hoy", haz clic en el botón "Iniciar clase ›".', isDone: () => m4SimState.step > 4 },
+    { id: 4, instruccion: 'En el menú clase de hoy inicia la sesión de este día.', revisionDefault: 'En "Clase de hoy", haz clic en el botón "Iniciar clase ›".', isDone: () => (m4SimState.step > 4 && m2SimState.realtimeLessonNum === 2) || m4SimState.step === 6 },
     { id: 5, instruccion: 'Ingresa al modo clase.', revisionDefault: 'Haz clic en el botón "Modo Clase" para ingresar.', isDone: () => m4SimState.step === 6 },
     { id: 6, instruccion: 'Activa la sincronización y luego dirígete a la Actividad 3.', revisionDefault: 'Activa "Sincronización: ON" y luego dirígete a la Actividad 3.', isDone: () => m4SimState.step === 6 && m4SimState.slide3Synced },
     { id: 7, instruccion: 'Desactiva la sincronización.', revisionDefault: 'Desactiva "Sincronización: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.slide3Synced && m4SimState.syncDeactivatedAfterSlide3 },
@@ -1289,6 +1289,8 @@ function renderM4ClassModeToolsSimulator(container) {
     function startM4TodayClass() {
       clearSimMistakeToast();
       m2SimState.rtStudentDetailOpen = true;
+      m2SimState.realtimeLessonNum = 2;
+      m2SimState.realtimeSlideIdx = 1;
       m4SimState.activeNav = 'realtime';
       if (m4SimState.step === 4) m4SimState.step = 5;
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
@@ -1307,7 +1309,11 @@ function renderM4ClassModeToolsSimulator(container) {
       m4SimState.activeNav = key;
       if (key === 'realtime') {
         m2SimState.rtStudentDetailOpen = true;
-        if (m4SimState.step === 4) m4SimState.step = 5;
+        if (m4SimState.step === 4) {
+          m2SimState.realtimeLessonNum = 1;
+          m2SimState.realtimeSlideIdx = 1;
+          m4SimState.step = 5;
+        }
       }
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
     }
@@ -1626,6 +1632,10 @@ function renderM4ClassModeToolsSimulator(container) {
       onHoyPerfStudentClick: () => {},
       onOpenRealtimeSlide: () => { m4SimState.activeNav = 'realtime'; },
       onEnterClassMode: () => {
+        if (!isPracticeAt100('M4') && m2SimState.realtimeLessonNum !== 2) {
+          showSimMistakeToast('Selecciona en lista de clases la del día (2) Las tablas de doble entrada.');
+          return;
+        }
         clearSimMistakeToast();
         if (m4SimState.step === 6) m4SimState.browserTab = 'modo_clase';
         m4SimState.confirmModalOpen = true;
