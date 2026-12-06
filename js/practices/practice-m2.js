@@ -240,7 +240,7 @@
                       { id: '2A-math', label: '2A Clase de Matemática' },
                       { id: '2A-lang', label: '2A Clase de Lenguaje' }
                     ]).map(opt => `
-                      <button type="button" onclick="m2SimState.activeClassId='${opt.id}'; m2SimState.classDropdownOpen=false; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; rerenderActiveClassroomSim()"
+                      <button type="button" onclick="if(!isPracticeAt100('M2') && '${opt.id}' !== '6A-lang'){ m2SimState.classDropdownOpen=false; showSimMistakeToast('Permanece en el aula asignada para esta práctica.'); rerenderActiveClassroomSim(); return; } m2SimState.activeClassId='${opt.id}'; m2SimState.classDropdownOpen=false; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; rerenderActiveClassroomSim()"
                               class="w-full px-3.5 py-2 text-left transition cursor-pointer ${m2SimState.activeClassId===opt.id ? 'bg-slate-100 font-extrabold text-slate-900' : 'text-slate-700 hover:bg-slate-50 font-medium'}">
                         ${opt.label}
                       </button>
@@ -449,7 +449,7 @@
           </div>
         `;
 
-        if (effectiveActiveNav === 'lista_clases' || effectiveActiveNav === 'realtime') {
+        if (effectiveActiveNav === 'lista_clases') {
           viewportHTML = `
             <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 bg-slate-200/80 p-2 flex-1 h-full overflow-hidden">
               <div class="xl:col-span-6 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white">
