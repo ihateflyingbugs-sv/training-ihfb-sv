@@ -78,7 +78,7 @@ window.__aidtPracticeConfigs.M2 = {
       id: 11,
       instruccion: 'Haz clic en Finalizar práctica.',
       revisionDefault: 'Completa todas las indicaciones hasta alcanzar el 100% y haz clic en "Finalizar práctica".',
-      isDone: () => isPracticeAt100('M2') && !!ensureProgressEntry('M2').practiceCompleted
+      isDone: () => isPracticeAt100('M2')
     }
   ]
 };
@@ -162,9 +162,9 @@ window.__aidtPracticeConfigs.M2 = {
 
       let viewportHTML = "";
       if (m2SimState.step === 1) {
-        viewportHTML = renderSharedAidtLoginScreen("m2SimState.step=2; rerenderActiveClassroomSim()");
+        viewportHTML = renderSharedAidtLoginScreen("m2SimState.step=2; rerenderActiveClassroomSim()", "Haz clic en el botón \"Iniciar sesión con Google\".");
       } else if (m2SimState.step === 2) {
-        viewportHTML = renderSharedGoogleAccountChooser("m2SimState.step=3; rerenderActiveClassroomSim()");
+        viewportHTML = renderSharedGoogleAccountChooser("m2SimState.step=3; rerenderActiveClassroomSim()", "Selecciona tu cuenta institucional para acceder a la plataforma.");
       } else if (m2SimState.step === 3) {
         const listThemeMap = {
           basico: { pageBg: 'bg-white', tabBorder: 'border-slate-900 text-slate-900', countText: 'text-emerald-600', btnBorder: 'border-slate-300 text-slate-800 hover:bg-slate-50', orgBadge: 'bg-[#0B0F17] text-white' },
@@ -688,7 +688,7 @@ window.__aidtPracticeConfigs.M2 = {
 
     function onM2ClickScatterDot(studentId) {
       if (isPracticeAt100('M2')) return;
-      if (m2SimState.lowestScatterClicked) {
+      if (m2SimState.lowestScatterClicked || getPracticeSession('M2').completedStepIds.has(4)) {
         const nextToast = getM2CurrentStepToast();
         if (nextToast) showSimMistakeToast(nextToast);
         return;
@@ -728,7 +728,7 @@ window.__aidtPracticeConfigs.M2 = {
         showSimMistakeToast('En «Progreso de los estudiantes», haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.');
         return;
       }
-      if (m2SimState.lowestEvalStudentClicked) {
+      if (m2SimState.lowestEvalStudentClicked || getPracticeSession('M2').completedStepIds.has(5)) {
         const nextToast = getM2CurrentStepToast();
         if (nextToast) showSimMistakeToast(nextToast);
         return;
