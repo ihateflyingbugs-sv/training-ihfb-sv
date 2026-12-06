@@ -553,7 +553,10 @@
       m2SimState.aiModalOpen = false;
       m2SimState.rtRollCallModalOpen = false;
       if (key === 'hoy') m2SimState.visitedHoy = true;
-      if (key === 'lista_clases' && m2SimState.continuedPrevClassClicked) m2SimState.editarClaseFromEmptyClicked = true;
+      if (key === 'lista_clases') {
+        m2SimState.sidebarCollapsed = true;
+        if (m2SimState.continuedPrevClassClicked) m2SimState.editarClaseFromEmptyClicked = true;
+      }
       if (key === 'realtime' && m2SimState.lessonVisibility.u1l1 === 'En público' && m2SimState.realtimeLessonNum === 1) {
         m2SimState.viewedClass1InRealtime = true;
         m2SimState.editarClaseFromEmptyClicked = true;
@@ -619,10 +622,6 @@
       if (isPracticeAt100('M2')) {
         m2SimState.activeNav = 'realtime';
         rerenderActiveClassroomSim();
-        return;
-      }
-      if (m2SimState.lowestScatterClicked && m2SimState.lowestEvalStudentClicked) {
-        validateM2ContinuePrevClass();
         return;
       }
       showSimMistakeToast('En «Resumen de la clase anterior», haz clic en el botón «Continuar ›» para continuar con la clase pendiente.');
