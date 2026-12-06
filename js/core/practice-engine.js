@@ -596,14 +596,30 @@ function renderLeftRailProgressiveChecklist(modId) {
       }
 
       const previewStepsList = getProgressiveChecklistItems(mod.id);
-      const previewStepsHTML = previewStepsList.map((st, idx) => `
+      const VISIBLE_LIMIT = 5;
+      const visibleSteps = previewStepsList.slice(0, VISIBLE_LIMIT);
+      const hiddenSteps = previewStepsList.slice(VISIBLE_LIMIT);
+      const renderPreviewRow = (st, idx) => `
         <li class="flex items-start gap-3 p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
           <span class="w-6 h-6 rounded-lg bg-[#1A64FF]/10 text-[#1A64FF] font-mono text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
             ${idx + 1}
           </span>
           <span class="text-[13px] sm:text-sm font-medium text-slate-800 leading-snug">${st.text}</span>
         </li>
-      `).join('');
+      `;
+      const visibleStepsHTML = visibleSteps.map((st, idx) => renderPreviewRow(st, idx)).join('');
+      const hiddenStepsHTML = hiddenSteps.length > 0 ? `
+        <div id="previewHiddenStepsBox_${mod.id}" class="hidden space-y-2 pt-1">
+          ${hiddenSteps.map((st, idx) => renderPreviewRow(st, VISIBLE_LIMIT + idx)).join('')}
+        </div>
+        <button type="button"
+                onclick="const box=document.getElementById('previewHiddenStepsBox_${mod.id}'); const lbl=this.querySelector('span'); const ic=this.querySelector('i'); if(box){ const isHidden=box.classList.contains('hidden'); box.classList.toggle('hidden'); if(lbl) lbl.textContent = isHidden ? 'Ocultar pasos adicionales' : 'Ver los ${hiddenSteps.length} pasos restantes'; if(ic) ic.className = isHidden ? 'fa-solid fa-chevron-up text-[10px]' : 'fa-solid fa-chevron-down text-[10px]'; }"
+                class="w-full py-2 px-3 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-100/80 text-slate-600 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer">
+          <span>Ver los ${hiddenSteps.length} pasos restantes</span>
+          <i class="fa-solid fa-chevron-down text-[10px]"></i>
+        </button>
+      ` : '';
+      const previewStepsHTML = visibleStepsHTML + hiddenStepsHTML;
 
       // Clean Executive Practice Launch Card (Opens the Full-Screen 2-Column Studio)
       container.innerHTML = `
