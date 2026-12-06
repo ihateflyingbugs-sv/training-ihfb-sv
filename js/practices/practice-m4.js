@@ -1378,6 +1378,7 @@ function renderM4ClassModeToolsSimulator(container) {
         }
         clearSimMistakeToast();
         m4SimState.whiteboardOn = false;
+        m4SimState.wbObjects = [];
         m4SimState.wbDeactivatedAfterDraw = true;
       }
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
