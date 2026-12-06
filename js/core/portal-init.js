@@ -706,10 +706,13 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     function isModuleUnlockedForRole(modId, roleMods) {
       const idx = roleMods.findIndex(m => m.id === modId);
       if (idx <= 0) return true;
-      const prevMod = roleMods[idx - 1];
-      const prevP = ensureProgressEntry(prevMod.id);
-      if (prevP.needsReinforcement && !prevP.reinforcementCompleted) return false;
-      return prevP.quizCompleted === true;
+      for (let i = 0; i < idx; i++) {
+        const prevMod = roleMods[i];
+        const prevP = ensureProgressEntry(prevMod.id);
+        if (prevP.needsReinforcement && !prevP.reinforcementCompleted) return false;
+        if (prevP.quizCompleted !== true) return false;
+      }
+      return true;
     }
 
     // ==================== GOOGLE TRANSLATE BANNER GUARD ====================
@@ -1208,7 +1211,10 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
         let badgeHtml = '';
         let barColor = 'bg-slate-200';
-        if (p.needsReinforcement && !p.reinforcementCompleted) {
+        if (!unlocked) {
+          badgeHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100/80 text-slate-400 text-[10px] font-medium"><i class="fa-solid fa-lock text-[9px]"></i>Bloqueado</span>`;
+          barColor = 'bg-slate-200';
+        } else if (p.needsReinforcement && !p.reinforcementCompleted) {
           badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-50/90 text-rose-600 text-[10px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Refuerzo · ${p.score}%</span>`;
           barColor = 'bg-rose-400';
         } else if (p.quizCompleted) {
@@ -1217,11 +1223,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         } else if (modPct > 0) {
           badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50/90 text-amber-700 text-[10px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>${modPct}%</span>`;
           barColor = 'bg-amber-400';
-        } else if (unlocked) {
+        } else {
           badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-50/80 text-[#1A64FF] text-[10px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-[#1A64FF]"></span>Disponible</span>`;
           barColor = 'bg-[#1A64FF]';
-        } else {
-          badgeHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100/80 text-slate-400 text-[10px] font-medium"><i class="fa-solid fa-lock text-[9px]"></i>Bloqueado</span>`;
         }
 
         return `
