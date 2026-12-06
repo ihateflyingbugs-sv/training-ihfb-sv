@@ -1,4 +1,52 @@
 // =================================================================================================
+// CONFIGURACIÓN EDITABLE DE ADMINISTRADOR — PRÁCTICA 1 (M1)
+// Edita aquí los textos de "instruccion" o "revisionDefault" sin tocar la lógica interna.
+// =================================================================================================
+window.__aidtPracticeConfigs = window.__aidtPracticeConfigs || {};
+window.__aidtPracticeConfigs.M1 = {
+  id: 'M1',
+  title: 'Acceso e Inicio de Sesión',
+  steps: [
+    {
+      id: 1,
+      instruccion: 'Abre el navegador Google Chrome.',
+      revisionDefault: 'Abre el navegador indicado.',
+      isDone: () => m1SimStep > 1
+    },
+    {
+      id: 2,
+      instruccion: 'Escribe la dirección URL para ingresar a la plataforma.',
+      revisionDefault: 'Escribe la dirección URL correcta y presiona Enter o "Ir".',
+      isDone: () => m1SimStep > 2
+    },
+    {
+      id: 3,
+      instruccion: 'Inicia sesión.',
+      revisionDefault: 'Utiliza el método de inicio de sesión recomendado.',
+      isDone: () => m1SimStep > 3
+    },
+    {
+      id: 4,
+      instruccion: 'Elige la cuenta institucional.',
+      revisionDefault: 'Selecciona tu cuenta institucional registrada para continuar.',
+      isDone: () => m1SimStep > 4
+    },
+    {
+      id: 5,
+      instruccion: 'Ingresa al aula 6A Clase de Matemática (del año 2026).',
+      revisionDefault: 'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula "6A Clase de Matemática".',
+      isDone: () => m1SimStep > 5
+    },
+    {
+      id: 6,
+      instruccion: 'Haz clic en «Finalizar práctica».',
+      revisionDefault: 'Haz clic en el botón "Finalizar práctica" para registrar tu avance.',
+      isDone: () => isPracticeAt100('M1') && !!ensureProgressEntry('M1').practiceCompleted
+    }
+  ]
+};
+
+// =================================================================================================
 // PRÁCTICA 1 (M1): ACCESO E INICIO DE SESIÓN (100% AISLADA — PLAN 17)
 // =================================================================================================
 function onM1DoneClassroomNav(key) {
@@ -171,10 +219,10 @@ function onM1DoneClassroomNav(key) {
         `;
       } else if (m1SimStep === 3) {
         // Paso 3 (PDF Pág. 4): Pantalla de inicio aidt.app -> Clic en "Iniciar sesión con Google"
-        viewportHTML = renderSharedAidtLoginScreen("m1SimStep=4; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))");
+        viewportHTML = renderSharedAidtLoginScreen("m1SimStep=4; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))", "Utiliza el método de inicio de sesión recomendado.");
       } else if (m1SimStep === 4) {
         // Paso 4 (PDF Pág. 5): Selector de cuenta Google (usar la del usuario)
-        viewportHTML = renderSharedGoogleAccountChooser("m1SimStep=5; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))");
+        viewportHTML = renderSharedGoogleAccountChooser("m1SimStep=5; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))", "Selecciona tu cuenta institucional registrada para continuar.");
       } else if (m1SimStep === 5) {
         // Paso 5 (PDF Pág. 6): Lista de Aula -> Clic en "Ir al aula >" de "6A Clase de Matemática"
         viewportHTML = renderSharedListaDeAulas("6A-math", "clearSimMistakeToast(); m1SimStep=6; m2SimState.activeClassId='6A-math'; m2SimState.activeNav='hoy'; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))", "Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Matemática».");
