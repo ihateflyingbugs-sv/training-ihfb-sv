@@ -1,4 +1,35 @@
 // =================================================================================================
+// CONFIGURACIÓN EDITABLE DE ADMINISTRADOR — PRÁCTICA 4 (M4)
+// Edita aquí los textos de "instruccion" o "revisionDefault" sin tocar la lógica interna.
+// =================================================================================================
+window.__aidtPracticeConfigs = window.__aidtPracticeConfigs || {};
+window.__aidtPracticeConfigs.M4 = {
+  id: 'M4',
+  title: 'Funciones en Modo Clase',
+  steps: [
+    { id: 1, instruccion: 'Inicia sesión en la plataforma.', revisionDefault: 'Haz clic en "Iniciar sesión con Google".', isDone: () => m4SimState.step > 1 },
+    { id: 2, instruccion: 'En la ventana de selección, elige la cuenta institucional para acceder a la plataforma.', revisionDefault: 'Elige tu cuenta institucional para acceder a la plataforma.', isDone: () => m4SimState.step > 2 },
+    { id: 3, instruccion: 'Ingresa al aula 6A Clase de Lenguaje.', revisionDefault: 'Ingresa únicamente al aula "6A Clase de Lenguaje".', isDone: () => m4SimState.step > 3 },
+    { id: 4, instruccion: 'En el menú clase de hoy inicia la sesión de este día.', revisionDefault: 'En "Clase de hoy", haz clic en el botón "Iniciar clase ›".', isDone: () => m4SimState.step > 4 },
+    { id: 5, instruccion: 'Ingresa al modo clase.', revisionDefault: 'Haz clic en el botón "Modo Clase" para ingresar.', isDone: () => m4SimState.step === 6 },
+    { id: 6, instruccion: 'Activa la sincronización y luego dirígete a la Actividad 3.', revisionDefault: 'Activa "Sincronización: ON" y luego dirígete a la Actividad 3.', isDone: () => m4SimState.step === 6 && m4SimState.slide3Synced },
+    { id: 7, instruccion: 'Desactiva la sincronización.', revisionDefault: 'Desactiva "Sincronización: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.slide3Synced && m4SimState.syncDeactivatedAfterSlide3 },
+    { id: 8, instruccion: 'Luego activa el bloqueo de pantalla y observa el cambio en la pantalla del estudiante.', revisionDefault: 'Activa "Bloqueo de pantalla: ON" y observa el cambio en la pantalla del estudiante.', isDone: () => m4SimState.step === 6 && m4SimState.lockActivatedOnce },
+    { id: 9, instruccion: 'Desactiva el bloqueo.', revisionDefault: 'Desactiva "Bloqueo de pantalla: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.lockActivatedOnce && m4SimState.lockDeactivatedAfterOn },
+    { id: 10, instruccion: 'Con la herramienta pizarra elige el lápiz en color rojo y traza un círculo alrededor del título de la tabla que se presenta en pantalla.', revisionDefault: 'Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título "Horario de deportes".', isDone: () => m4SimState.step === 6 && m4SimState.wbCircleDrawn },
+    { id: 11, instruccion: 'Desactiva la pizarra.', revisionDefault: 'Desactiva "Pizarra: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.wbCircleDrawn && m4SimState.wbDeactivatedAfterDraw },
+    { id: 12, instruccion: 'Agrega y guarda un material de referencia en la Actividad actual. En título coloca «Ejemplo» y añade una imagen desde tu equipo.', revisionDefault: 'Abre "Material de referencia", coloca "Ejemplo" en el título, añade una imagen desde tu equipo y presiona "Guardar".', isDone: () => m4SimState.step === 6 && m4SimState.refSaved },
+    { id: 13, instruccion: 'Revisa que el estudiante haya recibido el material de referencia.', revisionDefault: 'Haz clic en el ícono de Material de referencia en la Vista de estudiante para comprobar que recibió el archivo.', isDone: () => m4SimState.step === 6 && m4SimState.refSaved && !!m4SimState.stuRefVerified },
+    { id: 14, instruccion: 'Cierra el menú de Material de referencia.', revisionDefault: 'Cierra el menú de "Material de referencia" haciendo clic en la ×.', isDone: () => m4SimState.step === 6 && m4SimState.refSaved && m4SimState.refClosedAfterSave },
+    { id: 15, instruccion: 'Activa la pantalla completa y observa el cambio generado.', revisionDefault: 'Activa el ícono de "Pantalla completa" en la barra superior.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenActivatedOnce },
+    { id: 16, instruccion: 'Utiliza la tecla Esc de tu teclado o la X que aparece en la esquina derecha para cerrar la pantalla completa.', revisionDefault: 'Presiona la tecla Esc o haz clic en la × superior para salir de la pantalla completa.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn },
+    { id: 17, instruccion: 'Haz Zoom al 150% en la Actividad actual.', revisionDefault: 'Haz clic en el control de Zoom hasta llevar la Actividad actual al 150%.', isDone: () => m4SimState.step === 6 && (m4SimState.zoomReached150 || m4SimState.zoomReturned100) },
+    { id: 18, instruccion: 'Regresa el Zoom de la pantalla al 100%.', revisionDefault: 'Regresa el Zoom de la pantalla al 100% antes de finalizar.', isDone: () => m4SimState.step === 6 && m4SimState.zoomReturned100 },
+    { id: 19, instruccion: 'Haz clic en finalizar práctica.', revisionDefault: 'Haz clic en el botón "Finalizar práctica" para registrar tu avance.', isDone: () => isPracticeAt100('M4') && !!ensureProgressEntry('M4').practiceCompleted }
+  ]
+};
+
+// =================================================================================================
 // PRÁCTICA 4 (M4): FUNCIONES EN MODO CLASE (100% AISLADA — PLAN 17)
 // =================================================================================================
 function renderM4ClassModeToolsSimulator(container) {
@@ -71,9 +102,9 @@ function renderM4ClassModeToolsSimulator(container) {
 
       let viewportHTML = "";
       if (m4SimState.step === 1) {
-        viewportHTML = renderSharedAidtLoginScreen("m4SimState.step=2; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))");
+        viewportHTML = renderSharedAidtLoginScreen("m4SimState.step=2; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))", "Haz clic en «Iniciar sesión con Google».");
       } else if (m4SimState.step === 2) {
-        viewportHTML = renderSharedGoogleAccountChooser("m4SimState.step=3; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))");
+        viewportHTML = renderSharedGoogleAccountChooser("m4SimState.step=3; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))", "Elige tu cuenta institucional para acceder a la plataforma.");
       } else if (m4SimState.step === 3) {
         viewportHTML = renderSharedListaDeAulas("6A-lang", "m2SimState.activeClassId='6A-lang'; m2SimState.rtStudentDetailOpen=true; m4SimState.step=4; m4SimState.activeNav='hoy'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))", "Ingresa al aula 6A Clase de Lenguaje.");
       } else if (m4SimState.step === 4 || m4SimState.step === 5 || (m4SimState.step === 6 && m4SimState.browserTab === 'portal')) {
