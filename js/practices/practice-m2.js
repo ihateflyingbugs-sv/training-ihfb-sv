@@ -542,6 +542,7 @@ window.__aidtPracticeConfigs.M2 = {
                   <span><i class="fa-solid fa-chalkboard-user text-[#60A5FA] mr-1.5"></i>Vista de docente</span>
                   <span class="text-slate-400 font-mono">Profesor Oficial</span>
                 </div>
+                ${renderDualPaneBrowserAddressBarHTML(urlMap[m2SimState.step] || 'https://aidt.app/class-room/6A-lang/regular-classes', false)}
                 ${teacherSinglePaneHTML}
               </div>
 
@@ -550,6 +551,7 @@ window.__aidtPracticeConfigs.M2 = {
                   <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
                   <span class="text-emerald-200 font-mono">Carlos Hernández Aguilar (CH)</span>
                 </div>
+                ${renderDualPaneBrowserAddressBarHTML(getStudentIndependentBrowserUrl(), true)}
                 ${renderSharedStudentRightPaneHTML()}
               </div>
             </div>
@@ -593,7 +595,7 @@ window.__aidtPracticeConfigs.M2 = {
       const dlIcon = document.getElementById('studioChromeDownloadIcon');
       const dlNameEl = document.getElementById('studioChromeDownloadFileName');
       if (dlBubble && dlIcon && dlNameEl) {
-        if (m2SimState.attendanceDownloadedFile) {
+        if (m2SimState.attendanceDownloadedFile && m2SimState.activeNav === 'asistencia' && !m2SimState.attendanceBubbleDismissed) {
           dlNameEl.textContent = m2SimState.attendanceDownloadedFile;
           dlBubble.classList.remove('hidden');
           dlIcon.classList.remove('hidden');
@@ -638,6 +640,8 @@ window.__aidtPracticeConfigs.M2 = {
     }
 
     function onM2SidebarNav(key) {
+      if (key !== 'asistencia') m2SimState.attendanceBubbleDismissed = true;
+      if (key === 'realtime') m2SimState.sidebarCollapsed = true;
       if (currentSelectedModuleId === 'M2') {
         const onlyClass1Public = (
           m2SimState.lessonVisibility.u1l1 === 'En público' &&
@@ -749,6 +753,7 @@ window.__aidtPracticeConfigs.M2 = {
     function validateM2StartClass() {
       if (isPracticeAt100('M2')) {
         m2SimState.activeNav = 'realtime';
+      m2SimState.sidebarCollapsed = true;
         rerenderActiveClassroomSim();
         return;
       }
