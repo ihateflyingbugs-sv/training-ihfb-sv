@@ -733,7 +733,7 @@ function renderLeftRailProgressiveChecklist(modId) {
             </div>
 
             <!-- Right Launch Card aligned at the exact top level of Objetivo & spanning cleanly -->
-            <div class="lg:col-span-4 p-5 sm:p-6 rounded-2xl bg-[#0B0F17] text-white flex flex-col items-center text-center justify-center space-y-4 shadow-lg">
+            <div class="lg:col-span-4 h-full p-5 sm:p-6 rounded-2xl bg-[#0B0F17] text-white flex flex-col items-center text-center justify-center space-y-4 shadow-lg">
               <div class="w-14 h-14 rounded-2xl bg-[#1A64FF]/20 border border-[#1A64FF]/40 text-[#60A5FA] flex items-center justify-center text-2xl">
                 <i class="fa-solid fa-desktop"></i>
               </div>
