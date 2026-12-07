@@ -222,7 +222,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       const file = inputEl.files[0];
       m2SimState.rtRefDraftFileName = file.name;
       m2SimState.rtRefDraftFileSize = formatM2FileBytes(file.size);
-      m2SimState.rtRefDraftFileType = kind || (file.type && file.type.startsWith('image/') ? 'image' : 'file');
+      const extMeta = getAidtFileExtMeta(file.name, ''); m2SimState.rtRefDraftFileType = extMeta.isImage ? 'image' : 'file';
       if (!m2SimState.rtRefDraftTitle.trim()) {
         m2SimState.rtRefDraftTitle = file.name.replace(/\.[^/.]+$/, '');
       }
@@ -1016,8 +1016,8 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
             </div>
 
             <!-- Replicated 3-Card Visual Grid -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-3">
-              <div class="grid grid-cols-3 gap-3 items-stretch">
+            <div class="rounded-2xl border border-slate-200/90 bg-white p-2.5 max-w-[540px] mx-auto">
+              <div class="grid grid-cols-3 gap-2.5 items-stretch">
                 <!-- Option A: Invitados para el cumple -->
                 <div class="flex flex-col items-center space-y-1.5">
                   <div class="text-[10.5px] font-bold text-slate-800 flex items-center gap-1">
@@ -1736,19 +1736,31 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                               </div>
                             ` : ''}
 
-                            ${item.fileType === 'image' && item.dataUrl ? `
-                              <div class="rounded-xl border border-slate-100 bg-[#FAFAFA] p-1.5 flex items-center justify-center">
-                                <img src="${item.dataUrl}" alt="${item.title}" class="w-full max-h-36 object-contain rounded-lg">
-                              </div>
-                            ` : (item.fileName ? `
-                              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-2.5">
-                                <span class="w-8 h-8 rounded-lg bg-emerald-100 text-[#059669] flex items-center justify-center shrink-0"><i class="fa-solid fa-file-lines text-sm"></i></span>
-                                <div class="min-w-0 flex-1">
-                                  <div class="font-bold text-slate-800 truncate text-[11px]">${item.fileName}</div>
-                                  <div class="text-[10px] text-slate-400">${item.fileSize || 'Archivo adjunto'}</div>
-                                </div>
-                              </div>
-                            ` : '')}
+                            ${(() => {
+                              const fMeta = getAidtFileExtMeta(item.fileName, item.dataUrl);
+                              if (fMeta.isImage && item.dataUrl) {
+                                return `
+                                  <div class="rounded-xl border border-slate-100 bg-[#FAFAFA] p-1.5 flex items-center justify-center">
+                                    <img src="${item.dataUrl}" alt="${item.title}" class="w-full max-h-36 object-contain rounded-lg">
+                                  </div>
+                                `;
+                              }
+                              if (item.fileName) {
+                                return `
+                                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-2.5">
+                                    <span class="w-9 h-9 rounded-xl border ${fMeta.badgeBg} flex flex-col items-center justify-center shrink-0">
+                                      <i class="${fMeta.icon} text-sm"></i>
+                                      <span class="text-[7px] font-extrabold leading-none mt-0.5">${fMeta.ext}</span>
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                      <div class="font-bold text-slate-800 truncate text-[11px]">${item.fileName}</div>
+                                      <div class="text-[10px] text-slate-400">${fMeta.label}${item.fileSize ? ' · ' + item.fileSize : ''}</div>
+                                    </div>
+                                  </div>
+                                `;
+                              }
+                              return '';
+                            })()}
 
                             ${item.body ? `<p class="text-[11px] text-slate-600 leading-snug">${item.body}</p>` : ''}
 
@@ -4460,9 +4472,21 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       link.click();
       document.body.removeChild(link);
 
+      m2SimState.attendanceBubbleDismissed = false;
       m2SimState.attendanceDownloadedFile = fileName;
       clearSimMistakeToast();
       rerenderActiveClassroomSim();
+      const dlB = document.getElementById('studioChromeDownloadBubble');
+      const dlI = document.getElementById('studioChromeDownloadIcon');
+      const dlN = document.getElementById('studioChromeDownloadFileName');
+      if (dlB && dlN) {
+        dlN.textContent = fileName;
+        dlB.classList.remove('hidden');
+      }
+      if (dlI) {
+        dlI.classList.remove('hidden');
+        dlI.classList.add('flex');
+      }
     }
 
     function startSharedStudentExerciseTimer() {
@@ -4645,28 +4669,89 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       }
 
       if (slideIdx === 3) {
-        const isCorr = sel === 'B';
+        const pickedList = sel ? sel.split('|').filter(Boolean) : [];
+        const slotA = pickedList[0] || '';
+        const slotB = pickedList[1] || '';
+        const slotC = pickedList[2] || '';
+        const toggleBlockJs = (word) => {
+          if (!isInteractive || !onSelectFnName) return '';
+          let next = [...pickedList];
+          if (next.includes(word)) {
+            next = next.filter(w => w !== word);
+          } else if (next.length < 3) {
+            next.push(word);
+          }
+          return `${onSelectFnName}('${next.join('|')}')`;
+        };
+        const isCorr = (slotA === '2:00 PM' && slotB === 'Voleibol' && slotC === 'Sábado');
         return `
           <div class="space-y-3">
-            <div class="text-xs sm:text-sm font-extrabold text-slate-900">Horario de deportes: ¿Qué deporte se practica el Viernes a las 3:00 PM?</div>
-            <table class="w-full text-center text-[11px] border-2 border-slate-800 border-collapse">
-              <thead><tr class="font-extrabold"><th style="background:#C7D2FE;" class="p-1.5 border border-slate-700">Hora</th><th style="background:#FED7AA;" class="p-1.5 border border-slate-700">Miércoles</th><th style="background:#FED7AA;" class="p-1.5 border border-slate-700">Viernes</th><th style="background:#FED7AA;" class="p-1.5 border border-slate-700">Sábado</th></tr></thead>
-              <tbody class="font-bold">
-                <tr><td style="background:#E0E7FF;" class="p-1.5 border border-slate-700">2:00 PM</td><td class="p-1.5 border border-slate-700">Fútbol</td><td class="p-1.5 border border-slate-700">Baloncesto</td><td class="p-1.5 border border-slate-700">Natación</td></tr>
-                <tr><td style="background:#E0E7FF;" class="p-1.5 border border-slate-700">3:00 PM</td><td class="p-1.5 border border-slate-700">Baloncesto</td><td class="p-1.5 border border-slate-700 bg-emerald-50 text-emerald-700">(B)</td><td class="p-1.5 border border-slate-700">Fútbol</td></tr>
-                <tr><td style="background:#E0E7FF;" class="p-1.5 border border-slate-700">4:00 PM</td><td class="p-1.5 border border-slate-700">Voleibol</td><td class="p-1.5 border border-slate-700">Fútbol</td><td class="p-1.5 border border-slate-700">Baloncesto</td></tr>
-              </tbody>
-            </table>
-            <div class="grid grid-cols-3 gap-2 text-xs">
-              ${[{k:'A',t:'Fútbol'},{k:'B',t:'Voleibol'},{k:'C',t:'Natación'}].map(o => `
-                <button type="button" onclick="${chooseJs(o.k)}" class="p-2.5 rounded-xl border-2 font-bold transition cursor-pointer ${sel===o.k ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]' : 'border-slate-200 bg-white hover:bg-slate-50'}">
-                  ${o.k}. ${o.t}
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900">Selecciona las palabras correctas para completar la tabla.</div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 space-y-2.5">
+              <div id="m4HorarioDeportesTitle" class="text-center font-extrabold text-lg sm:text-xl text-slate-900 tracking-tight">Horario de deportes</div>
+              <div class="grid grid-cols-4 text-center text-lg select-none">
+                <span>⚾</span><span>🏐</span><span>🏀</span><span>⚽</span>
+              </div>
+              <table class="w-full text-center text-xs border-2 border-slate-800 border-collapse">
+                <thead>
+                  <tr class="font-extrabold text-slate-900">
+                    <th style="background-color:#C7D2FE;" class="p-2 border border-slate-700">Hora</th>
+                    <th style="background-color:#FED7AA;" class="p-2 border border-slate-700">Miércoles</th>
+                    <th style="background-color:#FED7AA;" class="p-2 border border-slate-700">Viernes</th>
+                    <th style="background-color:#FED7AA;" class="p-2 border border-slate-700">${slotC ? `<span class="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#10B981] text-[#047857]">${slotC}</span>` : '(C)'}</th>
+                  </tr>
+                </thead>
+                <tbody class="font-bold text-slate-800">
+                  <tr>
+                    <td style="background-color:#E0E7FF;" class="p-2 border border-slate-700">${slotA ? `<span class="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#10B981] text-[#047857]">${slotA}</span>` : '(A)'}</td>
+                    <td class="p-2 border border-slate-700">Fútbol</td>
+                    <td class="p-2 border border-slate-700">Baloncesto</td>
+                    <td class="p-2 border border-slate-700">Natación</td>
+                  </tr>
+                  <tr>
+                    <td style="background-color:#E0E7FF;" class="p-2 border border-slate-700">3:00 PM</td>
+                    <td class="p-2 border border-slate-700">Baloncesto</td>
+                    <td class="p-2 border border-slate-700">${slotB ? `<span class="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#10B981] text-[#047857]">${slotB}</span>` : '(B)'}</td>
+                    <td class="p-2 border border-slate-700">Fútbol</td>
+                  </tr>
+                  <tr>
+                    <td style="background-color:#E0E7FF;" class="p-2 border border-slate-700">4:00 PM</td>
+                    <td class="p-2 border border-slate-700">Voleibol</td>
+                    <td class="p-2 border border-slate-700">Fútbol</td>
+                    <td class="p-2 border border-slate-700">Baloncesto</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 max-w-md mx-auto text-center text-xs">
+              <div class="space-y-1">
+                <span class="inline-block px-2 py-0.5 rounded bg-[#E0E7FF] text-[#4338CA] font-extrabold">(A)</span>
+                <div class="h-9 rounded-xl border border-dashed ${slotA ? 'border-[#2563EB] bg-blue-50/60 font-extrabold text-slate-900' : 'border-slate-300 bg-slate-50 text-slate-400'} flex items-center justify-center">${slotA || ''}</div>
+              </div>
+              <div class="space-y-1">
+                <span class="inline-block px-2 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] font-extrabold">(B)</span>
+                <div class="h-9 rounded-xl border border-dashed ${slotB ? 'border-[#2563EB] bg-blue-50/60 font-extrabold text-slate-900' : 'border-slate-300 bg-slate-50 text-slate-400'} flex items-center justify-center">${slotB || ''}</div>
+              </div>
+              <div class="space-y-1">
+                <span class="inline-block px-2 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C] font-extrabold">(C)</span>
+                <div class="h-9 rounded-xl border border-dashed ${slotC ? 'border-[#2563EB] bg-blue-50/60 font-extrabold text-slate-900' : 'border-slate-300 bg-slate-50 text-slate-400'} flex items-center justify-center">${slotC || ''}</div>
+              </div>
+            </div>
+
+            <div class="text-[11px] text-slate-400 text-center">ⓘ Si hay varios espacios, elige los bloques en orden. Para cancelar, vuelve a elegir el bloque.</div>
+
+            <div class="flex items-center justify-center gap-2.5 flex-wrap">
+              ${['Voleibol', 'Sábado', '2:00 PM'].map(w => `
+                <button type="button" onclick="${toggleBlockJs(w)}" class="px-4 py-1.5 rounded-2xl border ${pickedList.includes(w) ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-900'} shadow-2xs text-xs font-extrabold transition ${isInteractive ? 'cursor-pointer' : ''}">
+                  ${w}
                 </button>
               `).join('')}
             </div>
+
             ${showResult ? `
               <div class="p-2.5 rounded-xl ${isCorr ? 'bg-[#ECFDF5] border-[#A7F3D0]' : 'bg-rose-50 border-rose-200'} border text-[11px]">
-                <strong>${isCorr ? '○ ¡Correcto!' : '× Incorrecto (Correcta: B. Voleibol)'}</strong> En el cruce de la fila 3:00 PM y la columna Viernes está Voleibol.
+                <strong>${isCorr ? '○ ¡Correcto!' : '× Respuesta incompleta o incorrecta'}</strong> Orden correcto: (A) 2:00 PM, (B) Voleibol, (C) Sábado.
               </div>
             ` : ''}
           </div>
@@ -5547,13 +5632,19 @@ function renderSharedStudentRightPaneHTML() {
               <!-- Center Interactive Canvas -->
               <div class="flex-1 p-3 flex flex-col justify-between overflow-y-auto custom-scroll relative bg-white">
                 <!-- Canvas Top Utility Icons -->
-                <div class="flex items-center justify-end gap-2 shrink-0">
+                <div class="flex items-center justify-between gap-2 shrink-0">
+                  ${!drawerOpen ? `
+                    <button type="button" onclick="m3SimState.stuAprenderDrawerOpen=true; rerenderActiveClassroomSim()" title="Expandir menú de clase"
+                            class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center text-xs cursor-pointer">
+                      <i class="fa-solid fa-angles-right"></i>
+                    </button>
+                  ` : '<span></span>'}
                   <div class="flex items-center gap-1.5">
                     <button type="button" onclick="m3SimState.stuWhiteboardOpen=!m3SimState.stuWhiteboardOpen; rerenderActiveClassroomSim()" title="Pizarra de escritura"
                             class="w-7 h-7 rounded-lg border ${m3SimState.stuWhiteboardOpen ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'} flex items-center justify-center text-xs cursor-pointer">
                       <i class="fa-solid fa-pen"></i>
                     </button>
-                    <button type="button" onclick="m3SimState.stuRefOpen=!m3SimState.stuRefOpen; rerenderActiveClassroomSim()" title="Material de referencia"
+                    <button type="button" onclick="m3SimState.stuRefOpen=!m3SimState.stuRefOpen; if(m3SimState.stuRefOpen){m3SimState.stuAprenderDrawerOpen=false;} if(currentSelectedModuleId==='M4' && typeof m4SimState!=='undefined' && m4SimState.refSaved && m3SimState.stuRefOpen){m4SimState.stuRefVerified=true;} rerenderActiveClassroomSim()" title="Material de referencia"
                             class="w-7 h-7 rounded-lg border ${m3SimState.stuRefOpen ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'} flex items-center justify-center text-xs cursor-pointer">
                       <i class="fa-solid fa-puzzle-piece"></i>
                     </button>
@@ -5700,15 +5791,45 @@ function renderSharedStudentRightPaneHTML() {
 
               <!-- Right-Hand Material de referencia Drawer -->
               ${m3SimState.stuRefOpen ? `
-                <div class="w-48 border-l border-slate-200 bg-white p-3 flex flex-col justify-between shrink-0 text-xs">
-                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div class="w-48 border-l border-slate-200 bg-white p-3 flex flex-col justify-between shrink-0 text-xs overflow-y-auto custom-scroll">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2 shrink-0">
                     <span class="font-extrabold text-slate-900">Material de referencia</span>
                     <button type="button" onclick="m3SimState.stuRefOpen=false; rerenderActiveClassroomSim()" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
                   </div>
-                  <div class="my-auto text-center space-y-2 py-6">
-                    <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center"><i class="fa-solid fa-magnifying-glass"></i></div>
-                    <div class="text-[10.5px] text-slate-400">No se han añadido materiales de referencia.</div>
-                  </div>
+                  ${(currentSelectedModuleId === 'M4' && typeof m4SimState !== 'undefined' && m4SimState.refSaved && Array.isArray(m4SimState.refItems) && m4SimState.refItems.length > 0) ? `
+                    <div class="space-y-2.5 py-2 flex-1">
+                      ${m4SimState.refItems.map(it => {
+                        const sMeta = getAidtFileExtMeta(it.fileName, it.dataUrl);
+                        return `
+                          <div class="p-2 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                            <div class="font-extrabold text-slate-900 truncate">${it.title || 'Ejemplo'}</div>
+                            ${(sMeta.isImage && it.dataUrl)
+                              ? `<img src="${it.dataUrl}" alt="${it.title}" class="w-full max-h-28 object-contain rounded-lg bg-white border border-slate-100">`
+                              : `<div class="p-2 rounded-lg bg-white border border-slate-200 flex items-center gap-2">
+                                   <span class="w-8 h-8 rounded-lg border ${sMeta.badgeBg} flex flex-col items-center justify-center shrink-0">
+                                     <i class="${sMeta.icon} text-xs"></i>
+                                     <span class="text-[6.5px] font-extrabold leading-none mt-0.5">${sMeta.ext}</span>
+                                   </span>
+                                   <div class="min-w-0 flex-1">
+                                     <div class="text-[10px] font-bold text-slate-800 truncate">${it.fileName || it.title}</div>
+                                     <div class="text-[9px] text-slate-400">${sMeta.label}</div>
+                                   </div>
+                                 </div>`}
+                            <button type="button" onclick="if(typeof triggerM4StudentImageDownload==='function') triggerM4StudentImageDownload()"
+                                    class="w-full py-1.5 px-2 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer">
+                              <i class="fa-solid fa-download text-[9px]"></i>
+                              <span>Descargar</span>
+                            </button>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  ` : `
+                    <div class="my-auto text-center space-y-2 py-6">
+                      <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center"><i class="fa-solid fa-magnifying-glass"></i></div>
+                      <div class="text-[10.5px] text-slate-400">No se han añadido materiales de referencia.</div>
+                    </div>
+                  `}
                   <span></span>
                 </div>
               ` : ''}
