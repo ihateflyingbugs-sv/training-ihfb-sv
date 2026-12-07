@@ -5733,7 +5733,7 @@ function renderSharedStudentRightPaneHTML() {
                   <!-- Slide Content with Interactive Drawing Canvas Overlay -->
                   <div id="m3StudentSlideStage" class="pt-1 pb-2 mb-auto relative overflow-hidden ${m3SimState.stuWhiteboardOpen ? 'rounded-2xl border-2 border-[#3B82F6] p-2.5' : ''}" style="${m3SimState.stuWbGrid ? 'background-image:radial-gradient(#CBD5E1 1px, transparent 1px); background-size:14px 14px;' : ''}">
                     ${isStuMath
-                      ? renderMathCapacitySlideHTML(lNum <= 2 ? lNum : 1, curS, true, pickedAns, isResultShown, 'selectSharedStudentAnswer')
+                      ? renderMathCapacitySlideHTML(((lNum % 2) === 0 ? 2 : 1), curS, true, pickedAns, isResultShown, 'selectSharedStudentAnswer')
                       : renderSharedLanguageSlideHTML(lNum, curS, true, pickedAns, isResultShown, 'selectSharedStudentAnswer')}
                     ${m3SimState.stuWhiteboardOpen ? `
                       <canvas id="m3StudentWhiteboardCanvas"
