@@ -1473,9 +1473,26 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     }
 
     let inlineLessonIdx = 0;
+    let inlineVideoIdx = 0;
     let inlineManualIdx = 0;
     let inlineManualExpanded = false;
     let inlineDescExpanded = false;
+
+    function getCardVideosList(card) {
+      if (card && Array.isArray(card.videos) && card.videos.length > 0) {
+        const valid = card.videos.filter(v => v && (v.url || v.title));
+        if (valid.length > 0) return valid;
+      }
+      if (card && card.videoUrl) {
+        return [{ title: card.title || 'Video Principal', url: card.videoUrl }];
+      }
+      return [{ title: (card && card.title) || 'Video del Módulo', url: '' }];
+    }
+
+    function selectInlineVideo(vIdx) {
+      inlineVideoIdx = vIdx;
+      renderActiveModuleView(currentSelectedModuleId);
+    }
 
     function getCardManualsList(card) {
       const raw = (card && Array.isArray(card.manuals) && card.manuals.length > 0)
@@ -1492,21 +1509,56 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       });
     }
 
+    function getReinforcementModulesForUser() {
+      if (!currentUser) return [];
+      const roleMods = getRoleModulesList(currentUser.role);
+      const failedUnder60 = roleMods.filter(m => {
+        const p = ensureProgressEntry(m.id);
+        return (p.score !== null && p.score !== undefined && Number(p.score) < 60) || (p.needsReinforcement && !p.reinforcementCompleted);
+      });
+      if (failedUnder60.length > 0) return failedUnder60;
+      const scoredMods = roleMods.filter(m => {
+        const p = ensureProgressEntry(m.id);
+        return p.score !== null && p.score !== undefined;
+      });
+      if (scoredMods.length > 0) {
+        const avgGlobal = scoredMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0) / scoredMods.length;
+        if (avgGlobal < 60) return scoredMods;
+      }
+      return [];
+    }
+
     function renderModuleSquareCards() {
-      // Populate sidebar hover flyout sub-tab for "Módulos" (Module Names ONLY)
+      // Populate sidebar hover flyout sub-tab for "Módulos" (Module Names ONLY + automatic "Refuerzo" when < 60%)
       const flyout = document.getElementById('sidebarModulesFlyoutList');
       if (!flyout || !currentUser) return;
       const roleMods = getRoleModulesList(currentUser.role);
-      flyout.innerHTML = roleMods.map(m => {
+      const reinfMods = getReinforcementModulesForUser();
+      const modItemsHtml = roleMods.map(m => {
         const unlocked = isModuleUnlockedForRole(m.id, roleMods);
         const isCurrent = m.id === currentSelectedModuleId;
         return `
-          <button type="button" onclick="${unlocked ? `currentSelectedModuleId='${m.id}'; inlineLessonIdx=0; inlineManualIdx=0; inlineManualExpanded=false; switchTab('modulos'); renderActiveModuleView('${m.id}')` : `showProAlert('Módulo Bloqueado', 'Aprueba primero el módulo anterior con mínimo 80%.', false)`}"
+          <button type="button" onclick="${unlocked ? `currentSelectedModuleId='${m.id}'; inlineLessonIdx=0; inlineVideoIdx=0; inlineManualIdx=0; inlineManualExpanded=false; switchTab('modulos'); renderActiveModuleView('${m.id}')` : `showProAlert('Módulo Bloqueado', 'Aprueba primero el módulo anterior con mínimo 80%.', false)`}"
                   class="w-full px-3 py-2 rounded-xl text-left text-xs transition truncate block ${isCurrent ? 'bg-[#1A64FF] text-white font-bold' : (unlocked ? 'hover:bg-white/10 text-slate-200 font-medium' : 'opacity-45 text-slate-500 cursor-not-allowed')} cursor-pointer">
             ${m.title}
           </button>
         `;
       }).join('');
+
+      const reinfMenuHtml = reinfMods.length > 0 ? `
+        <div class="pt-1.5 mt-1.5 border-t border-slate-700/80">
+          <button type="button" onclick="openReinforcementStudio()"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-extrabold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/30 flex items-center justify-between gap-2 transition cursor-pointer">
+            <span class="flex items-center gap-2 truncate">
+              <i class="fa-solid fa-rotate-left text-[11px] text-amber-400"></i>
+              <span>Refuerzo</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-mono text-[10px]">${reinfMods.length}</span>
+          </button>
+        </div>
+      ` : '';
+
+      flyout.innerHTML = modItemsHtml + reinfMenuHtml;
     }
 
     function selectInlineLesson(idx) {
@@ -1675,15 +1727,24 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       if (inlineLessonIdx >= cards.length) inlineLessonIdx = 0;
       const activeCard = cards[inlineLessonIdx] || cards[0];
       const manuals = getCardManualsList(activeCard);
+      const videos = getCardVideosList(activeCard);
+      if (inlineVideoIdx >= videos.length) inlineVideoIdx = 0;
+      const activeVideoObj = videos[inlineVideoIdx] || { title: activeCard.title, url: activeCard.videoUrl || '' };
 
-      const lessonSwitcherHtml = cards.length > 1 ? `
+      const lessonSwitcherHtml = (cards.length > 1 || videos.length > 1) ? `
         <div class="flex flex-wrap gap-2">
-          ${cards.map((c, idx) => `
+          ${cards.length > 1 ? cards.map((c, idx) => `
             <button type="button" onclick="selectInlineLesson(${idx})" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${idx === inlineLessonIdx ? 'bg-[#0B0F17] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-400'}">
-              <i class="fa-solid fa-circle-play ${idx === inlineLessonIdx ? 'text-[#60A5FA]' : 'text-slate-400'}"></i>
-              <span>Video ${idx + 1}: ${c.title}</span>
+              <i class="fa-solid fa-layer-group ${idx === inlineLessonIdx ? 'text-[#60A5FA]' : 'text-slate-400'}"></i>
+              <span>Lección ${idx + 1}: ${c.title}</span>
             </button>
-          `).join('')}
+          `).join('') : ''}
+          ${videos.length > 1 ? videos.map((vd, vIdx) => `
+            <button type="button" onclick="selectInlineVideo(${vIdx})" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${vIdx === inlineVideoIdx ? 'bg-[#1A64FF] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:border-[#1A64FF]'}">
+              <i class="fa-solid fa-circle-play ${vIdx === inlineVideoIdx ? 'text-white' : 'text-[#1A64FF]'}"></i>
+              <span>Video ${vIdx + 1}: ${vd.title}</span>
+            </button>
+          `).join('') : ''}
         </div>
       ` : '';
 
@@ -1744,10 +1805,10 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
             <div class="lg:col-span-6 p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-200 bg-white flex flex-col justify-start space-y-4">
               <div class="relative aspect-video w-full bg-[#0B0F17] rounded-2xl overflow-hidden border border-slate-200 shadow-sm group shrink-0">
                 <div id="inlineLessonPlayerHost" class="w-full h-full">
-                  <iframe id="inlineLessonVideoFrame" class="w-full h-full" src="${activeCard.thumbnailUrl ? '' : formatVideoEmbedUrl(activeCard.videoUrl)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                  <iframe id="inlineLessonVideoFrame" class="w-full h-full" src="${(activeCard.thumbnailUrl && inlineVideoIdx === 0) ? '' : formatVideoEmbedUrl(activeVideoObj.url)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
                 </div>
-                ${activeCard.thumbnailUrl ? `
-                  <div id="inlineLessonThumbnailCover" onclick="startInlineLessonWithThumb('${formatVideoEmbedUrl(activeCard.videoUrl)}')" class="absolute inset-0 z-10 cursor-pointer bg-[#0B0F17]">
+                ${(activeCard.thumbnailUrl && inlineVideoIdx === 0) ? `
+                  <div id="inlineLessonThumbnailCover" onclick="startInlineLessonWithThumb('${formatVideoEmbedUrl(activeVideoObj.url)}')" class="absolute inset-0 z-10 cursor-pointer bg-[#0B0F17]">
                     <img src="${activeCard.thumbnailUrl}" alt="${activeCard.title}" class="w-full h-full object-cover">
                     <div class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute inset-0 bg-slate-950/25 flex items-center justify-center">
                       <div class="w-14 h-14 rounded-full bg-[#0B0F17]/90 hover:bg-[#1A64FF] text-white flex items-center justify-center shadow-2xl border border-white/20 transition transform group-hover:scale-105">
@@ -1756,7 +1817,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
                     </div>
                   </div>
                 ` : ''}
-                ${activeCard.videoUrl ? `<a href="${activeCard.videoUrl}" target="_blank" title="Abrir video en pestaña nueva" class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute top-3 right-3 z-20 w-8 h-8 rounded-xl bg-slate-900/85 hover:bg-[#1A64FF] text-white flex items-center justify-center text-xs shadow-md"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ''}
+                ${activeVideoObj.url ? `<a href="${activeVideoObj.url}" target="_blank" title="Abrir video en pestaña nueva" class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute top-3 right-3 z-20 w-8 h-8 rounded-xl bg-slate-900/85 hover:bg-[#1A64FF] text-white flex items-center justify-center text-xs shadow-md"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ''}
               </div>
 
               <!-- COLLAPSIBLE DESCRIPTION & OBJECTIVES RIGHT BELOW THE VIDEO (APPEARS WHEN MANUAL IS EXPANDED) -->
