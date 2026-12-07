@@ -5273,14 +5273,14 @@ function renderSharedStudentRightPaneHTML() {
           <div class="space-y-2.5 flex flex-col items-center">
             <button type="button" onclick="m3SimState.stuSidebarCollapsed=false; rerenderActiveClassroomSim()" class="w-8 h-8 rounded-lg hover:bg-slate-200/70 text-slate-600 flex items-center justify-center text-xs cursor-pointer"><i class="fa-solid fa-angles-right"></i></button>
             ${stuTopNav.map(it => `
-              <button type="button" onclick="m3SimState.stuView='${it.k}'; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; rerenderActiveClassroomSim()" title="${it.lbl}"
+              <button type="button" onclick="m3SimState.stuView='${it.k}'; m3SimState.stuRefOpen=false; m3SimState.stuWhiteboardOpen=false; m3SimState.stuTutorAiOpen=false; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; rerenderActiveClassroomSim()" title="${it.lbl}"
                       class="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer ${view===it.k ? 'bg-slate-200/80 text-slate-900' : 'text-slate-500 hover:bg-slate-200/40'}">
                 <i class="fa-solid ${it.ic} text-[11px]"></i>
               </button>
             `).join('')}
             <div class="w-6 h-px bg-slate-200"></div>
             ${stuLearnNav.map(it => `
-              <button type="button" onclick="m3SimState.stuView='${it.k}'; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; rerenderActiveClassroomSim()" title="${it.lbl}"
+              <button type="button" onclick="m3SimState.stuView='${it.k}'; m3SimState.stuRefOpen=false; m3SimState.stuWhiteboardOpen=false; m3SimState.stuTutorAiOpen=false; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; rerenderActiveClassroomSim()" title="${it.lbl}"
                       class="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer ${view===it.k ? 'bg-slate-200/80 text-slate-900' : 'text-slate-500 hover:bg-slate-200/40'}">
                 <i class="fa-solid ${it.ic} text-[11px]"></i>
               </button>
@@ -5319,7 +5319,7 @@ function renderSharedStudentRightPaneHTML() {
             <div class="space-y-0.5">
               <div class="px-2 text-[9.5px] font-semibold text-slate-400">Espacio de clase</div>
               ${stuTopNav.map(it => `
-                <button type="button" onclick="m3SimState.stuView='${it.k}'; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; rerenderActiveClassroomSim()"
+                <button type="button" onclick="m3SimState.stuView='${it.k}'; m3SimState.stuRefOpen=false; m3SimState.stuWhiteboardOpen=false; m3SimState.stuTutorAiOpen=false; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; rerenderActiveClassroomSim()"
                         class="w-full px-2 py-1.5 rounded-lg text-left flex items-center gap-2 transition cursor-pointer ${view===it.k ? 'bg-slate-200/80 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-200/40'}">
                   <i class="fa-solid ${it.ic} text-[10px] w-3.5 text-center ${view===it.k ? 'text-slate-900' : 'text-slate-400'}"></i>
                   <span class="truncate">${it.lbl}</span>
@@ -5330,7 +5330,7 @@ function renderSharedStudentRightPaneHTML() {
             <div class="space-y-0.5 pt-1">
               <div class="px-2 text-[9.5px] font-semibold text-slate-400">Mi aprendizaje</div>
               ${stuLearnNav.map(it => `
-                <button type="button" onclick="m3SimState.stuView='${it.k}'; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; rerenderActiveClassroomSim()"
+                <button type="button" onclick="m3SimState.stuView='${it.k}'; m3SimState.stuRefOpen=false; m3SimState.stuWhiteboardOpen=false; m3SimState.stuTutorAiOpen=false; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; rerenderActiveClassroomSim()"
                         class="w-full px-2 py-1.5 rounded-lg text-left flex items-center gap-2 transition cursor-pointer ${view===it.k ? 'bg-slate-200/80 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-200/40'}">
                   <i class="fa-solid ${it.ic} text-[10px] w-3.5 text-center ${view===it.k ? 'text-slate-900' : 'text-slate-400'}"></i>
                   <span class="truncate">${it.lbl}</span>
