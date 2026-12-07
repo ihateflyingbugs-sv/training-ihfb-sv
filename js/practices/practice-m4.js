@@ -526,11 +526,31 @@ function renderM4ClassModeToolsSimulator(container) {
                           ` : ''}
                         </div>
                       </div>
-                      ${item.dataUrl ? `
-                        <div class="rounded-xl border border-slate-100 bg-[#FAFAFA] p-1.5 flex items-center justify-center">
-                          <img src="${item.dataUrl}" alt="${item.title}" class="w-full max-h-32 object-contain rounded-lg">
-                        </div>
-                      ` : ''}
+                      ${(() => {
+                        const cMeta = getAidtFileExtMeta(item.fileName, item.dataUrl);
+                        if (cMeta.isImage && item.dataUrl) {
+                          return `
+                            <div class="rounded-xl border border-slate-100 bg-[#FAFAFA] p-1.5 flex items-center justify-center">
+                              <img src="${item.dataUrl}" alt="${item.title}" class="w-full max-h-32 object-contain rounded-lg">
+                            </div>
+                          `;
+                        }
+                        if (item.fileName) {
+                          return `
+                            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-2.5">
+                              <span class="w-9 h-9 rounded-xl border ${cMeta.badgeBg} flex flex-col items-center justify-center shrink-0">
+                                <i class="${cMeta.icon} text-sm"></i>
+                                <span class="text-[7px] font-extrabold leading-none mt-0.5">${cMeta.ext}</span>
+                              </span>
+                              <div class="min-w-0 flex-1">
+                                <div class="font-bold text-slate-800 truncate text-[11px]">${item.fileName}</div>
+                                <div class="text-[10px] text-slate-400">${cMeta.label}</div>
+                              </div>
+                            </div>
+                          `;
+                        }
+                        return '';
+                      })()}
                       ${item.body ? `<p class="text-[11px] text-slate-600 leading-snug">${item.body}</p>` : ''}
                     </div>
                   `).join('')}
@@ -547,11 +567,17 @@ function renderM4ClassModeToolsSimulator(container) {
 
                   <div class="rounded-xl border border-slate-300 bg-white p-2 space-y-1.5">
                     ${m4SimState.refImageName ? `
-                      <div class="relative rounded-xl border border-slate-200 bg-[#FAFAFA] p-1.5 flex flex-col items-center justify-center">
+                      <div class="relative rounded-xl border border-slate-200 bg-[#FAFAFA] p-2 flex flex-col items-center justify-center">
                         <button type="button" onclick="m4SimState.refImageName=''; m4SimState.refImageDataUrl=''; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
                                 title="Quitar archivo" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-800/75 text-white text-[10px] flex items-center justify-center cursor-pointer">×</button>
-                        ${m4SimState.refImageDataUrl ? `<img src="${m4SimState.refImageDataUrl}" alt="Vista previa" class="w-full max-h-24 object-contain rounded-lg">` : ''}
-                        <span class="text-[10px] text-slate-500 mt-1 truncate max-w-full">${m4SimState.refImageName}</span>
+                        ${(() => {
+                          const dMeta = getAidtFileExtMeta(m4SimState.refImageName, m4SimState.refImageDataUrl);
+                          if (dMeta.isImage && m4SimState.refImageDataUrl) {
+                            return `<img src="${m4SimState.refImageDataUrl}" alt="Vista previa" class="w-full max-h-24 object-contain rounded-lg">`;
+                          }
+                          return `<div class="w-10 h-10 rounded-xl border ${dMeta.badgeBg} flex flex-col items-center justify-center"><i class="${dMeta.icon} text-base"></i><span class="text-[7px] font-extrabold mt-0.5">${dMeta.ext}</span></div>`;
+                        })()}
+                        <span class="text-[10px] text-slate-600 font-semibold mt-1 truncate max-w-full">${m4SimState.refImageName}</span>
                       </div>
                     ` : `
                       <textarea rows="2" oninput="m4SimState.refBody=this.value"
@@ -559,10 +585,15 @@ function renderM4ClassModeToolsSimulator(container) {
                                 class="w-full text-xs text-slate-800 placeholder:text-slate-400 resize-none focus:outline-none">${m4SimState.refBody || ''}</textarea>
                     `}
 
-                    <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px] font-semibold text-slate-600">
+                    <div class="flex items-center gap-4 pt-0.5 text-[11px] font-semibold text-slate-600">
                       <label class="flex items-center gap-1.5 hover:text-slate-900 cursor-pointer">
-                        <input type="file" accept="image/*,.pdf,.doc,.docx" onchange="handleM4RefImageFileSelect(this)" class="hidden">
-                        <i class="fa-solid fa-file-arrow-up text-slate-500"></i>
+                        <input type="file" accept="image/*" onchange="handleM4RefImageFileSelect(this, 'image')" class="hidden">
+                        <i class="fa-regular fa-image text-slate-500"></i>
+                        <span>Agregar imagen</span>
+                      </label>
+                      <label class="flex items-center gap-1.5 hover:text-slate-900 cursor-pointer">
+                        <input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,application/*" onchange="handleM4RefImageFileSelect(this, 'file')" class="hidden">
+                        <i class="fa-solid fa-arrow-up-from-bracket text-slate-500"></i>
                         <span>Subir archivo</span>
                       </label>
                     </div>
@@ -1213,6 +1244,7 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function onM4SidebarNav(key) {
+      dismissM4DownloadBubble();
       if (!isPracticeAt100('M4') && m4SimState.step === 4 && key !== 'hoy' && key !== 'realtime') {
         showSimMistakeToast('En «Clase de hoy», haz clic en el botón «Iniciar clase ›».');
         return;
@@ -1353,6 +1385,7 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function toggleM4RefDrawer() {
+      dismissM4DownloadBubble();
       if (!isPracticeAt100('M4') && getM4ActiveStageIndex() !== 4) {
         showSimMistakeToast(getM4StageWrongToolToast(getM4ActiveStageIndex()));
         return;
@@ -1432,17 +1465,23 @@ function renderM4ClassModeToolsSimulator(container) {
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
     }
 
+    function dismissM4DownloadBubble() {
+      const bubble = document.getElementById('studioChromeDownloadBubble');
+      if (bubble) bubble.classList.add('hidden');
+    }
+
     function triggerM4StudentImageDownload() {
       const bubble = document.getElementById('studioChromeDownloadBubble');
       const nameEl = document.getElementById('studioChromeDownloadFileName');
       if (bubble && nameEl) {
-        nameEl.textContent = `${m4SimState.refTitle || 'descarga (1)'}.png`;
+        const lastItem = (m4SimState.refItems && m4SimState.refItems[0]) || null;
+        nameEl.textContent = (lastItem && lastItem.fileName) ? lastItem.fileName : `${m4SimState.refTitle || 'Ejemplo'}.png`;
         bubble.classList.remove('hidden');
-        setTimeout(() => { bubble.classList.add('hidden'); }, 4500);
       }
     }
 
     function toggleM4Fullscreen() {
+      dismissM4DownloadBubble();
       if (getM4ActiveStageIndex() !== 5) {
         showSimMistakeToast('Activa el ícono de «Pantalla completa» en la barra superior.');
         return;
@@ -1484,6 +1523,7 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function cycleM4Zoom() {
+      dismissM4DownloadBubble();
       if (!isPracticeAt100('M4') && getM4ActiveStageIndex() !== 6) {
         showSimMistakeToast(getM4StageWrongToolToast(getM4ActiveStageIndex()));
         return;
