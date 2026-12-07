@@ -1806,3 +1806,444 @@
         }).catch(() => {});
       }
     }
+
+    // =====================================================================================
+    // MÓDULO DE REFUERZO AUTOMÁTICO (< 60%) + QUIZ DE RECUPERACIÓN CONSOLIDADO
+    // =====================================================================================
+    let activeReinforcementModId = null;
+    let reinfVideoIdx = 0;
+    let reinfManualIdx = 0;
+    let reinfQuizMode = false;
+    let reinfQuizQuestionsCache = [];
+
+    function openReinforcementStudio(preferredModId) {
+      const reinfMods = getReinforcementModulesForUser();
+      if (!reinfMods.length) {
+        showProAlert('Sin módulos en refuerzo', 'Actualmente no tienes módulos pendientes con calificación menor al 60%.', true);
+        return;
+      }
+      if (preferredModId && reinfMods.some(m => m.id === preferredModId)) {
+        activeReinforcementModId = preferredModId;
+      } else if (!activeReinforcementModId || !reinfMods.some(m => m.id === activeReinforcementModId)) {
+        const firstPending = reinfMods.find(m => {
+          const p = ensureProgressEntry(m.id);
+          return !(p.reinfVideoSeen && p.reinfManualRead);
+        }) || reinfMods[0];
+        activeReinforcementModId = firstPending.id;
+      }
+      reinfVideoIdx = 0;
+      reinfManualIdx = 0;
+      reinfQuizMode = false;
+      switchTab('refuerzo');
+      renderReinforcementStudioView();
+    }
+
+    function selectReinforcementModule(modId) {
+      activeReinforcementModId = modId;
+      reinfVideoIdx = 0;
+      reinfManualIdx = 0;
+      reinfQuizMode = false;
+      renderReinforcementStudioView();
+    }
+
+    function toggleReinforcementCheck(kind, val) {
+      if (!activeReinforcementModId) return;
+      const p = ensureProgressEntry(activeReinforcementModId);
+      if (kind === 'video') p.reinfVideoSeen = Boolean(val);
+      if (kind === 'manual') p.reinfManualRead = Boolean(val);
+      saveProgressMap();
+      renderReinforcementStudioView();
+    }
+
+    function collectIncorrectQuestionsForReinforcement(reinfMods) {
+      const collected = [];
+      reinfMods.forEach(mod => {
+        const p = ensureProgressEntry(mod.id);
+        const qCfg = quizzesBank[mod.id] || { questions: [] };
+        const allQs = qCfg.questions || [];
+        const attemptAnswers = (p.quizAttempt && Array.isArray(p.quizAttempt.answers)) ? p.quizAttempt.answers : [];
+
+        if (attemptAnswers.length > 0) {
+          attemptAnswers.forEach((ans, idx) => {
+            if (ans && ans.isCorrect === false && allQs[idx]) {
+              collected.push(Object.assign({}, JSON.parse(JSON.stringify(allQs[idx])), {
+                _sourceModId: mod.id,
+                _sourceModCode: mod.code,
+                _sourceModTitle: mod.title
+              }));
+            }
+          });
+        }
+        if (!collected.some(x => x._sourceModId === mod.id) && allQs.length > 0) {
+          allQs.forEach(qItem => {
+            collected.push(Object.assign({}, JSON.parse(JSON.stringify(qItem)), {
+              _sourceModId: mod.id,
+              _sourceModCode: mod.code,
+              _sourceModTitle: mod.title
+            }));
+          });
+        }
+      });
+      return collected;
+    }
+
+    function startRecoveryQuizInStudio() {
+      const reinfMods = getReinforcementModulesForUser();
+      if (!reinfMods.length) return;
+      const doneCount = reinfMods.filter(m => {
+        const p = ensureProgressEntry(m.id);
+        return p.reinfVideoSeen && p.reinfManualRead;
+      }).length;
+      if (doneCount < reinfMods.length) {
+        showProAlert('Completa el repaso primero', 'Marca «Video visto» y «Manual leído» en todos los módulos pendientes de refuerzo antes de iniciar el Quiz de Recuperación.', false);
+        return;
+      }
+      reinfQuizQuestionsCache = collectIncorrectQuestionsForReinforcement(reinfMods);
+      reinfQuizMode = true;
+      renderReinforcementStudioView();
+    }
+
+    function submitRecoveryQuizInStudio(e) {
+      e.preventDefault();
+      const reinfMods = getReinforcementModulesForUser();
+      if (!reinfMods.length || !reinfQuizQuestionsCache.length) return;
+
+      let correctCount = 0;
+      reinfQuizQuestionsCache.forEach((qItem, idx) => {
+        const t = qItem.type || 'mcq';
+        let isOk = false;
+        if (t === 'tf') {
+          const picked = document.querySelector(`input[name="recov_tf_${idx}"]:checked`);
+          if (picked && (picked.value === 'true') === Boolean(qItem.correctBool)) isOk = true;
+        } else if (t === 'checkboxes') {
+          const picked = Array.from(document.querySelectorAll(`input[name="recov_chk_${idx}"]:checked`)).map(el => Number(el.value));
+          const corr = Array.isArray(qItem.correctMultiple) ? qItem.correctMultiple.map(Number) : [0];
+          const hits = picked.filter(v => corr.includes(v)).length;
+          const wrong = picked.filter(v => !corr.includes(v)).length;
+          if (hits === corr.length && wrong === 0) isOk = true;
+        } else if (t === 'short') {
+          const inp = document.getElementById(`recovShort_${idx}`);
+          const userTxt = String(inp?.value || '').trim().toLowerCase();
+          const accepted = String(qItem.expectedAnswer || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+          if (userTxt && accepted.some(a => userTxt === a || userTxt.includes(a))) isOk = true;
+        } else {
+          const sel = document.querySelector(`input[name="recov_mcq_${idx}"]:checked`);
+          if (sel && Number(sel.value) === Number(qItem.correct || 0)) isOk = true;
+        }
+        if (isOk) correctCount++;
+      });
+
+      const recoveryPct = Math.round((correctCount / reinfQuizQuestionsCache.length) * 100);
+      const passedRecovery = recoveryPct >= 60;
+
+      if (passedRecovery) {
+        const finalScore = Math.max(80, recoveryPct);
+        reinfMods.forEach(m => {
+          const p = ensureProgressEntry(m.id);
+          p.score = finalScore;
+          p.quizCompleted = true;
+          p.needsReinforcement = false;
+          p.reinforcementCompleted = true;
+        });
+        reinfQuizMode = false;
+        saveProgressMap();
+        refreshAllWorkspaceUI();
+        syncToGoogleSheetsWebhook(currentUser, `Quiz de Recuperación Aprobado: ${finalScore}%`);
+        showProAlert('¡Quiz de Recuperación Aprobado!', `Obtuviste ${recoveryPct}% (${correctCount} de ${reinfQuizQuestionsCache.length} respuestas correctas). Tus módulos han sido nivelados y acreditados.`, true);
+        switchTab('progreso');
+      } else {
+        reinfMods.forEach(m => {
+          const p = ensureProgressEntry(m.id);
+          p.reinfVideoSeen = false;
+          p.reinfManualRead = false;
+          p.needsReinforcement = true;
+          p.reinforcementCompleted = false;
+        });
+        reinfQuizMode = false;
+        saveProgressMap();
+        refreshAllWorkspaceUI();
+        renderReinforcementStudioView();
+        showProAlert('Repaso Requerido Nuevamente', `Obtuviste ${recoveryPct}% (menor al 60%). Se han reactivado el video y el manual para que vuelvas a repasar antes de presentar el Quiz de Recuperación.`, false);
+      }
+    }
+
+    function renderReinforcementStudioView() {
+      const host = document.getElementById('reinforcementStudioContainer');
+      if (!host) return;
+      const reinfMods = getReinforcementModulesForUser();
+      if (!reinfMods.length) {
+        host.innerHTML = `
+          <div class="pro-card p-8 text-center space-y-3 bg-white">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center text-xl">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">¡Sin módulos pendientes de refuerzo!</h3>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">No tienes evaluaciones por debajo del 60%. Puedes continuar con tu ruta principal de aprendizaje.</p>
+            <button type="button" onclick="switchTab('modulos')" class="px-5 py-2.5 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs font-bold cursor-pointer">Ir a Módulos</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (!activeReinforcementModId || !reinfMods.some(m => m.id === activeReinforcementModId)) {
+        activeReinforcementModId = reinfMods[0].id;
+      }
+      const curMod = reinfMods.find(m => m.id === activeReinforcementModId) || reinfMods[0];
+      const curProg = ensureProgressEntry(curMod.id);
+
+      const completedReinfCount = reinfMods.filter(m => {
+        const p = ensureProgressEntry(m.id);
+        return p.reinfVideoSeen && p.reinfManualRead;
+      }).length;
+      const reinfPct = Math.round((completedReinfCount / reinfMods.length) * 100);
+      const canStartRecoveryQuiz = completedReinfCount === reinfMods.length;
+
+      const topPanelHTML = `
+        <div class="pro-card p-4 sm:p-5 bg-white border-slate-200 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div class="flex-1 min-w-0 space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-display text-[10px] font-extrabold uppercase tracking-wider">Módulo de Refuerzo (< 60%)</span>
+              <span class="text-[11px] font-semibold text-slate-500">${completedReinfCount} de ${reinfMods.length} repasados</span>
+            </div>
+            <div class="relative max-w-xl">
+              <select onchange="selectReinforcementModule(this.value)"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/70 hover:bg-white text-xs sm:text-sm font-extrabold text-slate-900 cursor-pointer focus:outline-none focus:border-[#1A64FF]">
+                ${reinfMods.map(m => {
+                  const mp = ensureProgressEntry(m.id);
+                  const doneBadge = (mp.reinfVideoSeen && mp.reinfManualRead) ? ' ✓ Repasado' : ' (Reprobado)';
+                  return `<option value="${m.id}" ${m.id === curMod.id ? 'selected' : ''}>Módulo de Refuerzo: ${m.code} • ${m.title}${doneBadge}</option>`;
+                }).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 shrink-0">
+            <div class="min-w-[170px] space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-700">Progreso de Refuerzo</span>
+                <span class="font-mono font-extrabold text-[#1A64FF]">${reinfPct}%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                <div class="h-full bg-[#1A64FF] rounded-full transition-all duration-300" style="width:${reinfPct}%"></div>
+              </div>
+            </div>
+
+            <button type="button" onclick="startRecoveryQuizInStudio()"
+                    class="px-5 py-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-2 transition shadow-md cursor-pointer ${canStartRecoveryQuiz ? 'bg-[#10B981] hover:bg-emerald-600 text-white ring-2 ring-emerald-300' : 'bg-emerald-600/80 hover:bg-emerald-600 text-white opacity-85'}">
+              <i class="fa-solid fa-file-circle-check"></i>
+              <span>Iniciar Quiz de Recuperación</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      if (reinfQuizMode) {
+        host.innerHTML = `
+          ${topPanelHTML}
+          <div class="pro-card p-6 sm:p-8 bg-white border-slate-200 shadow-lg space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+              <div>
+                <span class="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px] font-extrabold uppercase">Evaluación Consolidada de Recuperación</span>
+                <h3 class="text-lg font-extrabold text-slate-900 mt-1">Quiz de Recuperación (${reinfQuizQuestionsCache.length} preguntas falladas)</h3>
+                <p class="text-xs text-slate-500">Responde correctamente las preguntas en las que fallaste en los módulos con calificación menor al 60 %.</p>
+              </div>
+              <button type="button" onclick="reinfQuizMode=false; renderReinforcementStudioView()"
+                      class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
+                ← Volver a Video y Manual
+              </button>
+            </div>
+
+            <form onsubmit="submitRecoveryQuizInStudio(event)" class="space-y-5">
+              ${reinfQuizQuestionsCache.map((qItem, idx) => {
+                const t = qItem.type || 'mcq';
+                const modTag = `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">${qItem._sourceModCode}</span>`;
+                if (t === 'tf') {
+                  return `
+                    <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
+                      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
+                        <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#0B0F17] text-white">${idx + 1}</span>
+                        ${modTag}
+                        <span>${sanitizeRichQuizHtml(qItem.q)}</span>
+                      </div>
+                      <div class="flex gap-4 text-xs font-bold">
+                        <label class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                          <input type="radio" name="recov_tf_${idx}" value="true" required class="accent-[#1A64FF]"> Verdadero
+                        </label>
+                        <label class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                          <input type="radio" name="recov_tf_${idx}" value="false" required class="accent-[#1A64FF]"> Falso
+                        </label>
+                      </div>
+                    </div>
+                  `;
+                }
+                if (t === 'checkboxes') {
+                  return `
+                    <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
+                      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
+                        <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#0B0F17] text-white">${idx + 1}</span>
+                        ${modTag}
+                        <span>${sanitizeRichQuizHtml(qItem.q)}</span>
+                      </div>
+                      <div class="space-y-2">
+                        ${(qItem.options || []).map((opt, oIdx) => `
+                          <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200 hover:border-[#1A64FF] text-xs cursor-pointer">
+                            <input type="checkbox" name="recov_chk_${idx}" value="${oIdx}" class="w-4 h-4 accent-[#1A64FF] rounded">
+                            <span class="text-slate-800 font-medium">${escapeQuizHtml(opt)}</span>
+                          </label>
+                        `).join('')}
+                      </div>
+                    </div>
+                  `;
+                }
+                if (t === 'short') {
+                  return `
+                    <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
+                      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
+                        <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#0B0F17] text-white">${idx + 1}</span>
+                        ${modTag}
+                        <span>${sanitizeRichQuizHtml(qItem.q)}</span>
+                      </div>
+                      <input type="text" id="recovShort_${idx}" required placeholder="Escribe tu respuesta..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+                    </div>
+                  `;
+                }
+                return `
+                  <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
+                    <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
+                      <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#0B0F17] text-white">${idx + 1}</span>
+                      ${modTag}
+                      <span>${sanitizeRichQuizHtml(qItem.q)}</span>
+                    </div>
+                    <div class="space-y-2">
+                      ${(qItem.options || []).map((opt, oIdx) => `
+                        <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200 hover:border-[#1A64FF] text-xs cursor-pointer">
+                          <input type="radio" name="recov_mcq_${idx}" value="${oIdx}" required class="w-4 h-4 accent-[#1A64FF]">
+                          <span class="text-slate-800 font-medium">${escapeQuizHtml(opt)}</span>
+                        </label>
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+
+              <div class="flex justify-end pt-2">
+                <button type="submit" class="px-6 py-3 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-extrabold shadow-md flex items-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-check-double"></i>
+                  <span>Enviar Quiz de Recuperación</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        `;
+        return;
+      }
+
+      const cards = curMod.cards && curMod.cards.length ? curMod.cards : [{ title: curMod.title, videoUrl: '', manuals: [{ title: 'Manual Operativo', url: '' }], points: [] }];
+      const activeCard = cards[0];
+      const videos = getCardVideosList(activeCard);
+      if (reinfVideoIdx >= videos.length) reinfVideoIdx = 0;
+      const activeVid = videos[reinfVideoIdx] || { title: curMod.title, url: '' };
+
+      const manuals = getCardManualsList(activeCard);
+      if (reinfManualIdx >= manuals.length) reinfManualIdx = 0;
+      const activeMan = manuals[reinfManualIdx] || { title: 'Manual Operativo', url: '' };
+
+      const vSeen = Boolean(curProg.reinfVideoSeen);
+      const mRead = Boolean(curProg.reinfManualRead);
+
+      host.innerHTML = `
+        ${topPanelHTML}
+
+        <div class="pro-card overflow-hidden border-slate-200 shadow-lg bg-white">
+          <div class="px-4 sm:px-5 py-3 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md bg-[#0B0F17] text-white font-display text-[10px] font-bold uppercase tracking-wider">${curMod.code}</span>
+              <span class="text-xs font-extrabold text-slate-900">${curMod.title}</span>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap ml-auto">
+              <button type="button" onclick="toggleReinforcementCheck('video', ${!vSeen})"
+                      class="px-3 py-1.5 rounded-lg border text-xs font-bold transition flex items-center gap-2 cursor-pointer ${vSeen ? 'bg-[#1A64FF] border-[#1A64FF] text-white shadow-2xs' : 'bg-white border-slate-300 text-slate-700 hover:border-[#1A64FF]'}">
+                <span class="w-4 h-4 rounded flex items-center justify-center text-[9px] shrink-0 ${vSeen ? 'bg-white text-[#1A64FF]' : 'border border-slate-300 bg-white text-transparent'}">
+                  <i class="fa-solid fa-check"></i>
+                </span>
+                <span>Video visto</span>
+              </button>
+
+              <button type="button" onclick="toggleReinforcementCheck('manual', ${!mRead})"
+                      class="px-3 py-1.5 rounded-lg border text-xs font-bold transition flex items-center gap-2 cursor-pointer ${mRead ? 'bg-[#1A64FF] border-[#1A64FF] text-white shadow-2xs' : 'bg-white border-slate-300 text-slate-700 hover:border-[#1A64FF]'}">
+                <span class="w-4 h-4 rounded flex items-center justify-center text-[9px] shrink-0 ${mRead ? 'bg-white text-[#1A64FF]' : 'border border-slate-300 bg-white text-transparent'}">
+                  <i class="fa-solid fa-check"></i>
+                </span>
+                <span>Manual leído</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-6 p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-200 bg-white space-y-3">
+              ${videos.length > 1 ? `
+                <div class="flex flex-wrap gap-1.5">
+                  ${videos.map((vd, idx) => `
+                    <button type="button" onclick="reinfVideoIdx=${idx}; renderReinforcementStudioView()"
+                            class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer ${idx === reinfVideoIdx ? 'bg-[#1A64FF] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                      <i class="fa-solid fa-circle-play"></i>
+                      <span>Video ${idx + 1}: ${vd.title}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+              <div class="relative aspect-video w-full bg-[#0B0F17] rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+                <iframe class="w-full h-full" src="${formatVideoEmbedUrl(activeVid.url)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Lección de Repaso</div>
+                <div class="text-xs font-extrabold text-slate-900">${activeVid.title}</div>
+                <p class="text-xs text-slate-600 leading-relaxed">${curMod.desc || ''}</p>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 p-4 sm:p-5 bg-slate-50/40 flex flex-col justify-between space-y-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-7 h-7 rounded-lg bg-blue-50 text-[#1A64FF] flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid fa-file-pdf"></i>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Manual PDF Interactivo</div>
+                    <div class="text-xs font-extrabold text-slate-900 truncate">${activeMan.title}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  ${manuals.length > 1 ? manuals.map((mn, mIdx) => `
+                    <button type="button" onclick="reinfManualIdx=${mIdx}; renderReinforcementStudioView()"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${mIdx === reinfManualIdx ? 'bg-[#0B0F17] text-white' : 'bg-white border border-slate-200 text-slate-700'}">
+                      Manual ${mIdx + 1}
+                    </button>
+                  `).join('') : ''}
+                  ${activeMan.url ? `
+                    <a href="${activeMan.url}" target="_blank" rel="noopener noreferrer"
+                       class="px-3 py-1.5 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[11px] font-bold flex items-center gap-1.5 transition">
+                      <i class="fa-solid fa-download text-[10px]"></i>
+                      <span>Abrir / Descargar</span>
+                    </a>
+                  ` : ''}
+                </div>
+              </div>
+
+              ${activeMan.url ? `
+                <div class="w-full h-[360px] rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-inner">
+                  <iframe class="w-full h-full" src="${formatManualEmbedUrl(activeMan.url)}" frameborder="0"></iframe>
+                </div>
+              ` : `
+                <div class="flex-1 min-h-[280px] rounded-2xl border border-dashed border-slate-300 bg-white p-6 flex flex-col items-center justify-center text-center space-y-2">
+                  <i class="fa-solid fa-book-open text-2xl text-slate-300"></i>
+                  <div class="text-xs font-bold text-slate-700">${activeMan.title}</div>
+                  <p class="text-[11px] text-slate-500 max-w-xs">Revisa los puntos clave del módulo y marca la casilla «Manual leído» arriba a la derecha.</p>
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
