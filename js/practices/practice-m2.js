@@ -593,18 +593,15 @@ window.__aidtPracticeConfigs.M2 = {
       const dlIcon = document.getElementById('studioChromeDownloadIcon');
       const dlNameEl = document.getElementById('studioChromeDownloadFileName');
       if (dlBubble && dlIcon && dlNameEl) {
-        const showBubbleNow = !!(m2SimState.attendanceDownloadedFile && m2SimState.activeNav === 'asistencia' && !m2SimState.attendanceBubbleDismissed);
-        if (showBubbleNow) {
+        if (m2SimState.attendanceDownloadedFile) {
           dlNameEl.textContent = m2SimState.attendanceDownloadedFile;
           dlBubble.classList.remove('hidden');
           dlIcon.classList.remove('hidden');
           dlIcon.classList.add('flex');
         } else {
           dlBubble.classList.add('hidden');
-          if (!m2SimState.attendanceDownloadedFile) {
-            dlIcon.classList.add('hidden');
-            dlIcon.classList.remove('flex');
-          }
+          dlIcon.classList.add('hidden');
+          dlIcon.classList.remove('flex');
         }
       }
     }
@@ -641,7 +638,6 @@ window.__aidtPracticeConfigs.M2 = {
     }
 
     function onM2SidebarNav(key) {
-      m2SimState.attendanceBubbleDismissed = true;
       if (currentSelectedModuleId === 'M2') {
         const onlyClass1Public = (
           m2SimState.lessonVisibility.u1l1 === 'En público' &&
