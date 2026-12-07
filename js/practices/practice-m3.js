@@ -363,6 +363,7 @@ window.__aidtPracticeConfigs.M3 = {
     }
 
     function onM3SidebarNav(key) {
+      if (key !== 'lista_clases' && key !== 'realtime') resetStudentTransientSubPanels();
       if (m3SimState.step === 4 && m3SimState.activeNav === 'hoy' && key !== 'lista_clases' && key !== 'hoy') {
         showSimMistakeToast('Primero dirígete a la sección «Lista de clases regulares».');
         return;
