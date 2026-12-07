@@ -316,7 +316,7 @@
           stuSlideNum: 1, stuRefOpen: false, stuRefDownloadedToast: false, stuWbOpen: false, stuTutorAiOpen: false, stuTab: 'lista_clases'
         };
       }
-      if (modId === "M5") m5SimState = { step: 1, activeNav: 'hoy', sidebarCollapsed: false, confirmModalOpen: false, browserTab: 'modo_clase', subView: 'detalle', selectedSlide: 1, rtStudentDetailOpen: true, stuBrowserTab: 'aidt', stuHasNewTab: false, stuLoggedOut: false, stuProfileOpen: false, stuChangedTabOnce: false, stuReturnedToAidtOnce: false, stuLoggedOutOnce: false, stuSlideNum: 1, stuSelectedOpt: '', resumenVisited: false, resumenWorstStudentClicked: false, selectedStudent: 'Toda la clase', stuResultsTab: 'etapa', aiModalOpen: false, aiCartItems: [], aiCartDropdownKey: null, aiSent: false };
+      if (modId === "M5" && typeof createInitialM5IsolatedState === 'function') m5IsolatedState = createInitialM5IsolatedState();
       if (modId === "M6") m6SimState = { step: 1, activeNav: 'hoy', sidebarCollapsed: false, visibilityMenuOpen: false, lessonPublic: false, attendanceModalOpen: false, attendanceOn: false, attendanceClosed: false, modeConfirmOpen: false, inClassMode: false, syncOn: false, slide3Selected: false, lockOn: false, detailPanelOpen: false, summaryChecked: false, q1Done: false, q2Done: false, q3Done: false, q4Done: false };
       if (modId === "M7") m7SimState = { step: 1, navTab: 'diaria', diariaSubTab: 'escuelas', visitedImpl: false, searchQuery: '', selectedSchool: null, classSearch: '', selectedGroup: null, inGroupPanel: false, panelStudent: 'Toda la clase', inspectedElena: false };
     }
@@ -1039,8 +1039,7 @@ function renderLeftRailProgressiveChecklist(modId) {
         m4SimState.activeNav = 'hoy';
         renderM4ClassModeToolsSimulator(vp);
       } else if (currentSelectedModuleId === 'M5') {
-        m5SimState.step = 1;
-        m5SimState.activeNav = 'hoy';
+        if (typeof createInitialM5IsolatedState === 'function') m5IsolatedState = createInitialM5IsolatedState();
         renderM5MonitoringMetricsSimulator(vp);
       } else if (currentSelectedModuleId === 'M6') {
         m6SimState.step = 1;
