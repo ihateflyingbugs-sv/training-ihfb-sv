@@ -1,3 +1,63 @@
+
+    function getStudentIndependentBrowserUrl() {
+      if (typeof m3SimState === 'undefined' || !m3SimState) return 'https://aidt.app/student';
+      if (m3SimState.stuLoggedOut || m3SimState.stuAuthStep === 1) return 'https://aidt.app';
+      if (m3SimState.stuAuthStep === 2) return 'https://accounts.google.com/v3/signin/accountchooser';
+      const yr = m3SimState.stuYear || '2026';
+      if (m3SimState.stuInListaAulas) return `https://aidt.app/class-room?year=${yr}`;
+      const cid = m3SimState.stuClassId || '6A-lang';
+      const v = m3SimState.stuView || 'lista_clases';
+      const vMap = {
+        lista_clases: 'regular-classes',
+        aprender: 'learn',
+        progreso: 'progress',
+        tareas: 'tasks',
+        autonomo: 'self-learning',
+        fallos: 'mistake-notebook'
+      };
+      return `https://aidt.app/student/${cid}/${vMap[v] || 'regular-classes'}`;
+    }
+
+    function renderDualPaneBrowserAddressBarHTML(urlStr, isStudent) {
+      return `
+        <div class="px-2.5 py-1.5 bg-[#E8EAED] border-b border-slate-300 flex items-center gap-2 shrink-0 select-none">
+          <div class="flex items-center gap-1.5 text-slate-500 text-[10px] shrink-0">
+            <i class="fa-solid fa-arrow-left"></i>
+            <i class="fa-solid fa-arrow-right"></i>
+            <i class="fa-solid fa-rotate-right"></i>
+          </div>
+          <div class="flex-1 bg-white border border-slate-300/80 rounded-full px-2.5 py-0.5 font-mono text-[10.5px] text-slate-700 flex items-center gap-1.5 truncate shadow-2xs">
+            <i class="fa-solid fa-lock ${isStudent ? 'text-[#059669]' : 'text-emerald-600'} text-[9px] shrink-0"></i>
+            <span class="truncate">${urlStr}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function getAidtFileExtMeta(fileName, dataUrl) {
+      const name = String(fileName || '').trim();
+      const extMatch = name.toLowerCase().match(/\.([a-z0-9]+)$/);
+      const ext = extMatch ? extMatch[1] : '';
+      const isImg = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'].includes(ext) ||
+                    (typeof dataUrl === 'string' && dataUrl.startsWith('data:image/'));
+      if (isImg) {
+        return { isImage: true, ext: (ext || 'IMG').toUpperCase(), icon: 'fa-regular fa-image', badgeBg: 'bg-blue-50 text-[#2563EB] border-blue-200', label: 'Imagen' };
+      }
+      if (ext === 'pdf') {
+        return { isImage: false, ext: 'PDF', icon: 'fa-solid fa-file-pdf', badgeBg: 'bg-rose-50 text-rose-600 border-rose-200', label: 'Documento PDF' };
+      }
+      if (['doc', 'docx', 'odt', 'rtf'].includes(ext)) {
+        return { isImage: false, ext: ext.toUpperCase(), icon: 'fa-solid fa-file-word', badgeBg: 'bg-blue-50 text-blue-700 border-blue-200', label: 'Documento Word' };
+      }
+      if (['xls', 'xlsx', 'csv', 'ods'].includes(ext)) {
+        return { isImage: false, ext: ext.toUpperCase(), icon: 'fa-solid fa-file-excel', badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200', label: 'Hoja de cálculo' };
+      }
+      if (['ppt', 'pptx', 'odp'].includes(ext)) {
+        return { isImage: false, ext: ext.toUpperCase(), icon: 'fa-solid fa-file-powerpoint', badgeBg: 'bg-amber-50 text-amber-700 border-amber-200', label: 'Presentación' };
+      }
+      return { isImage: false, ext: (ext || 'ARCHIVO').toUpperCase(), icon: 'fa-solid fa-file-lines', badgeBg: 'bg-slate-100 text-slate-700 border-slate-200', label: 'Archivo adjunto' };
+    }
+
 // ==================== STEP 2: PRÁCTICAS INTERACTIVAS (ESTUDIO AMPLIO + CHECKLIST PROGRESIVO 1 A 1) ====================
     function goToModulePractice(modId) {
       const p = ensureProgressEntry(modId);
@@ -813,11 +873,29 @@ function renderLeftRailProgressiveChecklist(modId) {
       const chromeBar = document.getElementById('studioBrowserChromeBar');
       const urlEl = document.getElementById('studioBrowserUrlText');
       if (chromeBar && urlEl) {
-        if (urlText && !(mod.id === 'M4' && m4SimState.step === 6 && m4SimState.fullscreenOn)) {
+        const isDualActiveNow = (
+          (mod.id === 'M2' && m2SimState.step >= 4 && m2SimState.activeNav === 'lista_clases') ||
+          (mod.id === 'M3' && m3SimState.step >= 4 && (m3SimState.activeNav === 'lista_clases' || m3SimState.activeNav === 'realtime')) ||
+          (mod.id === 'M4' && m4SimState.step === 6 && m4SimState.browserTab === 'modo_clase' && !m4SimState.fullscreenOn && (m4SimState.syncOn || m4SimState.lockOn || (m4SimState.refSaved && m4SimState.refDrawerOpen)))
+        );
+        if (urlText && !isDualActiveNow && !(mod.id === 'M4' && m4SimState.step === 6 && m4SimState.fullscreenOn)) {
           chromeBar.classList.remove('hidden');
           urlEl.textContent = urlText;
         } else {
           chromeBar.classList.add('hidden');
+        }
+      }
+      const dlBubbleEl = document.getElementById('studioChromeDownloadBubble');
+      if (dlBubbleEl && typeof m2SimState !== 'undefined' && m2SimState) {
+        const isInAsistencia = (m2SimState.activeNav === 'asistencia') && (
+          (mod.id === 'M2' && m2SimState.step >= 4) ||
+          (mod.id === 'M3' && m3SimState.step >= 4) ||
+          (mod.id === 'M4' && m4SimState.step >= 4) ||
+          (mod.id === 'M5' && m5SimState.step >= 4) ||
+          (mod.id === 'M6' && m6SimState.step >= 4)
+        );
+        if (!isInAsistencia || !m2SimState.attendanceDownloadedFile || m2SimState.attendanceBubbleDismissed) {
+          dlBubbleEl.classList.add('hidden');
         }
       }
 
