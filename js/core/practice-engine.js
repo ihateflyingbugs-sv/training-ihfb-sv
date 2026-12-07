@@ -660,7 +660,7 @@ function renderLeftRailProgressiveChecklist(modId) {
             </div>
           </div>
 
-          <div class="lg:col-span-4 p-6 sm:p-7 rounded-2xl bg-[#0B0F17] text-white flex flex-col items-center text-center justify-center space-y-5 shadow-lg">
+          <div class="lg:col-span-4 self-start p-6 sm:p-7 rounded-2xl bg-[#0B0F17] text-white flex flex-col items-center text-center justify-center space-y-5 shadow-lg">
             <div class="w-16 h-16 rounded-2xl bg-[#1A64FF]/20 border border-[#1A64FF]/40 text-[#60A5FA] flex items-center justify-center text-3xl">
               <i class="fa-solid fa-desktop"></i>
             </div>
