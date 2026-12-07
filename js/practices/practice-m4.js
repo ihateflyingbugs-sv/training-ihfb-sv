@@ -107,7 +107,8 @@ function renderM4ClassModeToolsSimulator(container) {
       } else if (m4SimState.step === 2) {
         viewportHTML = renderSharedGoogleAccountChooser("m4SimState.step=3; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))", "Elige tu cuenta institucional para acceder a la plataforma.");
       } else if (m4SimState.step === 3) {
-        viewportHTML = renderSharedListaDeAulas("6A-lang", "m2SimState.activeClassId='6A-lang'; m2SimState.rtStudentDetailOpen=true; m4SimState.step=4; m4SimState.activeNav='hoy'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))", "Ingresa al aula 6A Clase de Lenguaje.");
+        const m4AllowedTarget = isPracticeAt100('M4') ? "ANY_6A" : "6A-lang";
+        viewportHTML = renderSharedListaDeAulas(m4AllowedTarget, "m2SimState.activeClassId=window.__lastPickedClassId||'6A-lang'; m2SimState.rtStudentDetailOpen=true; m4SimState.step=4; m4SimState.activeNav='hoy'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))", "Ingresa al aula 6A Clase de Lenguaje.");
       } else if (m4SimState.step === 4 || m4SimState.step === 5 || (m4SimState.step === 6 && m4SimState.browserTab === 'portal')) {
         const curNav = m4SimState.activeNav || (m4SimState.step === 4 ? 'hoy' : 'realtime');
         let bodyHTML = '';
@@ -366,10 +367,11 @@ function renderM4ClassModeToolsSimulator(container) {
           return renderSharedLanguageSlideHTML(1, slideNum, false, slideNum === 1 ? 'C' : '', false, '');
         };
 
-        // Sync M4 student state with full interactive Student Pane (`renderSharedStudentRightPaneHTML`)
-        m3SimState.stuClassId = '6A-lang';
-        m3SimState.stuLessonNum = 2;
+        // Sync M4 student state ONLY when Sincronización is ON; otherwise allow free navigation between 6A-lang and 6A-math
+        if (!m3SimState.stuClassId) m3SimState.stuClassId = '6A-lang';
         if (m4SimState.syncOn) {
+          m3SimState.stuClassId = '6A-lang';
+          m3SimState.stuLessonNum = 2;
           m3SimState.stuView = 'aprender';
           m3SimState.stuSlideIdx = sIdx;
         }
@@ -575,13 +577,13 @@ function renderM4ClassModeToolsSimulator(container) {
                 <kbd class="px-1.5 py-0.5 rounded border border-slate-400 bg-slate-800 font-mono text-[11px] font-bold">Esc</kbd>
               </div>
               <button type="button" onclick="exitM4Fullscreen()" title="Salir de pantalla completa (Esc)"
-                      class="absolute top-3 left-1/2 -translate-x-1/2 z-50 w-10 h-10 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white border border-white/25 flex items-center justify-center text-lg shadow-2xl cursor-pointer">
+                      class="absolute top-3 right-6 z-50 w-10 h-10 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white border border-white/25 flex items-center justify-center text-lg shadow-2xl cursor-pointer">
                 ×
               </button>
             ` : `
               <div class="px-3 py-2 bg-[#181C24] text-white flex flex-nowrap items-center justify-between gap-1.5 text-[11px] shrink-0 overflow-x-auto">
                 <div class="flex items-center gap-2 min-w-0 shrink">
-                  <span class="font-extrabold text-slate-100 truncate">Clase de Lenguaje</span>
+                  <span class="font-extrabold text-slate-100 truncate">${(m2SimState.activeClassId || '6A-lang').includes('math') ? 'Clase de Matemática' : 'Clase de Lenguaje'}</span>
                 </div>
 
                 <div class="flex flex-nowrap items-center gap-1.5 shrink-0">
@@ -1429,8 +1431,8 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function toggleM4Fullscreen() {
-      if (getM4ActiveStageIndex() !== 5) {
-        showSimMistakeToast('Activa el ícono de «Pantalla completa» en la barra superior.');
+      if (!isPracticeAt100('M4') && getM4ActiveStageIndex() !== 5) {
+        showSimMistakeToast(getM4StageWrongToolToast(getM4ActiveStageIndex()));
         return;
       }
       clearSimMistakeToast();
@@ -1542,6 +1544,7 @@ function renderM4ClassModeToolsSimulator(container) {
     window.__aidtModuleRenderers['M4'] = renderM4ClassModeToolsSimulator;
     window.__aidtModuleHooks['M4'] = {
       enableClassModeBtn: true,
+      syncStudentLessonVis: false,
       onHoyStartClass: () => startM4TodayClass(),
       onHoyContinueClass: () => { if (!isPracticeAt100('M4')) showSimMistakeToast('En «Clase de hoy», haz clic en el botón «Iniciar clase ›».'); },
       onHoyProgressLink: () => onM4SidebarNav('progreso'),
