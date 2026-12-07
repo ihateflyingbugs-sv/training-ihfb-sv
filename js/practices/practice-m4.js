@@ -442,16 +442,9 @@ function renderM4ClassModeToolsSimulator(container) {
           <div class="xl:col-span-6 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white relative">
             <div class="px-3 py-1.5 bg-[#064E3B] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0">
               <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="m4SimState.stuRefOpen=!m4SimState.stuRefOpen; if(m4SimState.refSaved && m4SimState.stuRefOpen){m4SimState.stuRefVerified=true;} renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
-                        title="Material de referencia del estudiante"
-                        class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold flex items-center gap-1 cursor-pointer">
-                  <i class="fa-solid fa-puzzle-piece text-[9px]"></i>
-                  <span>Material</span>
-                </button>
-                <span class="text-emerald-200 font-mono">Carlos Hernández (CH)</span>
-              </div>
+              <span class="text-emerald-200 font-mono">Carlos Hernández (CH)</span>
             </div>
+            ${renderDualPaneBrowserAddressBarHTML(getStudentIndependentBrowserUrl(), true)}
 
             ${m4SimState.syncOn ? `
               <div class="py-1 px-3 bg-[#16A34A] text-white text-[10.5px] font-bold text-center flex items-center justify-center gap-1.5 shrink-0">
@@ -465,35 +458,7 @@ function renderM4ClassModeToolsSimulator(container) {
                 ${renderSharedStudentRightPaneHTML()}
               </div>
 
-              ${m4SimState.stuRefOpen ? `
-                <div class="w-48 bg-white border-l border-slate-200 p-3 flex flex-col justify-between text-xs shrink-0 z-20">
-                  <div class="space-y-2.5">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                      <span class="font-extrabold text-slate-900 text-[11px]">Mi material</span>
-                      <button type="button" onclick="m4SimState.stuRefOpen=false; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
-                    </div>
-                    ${slideHasSharedRef ? (m4SimState.refItems || []).map(it => `
-                      <div class="p-2 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-                        <div class="font-extrabold text-slate-900 truncate">${it.title || 'Ejemplo'}</div>
-                        ${it.dataUrl
-                          ? `<img src="${it.dataUrl}" alt="${it.title}" class="w-full max-h-28 object-contain rounded-lg bg-white border border-slate-100">`
-                          : `<div class="h-20 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 text-xl"><i class="fa-regular fa-image"></i></div>`}
-                        <button type="button" onclick="triggerM4StudentImageDownload()"
-                                class="w-full py-1.5 px-2 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer">
-                          <i class="fa-solid fa-download text-[9px]"></i>
-                          <span>Guardar imagen</span>
-                        </button>
-                      </div>
-                    `).join('') : `
-                      <div class="py-10 text-center space-y-1.5 text-[10.5px] text-slate-400">
-                        <i class="fa-solid fa-magnifying-glass text-base"></i>
-                        <div>No se han añadido materiales de referencia en esta actividad.</div>
-                      </div>
-                    `}
-                  </div>
-                  <span></span>
-                </div>
-              ` : ''}
+
             </div>
 
             ${m4SimState.lockOn ? `
@@ -562,11 +527,31 @@ function renderM4ClassModeToolsSimulator(container) {
                           ` : ''}
                         </div>
                       </div>
-                      ${item.dataUrl ? `
-                        <div class="rounded-xl border border-slate-100 bg-[#FAFAFA] p-1.5 flex items-center justify-center">
-                          <img src="${item.dataUrl}" alt="${item.title}" class="w-full max-h-32 object-contain rounded-lg">
-                        </div>
-                      ` : ''}
+                      ${(() => {
+                        const cMeta = getAidtFileExtMeta(item.fileName, item.dataUrl);
+                        if (cMeta.isImage && item.dataUrl) {
+                          return `
+                            <div class="rounded-xl border border-slate-100 bg-[#FAFAFA] p-1.5 flex items-center justify-center">
+                              <img src="${item.dataUrl}" alt="${item.title}" class="w-full max-h-32 object-contain rounded-lg">
+                            </div>
+                          `;
+                        }
+                        if (item.fileName) {
+                          return `
+                            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-2.5">
+                              <span class="w-9 h-9 rounded-xl border ${cMeta.badgeBg} flex flex-col items-center justify-center shrink-0">
+                                <i class="${cMeta.icon} text-sm"></i>
+                                <span class="text-[7px] font-extrabold leading-none mt-0.5">${cMeta.ext}</span>
+                              </span>
+                              <div class="min-w-0 flex-1">
+                                <div class="font-bold text-slate-800 truncate text-[11px]">${item.fileName}</div>
+                                <div class="text-[10px] text-slate-400">${cMeta.label}</div>
+                              </div>
+                            </div>
+                          `;
+                        }
+                        return '';
+                      })()}
                       ${item.body ? `<p class="text-[11px] text-slate-600 leading-snug">${item.body}</p>` : ''}
                     </div>
                   `).join('')}
@@ -583,11 +568,17 @@ function renderM4ClassModeToolsSimulator(container) {
 
                   <div class="rounded-xl border border-slate-300 bg-white p-2 space-y-1.5">
                     ${m4SimState.refImageName ? `
-                      <div class="relative rounded-xl border border-slate-200 bg-[#FAFAFA] p-1.5 flex flex-col items-center justify-center">
+                      <div class="relative rounded-xl border border-slate-200 bg-[#FAFAFA] p-2 flex flex-col items-center justify-center">
                         <button type="button" onclick="m4SimState.refImageName=''; m4SimState.refImageDataUrl=''; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
                                 title="Quitar archivo" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-800/75 text-white text-[10px] flex items-center justify-center cursor-pointer">×</button>
-                        ${m4SimState.refImageDataUrl ? `<img src="${m4SimState.refImageDataUrl}" alt="Vista previa" class="w-full max-h-24 object-contain rounded-lg">` : ''}
-                        <span class="text-[10px] text-slate-500 mt-1 truncate max-w-full">${m4SimState.refImageName}</span>
+                        ${(() => {
+                          const dMeta = getAidtFileExtMeta(m4SimState.refImageName, m4SimState.refImageDataUrl);
+                          if (dMeta.isImage && m4SimState.refImageDataUrl) {
+                            return `<img src="${m4SimState.refImageDataUrl}" alt="Vista previa" class="w-full max-h-24 object-contain rounded-lg">`;
+                          }
+                          return `<div class="w-10 h-10 rounded-xl border ${dMeta.badgeBg} flex flex-col items-center justify-center"><i class="${dMeta.icon} text-base"></i><span class="text-[7px] font-extrabold mt-0.5">${dMeta.ext}</span></div>`;
+                        })()}
+                        <span class="text-[10px] text-slate-600 font-semibold mt-1 truncate max-w-full">${m4SimState.refImageName}</span>
                       </div>
                     ` : `
                       <textarea rows="2" oninput="m4SimState.refBody=this.value"
@@ -595,14 +586,16 @@ function renderM4ClassModeToolsSimulator(container) {
                                 class="w-full text-xs text-slate-800 placeholder:text-slate-400 resize-none focus:outline-none">${m4SimState.refBody || ''}</textarea>
                     `}
 
-                    <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px] font-semibold text-slate-600">
-                      <label class="flex items-center gap-1 hover:text-slate-900 cursor-pointer">
-                        <input type="file" accept="image/*" onchange="handleM4RefImageFileSelect(this)" class="hidden">
+                    <div class="flex items-center gap-4 pt-0.5 text-[11px] font-semibold text-slate-600">
+                      <input type="file" id="m4RefImgFileInput" accept="image/*" onchange="handleM4RefImageFileSelect(this)" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;">
+                      <input type="file" id="m4RefDocFileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,application/*" onchange="handleM4RefImageFileSelect(this)" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;">
+                      <button type="button" onclick="event.stopPropagation(); const el=document.getElementById('m4RefImgFileInput'); if(el){ el.value=''; el.click(); }" class="flex items-center gap-1.5 hover:text-slate-900 cursor-pointer">
                         <i class="fa-regular fa-image text-slate-500"></i>
                         <span>Agregar imagen</span>
-                      </label>
-                      <button type="button" onclick="loadM4SampleRefImage()" class="text-[10px] font-bold text-[#2563EB] hover:underline cursor-pointer">
-                        Imagen ejemplo
+                      </button>
+                      <button type="button" onclick="event.stopPropagation(); const el=document.getElementById('m4RefDocFileInput'); if(el){ el.value=''; el.click(); }" class="flex items-center gap-1.5 hover:text-slate-900 cursor-pointer">
+                        <i class="fa-solid fa-arrow-up-from-bracket text-slate-500"></i>
+                        <span>Subir archivo</span>
                       </button>
                     </div>
                   </div>
@@ -864,6 +857,7 @@ function renderM4ClassModeToolsSimulator(container) {
                   <span><i class="fa-solid fa-chalkboard-user text-[#60A5FA] mr-1.5"></i>Vista de docente</span>
                   <span class="text-slate-400 font-mono">Profesor Oficial</span>
                 </div>
+                ${renderDualPaneBrowserAddressBarHTML(urlMap[6] || 'https://aidt.app/class-room/6A-lang/live-mode', false)}
                 ${teacherLiveWindowHTML}
               </div>
               ${independentStudentWindowHTML}
@@ -1247,6 +1241,7 @@ function renderM4ClassModeToolsSimulator(container) {
       m2SimState.realtimeLessonNum = 2;
       m2SimState.realtimeSlideIdx = 1;
       m4SimState.activeNav = 'realtime';
+      m4SimState.sidebarCollapsed = true;
       if (m4SimState.step === 4) m4SimState.step = 5;
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
     }
@@ -1263,6 +1258,7 @@ function renderM4ClassModeToolsSimulator(container) {
       clearSimMistakeToast();
       m4SimState.activeNav = key;
       if (key === 'realtime') {
+        m4SimState.sidebarCollapsed = true;
         m2SimState.rtStudentDetailOpen = true;
         if (m4SimState.step === 4) {
           m2SimState.realtimeLessonNum = 1;
@@ -1421,7 +1417,6 @@ function renderM4ClassModeToolsSimulator(container) {
       reader.onload = (ev) => {
         m4SimState.refImageDataUrl = ev.target.result;
         m4SimState.refImageName = file.name;
-        if (!m4SimState.refTitle.trim()) m4SimState.refTitle = 'Ejemplo';
         renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
       };
       reader.readAsDataURL(file);
