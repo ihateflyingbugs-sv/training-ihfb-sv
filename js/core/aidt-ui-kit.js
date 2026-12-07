@@ -222,7 +222,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       const file = inputEl.files[0];
       m2SimState.rtRefDraftFileName = file.name;
       m2SimState.rtRefDraftFileSize = formatM2FileBytes(file.size);
-      m2SimState.rtRefDraftFileType = kind || (file.type && file.type.startsWith('image/') ? 'image' : 'file');
+      const extMeta = getAidtFileExtMeta(file.name, ''); m2SimState.rtRefDraftFileType = extMeta.isImage ? 'image' : 'file';
       if (!m2SimState.rtRefDraftTitle.trim()) {
         m2SimState.rtRefDraftTitle = file.name.replace(/\.[^/.]+$/, '');
       }
@@ -1016,8 +1016,8 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
             </div>
 
             <!-- Replicated 3-Card Visual Grid -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-3">
-              <div class="grid grid-cols-3 gap-3 items-stretch">
+            <div class="rounded-2xl border border-slate-200/90 bg-white p-2.5 max-w-[560px] mx-auto">
+              <div class="grid grid-cols-3 gap-2.5 items-stretch">
                 <!-- Option A: Invitados para el cumple -->
                 <div class="flex flex-col items-center space-y-1.5">
                   <div class="text-[10.5px] font-bold text-slate-800 flex items-center gap-1">
@@ -1446,27 +1446,30 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
 
       const rollCallModalHTML = m2SimState.rtRollCallModalOpen ? `
         <div onclick="m2SimState.rtRollCallModalOpen=false; m2SimState.rtRollCallOpenMenuId=null; rerenderActiveClassroomSim()"
-             class="absolute inset-0 bg-slate-950/50 z-50 flex items-center justify-center p-4">
-          <div onclick="event.stopPropagation(); if(m2SimState.rtRollCallOpenMenuId){m2SimState.rtRollCallOpenMenuId=null; rerenderActiveClassroomSim();}" style="background-color:#FFFFFF;" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
-            <div class="px-5 pt-4 pb-2 border-b border-slate-100 space-y-3 shrink-0">
-              <div class="text-base font-extrabold text-slate-900">Lista de asistencia</div>
+             class="absolute inset-0 bg-slate-950/45 z-50 flex items-center justify-center p-3">
+          <div onclick="event.stopPropagation(); if(m2SimState.rtRollCallOpenMenuId){m2SimState.rtRollCallOpenMenuId=null; rerenderActiveClassroomSim();}" style="background-color:#FFFFFF;" class="w-[92%] max-w-[360px] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[82%]">
+            <div class="px-4 pt-3 pb-2 border-b border-slate-100 space-y-2 shrink-0">
+              <div class="flex items-center justify-between">
+                <div class="text-sm font-extrabold text-slate-900">Lista de asistencia</div>
+                <button type="button" onclick="m2SimState.rtRollCallModalOpen=false; m2SimState.rtRollCallOpenMenuId=null; rerenderActiveClassroomSim()" class="text-slate-400 hover:text-slate-700 text-sm cursor-pointer">×</button>
+              </div>
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-slate-700">29 de noviembre de 2026</span>
+                <span class="text-[11px] font-semibold text-slate-600">29 de noviembre de 2026</span>
                 <button type="button" onclick="event.stopPropagation(); toggleM2RealtimeRollCallSwitch()"
                         style="background-color:${m2SimState.rtRollCallActive ? '#169C53' : '#3256D4'};"
-                        class="px-4 py-1.5 rounded-full font-bold text-xs text-white flex items-center gap-1.5 shadow-2xs transition cursor-pointer">
-                  <i class="fa-solid fa-rotate text-[10px]"></i>
+                        class="px-3 py-1 rounded-full font-bold text-[10.5px] text-white flex items-center gap-1 shadow-2xs transition cursor-pointer">
+                  <i class="fa-solid fa-rotate text-[9px]"></i>
                   <span>${m2SimState.rtRollCallActive ? 'Pasar lista: ENCENDIDO' : 'Pasar lista: APAGADO'}</span>
                 </button>
               </div>
-              <div class="flex items-center gap-4 text-xs font-bold pt-1">
-                <button type="button" onclick="event.stopPropagation(); m2SimState.rtRollCallFilter='todo'; rerenderActiveClassroomSim()" class="pb-2 border-b-2 cursor-pointer ${m2SimState.rtRollCallFilter==='todo' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'}">Todo <span class="text-emerald-600">${recordsToday.length}</span></button>
-                <button type="button" onclick="event.stopPropagation(); m2SimState.rtRollCallFilter='comprobar'; rerenderActiveClassroomSim()" class="pb-2 border-b-2 cursor-pointer ${m2SimState.rtRollCallFilter==='comprobar' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'}">Comprobar ${rcComprobarCount}</button>
-                <button type="button" onclick="event.stopPropagation(); m2SimState.rtRollCallFilter='ausente'; rerenderActiveClassroomSim()" class="pb-2 border-b-2 cursor-pointer ${m2SimState.rtRollCallFilter==='ausente' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'}">Ausente ${rcAusenteCount}</button>
+              <div class="flex items-center gap-3.5 text-[11px] font-bold pt-0.5">
+                <button type="button" onclick="event.stopPropagation(); m2SimState.rtRollCallFilter='todo'; rerenderActiveClassroomSim()" class="pb-1.5 border-b-2 cursor-pointer ${m2SimState.rtRollCallFilter==='todo' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'}">Todo <span class="text-emerald-600">${recordsToday.length}</span></button>
+                <button type="button" onclick="event.stopPropagation(); m2SimState.rtRollCallFilter='comprobar'; rerenderActiveClassroomSim()" class="pb-1.5 border-b-2 cursor-pointer ${m2SimState.rtRollCallFilter==='comprobar' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'}">Comprobar ${rcComprobarCount}</button>
+                <button type="button" onclick="event.stopPropagation(); m2SimState.rtRollCallFilter='ausente'; rerenderActiveClassroomSim()" class="pb-1.5 border-b-2 cursor-pointer ${m2SimState.rtRollCallFilter==='ausente' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'}">Ausente ${rcAusenteCount}</button>
               </div>
             </div>
 
-            <div id="m2RollCallStudentsScroll" class="px-5 py-1 overflow-y-auto custom-scroll divide-y divide-slate-100 text-xs flex-1 min-h-[180px] max-h-[290px]">
+            <div id="m2RollCallStudentsScroll" class="px-4 py-1 overflow-y-auto custom-scroll divide-y divide-slate-100 text-[11px] flex-1 min-h-[140px] max-h-[220px]">
               ${rcVisibleRecords.map((rec, idx) => {
                 const isMenuOpen = m2SimState.rtRollCallOpenMenuId === rec.id;
                 const pillStyle = rec.status === 'Asistencia'
@@ -1542,6 +1545,9 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
         </div>
       `;
 
+      if (m2SimState.rtRefMaterialOpen && m2SimState.rtStudentDetailOpen) {
+        m2SimState.rtStudentDetailOpen = false;
+      }
       const isRightPanelOpen = !curSlideObj.isSummary && (m2SimState.rtStudentDetailOpen || m2SimState.rtRefMaterialOpen);
       const centerColSpanClass = isRightPanelOpen ? 'lg:col-span-6' : 'lg:col-span-9';
       const regularSlides = allRtItems.filter(s => !s.isSummary);
@@ -1736,19 +1742,31 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                               </div>
                             ` : ''}
 
-                            ${item.fileType === 'image' && item.dataUrl ? `
-                              <div class="rounded-xl border border-slate-100 bg-[#FAFAFA] p-1.5 flex items-center justify-center">
-                                <img src="${item.dataUrl}" alt="${item.title}" class="w-full max-h-36 object-contain rounded-lg">
-                              </div>
-                            ` : (item.fileName ? `
-                              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-2.5">
-                                <span class="w-8 h-8 rounded-lg bg-emerald-100 text-[#059669] flex items-center justify-center shrink-0"><i class="fa-solid fa-file-lines text-sm"></i></span>
-                                <div class="min-w-0 flex-1">
-                                  <div class="font-bold text-slate-800 truncate text-[11px]">${item.fileName}</div>
-                                  <div class="text-[10px] text-slate-400">${item.fileSize || 'Archivo adjunto'}</div>
-                                </div>
-                              </div>
-                            ` : '')}
+                            ${(() => {
+                              const fMeta = getAidtFileExtMeta(item.fileName, item.dataUrl);
+                              if (fMeta.isImage && item.dataUrl) {
+                                return `
+                                  <div class="rounded-xl border border-slate-100 bg-[#FAFAFA] p-1.5 flex items-center justify-center">
+                                    <img src="${item.dataUrl}" alt="${item.title}" class="w-full max-h-36 object-contain rounded-lg">
+                                  </div>
+                                `;
+                              }
+                              if (item.fileName) {
+                                return `
+                                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-2.5">
+                                    <span class="w-9 h-9 rounded-xl border ${fMeta.badgeBg} flex flex-col items-center justify-center shrink-0">
+                                      <i class="${fMeta.icon} text-sm"></i>
+                                      <span class="text-[7px] font-extrabold leading-none mt-0.5">${fMeta.ext}</span>
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                      <div class="font-bold text-slate-800 truncate text-[11px]">${item.fileName}</div>
+                                      <div class="text-[10px] text-slate-400">${fMeta.label}${item.fileSize ? ' · ' + item.fileSize : ''}</div>
+                                    </div>
+                                  </div>
+                                `;
+                              }
+                              return '';
+                            })()}
 
                             ${item.body ? `<p class="text-[11px] text-slate-600 leading-snug">${item.body}</p>` : ''}
 
@@ -2300,11 +2318,11 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
             { x: 97, y: 30, name: "Alvarado Guerrero, Jake Santiago", fin: "97.2%", acc: "70.0%" }
           ];
 
-          const lesson1Activities = [
-            { slideIdx: 1, label: 'Detectives de i...', val: '80%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
-            { slideIdx: 2, label: '¡Entendamos l...', val: '✓', style: 'bg-[#DDD6FE] border-[#A78BFA] text-purple-900' },
-            { slideIdx: 3, label: '¡Entendamos l...', val: '80%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
-            { slideIdx: 4, label: 'La tabla del re...', val: '✓', style: 'bg-[#DDD6FE] border-[#A78BFA] text-purple-900' },
+          const lesson1Activities = isMath ? [
+            { slideIdx: 1, label: 'Capacidad: T1...', val: '85%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
+            { slideIdx: 2, label: 'Comparación T2', val: '✓', style: 'bg-[#DDD6FE] border-[#A78BFA] text-purple-900' },
+            { slideIdx: 3, label: 'Recipientes T3', val: '80%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
+            { slideIdx: 4, label: 'Medida T4...', val: '✓', style: 'bg-[#DDD6FE] border-[#A78BFA] text-purple-900' },
             { slideIdx: 5, label: 'P1', val: '90%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
             { slideIdx: 6, label: 'P2', val: '80%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
             { slideIdx: 7, label: 'P3', val: '70%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
@@ -2321,11 +2339,11 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
             { slideIdx: 14, label: 'Informe de apr...', val: '', style: 'bg-white border-dashed border-slate-300 text-slate-400' }
           ];
 
-          const lesson2Activities = [
-            { slideIdx: 1, label: 'Detectives de i...', val: '80%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
-            { slideIdx: 2, label: '¡Entendamos l...', val: '✓', style: 'bg-[#DDD6FE] border-[#A78BFA] text-purple-900' },
-            { slideIdx: 3, label: '¡Entendamos l...', val: '60%', style: 'bg-[#FDE047] border-[#FACC15] text-slate-900' },
-            { slideIdx: 4, label: 'La tabla del re...', val: '✓', style: 'bg-[#DDD6FE] border-[#A78BFA] text-purple-900' },
+          const lesson2Activities = isMath ? [
+            { slideIdx: 1, label: 'El litro (1L) T1', val: '90%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
+            { slideIdx: 2, label: 'Equivalencias', val: '✓', style: 'bg-[#DDD6FE] border-[#A78BFA] text-purple-900' },
+            { slideIdx: 3, label: 'Unidades T3', val: '75%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
+            { slideIdx: 4, label: 'Problemas T4', val: '✓', style: 'bg-[#DDD6FE] border-[#A78BFA] text-purple-900' },
             { slideIdx: 5, label: 'P1', val: '80%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
             { slideIdx: 6, label: 'P2', val: '80%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
             { slideIdx: 7, label: 'P3', val: '88.9%', style: 'bg-[#6EE7B7] border-[#34D399] text-slate-900' },
@@ -2346,25 +2364,25 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
             const acqNum = parseInt(stuObj.acqPct || '25', 10);
 
             const stageResultsRows = [
-              { n: 1, stage: 'Práctica', unitPath: 'Repaso / (1) Construcción - Producto', content: 'Problemas 8 / Actividades 4', fin: 92, acc: 86, tags: ['Construc...'] },
-              { n: 2, stage: 'Repaso y anticipación', unitPath: 'Repaso / (1) Construcción - Producto: Un', content: 'Problemas 6 / Actividades 2', fin: 88, acc: 60, tags: ['Construc...'] },
-              { n: 3, stage: 'Práctica', unitPath: isMath ? 'Repaso / (2) 2.8.2.2 Conozcamos el litro como unidad de medida' : 'Repaso / (2) Las tablas de doble entrada', content: 'Problemas 8 / Actividades 4', fin: 33, acc: 50, tags: ['Las tabla...', 'Construc...'] },
-              { n: 4, stage: 'Práctica', unitPath: 'Unidad 2. El mundo de la novela / (1) Lect...', content: 'Problemas 7 / Actividades 5', fin: 83, acc: 67, tags: ['Lectura ...', 'Lectura ...'] },
-              { n: 5, stage: 'Repaso y anticipación', unitPath: 'Unidad 2. El mundo de la novela / (1) Lect...', content: 'Problemas 9 / Actividades 2', fin: 45, acc: 33, tags: ['Lectura ...'] },
-              { n: 6, stage: 'Práctica', unitPath: 'Unidad 2. El mundo de la novela / (2) Lect...', content: 'Problemas 7 / Actividades 5', fin: 75, acc: 50, tags: ['Lectura ...', 'Lectura ...'] },
-              { n: 7, stage: 'Repaso y anticipación', unitPath: 'Unidad 2. El mundo de la novela / (2) Lect...', content: 'Problemas 6 / Actividades 4', fin: 30, acc: 50, tags: ['Lectura ...'] }
+              { n: 1, stage: 'Práctica', unitPath: isMath ? 'Repaso / (1) 2.8.2.1 Comparemos la capacidad de recipientes' : 'Repaso / (1) Construcción - Producto', content: 'Problemas 8 / Actividades 4', fin: 92, acc: 86, tags: [isMath ? 'Capacidad' : 'Construc...'] },
+              { n: 2, stage: 'Repaso y anticipación', unitPath: isMath ? 'Repaso / (1) 2.8.2.1 Comparemos la capacidad de recipientes' : 'Repaso / (1) Construcción - Producto: Un', content: 'Problemas 6 / Actividades 2', fin: 88, acc: 60, tags: [isMath ? 'Capacidad' : 'Construc...'] },
+              { n: 3, stage: 'Práctica', unitPath: isMath ? 'Repaso / (2) 2.8.2.2 Conozcamos el litro como unidad de medida' : 'Repaso / (2) Las tablas de doble entrada', content: 'Problemas 8 / Actividades 4', fin: 33, acc: 50, tags: [isMath ? 'El litro' : 'Las tabla...', isMath ? 'Medida' : 'Construc...'] },
+              { n: 4, stage: 'Práctica', unitPath: isMath ? 'Unidad 5. Proporcionalidad / (110) Propiedad de proporciones' : 'Unidad 2. El mundo de la novela / (1) Lect...', content: 'Problemas 7 / Actividades 5', fin: 83, acc: 67, tags: [isMath ? 'Proporción' : 'Lectura ...'] },
+              { n: 5, stage: 'Repaso y anticipación', unitPath: isMath ? 'Unidad 5. Proporcionalidad / (110) Propiedad de proporciones' : 'Unidad 2. El mundo de la novela / (1) Lect...', content: 'Problemas 9 / Actividades 2', fin: 45, acc: 33, tags: [isMath ? 'Proporción' : 'Lectura ...'] },
+              { n: 6, stage: 'Práctica', unitPath: isMath ? 'Unidad 5. Proporcionalidad / (111) Proporciones dato desconocido' : 'Unidad 2. El mundo de la novela / (2) Lect...', content: 'Problemas 7 / Actividades 5', fin: 75, acc: 50, tags: [isMath ? 'Proporción' : 'Lectura ...'] },
+              { n: 7, stage: 'Repaso y anticipación', unitPath: isMath ? 'Unidad 5. Proporcionalidad / (111) Proporciones dato desconocido' : 'Unidad 2. El mundo de la novela / (2) Lect...', content: 'Problemas 6 / Actividades 4', fin: 30, acc: 50, tags: [isMath ? 'Proporción' : 'Lectura ...'] }
             ];
 
             const sectionResultsRows = [
-              { n: 1, title: '(1) Construcción - Producto: Un tex...', unitPath: 'Repaso', content: 'Problemas 14 / Actividades 6', fin: 90, acc: 75, tags: ['Construc...', 'Las tabla...'] },
-              { n: 2, title: isMath ? '(2) 2.8.2.2 Conozcamos el litro como unidad de medida' : '(2) Las tablas de doble entrada', unitPath: 'Repaso', content: 'Problemas 14 / Actividades 8', fin: 18, acc: 50, tags: ['Las tabla...', 'Construc...'] },
-              { n: 3, title: '(1) Lectura - Personajes y ambiente', unitPath: 'Unidad 2. El mundo de la novela', content: 'Problemas 16 / Actividades 7', fin: 65, acc: 56, tags: ['Lectura ...', 'Lectura ...'] },
-              { n: 4, title: '(2) Lectura - Narrador y punto de vi...', unitPath: 'Unidad 2. El mundo de la novela', content: 'Problemas 13 / Actividades 9', fin: 55, acc: 50, tags: ['Lectura ...', 'Lectura ...'] }
+              { n: 1, title: isMath ? '(1) 2.8.2.1 Comparemos la capacidad de recipientes' : '(1) Construcción - Producto: Un tex...', unitPath: 'Repaso', content: 'Problemas 14 / Actividades 6', fin: 90, acc: 75, tags: [isMath ? 'Capacidad' : 'Construc...'] },
+              { n: 2, title: isMath ? '(2) 2.8.2.2 Conozcamos el litro como unidad de medida' : '(2) Las tablas de doble entrada', unitPath: 'Repaso', content: 'Problemas 14 / Actividades 8', fin: 18, acc: 50, tags: [isMath ? 'El litro' : 'Las tabla...'] },
+              { n: 3, title: isMath ? '(110) 6.5.1.7 Propiedad de las proporciones' : '(1) Lectura - Personajes y ambiente', unitPath: isMath ? 'Unidad 5. Proporcionalidad' : 'Unidad 2. El mundo de la novela', content: 'Problemas 16 / Actividades 7', fin: 65, acc: 56, tags: [isMath ? 'Proporción' : 'Lectura ...'] },
+              { n: 4, title: isMath ? '(111) 6.5.1.8 Proporciones con un dato desconocido' : '(2) Lectura - Narrador y punto de vi...', unitPath: isMath ? 'Unidad 5. Proporcionalidad' : 'Unidad 2. El mundo de la novela', content: 'Problemas 13 / Actividades 9', fin: 55, acc: 50, tags: [isMath ? 'Proporción' : 'Lectura ...'] }
             ];
 
             const unitResultsRows = [
-              { n: 1, title: 'Repaso', content: 'Problemas 28 / Actividades 14', fin: 52, acc: 69, tags: ['Construc...', 'Las tabla...'] },
-              { n: 2, title: 'Unidad 2. El mundo de la novela', content: 'Problemas 29 / Actividades 16', fin: 60, acc: 53, tags: ['Lectura ...', 'Lectura ...'] }
+              { n: 1, title: 'Repaso', content: 'Problemas 28 / Actividades 14', fin: 52, acc: 69, tags: [isMath ? 'Capacidad' : 'Construc...'] },
+              { n: 2, title: isMath ? 'Unidad 5. Proporcionalidad' : 'Unidad 2. El mundo de la novela', content: 'Problemas 29 / Actividades 16', fin: 60, acc: 53, tags: [isMath ? 'Proporción' : 'Lectura ...'] }
             ];
 
             const linePts = m2SimState.stuChartMetric === 'Aciertos %'
@@ -4460,9 +4478,21 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       link.click();
       document.body.removeChild(link);
 
+      m2SimState.attendanceBubbleDismissed = false;
       m2SimState.attendanceDownloadedFile = fileName;
       clearSimMistakeToast();
       rerenderActiveClassroomSim();
+      const dlB = document.getElementById('studioChromeDownloadBubble');
+      const dlI = document.getElementById('studioChromeDownloadIcon');
+      const dlN = document.getElementById('studioChromeDownloadFileName');
+      if (dlB && dlN) {
+        dlN.textContent = fileName;
+        dlB.classList.remove('hidden');
+      }
+      if (dlI) {
+        dlI.classList.remove('hidden');
+        dlI.classList.add('flex');
+      }
     }
 
     function startSharedStudentExerciseTimer() {
@@ -4645,28 +4675,89 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       }
 
       if (slideIdx === 3) {
-        const isCorr = sel === 'B';
+        const pickedList = sel ? sel.split('|').filter(Boolean) : [];
+        const slotA = pickedList[0] || '';
+        const slotB = pickedList[1] || '';
+        const slotC = pickedList[2] || '';
+        const toggleBlockJs = (word) => {
+          if (!isInteractive || !onSelectFnName) return '';
+          let next = [...pickedList];
+          if (next.includes(word)) {
+            next = next.filter(w => w !== word);
+          } else if (next.length < 3) {
+            next.push(word);
+          }
+          return `${onSelectFnName}('${next.join('|')}')`;
+        };
+        const isCorr = (slotA === '2:00 PM' && slotB === 'Voleibol' && slotC === 'Sábado');
         return `
           <div class="space-y-3">
-            <div class="text-xs sm:text-sm font-extrabold text-slate-900">Horario de deportes: ¿Qué deporte se practica el Viernes a las 3:00 PM?</div>
-            <table class="w-full text-center text-[11px] border-2 border-slate-800 border-collapse">
-              <thead><tr class="font-extrabold"><th style="background:#C7D2FE;" class="p-1.5 border border-slate-700">Hora</th><th style="background:#FED7AA;" class="p-1.5 border border-slate-700">Miércoles</th><th style="background:#FED7AA;" class="p-1.5 border border-slate-700">Viernes</th><th style="background:#FED7AA;" class="p-1.5 border border-slate-700">Sábado</th></tr></thead>
-              <tbody class="font-bold">
-                <tr><td style="background:#E0E7FF;" class="p-1.5 border border-slate-700">2:00 PM</td><td class="p-1.5 border border-slate-700">Fútbol</td><td class="p-1.5 border border-slate-700">Baloncesto</td><td class="p-1.5 border border-slate-700">Natación</td></tr>
-                <tr><td style="background:#E0E7FF;" class="p-1.5 border border-slate-700">3:00 PM</td><td class="p-1.5 border border-slate-700">Baloncesto</td><td class="p-1.5 border border-slate-700 bg-emerald-50 text-emerald-700">(B)</td><td class="p-1.5 border border-slate-700">Fútbol</td></tr>
-                <tr><td style="background:#E0E7FF;" class="p-1.5 border border-slate-700">4:00 PM</td><td class="p-1.5 border border-slate-700">Voleibol</td><td class="p-1.5 border border-slate-700">Fútbol</td><td class="p-1.5 border border-slate-700">Baloncesto</td></tr>
-              </tbody>
-            </table>
-            <div class="grid grid-cols-3 gap-2 text-xs">
-              ${[{k:'A',t:'Fútbol'},{k:'B',t:'Voleibol'},{k:'C',t:'Natación'}].map(o => `
-                <button type="button" onclick="${chooseJs(o.k)}" class="p-2.5 rounded-xl border-2 font-bold transition cursor-pointer ${sel===o.k ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]' : 'border-slate-200 bg-white hover:bg-slate-50'}">
-                  ${o.k}. ${o.t}
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900">Selecciona las palabras correctas para completar la tabla.</div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 space-y-2.5">
+              <div id="m4HorarioDeportesTitle" class="text-center font-extrabold text-lg sm:text-xl text-slate-900 tracking-tight">Horario de deportes</div>
+              <div class="grid grid-cols-4 text-center text-lg select-none">
+                <span>⚾</span><span>🏐</span><span>🏀</span><span>⚽</span>
+              </div>
+              <table class="w-full text-center text-xs border-2 border-slate-800 border-collapse">
+                <thead>
+                  <tr class="font-extrabold text-slate-900">
+                    <th style="background-color:#C7D2FE;" class="p-2 border border-slate-700">Hora</th>
+                    <th style="background-color:#FED7AA;" class="p-2 border border-slate-700">Miércoles</th>
+                    <th style="background-color:#FED7AA;" class="p-2 border border-slate-700">Viernes</th>
+                    <th style="background-color:#FED7AA;" class="p-2 border border-slate-700">${slotC ? `<span class="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#10B981] text-[#047857]">${slotC}</span>` : '(C)'}</th>
+                  </tr>
+                </thead>
+                <tbody class="font-bold text-slate-800">
+                  <tr>
+                    <td style="background-color:#E0E7FF;" class="p-2 border border-slate-700">${slotA ? `<span class="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#10B981] text-[#047857]">${slotA}</span>` : '(A)'}</td>
+                    <td class="p-2 border border-slate-700">Fútbol</td>
+                    <td class="p-2 border border-slate-700">Baloncesto</td>
+                    <td class="p-2 border border-slate-700">Natación</td>
+                  </tr>
+                  <tr>
+                    <td style="background-color:#E0E7FF;" class="p-2 border border-slate-700">3:00 PM</td>
+                    <td class="p-2 border border-slate-700">Baloncesto</td>
+                    <td class="p-2 border border-slate-700">${slotB ? `<span class="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#10B981] text-[#047857]">${slotB}</span>` : '(B)'}</td>
+                    <td class="p-2 border border-slate-700">Fútbol</td>
+                  </tr>
+                  <tr>
+                    <td style="background-color:#E0E7FF;" class="p-2 border border-slate-700">4:00 PM</td>
+                    <td class="p-2 border border-slate-700">Voleibol</td>
+                    <td class="p-2 border border-slate-700">Fútbol</td>
+                    <td class="p-2 border border-slate-700">Baloncesto</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 max-w-md mx-auto text-center text-xs">
+              <div class="space-y-1">
+                <span class="inline-block px-2 py-0.5 rounded bg-[#E0E7FF] text-[#4338CA] font-extrabold">(A)</span>
+                <div class="h-9 rounded-xl border border-dashed ${slotA ? 'border-[#2563EB] bg-blue-50/60 font-extrabold text-slate-900' : 'border-slate-300 bg-slate-50 text-slate-400'} flex items-center justify-center">${slotA || ''}</div>
+              </div>
+              <div class="space-y-1">
+                <span class="inline-block px-2 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] font-extrabold">(B)</span>
+                <div class="h-9 rounded-xl border border-dashed ${slotB ? 'border-[#2563EB] bg-blue-50/60 font-extrabold text-slate-900' : 'border-slate-300 bg-slate-50 text-slate-400'} flex items-center justify-center">${slotB || ''}</div>
+              </div>
+              <div class="space-y-1">
+                <span class="inline-block px-2 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C] font-extrabold">(C)</span>
+                <div class="h-9 rounded-xl border border-dashed ${slotC ? 'border-[#2563EB] bg-blue-50/60 font-extrabold text-slate-900' : 'border-slate-300 bg-slate-50 text-slate-400'} flex items-center justify-center">${slotC || ''}</div>
+              </div>
+            </div>
+
+            <div class="text-[11px] text-slate-400 text-center">ⓘ Si hay varios espacios, elige los bloques en orden. Para cancelar, vuelve a elegir el bloque.</div>
+
+            <div class="flex items-center justify-center gap-2.5 flex-wrap">
+              ${['Voleibol', 'Sábado', '2:00 PM'].map(w => `
+                <button type="button" onclick="${toggleBlockJs(w)}" class="px-4 py-1.5 rounded-2xl border ${pickedList.includes(w) ? 'border-[#2563EB] bg-blue-50 text-[#2563EB]' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-900'} shadow-2xs text-xs font-extrabold transition ${isInteractive ? 'cursor-pointer' : ''}">
+                  ${w}
                 </button>
               `).join('')}
             </div>
+
             ${showResult ? `
               <div class="p-2.5 rounded-xl ${isCorr ? 'bg-[#ECFDF5] border-[#A7F3D0]' : 'bg-rose-50 border-rose-200'} border text-[11px]">
-                <strong>${isCorr ? '○ ¡Correcto!' : '× Incorrecto (Correcta: B. Voleibol)'}</strong> En el cruce de la fila 3:00 PM y la columna Viernes está Voleibol.
+                <strong>${isCorr ? '○ ¡Correcto!' : '× Respuesta incompleta o incorrecta'}</strong> Orden correcto: (A) 2:00 PM, (B) Voleibol, (C) Sábado.
               </div>
             ` : ''}
           </div>
@@ -5222,7 +5313,7 @@ function renderSharedStudentRightPaneHTML() {
                     { id: '6A-math', label: '6A Clase de Matemática' },
                     { id: '6A-lang', label: '6A Clase de Lenguaje' }
                   ]).map(opt => `
-                    <button type="button" onclick="m3SimState.stuClassId='${opt.id}'; m3SimState.stuClassDropdownOpen=false; rerenderActiveClassroomSim()"
+                    <button type="button" onclick="m3SimState.stuClassId='${opt.id}'; m3SimState.stuClassDropdownOpen=false; m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=1; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; rerenderActiveClassroomSim()"
                             class="w-full px-3 py-1.5 text-left cursor-pointer ${stuClassId===opt.id ? 'bg-slate-100 font-extrabold text-slate-900' : 'text-slate-700 hover:bg-slate-50'}">
                       ${opt.label}
                     </button>
@@ -5327,7 +5418,7 @@ function renderSharedStudentRightPaneHTML() {
         mainStuBody = `
           <div class="flex flex-1 overflow-hidden">
             ${stuSidebar}
-            <div id="m3StudentRightScrollArea" class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll">
+            <div id="m3StudentRightScrollArea" class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll" style="${(isM2Dual || currentSelectedModuleId === 'M4') ? 'zoom: 0.85;' : ''}">
               ${topBar('Espacio de clase / <strong class="text-slate-800">Lista de clases regulares</strong>')}
               <div class="p-4 sm:p-5 space-y-4">
                 <div class="flex items-start justify-between gap-3">
@@ -5559,7 +5650,7 @@ function renderSharedStudentRightPaneHTML() {
                             class="w-7 h-7 rounded-lg border ${m3SimState.stuWhiteboardOpen ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'} flex items-center justify-center text-xs cursor-pointer">
                       <i class="fa-solid fa-pen"></i>
                     </button>
-                    <button type="button" onclick="m3SimState.stuRefOpen=!m3SimState.stuRefOpen; if(currentSelectedModuleId==='M4' && typeof m4SimState!=='undefined' && m4SimState.refSaved && m3SimState.stuRefOpen){m4SimState.stuRefVerified=true;} rerenderActiveClassroomSim()" title="Material de referencia"
+                    <button type="button" onclick="m3SimState.stuRefOpen=!m3SimState.stuRefOpen; if(m3SimState.stuRefOpen){m3SimState.stuAprenderDrawerOpen=false;} if(currentSelectedModuleId==='M4' && typeof m4SimState!=='undefined' && m4SimState.refSaved && m3SimState.stuRefOpen){m4SimState.stuRefVerified=true;} rerenderActiveClassroomSim()" title="Material de referencia"
                             class="w-7 h-7 rounded-lg border ${m3SimState.stuRefOpen ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'} flex items-center justify-center text-xs cursor-pointer">
                       <i class="fa-solid fa-puzzle-piece"></i>
                     </button>
@@ -5716,9 +5807,24 @@ function renderSharedStudentRightPaneHTML() {
                       ${m4SimState.refItems.map(it => `
                         <div class="p-2 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
                           <div class="font-extrabold text-slate-900 truncate">${it.title || 'Ejemplo'}</div>
-                          ${it.dataUrl
-                            ? `<img src="${it.dataUrl}" alt="${it.title}" class="w-full max-h-28 object-contain rounded-lg bg-white border border-slate-100">`
-                            : `<div class="h-20 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 text-xl"><i class="fa-regular fa-image"></i></div>`}
+                          ${(() => {
+                            const sMeta = getAidtFileExtMeta(it.fileName, it.dataUrl);
+                            if (sMeta.isImage && it.dataUrl) {
+                              return `<img src="${it.dataUrl}" alt="${it.title}" class="w-full max-h-28 object-contain rounded-lg bg-white border border-slate-100">`;
+                            }
+                            return `
+                              <div class="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-lg border ${sMeta.badgeBg} flex flex-col items-center justify-center shrink-0">
+                                  <i class="${sMeta.icon} text-xs"></i>
+                                  <span class="text-[6.5px] font-extrabold leading-none mt-0.5">${sMeta.ext}</span>
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                  <div class="text-[10px] font-bold text-slate-800 truncate">${it.fileName || it.title}</div>
+                                  <div class="text-[9px] text-slate-400">${sMeta.label}</div>
+                                </div>
+                              </div>
+                            `;
+                          })()}
                           <button type="button" onclick="if(typeof triggerM4StudentImageDownload==='function') triggerM4StudentImageDownload()"
                                   class="w-full py-1.5 px-2 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer">
                             <i class="fa-solid fa-download text-[9px]"></i>
@@ -5775,7 +5881,7 @@ function renderSharedStudentRightPaneHTML() {
         mainStuBody = `
           <div class="flex flex-1 overflow-hidden">
             ${stuSidebar}
-            <div id="m3StudentRightScrollArea" class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll">
+            <div id="m3StudentRightScrollArea" class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll" style="${(isM2Dual || currentSelectedModuleId === 'M4') ? 'zoom: 0.85;' : ''}">
               ${topBar('Espacio de clase / <strong class="text-slate-800">Mi progreso</strong>')}
               <div class="p-4 sm:p-5 space-y-5 text-xs">
                 <div class="flex items-center gap-2.5">
