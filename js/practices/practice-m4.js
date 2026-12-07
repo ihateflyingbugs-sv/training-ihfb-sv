@@ -10,7 +10,7 @@ window.__aidtPracticeConfigs.M4 = {
     { id: 1, instruccion: 'Inicia sesión en la plataforma.', revisionDefault: 'Haz clic en "Iniciar sesión con Google".', isDone: () => m4SimState.step > 1 },
     { id: 2, instruccion: 'En la ventana de selección, elige la cuenta institucional para acceder a la plataforma.', revisionDefault: 'Elige tu cuenta institucional para acceder a la plataforma.', isDone: () => m4SimState.step > 2 },
     { id: 3, instruccion: 'Ingresa al aula 6A Clase de Lenguaje.', revisionDefault: 'Ingresa únicamente al aula "6A Clase de Lenguaje".', isDone: () => m4SimState.step > 3 },
-    { id: 4, instruccion: 'En el menú clase de hoy inicia la sesión de este día.', revisionDefault: 'En "Clase de hoy", haz clic en el botón "Iniciar clase ›".', isDone: () => (m4SimState.step > 4 && m2SimState.realtimeLessonNum === 2) || m4SimState.step === 6 },
+    { id: 4, instruccion: 'En el menú clase de hoy inicia la sesión de este día.', revisionDefault: 'En "Clase de hoy", haz clic en el botón "Iniciar clase".', isDone: () => (m4SimState.step > 4 && m2SimState.realtimeLessonNum === 2) || m4SimState.step === 6 },
     { id: 5, instruccion: 'Ingresa al modo clase.', revisionDefault: 'Haz clic en el botón "Modo Clase" para ingresar.', isDone: () => m4SimState.step === 6 },
     { id: 6, instruccion: 'Activa la sincronización y luego dirígete a la Actividad 3.', revisionDefault: 'Activa "Sincronización: ON" y luego dirígete a la Actividad 3.', isDone: () => m4SimState.step === 6 && m4SimState.slide3Synced },
     { id: 7, instruccion: 'Desactiva la sincronización.', revisionDefault: 'Desactiva "Sincronización: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.slide3Synced && m4SimState.syncDeactivatedAfterSlide3 },
@@ -22,7 +22,7 @@ window.__aidtPracticeConfigs.M4 = {
     { id: 13, instruccion: 'Revisa que el estudiante haya recibido el material de referencia.', revisionDefault: 'Haz clic en el ícono de Material de referencia en la Vista de estudiante para comprobar que recibió el archivo.', isDone: () => m4SimState.step === 6 && m4SimState.refSaved && !!m4SimState.stuRefVerified },
     { id: 14, instruccion: 'Cierra el menú de Material de referencia de la vista docente.', revisionDefault: 'Cierra el menú de "Material de referencia del docente" haciendo clic en la ×.', isDone: () => m4SimState.step === 6 && m4SimState.refSaved && m4SimState.refClosedAfterSave },
     { id: 15, instruccion: 'Activa la pantalla completa y observa el cambio generado.', revisionDefault: 'Activa el ícono de "Pantalla completa" en la barra superior.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenActivatedOnce },
-    { id: 16, instruccion: 'Utiliza la tecla Esc de tu teclado o la X que aparece en el centro derecha para cerrar la pantalla completa.', revisionDefault: 'Presiona la tecla Esc o haz clic en la × superior para salir de la pantalla completa.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn },
+    { id: 16, instruccion: 'Utiliza la tecla Esc de tu teclado o la X que aparece en el centro para cerrar la pantalla completa.', revisionDefault: 'Presiona la tecla Esc o haz clic en la × superior para salir de la pantalla completa.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn },
     { id: 17, instruccion: 'Haz Zoom al 150% en la Actividad actual.', revisionDefault: 'Haz clic en el control de Zoom hasta llevar la Actividad actual al 150%.', isDone: () => m4SimState.step === 6 && (m4SimState.zoomReached150 || m4SimState.zoomReturned100) },
     { id: 18, instruccion: 'Regresa el Zoom de la pantalla al 100%.', revisionDefault: 'Regresa el Zoom de la pantalla al 100% antes de finalizar.', isDone: () => m4SimState.step === 6 && m4SimState.zoomReturned100 },
     { id: 19, instruccion: 'Haz clic en finalizar práctica.', revisionDefault: 'Haz clic en el botón "Finalizar práctica" para registrar tu avance.', isDone: () => isPracticeAt100('M4') }
@@ -82,7 +82,7 @@ function renderM4ClassModeToolsSimulator(container) {
         if (m4SimState.step === 6 && !m4SimState.fullscreenOn) {
           tabsTopBar.classList.remove('hidden');
           tabsTopBar.innerHTML = `
-            <button type="button" onclick="m4SimState.browserTab='portal'; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
+            <button type="button" onclick="m4SimState.browserTab='portal'; resetStudentTransientSubPanels(); renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
                     class="px-3.5 py-1.5 rounded-t-lg flex items-center gap-2 max-w-[195px] transition cursor-pointer ${m4SimState.browserTab==='portal' ? 'bg-[#E8EAED] text-slate-900 font-bold shadow-2xs' : 'bg-transparent hover:bg-white/40 text-slate-600 font-medium'}">
               <span class="w-3.5 h-3.5 rounded bg-[#0B0F17] text-white flex items-center justify-center text-[8px] shrink-0">✦</span>
               <span class="truncate">Portal AIDT</span>
@@ -832,6 +832,9 @@ function renderM4ClassModeToolsSimulator(container) {
 
       if (m4SimState.step === 6 && m4SimState.browserTab === 'modo_clase') {
         requestAnimationFrame(initM4TeacherWhiteboardCanvas);
+        if (typeof m3SimState !== 'undefined' && m3SimState && m3SimState.stuWhiteboardOpen) {
+          requestAnimationFrame(initM3StudentWhiteboardCanvas);
+        }
       }
     }
 
@@ -866,7 +869,7 @@ function renderM4ClassModeToolsSimulator(container) {
         if (!obj) return;
         if (obj.type === 'stroke' && obj.points && obj.points.length > 0) {
           ctx.beginPath();
-          ctx.strokeStyle = obj.color || '#EF4444';
+          ctx.strokeStyle = obj.color || '#0F172A';
           ctx.lineWidth = 3.5;
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
@@ -878,7 +881,7 @@ function renderM4ClassModeToolsSimulator(container) {
           ctx.stroke();
         } else if (obj.type === 'line') {
           ctx.beginPath();
-          ctx.strokeStyle = obj.color || '#EF4444';
+          ctx.strokeStyle = obj.color || '#0F172A';
           ctx.lineWidth = 3.5;
           ctx.lineCap = 'round';
           ctx.moveTo(obj.x1, obj.y1);
@@ -1045,7 +1048,7 @@ function renderM4ClassModeToolsSimulator(container) {
           m4WbCurrentObj = {
             type: 'line',
             x1: wPos.x, y1: wPos.y, x2: wPos.x, y2: wPos.y,
-            color: m4SimState.wbColor || '#EF4444'
+            color: m4SimState.wbColor || '#0F172A'
           };
           redrawM4TeacherWhiteboard();
           return;
@@ -1053,7 +1056,7 @@ function renderM4ClassModeToolsSimulator(container) {
         m4WbActiveAction = true;
         m4WbCurrentObj = {
           type: 'stroke',
-          color: m4SimState.wbColor || '#EF4444',
+          color: m4SimState.wbColor || '#0F172A',
           points: [wPos]
         };
         redrawM4TeacherWhiteboard();
@@ -1196,6 +1199,7 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function onM4SidebarNav(key) {
+      resetStudentTransientSubPanels();
       if (!isPracticeAt100('M4') && m4SimState.step === 4 && key !== 'hoy' && key !== 'realtime') {
         showSimMistakeToast('En «Clase de hoy», haz clic en el botón «Iniciar clase ›».');
         return;
@@ -1245,6 +1249,7 @@ function renderM4ClassModeToolsSimulator(container) {
         clearSimMistakeToast();
         m4SimState.syncOn = false;
         m4SimState.syncDeactivatedAfterSlide3 = true;
+        resetStudentTransientSubPanels();
       }
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
     }
@@ -1308,6 +1313,7 @@ function renderM4ClassModeToolsSimulator(container) {
         m4SimState.whiteboardOn = false;
       } else {
         m4SimState.lockOn = false;
+        resetStudentTransientSubPanels();
         if (m4SimState.lockActivatedOnce) {
           m4SimState.lockDeactivatedAfterOn = true;
         }
@@ -1355,6 +1361,7 @@ function renderM4ClassModeToolsSimulator(container) {
       m4SimState.whiteboardOn = false;
       m2SimState.rtStudentDetailOpen = false;
       m4SimState.refDrawerOpen = !m4SimState.refDrawerOpen;
+      if (!m4SimState.refDrawerOpen) resetStudentTransientSubPanels();
       if (!m4SimState.refDrawerOpen && m4SimState.refSaved && m4SimState.stuRefVerified) {
         m4SimState.refClosedAfterSave = true;
       }
