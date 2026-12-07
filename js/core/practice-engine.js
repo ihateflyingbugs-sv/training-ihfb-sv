@@ -600,11 +600,11 @@ function renderLeftRailProgressiveChecklist(modId) {
       const visibleSteps = previewStepsList.slice(0, VISIBLE_LIMIT);
       const hiddenSteps = previewStepsList.slice(VISIBLE_LIMIT);
       const renderPreviewRow = (st, idx) => `
-        <li class="flex items-start gap-3 p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
-          <span class="w-6 h-6 rounded-lg bg-[#1A64FF]/10 text-[#1A64FF] font-mono text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+        <li class="flex items-start gap-2.5 p-2 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+          <span class="w-5 h-5 rounded-md bg-[#1A64FF]/10 text-[#1A64FF] font-mono text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
             ${idx + 1}
           </span>
-          <span class="text-[13px] sm:text-sm font-medium text-slate-800 leading-snug">${st.text}</span>
+          <span class="text-xs sm:text-[13px] font-medium text-slate-800 leading-snug">${st.text}</span>
         </li>
       `;
       const visibleStepsHTML = visibleSteps.map((st, idx) => renderPreviewRow(st, idx)).join('');
@@ -621,58 +621,61 @@ function renderLeftRailProgressiveChecklist(modId) {
       ` : '';
       const previewStepsHTML = visibleStepsHTML + hiddenStepsHTML;
 
-      // Clean Executive Practice Launch Card (Opens the Full-Screen 2-Column Studio)
+      // Clean Executive Practice Launch Card (Header full-width; Objetivo + 5 Steps aligned level with Lab Card)
       container.innerHTML = `
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch p-2 sm:p-4">
-          <div class="lg:col-span-8 flex flex-col justify-between space-y-4">
-            <div class="space-y-3">
-              <div class="flex items-center gap-2.5 flex-wrap">
-                <span class="px-2.5 py-1 rounded-lg bg-[#0B0F17] text-white font-mono text-xs font-extrabold">${mod.code}</span>
-                <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#1A64FF] text-[11px] font-bold"><i class="fa-regular fa-clock mr-1"></i>Tiempo estimado: ${spec.estTime}</span>
-                <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold"><i class="fa-solid fa-bolt mr-1"></i>Sesión continua única</span>
-              </div>
-              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">${mod.title}</h3>
+        <div class="p-2 sm:p-4 space-y-4">
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-lg bg-[#0B0F17] text-white font-mono text-[11px] font-extrabold">${mod.code}</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1A64FF] text-[10.5px] font-bold"><i class="fa-regular fa-clock mr-1"></i>Tiempo estimado: ${spec.estTime}</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10.5px] font-bold"><i class="fa-solid fa-bolt mr-1"></i>Sesión continua única</span>
             </div>
-
-            <!-- Improved Typography for Objetivo -->
-            <div class="p-4 sm:p-5 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-1.5">
-              <div class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#1A64FF]">
-                <i class="fa-solid fa-bullseye"></i>
-                <span>Objetivo de la Práctica</span>
-              </div>
-              <p class="font-display text-sm sm:text-[15.5px] font-semibold text-slate-900 leading-relaxed">
-                ${spec.objective}
-              </p>
-            </div>
-
-            <!-- Numbered Step-by-Step Instrucciones (Replaces Consigna & fills card cleanly) -->
-            <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-3 flex-1">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-slate-700">
-                  <i class="fa-solid fa-list-ol text-[#EC4899]"></i>
-                  <span>Instrucciones</span>
-                </div>
-                <span class="font-mono text-[11px] font-bold text-slate-500">${previewStepsList.length} pasos</span>
-              </div>
-              <ol class="space-y-2">
-                ${previewStepsHTML}
-              </ol>
-            </div>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">${mod.title}</h3>
           </div>
 
-          <div class="lg:col-span-4 self-start p-6 sm:p-7 rounded-2xl bg-[#0B0F17] text-white flex flex-col items-center text-center justify-center space-y-5 shadow-lg">
-            <div class="w-16 h-16 rounded-2xl bg-[#1A64FF]/20 border border-[#1A64FF]/40 text-[#60A5FA] flex items-center justify-center text-3xl">
-              <i class="fa-solid fa-desktop"></i>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-8 flex flex-col space-y-3.5">
+              <!-- Compact, Clean Objetivo Card -->
+              <div class="p-3.5 sm:p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-1">
+                <div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[#1A64FF]">
+                  <i class="fa-solid fa-bullseye"></i>
+                  <span>Objetivo de la Práctica</span>
+                </div>
+                <p class="font-display text-xs sm:text-[13.5px] font-semibold text-slate-800 leading-relaxed">
+                  ${spec.objective}
+                </p>
+              </div>
+
+              <!-- Compact Numbered Step-by-Step Instrucciones -->
+              <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-700">
+                    <i class="fa-solid fa-list-ol text-[#EC4899]"></i>
+                    <span>Instrucciones</span>
+                  </div>
+                  <span class="font-mono text-[10.5px] font-bold text-slate-500">${previewStepsList.length} pasos</span>
+                </div>
+                <ol class="space-y-1.5">
+                  ${previewStepsHTML}
+                </ol>
+              </div>
             </div>
-            <div class="space-y-2">
-              <div class="text-base sm:text-lg font-extrabold">Laboratorio a Pantalla Amplia</div>
-              <p class="text-xs text-slate-400 leading-relaxed">Completa la práctica en una sola sesión; si cierras la ventana antes de finalizar, iniciará desde cero.</p>
+
+            <!-- Right Launch Card aligned at the exact top level of Objetivo & spanning cleanly -->
+            <div class="lg:col-span-4 p-5 sm:p-6 rounded-2xl bg-[#0B0F17] text-white flex flex-col items-center text-center justify-center space-y-4 shadow-lg">
+              <div class="w-14 h-14 rounded-2xl bg-[#1A64FF]/20 border border-[#1A64FF]/40 text-[#60A5FA] flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-desktop"></i>
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-sm sm:text-base font-extrabold">Laboratorio a Pantalla Amplia</div>
+                <p class="text-[11.5px] text-slate-400 leading-relaxed">Completa la práctica en una sola sesión; si cierras la ventana antes de finalizar, iniciará desde cero.</p>
+              </div>
+              <button type="button" onclick="openPracticeStudioModal('${mod.id}', ${forceReplay ? 'true' : 'false'})"
+                      class="w-full py-3 px-4 rounded-xl bg-[#1A64FF] hover:bg-blue-500 text-white text-xs font-extrabold shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-play"></i>
+                <span>Hacer Práctica</span>
+              </button>
             </div>
-            <button type="button" onclick="openPracticeStudioModal('${mod.id}', ${forceReplay ? 'true' : 'false'})"
-                    class="w-full py-3.5 px-5 rounded-xl bg-[#1A64FF] hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
-              <i class="fa-solid fa-play"></i>
-              <span>Hacer Práctica</span>
-            </button>
           </div>
         </div>
       `;
