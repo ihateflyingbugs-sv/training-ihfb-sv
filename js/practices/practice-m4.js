@@ -16,7 +16,7 @@ window.__aidtPracticeConfigs.M4 = {
     { id: 7, instruccion: 'Desactiva la sincronización.', revisionDefault: 'Desactiva "Sincronización: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.slide3Synced && m4SimState.syncDeactivatedAfterSlide3 },
     { id: 8, instruccion: 'Luego activa el bloqueo de pantalla y observa el cambio en la pantalla del estudiante.', revisionDefault: 'Activa "Bloqueo de pantalla: ON" y observa el cambio en la pantalla del estudiante.', isDone: () => m4SimState.step === 6 && m4SimState.lockActivatedOnce },
     { id: 9, instruccion: 'Desactiva el bloqueo.', revisionDefault: 'Desactiva "Bloqueo de pantalla: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.lockActivatedOnce && m4SimState.lockDeactivatedAfterOn },
-    { id: 10, instruccion: 'Con la herramienta pizarra elige el lápiz en color rojo y traza un círculo alrededor del título de la tabla que se presenta en pantalla.', revisionDefault: 'Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título "Horario de deportes".', isDone: () => m4SimState.step === 6 && m4SimState.wbCircleDrawn },
+    { id: 10, instruccion: 'Con la herramienta pizarra elige el lápiz en color rojo y traza un círculo alrededor del título de la tabla que se presenta en pantalla.', revisionDefault: 'Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".', isDone: () => m4SimState.step === 6 && m4SimState.wbCircleDrawn },
     { id: 11, instruccion: 'Desactiva la pizarra.', revisionDefault: 'Desactiva "Pizarra: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.wbCircleDrawn && m4SimState.wbDeactivatedAfterDraw },
     { id: 12, instruccion: 'Agrega y guarda un material de referencia en la Actividad actual. En título coloca «Ejemplo» y añade una imagen desde tu equipo.', revisionDefault: 'Abre "Material de referencia", coloca "Ejemplo" en el título, añade una imagen desde tu equipo y presiona "Guardar".', isDone: () => m4SimState.step === 6 && m4SimState.refSaved },
     { id: 13, instruccion: 'Revisa que el estudiante haya recibido el material de referencia.', revisionDefault: 'Haz clic en el ícono de Material de referencia en la Vista de estudiante para comprobar que recibió el archivo.', isDone: () => m4SimState.step === 6 && m4SimState.refSaved && !!m4SimState.stuRefVerified },
@@ -442,15 +442,7 @@ function renderM4ClassModeToolsSimulator(container) {
           <div class="xl:col-span-6 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white relative">
             <div class="px-3 py-1.5 bg-[#064E3B] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0">
               <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="m4SimState.stuRefOpen=!m4SimState.stuRefOpen; if(m4SimState.refSaved && m4SimState.stuRefOpen){m4SimState.stuRefVerified=true;} renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
-                        title="Material de referencia del estudiante"
-                        class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold flex items-center gap-1 cursor-pointer">
-                  <i class="fa-solid fa-puzzle-piece text-[9px]"></i>
-                  <span>Material</span>
-                </button>
-                <span class="text-emerald-200 font-mono">Carlos Hernández (CH)</span>
-              </div>
+              <span class="text-emerald-200 font-mono">Carlos Hernández (CH)</span>
             </div>
 
             ${m4SimState.syncOn ? `
@@ -465,35 +457,7 @@ function renderM4ClassModeToolsSimulator(container) {
                 ${renderSharedStudentRightPaneHTML()}
               </div>
 
-              ${m4SimState.stuRefOpen ? `
-                <div class="w-48 bg-white border-l border-slate-200 p-3 flex flex-col justify-between text-xs shrink-0 z-20">
-                  <div class="space-y-2.5">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                      <span class="font-extrabold text-slate-900 text-[11px]">Mi material</span>
-                      <button type="button" onclick="m4SimState.stuRefOpen=false; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
-                    </div>
-                    ${slideHasSharedRef ? (m4SimState.refItems || []).map(it => `
-                      <div class="p-2 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-                        <div class="font-extrabold text-slate-900 truncate">${it.title || 'Ejemplo'}</div>
-                        ${it.dataUrl
-                          ? `<img src="${it.dataUrl}" alt="${it.title}" class="w-full max-h-28 object-contain rounded-lg bg-white border border-slate-100">`
-                          : `<div class="h-20 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 text-xl"><i class="fa-regular fa-image"></i></div>`}
-                        <button type="button" onclick="triggerM4StudentImageDownload()"
-                                class="w-full py-1.5 px-2 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer">
-                          <i class="fa-solid fa-download text-[9px]"></i>
-                          <span>Guardar imagen</span>
-                        </button>
-                      </div>
-                    `).join('') : `
-                      <div class="py-10 text-center space-y-1.5 text-[10.5px] text-slate-400">
-                        <i class="fa-solid fa-magnifying-glass text-base"></i>
-                        <div>No se han añadido materiales de referencia en esta actividad.</div>
-                      </div>
-                    `}
-                  </div>
-                  <span></span>
-                </div>
-              ` : ''}
+
             </div>
 
             ${m4SimState.lockOn ? `
@@ -596,14 +560,11 @@ function renderM4ClassModeToolsSimulator(container) {
                     `}
 
                     <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px] font-semibold text-slate-600">
-                      <label class="flex items-center gap-1 hover:text-slate-900 cursor-pointer">
-                        <input type="file" accept="image/*" onchange="handleM4RefImageFileSelect(this)" class="hidden">
-                        <i class="fa-regular fa-image text-slate-500"></i>
-                        <span>Agregar imagen</span>
+                      <label class="flex items-center gap-1.5 hover:text-slate-900 cursor-pointer">
+                        <input type="file" accept="image/*,.pdf,.doc,.docx" onchange="handleM4RefImageFileSelect(this)" class="hidden">
+                        <i class="fa-solid fa-file-arrow-up text-slate-500"></i>
+                        <span>Subir archivo</span>
                       </label>
-                      <button type="button" onclick="loadM4SampleRefImage()" class="text-[10px] font-bold text-[#2563EB] hover:underline cursor-pointer">
-                        Imagen ejemplo
-                      </button>
                     </div>
                   </div>
 
@@ -1156,7 +1117,7 @@ function renderM4ClassModeToolsSimulator(container) {
             if (m4SimState.selectedSlide !== 3) {
               showSimMistakeToast('Activa «Sincronización: ON» y luego dirígete a la Actividad 3.');
             } else if ((m4SimState.wbColor || '').toUpperCase() !== '#EF4444') {
-              showSimMistakeToast('Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título «Horario de deportes».');
+              showSimMistakeToast('Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".');
             } else {
               clearSimMistakeToast();
               m4SimState.wbCircleDrawn = true;
@@ -1214,7 +1175,7 @@ function renderM4ClassModeToolsSimulator(container) {
       }
       if (stg === 3) {
         return !m4SimState.wbCircleDrawn
-          ? 'Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título «Horario de deportes».'
+          ? 'Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".'
           : 'Desactiva «Pizarra: OFF» antes de continuar.';
       }
       if (stg === 4) {
@@ -1380,7 +1341,7 @@ function renderM4ClassModeToolsSimulator(container) {
         m4SimState.lockOn = false;
       } else {
         if (!m4SimState.wbCircleDrawn) {
-          showSimMistakeToast('Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título «Horario de deportes».');
+          showSimMistakeToast('Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".');
           return;
         }
         clearSimMistakeToast();
@@ -1421,7 +1382,6 @@ function renderM4ClassModeToolsSimulator(container) {
       reader.onload = (ev) => {
         m4SimState.refImageDataUrl = ev.target.result;
         m4SimState.refImageName = file.name;
-        if (!m4SimState.refTitle.trim()) m4SimState.refTitle = 'Ejemplo';
         renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
       };
       reader.readAsDataURL(file);
@@ -1467,6 +1427,7 @@ function renderM4ClassModeToolsSimulator(container) {
       m4SimState.refAddingForm = false;
       m4SimState.stuSlideNum = m4SimState.selectedSlide || 3;
       m4SimState.stuRefOpen = false;
+      m3SimState.stuRefOpen = false;
       m4SimState.stuRefVerified = false;
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
     }
