@@ -5494,7 +5494,6 @@ function renderSharedStudentRightPaneHTML() {
                   <div class="flex items-center justify-between text-slate-500 border-b border-slate-100 pb-1.5 relative">
                     <button type="button" onclick="event.stopPropagation(); m3SimState.stuLessonSwitcherOpen=!m3SimState.stuLessonSwitcherOpen; rerenderActiveClassroomSim()"
                             class="px-2 py-0.5 rounded-full border border-slate-200 hover:border-slate-400 text-[9.5px] font-bold text-slate-700 flex items-center gap-1 cursor-pointer">
-                      <i class="fa-solid fa-list"></i>
                       <span>Lista de clases: ${curLessonPos} / ${allLessonsForClass.length}</span>
                       <i class="fa-solid fa-chevron-down text-[8px]"></i>
                     </button>
@@ -5548,11 +5547,7 @@ function renderSharedStudentRightPaneHTML() {
               <!-- Center Interactive Canvas -->
               <div class="flex-1 p-3 flex flex-col justify-between overflow-y-auto custom-scroll relative bg-white">
                 <!-- Canvas Top Utility Icons -->
-                <div class="flex items-center justify-between gap-2 shrink-0">
-                  <button type="button" onclick="m3SimState.stuAprenderDrawerOpen=!${drawerOpen}; rerenderActiveClassroomSim()" title="Alternar índice de actividades"
-                          class="w-7 h-7 rounded-lg border ${drawerOpen ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600'} flex items-center justify-center text-xs cursor-pointer">
-                    <i class="fa-solid fa-layer-group"></i>
-                  </button>
+                <div class="flex items-center justify-end gap-2 shrink-0">
                   <div class="flex items-center gap-1.5">
                     <button type="button" onclick="m3SimState.stuWhiteboardOpen=!m3SimState.stuWhiteboardOpen; rerenderActiveClassroomSim()" title="Pizarra de escritura"
                             class="w-7 h-7 rounded-lg border ${m3SimState.stuWhiteboardOpen ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'} flex items-center justify-center text-xs cursor-pointer">
