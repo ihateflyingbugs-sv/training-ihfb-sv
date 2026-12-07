@@ -16,7 +16,7 @@ window.__aidtPracticeConfigs.M4 = {
     { id: 7, instruccion: 'Desactiva la sincronización.', revisionDefault: 'Desactiva "Sincronización: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.slide3Synced && m4SimState.syncDeactivatedAfterSlide3 },
     { id: 8, instruccion: 'Luego activa el bloqueo de pantalla y observa el cambio en la pantalla del estudiante.', revisionDefault: 'Activa "Bloqueo de pantalla: ON" y observa el cambio en la pantalla del estudiante.', isDone: () => m4SimState.step === 6 && m4SimState.lockActivatedOnce },
     { id: 9, instruccion: 'Desactiva el bloqueo.', revisionDefault: 'Desactiva "Bloqueo de pantalla: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.lockActivatedOnce && m4SimState.lockDeactivatedAfterOn },
-    { id: 10, instruccion: 'Con la herramienta pizarra elige el lápiz en color rojo y traza un círculo alrededor del título de la tabla que se presenta en pantalla.', revisionDefault: 'Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".', isDone: () => m4SimState.step === 6 && m4SimState.wbCircleDrawn },
+    { id: 10, instruccion: 'Con la herramienta pizarra elige el lápiz en color rojo y traza un círculo alrededor del título de la tabla que se presenta en pantalla.', revisionDefault: 'Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título "Horario de deportes".', isDone: () => m4SimState.step === 6 && m4SimState.wbCircleDrawn },
     { id: 11, instruccion: 'Desactiva la pizarra.', revisionDefault: 'Desactiva "Pizarra: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.wbCircleDrawn && m4SimState.wbDeactivatedAfterDraw },
     { id: 12, instruccion: 'Agrega y guarda un material de referencia en la Actividad actual. En título coloca «Ejemplo» y añade una imagen desde tu equipo.', revisionDefault: 'Abre "Material de referencia", coloca "Ejemplo" en el título, añade una imagen desde tu equipo y presiona "Guardar".', isDone: () => m4SimState.step === 6 && m4SimState.refSaved },
     { id: 13, instruccion: 'Revisa que el estudiante haya recibido el material de referencia.', revisionDefault: 'Haz clic en el ícono de Material de referencia en la Vista de estudiante para comprobar que recibió el archivo.', isDone: () => m4SimState.step === 6 && m4SimState.refSaved && !!m4SimState.stuRefVerified },
@@ -360,16 +360,78 @@ function renderM4ClassModeToolsSimulator(container) {
 
         const renderM4TeacherSlideContent = (slideNum) => {
           if (slideNum === 3) {
-            return renderSharedLanguageSlideHTML(2, 3, false, '', false, '');
+            return `
+              <div class="space-y-4">
+                <div class="text-xs sm:text-sm font-extrabold text-slate-900">Selecciona las palabras correctas para completar la tabla.</div>
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
+                  <div id="m4HorarioDeportesTitle" class="text-center font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight py-1">Horario de deportes</div>
+                  <div class="grid grid-cols-4 text-center text-xl select-none">
+                    <span>⚾</span><span>🏐</span><span>🏀</span><span>⚽</span>
+                  </div>
+                  <table class="w-full text-center text-xs sm:text-[13px] border-2 border-slate-800 border-collapse">
+                    <thead>
+                      <tr class="font-extrabold text-slate-900">
+                        <th style="background-color:#C7D2FE;" class="p-2.5 border border-slate-700">Hora</th>
+                        <th style="background-color:#FED7AA;" class="p-2.5 border border-slate-700">Miércoles</th>
+                        <th style="background-color:#FED7AA;" class="p-2.5 border border-slate-700">Viernes</th>
+                        <th style="background-color:#FED7AA;" class="p-2.5 border border-slate-700">(C)</th>
+                      </tr>
+                    </thead>
+                    <tbody class="font-bold text-slate-800">
+                      <tr>
+                        <td style="background-color:#E0E7FF;" class="p-2.5 border border-slate-700">(A)</td>
+                        <td class="p-2.5 border border-slate-700">Fútbol</td>
+                        <td class="p-2.5 border border-slate-700">Baloncesto</td>
+                        <td class="p-2.5 border border-slate-700">Natación</td>
+                      </tr>
+                      <tr>
+                        <td style="background-color:#E0E7FF;" class="p-2.5 border border-slate-700">3:00 PM</td>
+                        <td class="p-2.5 border border-slate-700">Baloncesto</td>
+                        <td class="p-2.5 border border-slate-700">(B)</td>
+                        <td class="p-2.5 border border-slate-700">Fútbol</td>
+                      </tr>
+                      <tr>
+                        <td style="background-color:#E0E7FF;" class="p-2.5 border border-slate-700">4:00 PM</td>
+                        <td class="p-2.5 border border-slate-700">Voleibol</td>
+                        <td class="p-2.5 border border-slate-700">Fútbol</td>
+                        <td class="p-2.5 border border-slate-700">Baloncesto</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4 max-w-md mx-auto text-center text-xs">
+                  <div class="space-y-1.5">
+                    <span class="inline-block px-2 py-0.5 rounded bg-[#E0E7FF] text-[#4338CA] font-extrabold">(A)</span>
+                    <div class="h-10 rounded-xl border border-dashed border-slate-300 bg-slate-50"></div>
+                  </div>
+                  <div class="space-y-1.5">
+                    <span class="inline-block px-2 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] font-extrabold">(B)</span>
+                    <div class="h-10 rounded-xl border border-dashed border-slate-300 bg-slate-50"></div>
+                  </div>
+                  <div class="space-y-1.5">
+                    <span class="inline-block px-2 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C] font-extrabold">(C)</span>
+                    <div class="h-10 rounded-xl border border-dashed border-slate-300 bg-slate-50"></div>
+                  </div>
+                </div>
+
+                <div class="text-[11px] text-slate-400 text-center">ⓘ Si hay varios espacios, elige los bloques en orden. Para cancelar, vuelve a elegir el bloque.</div>
+
+                <div class="flex items-center justify-center gap-3">
+                  <span class="px-5 py-2 rounded-2xl border border-slate-200 bg-white shadow-2xs text-xs font-extrabold text-slate-900">Voleibol</span>
+                  <span class="px-5 py-2 rounded-2xl border border-slate-200 bg-white shadow-2xs text-xs font-extrabold text-slate-900">Sábado</span>
+                  <span class="px-5 py-2 rounded-2xl border border-slate-200 bg-white shadow-2xs text-xs font-extrabold text-slate-900">2:00 PM</span>
+                </div>
+              </div>
+            `;
           }
           return renderSharedLanguageSlideHTML(1, slideNum, false, slideNum === 1 ? 'C' : '', false, '');
         };
 
         // Sync M4 student state with full interactive Student Pane (`renderSharedStudentRightPaneHTML`)
-        if (!m3SimState.stuClassId) m3SimState.stuClassId = '6A-lang';
+        m3SimState.stuClassId = '6A-lang';
+        m3SimState.stuLessonNum = 2;
         if (m4SimState.syncOn) {
-          m3SimState.stuClassId = '6A-lang';
-          m3SimState.stuLessonNum = 2;
           m3SimState.stuView = 'aprender';
           m3SimState.stuSlideIdx = sIdx;
         }
@@ -380,7 +442,15 @@ function renderM4ClassModeToolsSimulator(container) {
           <div class="xl:col-span-6 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white relative">
             <div class="px-3 py-1.5 bg-[#064E3B] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0">
               <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
-              <span class="text-emerald-200 font-mono">Carlos Hernández (CH)</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="m4SimState.stuRefOpen=!m4SimState.stuRefOpen; if(m4SimState.refSaved && m4SimState.stuRefOpen){m4SimState.stuRefVerified=true;} renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
+                        title="Material de referencia del estudiante"
+                        class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold flex items-center gap-1 cursor-pointer">
+                  <i class="fa-solid fa-puzzle-piece text-[9px]"></i>
+                  <span>Material</span>
+                </button>
+                <span class="text-emerald-200 font-mono">Carlos Hernández (CH)</span>
+              </div>
             </div>
 
             ${m4SimState.syncOn ? `
@@ -395,7 +465,35 @@ function renderM4ClassModeToolsSimulator(container) {
                 ${renderSharedStudentRightPaneHTML()}
               </div>
 
-
+              ${m4SimState.stuRefOpen ? `
+                <div class="w-48 bg-white border-l border-slate-200 p-3 flex flex-col justify-between text-xs shrink-0 z-20">
+                  <div class="space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                      <span class="font-extrabold text-slate-900 text-[11px]">Mi material</span>
+                      <button type="button" onclick="m4SimState.stuRefOpen=false; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
+                    </div>
+                    ${slideHasSharedRef ? (m4SimState.refItems || []).map(it => `
+                      <div class="p-2 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                        <div class="font-extrabold text-slate-900 truncate">${it.title || 'Ejemplo'}</div>
+                        ${it.dataUrl
+                          ? `<img src="${it.dataUrl}" alt="${it.title}" class="w-full max-h-28 object-contain rounded-lg bg-white border border-slate-100">`
+                          : `<div class="h-20 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 text-xl"><i class="fa-regular fa-image"></i></div>`}
+                        <button type="button" onclick="triggerM4StudentImageDownload()"
+                                class="w-full py-1.5 px-2 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer">
+                          <i class="fa-solid fa-download text-[9px]"></i>
+                          <span>Guardar imagen</span>
+                        </button>
+                      </div>
+                    `).join('') : `
+                      <div class="py-10 text-center space-y-1.5 text-[10.5px] text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass text-base"></i>
+                        <div>No se han añadido materiales de referencia en esta actividad.</div>
+                      </div>
+                    `}
+                  </div>
+                  <span></span>
+                </div>
+              ` : ''}
             </div>
 
             ${m4SimState.lockOn ? `
@@ -464,31 +562,11 @@ function renderM4ClassModeToolsSimulator(container) {
                           ` : ''}
                         </div>
                       </div>
-                      ${(() => {
-                        const cMeta = getAidtFileExtMeta(item.fileName, item.dataUrl);
-                        if (cMeta.isImage && item.dataUrl) {
-                          return `
-                            <div class="rounded-xl border border-slate-100 bg-[#FAFAFA] p-1.5 flex items-center justify-center">
-                              <img src="${item.dataUrl}" alt="${item.title}" class="w-full max-h-32 object-contain rounded-lg">
-                            </div>
-                          `;
-                        }
-                        if (item.fileName) {
-                          return `
-                            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-2.5">
-                              <span class="w-9 h-9 rounded-xl border ${cMeta.badgeBg} flex flex-col items-center justify-center shrink-0">
-                                <i class="${cMeta.icon} text-sm"></i>
-                                <span class="text-[7px] font-extrabold leading-none mt-0.5">${cMeta.ext}</span>
-                              </span>
-                              <div class="min-w-0 flex-1">
-                                <div class="font-bold text-slate-800 truncate text-[11px]">${item.fileName}</div>
-                                <div class="text-[10px] text-slate-400">${cMeta.label}</div>
-                              </div>
-                            </div>
-                          `;
-                        }
-                        return '';
-                      })()}
+                      ${item.dataUrl ? `
+                        <div class="rounded-xl border border-slate-100 bg-[#FAFAFA] p-1.5 flex items-center justify-center">
+                          <img src="${item.dataUrl}" alt="${item.title}" class="w-full max-h-32 object-contain rounded-lg">
+                        </div>
+                      ` : ''}
                       ${item.body ? `<p class="text-[11px] text-slate-600 leading-snug">${item.body}</p>` : ''}
                     </div>
                   `).join('')}
@@ -505,17 +583,11 @@ function renderM4ClassModeToolsSimulator(container) {
 
                   <div class="rounded-xl border border-slate-300 bg-white p-2 space-y-1.5">
                     ${m4SimState.refImageName ? `
-                      <div class="relative rounded-xl border border-slate-200 bg-[#FAFAFA] p-2 flex flex-col items-center justify-center">
+                      <div class="relative rounded-xl border border-slate-200 bg-[#FAFAFA] p-1.5 flex flex-col items-center justify-center">
                         <button type="button" onclick="m4SimState.refImageName=''; m4SimState.refImageDataUrl=''; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
                                 title="Quitar archivo" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-800/75 text-white text-[10px] flex items-center justify-center cursor-pointer">×</button>
-                        ${(() => {
-                          const dMeta = getAidtFileExtMeta(m4SimState.refImageName, m4SimState.refImageDataUrl);
-                          if (dMeta.isImage && m4SimState.refImageDataUrl) {
-                            return `<img src="${m4SimState.refImageDataUrl}" alt="Vista previa" class="w-full max-h-24 object-contain rounded-lg">`;
-                          }
-                          return `<div class="w-10 h-10 rounded-xl border ${dMeta.badgeBg} flex flex-col items-center justify-center"><i class="${dMeta.icon} text-base"></i><span class="text-[7px] font-extrabold mt-0.5">${dMeta.ext}</span></div>`;
-                        })()}
-                        <span class="text-[10px] text-slate-600 font-semibold mt-1 truncate max-w-full">${m4SimState.refImageName}</span>
+                        ${m4SimState.refImageDataUrl ? `<img src="${m4SimState.refImageDataUrl}" alt="Vista previa" class="w-full max-h-24 object-contain rounded-lg">` : ''}
+                        <span class="text-[10px] text-slate-500 mt-1 truncate max-w-full">${m4SimState.refImageName}</span>
                       </div>
                     ` : `
                       <textarea rows="2" oninput="m4SimState.refBody=this.value"
@@ -523,16 +595,14 @@ function renderM4ClassModeToolsSimulator(container) {
                                 class="w-full text-xs text-slate-800 placeholder:text-slate-400 resize-none focus:outline-none">${m4SimState.refBody || ''}</textarea>
                     `}
 
-                    <div class="flex items-center gap-4 pt-0.5 text-[11px] font-semibold text-slate-600">
-                      <input type="file" id="m4RefImgFileInput" accept="image/*" onchange="handleM4RefImageFileSelect(this, 'image')" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;">
-                      <input type="file" id="m4RefDocFileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,application/*" onchange="handleM4RefImageFileSelect(this, 'file')" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;">
-                      <button type="button" onclick="event.stopPropagation(); const el=document.getElementById('m4RefImgFileInput'); if(el){ el.value=''; el.click(); }" class="flex items-center gap-1.5 hover:text-slate-900 cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px] font-semibold text-slate-600">
+                      <label class="flex items-center gap-1 hover:text-slate-900 cursor-pointer">
+                        <input type="file" accept="image/*" onchange="handleM4RefImageFileSelect(this)" class="hidden">
                         <i class="fa-regular fa-image text-slate-500"></i>
                         <span>Agregar imagen</span>
-                      </button>
-                      <button type="button" onclick="event.stopPropagation(); const el=document.getElementById('m4RefDocFileInput'); if(el){ el.value=''; el.click(); }" class="flex items-center gap-1.5 hover:text-slate-900 cursor-pointer">
-                        <i class="fa-solid fa-arrow-up-from-bracket text-slate-500"></i>
-                        <span>Subir archivo</span>
+                      </label>
+                      <button type="button" onclick="loadM4SampleRefImage()" class="text-[10px] font-bold text-[#2563EB] hover:underline cursor-pointer">
+                        Imagen ejemplo
                       </button>
                     </div>
                   </div>
@@ -1086,7 +1156,7 @@ function renderM4ClassModeToolsSimulator(container) {
             if (m4SimState.selectedSlide !== 3) {
               showSimMistakeToast('Activa «Sincronización: ON» y luego dirígete a la Actividad 3.');
             } else if ((m4SimState.wbColor || '').toUpperCase() !== '#EF4444') {
-              showSimMistakeToast('Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".');
+              showSimMistakeToast('Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título «Horario de deportes».');
             } else {
               clearSimMistakeToast();
               m4SimState.wbCircleDrawn = true;
@@ -1144,7 +1214,7 @@ function renderM4ClassModeToolsSimulator(container) {
       }
       if (stg === 3) {
         return !m4SimState.wbCircleDrawn
-          ? 'Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".'
+          ? 'Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título «Horario de deportes».'
           : 'Desactiva «Pizarra: OFF» antes de continuar.';
       }
       if (stg === 4) {
@@ -1182,7 +1252,6 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function onM4SidebarNav(key) {
-      dismissM4DownloadBubble();
       if (!isPracticeAt100('M4') && m4SimState.step === 4 && key !== 'hoy' && key !== 'realtime') {
         showSimMistakeToast('En «Clase de hoy», haz clic en el botón «Iniciar clase ›».');
         return;
@@ -1311,7 +1380,7 @@ function renderM4ClassModeToolsSimulator(container) {
         m4SimState.lockOn = false;
       } else {
         if (!m4SimState.wbCircleDrawn) {
-          showSimMistakeToast('Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".');
+          showSimMistakeToast('Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título «Horario de deportes».');
           return;
         }
         clearSimMistakeToast();
@@ -1323,7 +1392,6 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function toggleM4RefDrawer() {
-      dismissM4DownloadBubble();
       if (!isPracticeAt100('M4') && getM4ActiveStageIndex() !== 4) {
         showSimMistakeToast(getM4StageWrongToolToast(getM4ActiveStageIndex()));
         return;
@@ -1353,6 +1421,7 @@ function renderM4ClassModeToolsSimulator(container) {
       reader.onload = (ev) => {
         m4SimState.refImageDataUrl = ev.target.result;
         m4SimState.refImageName = file.name;
+        if (!m4SimState.refTitle.trim()) m4SimState.refTitle = 'Ejemplo';
         renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
       };
       reader.readAsDataURL(file);
@@ -1398,28 +1467,21 @@ function renderM4ClassModeToolsSimulator(container) {
       m4SimState.refAddingForm = false;
       m4SimState.stuSlideNum = m4SimState.selectedSlide || 3;
       m4SimState.stuRefOpen = false;
-      m3SimState.stuRefOpen = false;
       m4SimState.stuRefVerified = false;
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
-    }
-
-    function dismissM4DownloadBubble() {
-      const bubble = document.getElementById('studioChromeDownloadBubble');
-      if (bubble) bubble.classList.add('hidden');
     }
 
     function triggerM4StudentImageDownload() {
       const bubble = document.getElementById('studioChromeDownloadBubble');
       const nameEl = document.getElementById('studioChromeDownloadFileName');
       if (bubble && nameEl) {
-        const lastItem = (m4SimState.refItems && m4SimState.refItems[0]) || null;
-        nameEl.textContent = (lastItem && lastItem.fileName) ? lastItem.fileName : `${m4SimState.refTitle || 'Ejemplo'}.png`;
+        nameEl.textContent = `${m4SimState.refTitle || 'descarga (1)'}.png`;
         bubble.classList.remove('hidden');
+        setTimeout(() => { bubble.classList.add('hidden'); }, 4500);
       }
     }
 
     function toggleM4Fullscreen() {
-      dismissM4DownloadBubble();
       if (getM4ActiveStageIndex() !== 5) {
         showSimMistakeToast('Activa el ícono de «Pantalla completa» en la barra superior.');
         return;
@@ -1461,7 +1523,6 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function cycleM4Zoom() {
-      dismissM4DownloadBubble();
       if (!isPracticeAt100('M4') && getM4ActiveStageIndex() !== 6) {
         showSimMistakeToast(getM4StageWrongToolToast(getM4ActiveStageIndex()));
         return;
