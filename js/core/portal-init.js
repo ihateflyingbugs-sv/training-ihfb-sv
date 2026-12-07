@@ -709,8 +709,8 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       for (let i = 0; i < idx; i++) {
         const prevMod = roleMods[i];
         const prevP = ensureProgressEntry(prevMod.id);
-        if (prevP.needsReinforcement && !prevP.reinforcementCompleted) return false;
-        if (prevP.quizCompleted !== true) return false;
+        const prevDone = prevP.quizCompleted === true || prevP.practiceCompleted === true || (prevP.score !== null && prevP.score !== undefined);
+        if (!prevDone) return false;
       }
       return true;
     }
