@@ -318,6 +318,7 @@ window.__aidtPracticeConfigs.M3 = {
                   <span><i class="fa-solid fa-chalkboard-user text-[#60A5FA] mr-1.5"></i>Vista de docente</span>
                   <span class="text-slate-400 font-mono">Profesor Oficial</span>
                 </div>
+                ${renderDualPaneBrowserAddressBarHTML(urlMap[m3SimState.step] || 'https://aidt.app/class-room/6A-math/real-time', false)}
                 ${teacherPaneHTML}
               </div>
 
@@ -326,6 +327,7 @@ window.__aidtPracticeConfigs.M3 = {
                   <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
                   <span class="text-emerald-200 font-mono">Carlos Hernández Aguilar (CH)</span>
                 </div>
+                ${renderDualPaneBrowserAddressBarHTML(getStudentIndependentBrowserUrl(), true)}
                 ${renderSharedStudentRightPaneHTML()}
               </div>
             </div>
