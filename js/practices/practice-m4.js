@@ -130,7 +130,7 @@ function renderM4ClassModeToolsSimulator(container) {
               </p>
               <div class="flex justify-end gap-2.5 pt-2">
                 <button type="button" onclick="m4SimState.confirmModalOpen=false; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Cancelar</button>
-                <button type="button" onclick="clearSimMistakeToast(); m4SimState.confirmModalOpen=false; m4SimState.step=6; m4SimState.browserTab='modo_clase'; m4SimState.selectedSlide=1; m2SimState.rtStudentDetailOpen=false; m3SimState.stuInListaAulas=false; m3SimState.stuLoggedOut=false; m3SimState.stuAuthStep=0; m3SimState.stuClassId='6A-lang'; m3SimState.stuLessonNum=2; m3SimState.stuView='aprender'; m3SimState.stuSlideIdx=1; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">Activar Modo Clase</button>
+                <button type="button" onclick="clearSimMistakeToast(); m4SimState.confirmModalOpen=false; m4SimState.step=6; m4SimState.browserTab='modo_clase'; m4SimState.selectedSlide=1; m2SimState.rtStudentDetailOpen=false; m3SimState.stuInListaAulas=false; m3SimState.stuRefOpen=false; m3SimState.stuLoggedOut=false; m3SimState.stuAuthStep=0; m3SimState.stuClassId='6A-lang'; m3SimState.stuLessonNum=2; m3SimState.stuView='aprender'; m3SimState.stuSlideIdx=1; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">Activar Modo Clase</button>
               </div>
             </div>
           </div>
@@ -360,70 +360,7 @@ function renderM4ClassModeToolsSimulator(container) {
 
         const renderM4TeacherSlideContent = (slideNum) => {
           if (slideNum === 3) {
-            return `
-              <div class="space-y-4">
-                <div class="text-xs sm:text-sm font-extrabold text-slate-900">Selecciona las palabras correctas para completar la tabla.</div>
-                <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
-                  <div id="m4HorarioDeportesTitle" class="text-center font-extrabold text-xl sm:text-2xl text-slate-900 tracking-tight py-1">Horario de deportes</div>
-                  <div class="grid grid-cols-4 text-center text-xl select-none">
-                    <span>⚾</span><span>🏐</span><span>🏀</span><span>⚽</span>
-                  </div>
-                  <table class="w-full text-center text-xs sm:text-[13px] border-2 border-slate-800 border-collapse">
-                    <thead>
-                      <tr class="font-extrabold text-slate-900">
-                        <th style="background-color:#C7D2FE;" class="p-2.5 border border-slate-700">Hora</th>
-                        <th style="background-color:#FED7AA;" class="p-2.5 border border-slate-700">Miércoles</th>
-                        <th style="background-color:#FED7AA;" class="p-2.5 border border-slate-700">Viernes</th>
-                        <th style="background-color:#FED7AA;" class="p-2.5 border border-slate-700">(C)</th>
-                      </tr>
-                    </thead>
-                    <tbody class="font-bold text-slate-800">
-                      <tr>
-                        <td style="background-color:#E0E7FF;" class="p-2.5 border border-slate-700">(A)</td>
-                        <td class="p-2.5 border border-slate-700">Fútbol</td>
-                        <td class="p-2.5 border border-slate-700">Baloncesto</td>
-                        <td class="p-2.5 border border-slate-700">Natación</td>
-                      </tr>
-                      <tr>
-                        <td style="background-color:#E0E7FF;" class="p-2.5 border border-slate-700">3:00 PM</td>
-                        <td class="p-2.5 border border-slate-700">Baloncesto</td>
-                        <td class="p-2.5 border border-slate-700">(B)</td>
-                        <td class="p-2.5 border border-slate-700">Fútbol</td>
-                      </tr>
-                      <tr>
-                        <td style="background-color:#E0E7FF;" class="p-2.5 border border-slate-700">4:00 PM</td>
-                        <td class="p-2.5 border border-slate-700">Voleibol</td>
-                        <td class="p-2.5 border border-slate-700">Fútbol</td>
-                        <td class="p-2.5 border border-slate-700">Baloncesto</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                <div class="grid grid-cols-3 gap-4 max-w-md mx-auto text-center text-xs">
-                  <div class="space-y-1.5">
-                    <span class="inline-block px-2 py-0.5 rounded bg-[#E0E7FF] text-[#4338CA] font-extrabold">(A)</span>
-                    <div class="h-10 rounded-xl border border-dashed border-slate-300 bg-slate-50"></div>
-                  </div>
-                  <div class="space-y-1.5">
-                    <span class="inline-block px-2 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] font-extrabold">(B)</span>
-                    <div class="h-10 rounded-xl border border-dashed border-slate-300 bg-slate-50"></div>
-                  </div>
-                  <div class="space-y-1.5">
-                    <span class="inline-block px-2 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C] font-extrabold">(C)</span>
-                    <div class="h-10 rounded-xl border border-dashed border-slate-300 bg-slate-50"></div>
-                  </div>
-                </div>
-
-                <div class="text-[11px] text-slate-400 text-center">ⓘ Si hay varios espacios, elige los bloques en orden. Para cancelar, vuelve a elegir el bloque.</div>
-
-                <div class="flex items-center justify-center gap-3">
-                  <span class="px-5 py-2 rounded-2xl border border-slate-200 bg-white shadow-2xs text-xs font-extrabold text-slate-900">Voleibol</span>
-                  <span class="px-5 py-2 rounded-2xl border border-slate-200 bg-white shadow-2xs text-xs font-extrabold text-slate-900">Sábado</span>
-                  <span class="px-5 py-2 rounded-2xl border border-slate-200 bg-white shadow-2xs text-xs font-extrabold text-slate-900">2:00 PM</span>
-                </div>
-              </div>
-            `;
+            return renderSharedLanguageSlideHTML(2, 3, false, '', false, '');
           }
           return renderSharedLanguageSlideHTML(1, slideNum, false, slideNum === 1 ? 'C' : '', false, '');
         };
@@ -504,7 +441,7 @@ function renderM4ClassModeToolsSimulator(container) {
                   </div>
                   <p class="text-[11px] text-slate-500 leading-relaxed">
                     No se han añadido materiales de referencias.<br>
-                    <strong class="font-semibold text-slate-600">[Agregar]</strong> Presiona el botón para registrar.
+                    <strong class="font-semibold text-slate-600">[Agregar material de referencia]</strong> Presiona el botón para registrar.
                   </p>
                 </div>
               ` : `
@@ -591,7 +528,7 @@ function renderM4ClassModeToolsSimulator(container) {
                       <input type="file" id="m4RefDocFileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,application/*" onchange="handleM4RefImageFileSelect(this)" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;">
                       <button type="button" onclick="event.stopPropagation(); const el=document.getElementById('m4RefImgFileInput'); if(el){ el.value=''; el.click(); }" class="flex items-center gap-1.5 hover:text-slate-900 cursor-pointer">
                         <i class="fa-regular fa-image text-slate-500"></i>
-                        <span>Agregar imagen</span>
+                        <span>Añadir imagen</span>
                       </button>
                       <button type="button" onclick="event.stopPropagation(); const el=document.getElementById('m4RefDocFileInput'); if(el){ el.value=''; el.click(); }" class="flex items-center gap-1.5 hover:text-slate-900 cursor-pointer">
                         <i class="fa-solid fa-arrow-up-from-bracket text-slate-500"></i>
@@ -614,10 +551,10 @@ function renderM4ClassModeToolsSimulator(container) {
                 </div>
               ` : `
                 <button type="button" onclick="m4SimState.refAddingForm=true; m4SimState.refTitle=''; m4SimState.refBody=''; m4SimState.refImageName=''; m4SimState.refImageDataUrl=''; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))"
-                        style="background-color:#2563EB;"
-                        class="w-full py-2 px-3 rounded-xl hover:opacity-95 text-white font-bold text-xs shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        style="background-color:#181C24;"
+                        class="w-full py-2.5 px-3 rounded-xl hover:bg-slate-800 text-white font-bold text-xs shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
                   <i class="fa-solid fa-plus text-[11px]"></i>
-                  <span>Agregar</span>
+                  <span>Agregar material de referencia</span>
                 </button>
               `}
             </div>
@@ -1462,6 +1399,9 @@ function renderM4ClassModeToolsSimulator(container) {
       m4SimState.refAddingForm = false;
       m4SimState.stuSlideNum = m4SimState.selectedSlide || 3;
       m4SimState.stuRefOpen = false;
+      if (typeof m3SimState !== 'undefined' && m3SimState) {
+        m3SimState.stuRefOpen = false;
+      }
       m4SimState.stuRefVerified = false;
       renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
     }
