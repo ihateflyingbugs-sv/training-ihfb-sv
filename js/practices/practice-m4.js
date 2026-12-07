@@ -130,7 +130,7 @@ function renderM4ClassModeToolsSimulator(container) {
               </p>
               <div class="flex justify-end gap-2.5 pt-2">
                 <button type="button" onclick="m4SimState.confirmModalOpen=false; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Cancelar</button>
-                <button type="button" onclick="clearSimMistakeToast(); m4SimState.confirmModalOpen=false; m4SimState.step=6; m4SimState.browserTab='modo_clase'; m2SimState.rtStudentDetailOpen=false; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">Activar Modo Clase</button>
+                <button type="button" onclick="clearSimMistakeToast(); m4SimState.confirmModalOpen=false; m4SimState.step=6; m4SimState.browserTab='modo_clase'; m4SimState.selectedSlide=1; m2SimState.rtStudentDetailOpen=false; m3SimState.stuInListaAulas=false; m3SimState.stuLoggedOut=false; m3SimState.stuAuthStep=0; m3SimState.stuClassId='6A-lang'; m3SimState.stuLessonNum=2; m3SimState.stuView='aprender'; m3SimState.stuSlideIdx=1; renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'))" class="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">Activar Modo Clase</button>
               </div>
             </div>
           </div>
@@ -345,8 +345,15 @@ function renderM4ClassModeToolsSimulator(container) {
           </div>
         ` : '';
 
-        // Always keep Split Screen active in Modo Clase unless Fullscreen is ON
-        const showSplitStudent = !m4SimState.fullscreenOn;
+        // Dynamic Split Screen matching exact Modo Clase lifecycle:
+        // - Initially Teacher-only
+        // - Split (Teacher + Student) when Sincronización ON, Bloqueo ON, or Material de referencia saved & open
+        // - Returns to Teacher-only when Sincronización OFF, Bloqueo OFF, Pizarra ON/OFF, or Material de referencia closed
+        const showSplitStudent = !m4SimState.fullscreenOn && (
+          m4SimState.syncOn ||
+          m4SimState.lockOn ||
+          (m4SimState.refSaved && m4SimState.refDrawerOpen)
+        );
 
         const zoomScaleMap = { 100: 1, 125: 1.07, 150: 1.14, 75: 0.88 };
         const curZoomScale = zoomScaleMap[m4SimState.zoomLevel] || 1;
@@ -1276,10 +1283,15 @@ function renderM4ClassModeToolsSimulator(container) {
         m4SimState.syncOn = true;
         m4SimState.syncActivatedOnce = true;
         m4SimState.lockOn = false;
-        m4SimState.stuSlideNum = m4SimState.selectedSlide || 1;
-        if (m4SimState.selectedSlide === 3) {
-          m4SimState.slide3Synced = true;
-        }
+        m4SimState.selectedSlide = 1;
+        m4SimState.stuSlideNum = 1;
+        m3SimState.stuInListaAulas = false;
+        m3SimState.stuLoggedOut = false;
+        m3SimState.stuAuthStep = 0;
+        m3SimState.stuClassId = '6A-lang';
+        m3SimState.stuLessonNum = 2;
+        m3SimState.stuView = 'aprender';
+        m3SimState.stuSlideIdx = 1;
       } else {
         if (!m4SimState.slide3Synced) {
           showSimMistakeToast('Activa «Sincronización: ON» y luego dirígete a la Actividad 3.');
