@@ -4539,8 +4539,8 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
             <div class="text-xs sm:text-[13px] font-extrabold text-slate-900 leading-snug">
               La opción que me ayuda a saber a qué hora se realiza una actividad en particular es …
             </div>
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-3">
-              <div class="grid grid-cols-3 gap-2.5 items-stretch">
+            <div class="rounded-2xl border border-slate-200/90 bg-white p-2.5 max-w-xl mx-auto">
+              <div class="grid grid-cols-3 gap-2 items-stretch max-h-[175px]">
                 <!-- Card A -->
                 <div onclick="${chooseJs('A')}" class="flex flex-col items-center space-y-1.5 ${isInteractive ? 'cursor-pointer' : ''}">
                   <div class="text-[10px] font-bold text-slate-700 flex items-center gap-1"><i class="fa-regular fa-circle-play"></i><span>Escucha</span><i class="fa-solid fa-headphones text-slate-400"></i></div>
@@ -5547,13 +5547,19 @@ function renderSharedStudentRightPaneHTML() {
               <!-- Center Interactive Canvas -->
               <div class="flex-1 p-3 flex flex-col justify-between overflow-y-auto custom-scroll relative bg-white">
                 <!-- Canvas Top Utility Icons -->
-                <div class="flex items-center justify-end gap-2 shrink-0">
+                <div class="flex items-center justify-between gap-2 shrink-0">
+                  ${!drawerOpen ? `
+                    <button type="button" onclick="m3SimState.stuAprenderDrawerOpen=true; rerenderActiveClassroomSim()" title="Expandir panel de actividades"
+                            class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center text-xs cursor-pointer">
+                      <i class="fa-solid fa-angles-right"></i>
+                    </button>
+                  ` : '<span></span>'}
                   <div class="flex items-center gap-1.5">
                     <button type="button" onclick="m3SimState.stuWhiteboardOpen=!m3SimState.stuWhiteboardOpen; rerenderActiveClassroomSim()" title="Pizarra de escritura"
                             class="w-7 h-7 rounded-lg border ${m3SimState.stuWhiteboardOpen ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'} flex items-center justify-center text-xs cursor-pointer">
                       <i class="fa-solid fa-pen"></i>
                     </button>
-                    <button type="button" onclick="m3SimState.stuRefOpen=!m3SimState.stuRefOpen; rerenderActiveClassroomSim()" title="Material de referencia"
+                    <button type="button" onclick="m3SimState.stuRefOpen=!m3SimState.stuRefOpen; if(currentSelectedModuleId==='M4' && typeof m4SimState!=='undefined' && m4SimState.refSaved && m3SimState.stuRefOpen){m4SimState.stuRefVerified=true;} rerenderActiveClassroomSim()" title="Material de referencia"
                             class="w-7 h-7 rounded-lg border ${m3SimState.stuRefOpen ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'} flex items-center justify-center text-xs cursor-pointer">
                       <i class="fa-solid fa-puzzle-piece"></i>
                     </button>
@@ -5700,15 +5706,33 @@ function renderSharedStudentRightPaneHTML() {
 
               <!-- Right-Hand Material de referencia Drawer -->
               ${m3SimState.stuRefOpen ? `
-                <div class="w-48 border-l border-slate-200 bg-white p-3 flex flex-col justify-between shrink-0 text-xs">
-                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div class="w-48 border-l border-slate-200 bg-white p-3 flex flex-col justify-between shrink-0 text-xs overflow-y-auto custom-scroll">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2 shrink-0">
                     <span class="font-extrabold text-slate-900">Material de referencia</span>
                     <button type="button" onclick="m3SimState.stuRefOpen=false; rerenderActiveClassroomSim()" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
                   </div>
-                  <div class="my-auto text-center space-y-2 py-6">
-                    <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center"><i class="fa-solid fa-magnifying-glass"></i></div>
-                    <div class="text-[10.5px] text-slate-400">No se han añadido materiales de referencia.</div>
-                  </div>
+                  ${(currentSelectedModuleId === 'M4' && typeof m4SimState !== 'undefined' && m4SimState.refSaved && Array.isArray(m4SimState.refItems) && m4SimState.refItems.length > 0 && curS === (m4SimState.selectedSlide || 3)) ? `
+                    <div class="space-y-2.5 py-2 flex-1">
+                      ${m4SimState.refItems.map(it => `
+                        <div class="p-2 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                          <div class="font-extrabold text-slate-900 truncate">${it.title || 'Ejemplo'}</div>
+                          ${it.dataUrl
+                            ? `<img src="${it.dataUrl}" alt="${it.title}" class="w-full max-h-28 object-contain rounded-lg bg-white border border-slate-100">`
+                            : `<div class="h-20 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 text-xl"><i class="fa-regular fa-image"></i></div>`}
+                          <button type="button" onclick="if(typeof triggerM4StudentImageDownload==='function') triggerM4StudentImageDownload()"
+                                  class="w-full py-1.5 px-2 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer">
+                            <i class="fa-solid fa-download text-[9px]"></i>
+                            <span>Guardar imagen</span>
+                          </button>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : `
+                    <div class="my-auto text-center space-y-2 py-6">
+                      <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center"><i class="fa-solid fa-magnifying-glass"></i></div>
+                      <div class="text-[10.5px] text-slate-400">No se han añadido materiales de referencia.</div>
+                    </div>
+                  `}
                   <span></span>
                 </div>
               ` : ''}
