@@ -1,3 +1,14 @@
+    function resetStudentTransientSubPanels() {
+      if (typeof m3SimState === 'undefined' || !m3SimState) return;
+      m3SimState.stuRefOpen = false;
+      m3SimState.stuWhiteboardOpen = false;
+      m3SimState.stuTutorAiOpen = false;
+      m3SimState.stuClassDropdownOpen = false;
+      m3SimState.stuLessonSwitcherOpen = false;
+      m3SimState.stuProfileMenuOpen = false;
+      m3SimState.stuAprenderDrawerOpen = true;
+    }
+
 
     function getStudentIndependentBrowserUrl() {
       if (typeof m3SimState === 'undefined' || !m3SimState) return 'https://aidt.app/student';
@@ -296,7 +307,7 @@
           syncOn: false, syncActivatedOnce: false, syncDeactivatedAfterSlide3: false,
           selectedSlide: 1, slide3Synced: false,
           lockOn: false, lockActivatedOnce: false, lockDeactivatedAfterOn: false, unlockBannerVisible: false,
-          whiteboardOn: false, wbTool: 'pencil', wbColor: '#EF4444', wbGrid: false, wbPan: { x: 0, y: 0 }, wbObjects: [],
+          whiteboardOn: false, wbTool: 'pencil', wbColor: '#0F172A', wbGrid: false, wbPan: { x: 0, y: 0 }, wbObjects: [],
           wbCircleDrawn: false, wbDeactivatedAfterDraw: false,
           refDrawerOpen: false, refAddingForm: false, refTitle: '', refBody: '', refImageDataUrl: '', refImageName: '', refSortOrder: 'newest', refItems: [],
           refSaved: false, refClosedAfterSave: false,
@@ -1091,7 +1102,7 @@ function renderLeftRailProgressiveChecklist(modId) {
 
             <div class="space-y-3">
               ${classes.map(c => {
-                const isTarget = c.id === targetClassId;
+                const isTarget = (targetClassId === 'ANY_6A' && (c.id === '6A-lang' || c.id === '6A-math')) || (c.id === targetClassId);
                 return `
                   <div class="p-4 rounded-2xl border border-slate-200/90 hover:border-slate-300 bg-white flex items-center justify-between gap-4 shadow-2xs transition">
                     <div class="flex items-center gap-3.5 min-w-0">
