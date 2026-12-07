@@ -593,15 +593,24 @@ window.__aidtPracticeConfigs.M2 = {
       const dlIcon = document.getElementById('studioChromeDownloadIcon');
       const dlNameEl = document.getElementById('studioChromeDownloadFileName');
       if (dlBubble && dlIcon && dlNameEl) {
-        if (m2SimState.attendanceDownloadedFile) {
+        const showBubbleNow = m2SimState.attendanceDownloadedFile && m2SimState.activeNav === 'asistencia' && m2SimState.step >= 4 && !m2SimState.attendanceBubbleDismissed;
+        if (showBubbleNow) {
           dlNameEl.textContent = m2SimState.attendanceDownloadedFile;
           dlBubble.classList.remove('hidden');
           dlIcon.classList.remove('hidden');
           dlIcon.classList.add('flex');
+          clearTimeout(window.__m2DownloadBubbleTimer);
+          window.__m2DownloadBubbleTimer = setTimeout(() => {
+            m2SimState.attendanceBubbleDismissed = true;
+            const b = document.getElementById('studioChromeDownloadBubble');
+            if (b) b.classList.add('hidden');
+          }, 5000);
         } else {
           dlBubble.classList.add('hidden');
-          dlIcon.classList.add('hidden');
-          dlIcon.classList.remove('flex');
+          if (!m2SimState.attendanceDownloadedFile) {
+            dlIcon.classList.add('hidden');
+            dlIcon.classList.remove('flex');
+          }
         }
       }
     }
@@ -638,6 +647,7 @@ window.__aidtPracticeConfigs.M2 = {
     }
 
     function onM2SidebarNav(key) {
+      m2SimState.attendanceBubbleDismissed = true;
       if (currentSelectedModuleId === 'M2') {
         const onlyClass1Public = (
           m2SimState.lessonVisibility.u1l1 === 'En público' &&
