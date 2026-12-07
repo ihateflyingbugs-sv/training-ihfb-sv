@@ -641,6 +641,7 @@ window.__aidtPracticeConfigs.M2 = {
 
     function onM2SidebarNav(key) {
       if (key !== 'asistencia') m2SimState.attendanceBubbleDismissed = true;
+      if (key !== 'lista_clases') resetStudentTransientSubPanels();
       if (key === 'realtime') m2SimState.sidebarCollapsed = true;
       if (currentSelectedModuleId === 'M2') {
         const onlyClass1Public = (
