@@ -16,13 +16,13 @@ window.__aidtPracticeConfigs.M4 = {
     { id: 7, instruccion: 'Desactiva la sincronización.', revisionDefault: 'Desactiva "Sincronización: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.slide3Synced && m4SimState.syncDeactivatedAfterSlide3 },
     { id: 8, instruccion: 'Luego activa el bloqueo de pantalla y observa el cambio en la pantalla del estudiante.', revisionDefault: 'Activa "Bloqueo de pantalla: ON" y observa el cambio en la pantalla del estudiante.', isDone: () => m4SimState.step === 6 && m4SimState.lockActivatedOnce },
     { id: 9, instruccion: 'Desactiva el bloqueo.', revisionDefault: 'Desactiva "Bloqueo de pantalla: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.lockActivatedOnce && m4SimState.lockDeactivatedAfterOn },
-    { id: 10, instruccion: 'Con la herramienta pizarra elige el lápiz en color rojo y traza un círculo alrededor del título de la tabla que se presenta en pantalla.', revisionDefault: 'Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título "Horario de deportes".', isDone: () => m4SimState.step === 6 && m4SimState.wbCircleDrawn },
+    { id: 10, instruccion: 'Con la herramienta pizarra elige el lápiz en color rojo y traza un círculo alrededor del título de la tabla que se presenta en pantalla.', revisionDefault: 'Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".', isDone: () => m4SimState.step === 6 && m4SimState.wbCircleDrawn },
     { id: 11, instruccion: 'Desactiva la pizarra.', revisionDefault: 'Desactiva "Pizarra: OFF" antes de continuar.', isDone: () => m4SimState.step === 6 && m4SimState.wbCircleDrawn && m4SimState.wbDeactivatedAfterDraw },
     { id: 12, instruccion: 'Agrega y guarda un material de referencia en la Actividad actual. En título coloca «Ejemplo» y añade una imagen desde tu equipo.', revisionDefault: 'Abre "Material de referencia", coloca "Ejemplo" en el título, añade una imagen desde tu equipo y presiona "Guardar".', isDone: () => m4SimState.step === 6 && m4SimState.refSaved },
     { id: 13, instruccion: 'Revisa que el estudiante haya recibido el material de referencia.', revisionDefault: 'Haz clic en el ícono de Material de referencia en la Vista de estudiante para comprobar que recibió el archivo.', isDone: () => m4SimState.step === 6 && m4SimState.refSaved && !!m4SimState.stuRefVerified },
     { id: 14, instruccion: 'Cierra el menú de Material de referencia de la vista docente.', revisionDefault: 'Cierra el menú de "Material de referencia del docente" haciendo clic en la ×.', isDone: () => m4SimState.step === 6 && m4SimState.refSaved && m4SimState.refClosedAfterSave },
     { id: 15, instruccion: 'Activa la pantalla completa y observa el cambio generado.', revisionDefault: 'Activa el ícono de "Pantalla completa" en la barra superior.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenActivatedOnce },
-    { id: 16, instruccion: 'Utiliza la tecla Esc de tu teclado o la X que aparece en la esquina derecha para cerrar la pantalla completa.', revisionDefault: 'Presiona la tecla Esc o haz clic en la × superior para salir de la pantalla completa.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn },
+    { id: 16, instruccion: 'Utiliza la tecla Esc de tu teclado o la X que aparece en el centro derecha para cerrar la pantalla completa.', revisionDefault: 'Presiona la tecla Esc o haz clic en la × superior para salir de la pantalla completa.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn },
     { id: 17, instruccion: 'Haz Zoom al 150% en la Actividad actual.', revisionDefault: 'Haz clic en el control de Zoom hasta llevar la Actividad actual al 150%.', isDone: () => m4SimState.step === 6 && (m4SimState.zoomReached150 || m4SimState.zoomReturned100) },
     { id: 18, instruccion: 'Regresa el Zoom de la pantalla al 100%.', revisionDefault: 'Regresa el Zoom de la pantalla al 100% antes de finalizar.', isDone: () => m4SimState.step === 6 && m4SimState.zoomReturned100 },
     { id: 19, instruccion: 'Haz clic en finalizar práctica.', revisionDefault: 'Haz clic en el botón "Finalizar práctica" para registrar tu avance.', isDone: () => isPracticeAt100('M4') }
@@ -55,14 +55,15 @@ function renderM4ClassModeToolsSimulator(container) {
           + (m4SimState.zoomReturned100 ? 6 : 0);
       }
 
+      const curM4Cid = m2SimState.activeClassId || '6A-lang';
       const navUrlMap = {
-        hoy: "https://aidt.app/class-room/6A-lang/today",
-        realtime: "https://aidt.app/class-room/6A-lang/real-time",
-        progreso: "https://aidt.app/class-room/6A-lang/progress",
-        lista_clases: "https://aidt.app/class-room/6A-lang/regular-classes",
-        lista_tareas: "https://aidt.app/class-room/6A-lang/tasks",
-        info_aula: "https://aidt.app/class-room/6A-lang/info",
-        asistencia: "https://aidt.app/class-room/6A-lang/attendance"
+        hoy: `https://aidt.app/class-room/${curM4Cid}/today`,
+        realtime: `https://aidt.app/class-room/${curM4Cid}/real-time`,
+        progreso: `https://aidt.app/class-room/${curM4Cid}/progress`,
+        lista_clases: `https://aidt.app/class-room/${curM4Cid}/regular-classes`,
+        lista_tareas: `https://aidt.app/class-room/${curM4Cid}/tasks`,
+        info_aula: `https://aidt.app/class-room/${curM4Cid}/info`,
+        asistencia: `https://aidt.app/class-room/${curM4Cid}/attendance`
       };
       const urlMap = {
         1: "https://aidt.app",
@@ -138,7 +139,7 @@ function renderM4ClassModeToolsSimulator(container) {
 
         // Point 2: Only "Pasar lista" in top-right header; user clicks the native "Modo Clase" button inside the classroom workspace
         viewportHTML = renderClonedAidtClassroomFrame({
-          classId: '6A-lang',
+          classId: m2SimState.activeClassId || '6A-lang',
           activeNav: curNav,
           sidebarCollapsed: m4SimState.sidebarCollapsed,
           onNavFn: 'onM4SidebarNav',
@@ -715,7 +716,7 @@ function renderM4ClassModeToolsSimulator(container) {
                       ${selDetailStuM4 ? `<span class="px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] font-bold">Viendo respuesta de: ${selDetailStuM4.fullName}</span>` : ''}
                     </div>
                     ${renderM4TeacherSlideContent(sIdx)}
-                    ${(m4SimState.whiteboardOn || (m4SimState.wbObjects && m4SimState.wbObjects.length > 0)) ? `
+                    ${(m4SimState.whiteboardOn || (m4SimState.wbObjectsBySlide && Array.isArray(m4SimState.wbObjectsBySlide[String(sIdx)]) && m4SimState.wbObjectsBySlide[String(sIdx)].length > 0)) ? `
                       <canvas id="m4TeacherWhiteboardCanvas"
                               class="absolute inset-0 w-full h-full z-10 ${!m4SimState.whiteboardOn || m4SimState.wbTool==='pointer' ? 'pointer-events-none' : (m4SimState.wbTool==='hand' ? 'cursor-grab active:cursor-grabbing' : (m4SimState.wbTool==='text' ? 'cursor-text' : 'cursor-crosshair'))}"></canvas>
                     ` : ''}
@@ -839,7 +840,14 @@ function renderM4ClassModeToolsSimulator(container) {
     let m4WbPanOrigin = { x: 0, y: 0 };
 
     function ensureM4WbObjects() {
-      if (!Array.isArray(m4SimState.wbObjects)) m4SimState.wbObjects = [];
+      if (!m4SimState.wbObjectsBySlide || typeof m4SimState.wbObjectsBySlide !== 'object') {
+        m4SimState.wbObjectsBySlide = {};
+      }
+      const curKey = String(m4SimState.selectedSlide || 1);
+      if (!Array.isArray(m4SimState.wbObjectsBySlide[curKey])) {
+        m4SimState.wbObjectsBySlide[curKey] = [];
+      }
+      m4SimState.wbObjects = m4SimState.wbObjectsBySlide[curKey];
       if (!m4SimState.wbPan) m4SimState.wbPan = { x: 0, y: 0 };
     }
 
@@ -1087,7 +1095,7 @@ function renderM4ClassModeToolsSimulator(container) {
             if (m4SimState.selectedSlide !== 3) {
               showSimMistakeToast('Activa «Sincronización: ON» y luego dirígete a la Actividad 3.');
             } else if ((m4SimState.wbColor || '').toUpperCase() !== '#EF4444') {
-              showSimMistakeToast('Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título «Horario de deportes».');
+              showSimMistakeToast('Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".');
             } else {
               clearSimMistakeToast();
               m4SimState.wbCircleDrawn = true;
@@ -1103,6 +1111,8 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function clearM4TeacherWhiteboard() {
+      const curKey = String(m4SimState.selectedSlide || 1);
+      if (m4SimState.wbObjectsBySlide) m4SimState.wbObjectsBySlide[curKey] = [];
       m4SimState.wbObjects = [];
       m4SimState.wbPan = { x: 0, y: 0 };
       m4WbCurrentObj = null;
@@ -1145,7 +1155,7 @@ function renderM4ClassModeToolsSimulator(container) {
       }
       if (stg === 3) {
         return !m4SimState.wbCircleDrawn
-          ? 'Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título «Horario de deportes».'
+          ? 'Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".'
           : 'Desactiva «Pizarra: OFF» antes de continuar.';
       }
       if (stg === 4) {
@@ -1238,7 +1248,8 @@ function renderM4ClassModeToolsSimulator(container) {
     }
 
     function selectM4Slide(sNum) {
-      if (isPracticeAt100('M4')) {
+      if (isPracticeAt100('M4') || m4SimState.whiteboardOn) {
+        clearSimMistakeToast();
         m4SimState.selectedSlide = sNum;
         if (m4SimState.syncOn) m4SimState.stuSlideNum = sNum;
         renderM4ClassModeToolsSimulator(document.getElementById('practiceStudioViewport'));
@@ -1313,11 +1324,12 @@ function renderM4ClassModeToolsSimulator(container) {
         m4SimState.lockOn = false;
       } else {
         if (!m4SimState.wbCircleDrawn) {
-          showSimMistakeToast('Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título «Horario de deportes».');
+          showSimMistakeToast('Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".');
           return;
         }
         clearSimMistakeToast();
         m4SimState.whiteboardOn = false;
+        m4SimState.wbObjectsBySlide = {};
         m4SimState.wbObjects = [];
         m4SimState.wbDeactivatedAfterDraw = true;
       }
