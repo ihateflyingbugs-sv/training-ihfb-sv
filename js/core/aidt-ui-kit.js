@@ -5236,7 +5236,7 @@ function renderSharedStudentRightPaneHTML() {
                         <div class="text-[11px] text-slate-400 mt-1">${c.meta}</div>
                       </div>
                     </div>
-                    <button type="button" onclick="m3SimState.stuClassId='${c.id}'; m3SimState.stuInListaAulas=false; m3SimState.stuView='lista_clases'; rerenderActiveClassroomSim()"
+                    <button type="button" onclick="m3SimState.stuClassId='${c.id}'; m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=1; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; m3SimState.stuInListaAulas=false; m3SimState.stuView='lista_clases'; rerenderActiveClassroomSim()"
                             class="px-4 py-2 rounded-xl border border-slate-300 hover:border-slate-900 hover:bg-slate-900 hover:text-white text-slate-800 text-xs font-bold shrink-0 transition cursor-pointer">
                       Ir al aula &nbsp;›
                     </button>
@@ -5307,7 +5307,7 @@ function renderSharedStudentRightPaneHTML() {
                     { id: '6A-math', label: '6A Clase de Matemática' },
                     { id: '6A-lang', label: '6A Clase de Lenguaje' }
                   ]).map(opt => `
-                    <button type="button" onclick="m3SimState.stuClassId='${opt.id}'; m3SimState.stuClassDropdownOpen=false; rerenderActiveClassroomSim()"
+                    <button type="button" onclick="m3SimState.stuClassId='${opt.id}'; m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=1; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; m3SimState.stuClassDropdownOpen=false; rerenderActiveClassroomSim()"
                             class="w-full px-3 py-1.5 text-left cursor-pointer ${stuClassId===opt.id ? 'bg-slate-100 font-extrabold text-slate-900' : 'text-slate-700 hover:bg-slate-50'}">
                       ${opt.label}
                     </button>
