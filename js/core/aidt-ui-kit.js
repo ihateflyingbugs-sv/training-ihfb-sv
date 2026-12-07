@@ -5097,7 +5097,7 @@ function renderSharedStudentRightPaneHTML() {
       }
 
       // Phase A (or whenever student clicks "Ir a Lista de Aulas"): Student Lista de Aula with 2026 / 2025 year selector
-      if ((!isM2Dual && !m3SimState.attendanceHasStarted) || m3SimState.stuInListaAulas) {
+      if ((!isM2Dual && currentSelectedModuleId !== 'M4' && !m3SimState.attendanceHasStarted) || m3SimState.stuInListaAulas) {
         const stuClasses = stuYear === '2025' ? [
           { id: "5A-math", title: "5A Clase de Matemática", meta: "5 / - / - / A / Matemática / Clase", color: "bg-[#F43F5E]" },
           { id: "5A-lang", title: "5A Clase de Lenguaje", meta: "5 / - / - / A / Lenguaje / Clase", color: "bg-[#2563EB]" }
