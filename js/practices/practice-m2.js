@@ -593,18 +593,12 @@ window.__aidtPracticeConfigs.M2 = {
       const dlIcon = document.getElementById('studioChromeDownloadIcon');
       const dlNameEl = document.getElementById('studioChromeDownloadFileName');
       if (dlBubble && dlIcon && dlNameEl) {
-        const showBubbleNow = m2SimState.attendanceDownloadedFile && m2SimState.activeNav === 'asistencia' && m2SimState.step >= 4 && !m2SimState.attendanceBubbleDismissed;
+        const showBubbleNow = !!(m2SimState.attendanceDownloadedFile && m2SimState.activeNav === 'asistencia' && m2SimState.step >= 4 && !m2SimState.attendanceBubbleDismissed);
         if (showBubbleNow) {
           dlNameEl.textContent = m2SimState.attendanceDownloadedFile;
           dlBubble.classList.remove('hidden');
           dlIcon.classList.remove('hidden');
           dlIcon.classList.add('flex');
-          clearTimeout(window.__m2DownloadBubbleTimer);
-          window.__m2DownloadBubbleTimer = setTimeout(() => {
-            m2SimState.attendanceBubbleDismissed = true;
-            const b = document.getElementById('studioChromeDownloadBubble');
-            if (b) b.classList.add('hidden');
-          }, 5000);
         } else {
           dlBubble.classList.add('hidden');
           if (!m2SimState.attendanceDownloadedFile) {
