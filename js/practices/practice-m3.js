@@ -22,31 +22,31 @@ window.__aidtPracticeConfigs.M3 = {
     {
       id: 3,
       instruccion: 'Ingresa al aula 6A Clase de Matemática.',
-      revisionDefault: 'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula "6A Clase de Matemática".',
+      revisionDefault: 'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Matemática».',
       isDone: () => m3SimState.step > 3
     },
     {
       id: 4,
       instruccion: 'Previsualiza «Clase de hoy» y dirígete a «Lista de clases regulares».',
-      revisionDefault: 'Primero dirígete a la sección "Lista de clases regulares".',
+      revisionDefault: 'Primero dirígete a la sección «Lista de clases regulares».',
       isDone: () => m3SimState.step >= 4 && (m3SimState.activeNav === 'lista_clases' || m3SimState.step === 5)
     },
     {
       id: 5,
       instruccion: 'Cambia la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.',
-      revisionDefault: 'Cambia únicamente la configuración de visualización de la Clase 2 "(2) 2.8.2.2 Conozcamos el litro como unidad de medida" para que sea visible.',
+      revisionDefault: 'Cambia únicamente la configuración de visualización de la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida» para que sea visible.',
       isDone: () => m3SimState.step >= 4 && m2SimState.lessonVisibility.u1l2 === 'En público'
     },
     {
       id: 6,
       instruccion: 'Ingresa a la clase.',
-      revisionDefault: 'Ingresa a la Clase 2 "(2) 2.8.2.2 Conozcamos el litro como unidad de medida".',
+      revisionDefault: 'Ingresa a la Clase 2 «(2) 2.8.2.2 Conozcamos el litro como unidad de medida».',
       isDone: () => m3SimState.step === 5
     },
     {
       id: 7,
       instruccion: 'Activa la función «Pasar lista» antes de continuar.',
-      revisionDefault: 'Activa primero el botón superior "Pasar lista" antes de continuar.',
+      revisionDefault: 'Activa primero el botón superior «Pasar lista» antes de continuar.',
       isDone: () => m3SimState.step === 5 && (m3SimState.attendanceModalOpen || m3SimState.attendanceClosedAfterOn)
     },
     {
@@ -70,7 +70,7 @@ window.__aidtPracticeConfigs.M3 = {
     {
       id: 11,
       instruccion: 'Haz clic en «Finalizar práctica».',
-      revisionDefault: 'Haz clic en "Finalizar práctica".',
+      revisionDefault: 'Haz clic en «Finalizar práctica».',
       isDone: () => isPracticeAt100('M3')
     }
   ]
@@ -226,7 +226,7 @@ window.__aidtPracticeConfigs.M3 = {
                       </div>
                       <div class="flex items-center gap-2 shrink-0 relative">
                         <div class="relative">
-                          <button type="button" onclick="event.stopPropagation(); if(!m3SimState.attendanceHasStarted){showSimMistakeToast('Activa primero el botón para registrar la asistencia de forma automática.');return;} ${st.targetDevice ? `const r=this.getBoundingClientRect(); const c=document.getElementById('m3RollCallModalCard').getBoundingClientRect(); m3SimState.luisMenuRect={top:Math.max(60, r.bottom - c.top + 4), left:Math.max(16, r.right - c.left - 144)}; m3SimState.luisMenuOpen=!m3SimState.luisMenuOpen; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));` : `showSimMistakeToast('Los demás estudiantes ya quedaron en Asistencia; actualiza el estado de Alvarado Guerrero, Jake Santiago.');`}"
+                          <button type=«button» onclick=«event.stopPropagation(); if(!m3SimState.attendanceHasStarted){showSimMistakeToast('Activa primero el botón para registrar la asistencia de forma automática.');return;} ${st.targetDevice ? `const r=this.getBoundingClientRect(); const c=document.getElementById('m3RollCallModalCard').getBoundingClientRect(); m3SimState.luisMenuRect={top:Math.max(60, r.bottom - c.top + 4), left:Math.max(16, r.right - c.left - 144)}; m3SimState.luisMenuOpen=!m3SimState.luisMenuOpen; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));` : `showSimMistakeToast('Los demás estudiantes ya quedaron en Asistencia; actualiza el estado de Alvarado Guerrero, Jake Santiago.');`}»
                                   class="px-3 py-1 rounded-full ${pillCls} text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
                             <span>${statusLabel}</span>
                             <i class="fa-solid fa-chevron-down text-[9px]"></i>
@@ -235,7 +235,7 @@ window.__aidtPracticeConfigs.M3 = {
                         </div>
 
                         <div class="relative group">
-                          <button type="button" onclick="event.stopPropagation(); if(!m3SimState.attendanceHasStarted){showSimMistakeToast('Activa primero el botón para registrar la asistencia de forma automática.');return;} ${st.targetDevice ? `clearSimMistakeToast(); m3SimState.deviceReported=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));` : `showSimMistakeToast('Debes reportar el dispositivo del estudiante Alvarado Guerrero, Jake Santiago.');`}"
+                          <button type=«button» onclick=«event.stopPropagation(); if(!m3SimState.attendanceHasStarted){showSimMistakeToast('Activa primero el botón para registrar la asistencia de forma automática.');return;} ${st.targetDevice ? `clearSimMistakeToast(); m3SimState.deviceReported=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));` : `showSimMistakeToast('Debes reportar el dispositivo del estudiante Alvarado Guerrero, Jake Santiago.');`}»
                                   class="w-7 h-7 rounded-lg border ${isReported ? 'bg-rose-50 border-rose-400 text-rose-600' : 'border-slate-200 text-slate-400 hover:text-slate-700'} flex items-center justify-center transition cursor-pointer">
                             <i class="fa-solid fa-tablet-screen-button text-xs"></i>
                           </button>
@@ -271,7 +271,7 @@ window.__aidtPracticeConfigs.M3 = {
                           class="w-full px-3 py-1.5 text-left hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 cursor-pointer">
                     <span class="w-2 h-2 rounded-full bg-slate-400"></span>Comprobar
                   </button>
-                  <button type="button" onclick="m3SimState.luisStatus='Ausente'; showSimMistakeToast('Selecciona el estado de asistencia correcto.'); m3SimState.luisMenuOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
+                  <button type=«button» onclick=«m3SimState.luisStatus='Ausente'; showSimMistakeToast('Selecciona el estado de asistencia correcto.'); m3SimState.luisMenuOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))»
                           class="w-full px-3 py-1.5 text-left hover:bg-amber-50 text-amber-700 font-semibold flex items-center gap-2 cursor-pointer">
                     <span class="w-2 h-2 rounded-full bg-amber-500"></span>Ausente
                   </button>
