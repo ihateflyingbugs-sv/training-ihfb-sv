@@ -226,7 +226,7 @@ window.__aidtPracticeConfigs.M3 = {
                       </div>
                       <div class="flex items-center gap-2 shrink-0 relative">
                         <div class="relative">
-                          <button type=«button» onclick=«event.stopPropagation(); if(!m3SimState.attendanceHasStarted){showSimMistakeToast('Activa primero el botón para registrar la asistencia de forma automática.');return;} ${st.targetDevice ? `const r=this.getBoundingClientRect(); const c=document.getElementById('m3RollCallModalCard').getBoundingClientRect(); m3SimState.luisMenuRect={top:Math.max(60, r.bottom - c.top + 4), left:Math.max(16, r.right - c.left - 144)}; m3SimState.luisMenuOpen=!m3SimState.luisMenuOpen; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));` : `showSimMistakeToast('Los demás estudiantes ya quedaron en Asistencia; actualiza el estado de Alvarado Guerrero, Jake Santiago.');`}»
+                          <button type="button" onclick="event.stopPropagation(); if(!m3SimState.attendanceHasStarted){showSimMistakeToast('Activa primero el botón para registrar la asistencia de forma automática.');return;} ${st.targetDevice ? `const r=this.getBoundingClientRect(); const c=document.getElementById('m3RollCallModalCard').getBoundingClientRect(); m3SimState.luisMenuRect={top:Math.max(60, r.bottom - c.top + 4), left:Math.max(16, r.right - c.left - 144)}; m3SimState.luisMenuOpen=!m3SimState.luisMenuOpen; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));` : `showSimMistakeToast('Los demás estudiantes ya quedaron en Asistencia; actualiza el estado de Alvarado Guerrero, Jake Santiago.');`}"
                                   class="px-3 py-1 rounded-full ${pillCls} text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
                             <span>${statusLabel}</span>
                             <i class="fa-solid fa-chevron-down text-[9px]"></i>
@@ -235,7 +235,7 @@ window.__aidtPracticeConfigs.M3 = {
                         </div>
 
                         <div class="relative group">
-                          <button type=«button» onclick=«event.stopPropagation(); if(!m3SimState.attendanceHasStarted){showSimMistakeToast('Activa primero el botón para registrar la asistencia de forma automática.');return;} ${st.targetDevice ? `clearSimMistakeToast(); m3SimState.deviceReported=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));` : `showSimMistakeToast('Debes reportar el dispositivo del estudiante Alvarado Guerrero, Jake Santiago.');`}»
+                          <button type="button" onclick="event.stopPropagation(); if(!m3SimState.attendanceHasStarted){showSimMistakeToast('Activa primero el botón para registrar la asistencia de forma automática.');return;} ${st.targetDevice ? `clearSimMistakeToast(); m3SimState.deviceReported=true; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'));` : `showSimMistakeToast('Debes reportar el dispositivo del estudiante Alvarado Guerrero, Jake Santiago.');`}"
                                   class="w-7 h-7 rounded-lg border ${isReported ? 'bg-rose-50 border-rose-400 text-rose-600' : 'border-slate-200 text-slate-400 hover:text-slate-700'} flex items-center justify-center transition cursor-pointer">
                             <i class="fa-solid fa-tablet-screen-button text-xs"></i>
                           </button>
@@ -271,7 +271,7 @@ window.__aidtPracticeConfigs.M3 = {
                           class="w-full px-3 py-1.5 text-left hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 cursor-pointer">
                     <span class="w-2 h-2 rounded-full bg-slate-400"></span>Comprobar
                   </button>
-                  <button type=«button» onclick=«m3SimState.luisStatus='Ausente'; showSimMistakeToast('Selecciona el estado de asistencia correcto.'); m3SimState.luisMenuOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))»
+                  <button type="button" onclick="m3SimState.luisStatus='Ausente'; showSimMistakeToast('Selecciona el estado de asistencia correcto.'); m3SimState.luisMenuOpen=false; renderM3RealtimeAttendanceSimulator(document.getElementById('practiceStudioViewport'))"
                           class="w-full px-3 py-1.5 text-left hover:bg-amber-50 text-amber-700 font-semibold flex items-center gap-2 cursor-pointer">
                     <span class="w-2 h-2 rounded-full bg-amber-500"></span>Ausente
                   </button>
