@@ -12,6 +12,7 @@
 
     function getStudentIndependentBrowserUrl() {
       if (typeof m3SimState === 'undefined' || !m3SimState) return 'https://aidt.app/student';
+      if (m3SimState.stuBrowserTab === 'new_tab') return 'chrome://newtab';
       if (m3SimState.stuLoggedOut || m3SimState.stuAuthStep === 1) return 'https://aidt.app';
       if (m3SimState.stuAuthStep === 2) return 'https://accounts.google.com/v3/signin/accountchooser';
       const yr = m3SimState.stuYear || '2026';
@@ -322,6 +323,34 @@
         } else if (typeof createInitialM5IsolatedState === 'function') {
           m5IsolatedState = createInitialM5IsolatedState();
         }
+        m2SimState.activeClassId = '6A-lang';
+        m2SimState.activeNav = 'hoy';
+        m2SimState.lessonVisibility = { u1l1: 'En público', u1l2: 'En público', u2l1: 'En público', u2l2: 'En público' };
+        m2SimState.realtimeLessonNum = 2;
+        m2SimState.realtimeSlideIdx = 1;
+        m2SimState.rtStudentDetailOpen = true;
+        m2SimState.rtRefMaterialOpen = false;
+        m2SimState.rtSelectedStudentId = null;
+        m2SimState.progressStudentFilter = 'Toda la clase';
+        m2SimState.progressLesson1Open = false;
+        m2SimState.progressLesson2Open = true;
+        m2SimState.aiModalOpen = false;
+        m2SimState.extraCreatedTasks = [];
+        m3SimState = Object.assign(m3SimState || {}, {
+          stuLoggedOut: true,
+          stuAuthStep: 1,
+          stuInListaAulas: false,
+          stuYear: '2026',
+          stuClassId: '6A-lang',
+          stuLessonNum: 2,
+          stuView: 'lista_clases',
+          stuSlideIdx: 1,
+          stuBrowserTab: 'aidt',
+          stuHasNewTab: false,
+          stuRefOpen: false,
+          stuWhiteboardOpen: false,
+          stuProfileMenuOpen: false
+        });
       }
       if (modId === "M6") m6SimState = { step: 1, activeNav: 'hoy', sidebarCollapsed: false, visibilityMenuOpen: false, lessonPublic: false, attendanceModalOpen: false, attendanceOn: false, attendanceClosed: false, modeConfirmOpen: false, inClassMode: false, syncOn: false, slide3Selected: false, lockOn: false, detailPanelOpen: false, summaryChecked: false, q1Done: false, q2Done: false, q3Done: false, q4Done: false };
       if (modId === "M7") m7SimState = { step: 1, navTab: 'diaria', diariaSubTab: 'escuelas', visitedImpl: false, searchQuery: '', selectedSchool: null, classSearch: '', selectedGroup: null, inGroupPanel: false, panelStudent: 'Toda la clase', inspectedElena: false };
@@ -406,16 +435,7 @@
           { text: "Regresa el Zoom de la pantalla al 100%", done: m4SimState.step === 6 && m4SimState.zoomReturned100 }
         ];
       }
-      if (modId === "M5") {
-        return [
-          { text: "Inicia sesión con tu cuenta institucional.", done: m5SimState.step > 2 },
-          { text: "Ingresa al aula 6A Clase de Lenguaje.", done: m5SimState.step > 3 },
-          { text: "Inicia la clase en «Clase de hoy» y abre el «Modo Clase».", done: m5SimState.step >= 6 },
-          { text: "Consulta el estado de conexión en «Detalle por estudiante» (Verde en plataforma → Anaranjado al abrir y cambiar a otra pestaña + → Verde al volver → Rojo al cerrar sesión del estudiante).", done: m5SimState.step >= 6 && m5SimState.stuChangedTabOnce && m5SimState.stuReturnedToAidtOnce && m5SimState.stuLoggedOutOnce },
-          { text: "Revisa en «Resumen de aprendizaje» qué estudiante tiene más respuestas incorrectas y haz clic en su nombre.", done: m5SimState.step >= 6 && m5SimState.resumenWorstStudentClicked },
-          { text: "Dirígete a «Mi progreso», revisa la etapa de la clase y envía un aprendizaje personalizado con IA.", done: m5SimState.step === 7 && m5SimState.aiSent }
-        ];
-      }
+
       if (modId === "M6") {
         return [
           { text: "Inicia sesión con Google e ingresa a 6A Clase de Lenguaje.", done: m6SimState.step > 3 },
@@ -1049,7 +1069,7 @@ function renderLeftRailProgressiveChecklist(modId) {
         m4SimState.activeNav = 'hoy';
         renderM4ClassModeToolsSimulator(vp);
       } else if (currentSelectedModuleId === 'M5') {
-        if (typeof createInitialM5IsolatedState === 'function') m5IsolatedState = createInitialM5IsolatedState();
+        resetAllPracticeStatesForModule('M5');
         renderM5MonitoringMetricsSimulator(vp);
       } else if (currentSelectedModuleId === 'M6') {
         m6SimState.step = 1;
