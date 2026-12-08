@@ -120,9 +120,17 @@ function m5IsDualPaneNow() {
 
 function renderM5MiniThumb(slNum, isMathDoc) {
   if (isMathDoc) {
+    const mathThumbTitles = {
+      1: 'Comparemos recipientes',
+      2: 'El litro como unidad (L)',
+      3: 'Medimos líquidos',
+      4: 'Capacidad total',
+      5: 'Problemas de litro',
+      6: 'Consolidación'
+    };
     return `
-      <div class="h-12 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-        <div class="text-[5.5px] font-extrabold text-[#2563EB] truncate">Actividad ${slNum} · El litro (L)</div>
+      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
+        <div class="text-[5.5px] font-extrabold text-[#2563EB] truncate">${mathThumbTitles[slNum] || 'Actividad Matemática'}</div>
         <div class="flex items-center justify-around text-[7px] text-slate-700 font-bold">
           <span>🫙 1 L</span><span>🥛 500 ml</span><span>🥤 250 ml</span>
         </div>
@@ -131,42 +139,77 @@ function renderM5MiniThumb(slNum, isMathDoc) {
   }
   if (slNum === 1) {
     return `
-      <div class="h-12 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
+      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
         <div class="text-[5.5px] font-bold text-slate-700 truncate">Observemos las imágenes.</div>
         <div class="grid grid-cols-3 gap-1 flex-1 pt-0.5">
-          <div class="rounded-xs bg-pink-50 border border-pink-200 flex items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">A</span></div>
-          <div class="rounded-xs bg-amber-100 border border-amber-300 flex items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">B</span></div>
-          <div class="rounded-xs bg-amber-50 border border-yellow-400 flex items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">C</span></div>
+          <div class="rounded-xs bg-pink-50 border border-pink-200 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">A</span><span class="text-[5.5px] text-orange-500 font-bold">Invitados</span></div>
+          <div class="rounded-xs bg-amber-100 border border-amber-300 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">B</span><span class="text-[5.5px] text-red-700 font-bold">Menú</span></div>
+          <div class="rounded-xs bg-amber-50 border border-yellow-400 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">C</span><span class="text-[5.5px] text-amber-700 font-bold">Horario</span></div>
         </div>
       </div>
     `;
   }
-  if (slNum === 2 || slNum === 3) {
+  if (slNum === 2) {
     return `
-      <div class="h-12 rounded bg-white border border-slate-200 p-1.5 flex flex-col items-center justify-center overflow-hidden">
-        <div class="w-4/5 rounded border border-amber-500 bg-amber-50 p-1 text-center">
-          <div class="text-[5.5px] font-extrabold text-amber-700 leading-none">${slNum === 2 ? 'Horario de Actividades' : 'Horario de deportes'}</div>
+      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col items-center justify-center overflow-hidden">
+        <div class="w-4/5 rounded border-2 border-amber-500 bg-amber-50 p-1 text-center">
+          <div class="text-[5.5px] font-extrabold text-amber-700 leading-none">Horario de Actividades</div>
           <div class="grid grid-cols-3 gap-0.5 mt-0.5 text-[4.5px]">
             <span class="bg-slate-200"></span><span class="bg-[#78B13F] text-white">Sáb</span><span class="bg-[#78B13F] text-white">Dom</span>
+            <span class="bg-[#FACC15]">9:00</span><span class="bg-white">Carpas</span><span class="bg-white">Caminata</span>
           </div>
         </div>
       </div>
     `;
   }
-  if (slNum >= 4 && slNum <= 10) {
+  if (slNum === 3) {
     return `
-      <div class="h-12 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-        <div class="text-[5.5px] font-extrabold text-[#2563EB] truncate">La tabla del recreo ${slNum > 4 ? `· P${slNum - 4}` : ''}</div>
-        <div class="grid grid-cols-4 gap-0.5 text-[4.5px] font-bold text-center">
-          <span class="bg-[#FDE68A]">Grado</span><span class="bg-[#FB923C]">Patio</span><span class="bg-[#FB923C]">Cancha</span><span class="bg-[#FB923C]">Salón</span>
+      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
+        <div class="text-[6px] font-extrabold text-slate-900 text-center leading-none">Horario de deportes</div>
+        <div class="grid grid-cols-4 text-center text-[6px] leading-none"><span>⚾</span><span>🏐</span><span>🏀</span><span>⚽</span></div>
+        <div class="grid grid-cols-4 gap-px bg-slate-600 border border-slate-600 text-[4.5px] text-center font-bold">
+          <span class="bg-[#C7D2FE]">Hora</span><span class="bg-[#FED7AA]">Mié</span><span class="bg-[#FED7AA]">Vie</span><span class="bg-[#FED7AA]">(C)</span>
+          <span class="bg-[#E0E7FF]">(A)</span><span class="bg-white">Fútbol</span><span class="bg-white">Básquet</span><span class="bg-white">Nat.</span>
         </div>
       </div>
     `;
   }
+  if (slNum === 4) {
+    return `
+      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
+        <div class="h-2.5 rounded-full bg-[#EAF7EE] px-1.5 flex items-center gap-1">
+          <span class="text-[#16A34A] text-[6px]">▶</span>
+          <span class="flex-1 h-0.5 bg-emerald-300"></span>
+        </div>
+        <div class="rounded bg-[#FCE7B2] p-1 text-center">
+          <div class="text-[5.5px] font-extrabold text-[#2563EB] leading-none">¿Dónde jugamos en el recreo?</div>
+          <div class="grid grid-cols-4 gap-0.5 mt-0.5 text-[4px] font-bold">
+            <span class="bg-[#FDE68A]">Grado</span><span class="bg-[#FB923C]">Patio</span><span class="bg-[#FB923C]">Cancha</span><span class="bg-[#FB923C]">Salón</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  const exactSlideThumbs = {
+    5: { q: '¿Qué actividad realiza 1.° grado?', opts: ['Jugar fútbol', 'Juegos de mesa'] },
+    6: { q: '¿En qué lugar juega 3.° grado?', opts: ['En la Cancha', 'En el Salón'] },
+    7: { q: '¿Qué grado realiza juegos de mesa?', opts: ['1.° grado', '2.° grado'] },
+    8: { q: '¿Qué actividad se hace en Cancha (2.°)?', opts: ['Baloncesto', 'Voleibol'] },
+    9: { q: '¿En qué columna está el lugar?', opts: ['En las columnas', 'En las filas'] },
+    10: { q: 'Conclusión: lectura de filas y columnas', opts: ['Cruce fila/col', 'Solo título'] },
+    11: { q: 'Descubre el mensaje oculto', opts: ['[ Tabla de doble entrada ]', 'Pista 1'] },
+    12: { q: 'Refuerzo P1 · Cruce de horario', opts: ['9:00 AM · Sáb', '1:00 PM · Dom'] },
+    13: { q: 'Refuerzo P2 · Identifica el día', opts: ['Miércoles', 'Viernes'] },
+    14: { q: 'Refuerzo P3 · Actividad final', opts: ['Completado', 'Verificar'] }
+  };
+  const info = exactSlideThumbs[slNum] || { q: `Actividad ${slNum}`, opts: ['Opción A', 'Opción B'] };
   return `
-    <div class="h-12 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-      <div class="text-[5.5px] font-extrabold text-emerald-700 truncate">${slNum === 11 ? 'Descubre el mensaje' : `Refuerzo P${slNum - 11}`}</div>
-      <div class="text-[5px] text-slate-500 truncate">Consolidación de tabla de doble entrada</div>
+    <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden text-left">
+      <div class="text-[5.5px] font-extrabold text-slate-800 truncate">${info.q}</div>
+      <div class="space-y-0.5 text-[4.8px] text-slate-600">
+        <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full border border-slate-400 inline-flex items-center justify-center">A</span><span class="truncate">${info.opts[0]}</span></div>
+        <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full border border-slate-400 inline-flex items-center justify-center">B</span><span class="truncate">${info.opts[1]}</span></div>
+      </div>
     </div>
   `;
 }
