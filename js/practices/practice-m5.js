@@ -1,6 +1,6 @@
 // =================================================================================================
 // CONFIGURACIÓN EDITABLE DE ADMINISTRADOR — PRÁCTICA 5 (M5)
-// Plan (24) + Capturas Oficiales M5 (1–9 clonadas al píxel) · 100% Aislada (m5Store)
+// Plan (24) + 25 Capturas Oficiales M5 (151654..154935) · 100% Aislada (m5Store)
 // =================================================================================================
 window.__aidtPracticeConfigs = window.__aidtPracticeConfigs || {};
 window.__aidtPracticeConfigs.M5 = {
@@ -26,7 +26,7 @@ window.__aidtPracticeConfigs.M5 = {
 };
 
 // =================================================================================================
-// ESTADO 100% AISLADO DE M5 (m5Store)
+// ALMACÉN DE ESTADO 100% PRIVADO DE M5 (m5Store — CERO CRUCE CON M1–M4)
 // =================================================================================================
 function createInitialM5IsolatedState() {
   return {
@@ -43,15 +43,13 @@ function createInitialM5IsolatedState() {
     profDropdownOpen: false,
     subView: 'actividad', // 'actividad' | 'resumen'
     selectedSlide: 1,
-    rtStage1Open: true,
-    rtStage2Open: true,
-    rtStage3Open: true,
+    rtDetailOpen: true,
     lockOn: false,
     syncOn: false,
     wbOn: false,
     zoomLevel: 100,
-    // Student independent browser & platform state
-    stuAuthStep: 1, // 1: AIDT login (Aprender sin fronteras), 2: Google chooser, 3: Lista de Aula, 4: Inside classroom
+    // Estado independiente del navegador y plataforma del estudiante
+    stuAuthStep: 1, // 1: Login AIDT, 2: Google chooser, 3: Lista de Aula, 4: Dentro del aula
     stuYear: '2026',
     stuClassId: '6A-lang',
     stuView: 'lista_clases',
@@ -65,13 +63,14 @@ function createInitialM5IsolatedState() {
     stuClassDropdownOpen: false,
     stuWbOpen: false,
     stuRefOpen: false,
-    // Step progression flags (Plan 24)
+    // Banderas de avance de pasos (Plan 24)
     stuEnteredClass2Active: false,
     stuOpenedNewTabOrange: false,
     stuReturnedPlatformGreen: false,
     stuLoggedOutRed: false,
     valeriaSelectedInResumen: false,
-    // Mi progreso & AI Personalized Learning
+    // Mi progreso & Modal IA
+    lesson1Open: false,
     lesson2Open: true,
     aiModalOpen: false,
     aiTaskTitle: '[Refuerzo] Aprendizaje personalizado',
@@ -137,10 +136,64 @@ function rerenderM5() {
   if (vp) renderM5MonitoringMetricsSimulator(vp);
 }
 
-// Vista dividida activa en Paso 6 (cuando se abre Detalle por estudiante) hasta Paso 10, o en Paso 13
 function m5IsDualPaneNow() {
   const st = ensureM5IsolatedState();
   return Boolean((st.step >= 6 && st.inClassMode && st.docBrowserTab === 'modo_clase' && st.detailPanelOpen) || st.splitAfterAiSend);
+}
+
+// Miniaturas visuales idénticas a M4 (`renderSlideMiniThumbHTML` clonado exclusivamente para M5)
+function renderM5SlideMiniThumbHTML(slNum) {
+  if (slNum === 1) {
+    return `
+      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
+        <div class="text-[5.5px] font-bold text-slate-700 truncate">Observemos las imágenes.</div>
+        <div class="grid grid-cols-3 gap-1 flex-1 pt-0.5">
+          <div class="rounded-xs bg-pink-50 border border-pink-200 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">A</span><span class="text-[6px] text-orange-500 font-bold">Invitados</span></div>
+          <div class="rounded-xs bg-amber-100 border border-amber-300 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">B</span><span class="text-[6px] text-red-700 font-bold">Menú</span></div>
+          <div class="rounded-xs bg-amber-50 border border-yellow-400 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">C</span><span class="text-[6px] text-amber-700 font-bold">Horario</span></div>
+        </div>
+      </div>
+    `;
+  }
+  if (slNum === 2) {
+    return `
+      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col items-center justify-center overflow-hidden">
+        <div class="w-4/5 rounded border-2 border-amber-500 bg-amber-50 p-1 text-center">
+          <div class="text-[5.5px] font-extrabold text-amber-700 leading-none">Horario de Actividades</div>
+          <div class="grid grid-cols-3 gap-0.5 mt-0.5 text-[4.5px]">
+            <span class="bg-slate-200"></span><span class="bg-[#78B13F] text-white">Sáb</span><span class="bg-[#78B13F] text-white">Dom</span>
+            <span class="bg-[#FACC15]">9:00</span><span class="bg-white">Carpas</span><span class="bg-white">Caminata</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  if (slNum === 3) {
+    return `
+      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
+        <div class="text-[6.5px] font-extrabold text-slate-900 text-center leading-none">Horario de deportes</div>
+        <div class="grid grid-cols-4 text-center text-[6px] leading-none"><span>⚾</span><span>🏐</span><span>🏀</span><span>⚽</span></div>
+        <div class="grid grid-cols-4 gap-px bg-slate-600 border border-slate-600 text-[4.5px] text-center font-bold">
+          <span class="bg-[#C7D2FE]">Hora</span><span class="bg-[#FED7AA]">Mié</span><span class="bg-[#FED7AA]">Vie</span><span class="bg-[#FED7AA]">(C)</span>
+          <span class="bg-[#E0E7FF]">(A)</span><span class="bg-white">Fútbol</span><span class="bg-white">Básquet</span><span class="bg-white">Nat.</span>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
+      <div class="h-2.5 rounded-full bg-[#EAF7EE] px-1.5 flex items-center gap-1">
+        <span class="text-[#16A34A] text-[6px]">▶</span>
+        <span class="flex-1 h-0.5 bg-emerald-300"></span>
+      </div>
+      <div class="rounded bg-[#FCE7B2] p-1 text-center">
+        <div class="text-[5.5px] font-extrabold text-[#2563EB] leading-none">¿Dónde jugamos en el recreo?</div>
+        <div class="grid grid-cols-4 gap-0.5 mt-0.5 text-[4px] font-bold">
+          <span class="bg-[#FDE68A]">Grado</span><span class="bg-[#FB923C]">Patio</span><span class="bg-[#FB923C]">Cancha</span><span class="bg-[#FB923C]">Salón</span>
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 function renderM5MonitoringMetricsSimulator(container) {
@@ -174,7 +227,7 @@ function renderM5MonitoringMetricsSimulator(container) {
   const navUrlMap = {
     hoy: 'https://global-aidt-base.vercel.app/#/classroom/c-04',
     realtime: 'https://global-aidt-base.vercel.app/#/classroom/c-04/realtime/lang-1-2',
-    progreso: 'https://global-aidt-base.vercel.app/#/classroom/c-04/progress',
+    progreso: 'https://global-aidt-base.vercel.app/#/classroom/c-04/dashboard',
     lista_clases: 'https://global-aidt-base.vercel.app/#/classroom/c-04/regular-classes',
     lista_tareas: 'https://global-aidt-base.vercel.app/#/classroom/c-04/tasks',
     info_aula: 'https://global-aidt-base.vercel.app/#/classroom/c-04/info',
@@ -190,7 +243,7 @@ function renderM5MonitoringMetricsSimulator(container) {
           ? 'https://global-aidt-base.vercel.app/#/classroom/c-04/class-mode/lang-1-2'
           : (navUrlMap[st.activeNav] || navUrlMap.hoy))));
 
-  // Barra superior de pestañas del navegador del docente (Capturas 4 a 9: Global AIDT + Modo Clase - (2) Las tablas de...)
+  // Pestañas superiores del navegador del docente (Capturas 152050..154935)
   const tabsTopBar = document.getElementById('studioBrowserTabsTopBar');
   if (tabsTopBar) {
     if (st.step >= 6 && st.inClassMode) {
@@ -205,7 +258,7 @@ function renderM5MonitoringMetricsSimulator(container) {
         <button type="button" onclick="m5HandleSwitchDocBrowserTab('modo_clase')"
                 class="px-3.5 py-1.5 rounded-t-lg flex items-center gap-2 max-w-[225px] transition cursor-pointer ${st.docBrowserTab === 'modo_clase' ? 'bg-[#E8EAED] text-slate-900 font-bold shadow-2xs' : 'bg-transparent hover:bg-white/40 text-slate-600 font-medium'}">
           <span class="w-3.5 h-3.5 rounded bg-[#181C24] text-white flex items-center justify-center text-[8px] shrink-0"><i class="fa-solid fa-chalkboard"></i></span>
-          <span class="truncate">Modo Clase - (2) Las tablas de...</span>
+          <span class="truncate">Modo Clase · (2) Las tablas de...</span>
           <span class="text-slate-400 text-[10px] ml-1">×</span>
         </button>
         <span class="px-2 py-1 text-slate-500 text-xs">+</span>
@@ -215,7 +268,7 @@ function renderM5MonitoringMetricsSimulator(container) {
     }
   }
 
-  // Estados en tiempo real de los 10 estudiantes de 6A (idénticos a Capturas 2, 7, 8, 9)
+  // Estados en tiempo real de los 10 estudiantes de 6A (idénticos a Capturas 152304..153427)
   const stu1Green = st.stuEnteredClass2Active && st.stuAuthStep >= 3 && st.stuBrowserTab === 'aidt';
   const stu1Orange = st.stuEnteredClass2Active && st.stuAuthStep >= 3 && st.stuBrowserTab === 'new_tab';
   const stu1DotCls = stu1Orange ? 'bg-amber-400' : (stu1Green ? 'bg-emerald-500' : 'bg-rose-500');
@@ -225,23 +278,23 @@ function renderM5MonitoringMetricsSimulator(container) {
   const stu1StateBadge = stu1Green
     ? '<span class="inline-flex items-center gap-1 text-[#2563EB] font-bold text-[9.5px]"><span class="w-2 h-2 rounded-full border border-dashed border-[#2563EB]"></span>En curso</span>'
     : (stu1Orange ? '<span class="inline-flex items-center gap-1 text-amber-600 font-bold text-[9.5px]"><span class="w-2 h-2 rounded-full border border-dashed border-amber-500"></span>En curso</span>' : '');
-  const stu1Time = stu1Green ? '00:00:36' : (stu1Orange ? '00:01:06' : '00:00:00');
+  const stu1Time = stu1Green ? '00:01:37' : (stu1Orange ? '00:01:06' : '00:00:00');
 
   const students10 = [
-    { id: 'hernandez', num: 1, name: 'Hernández Aguilar, Carlos', short: 'Hernández A...', email: 'student1@demo.aidt', dot: stu1DotCls, dotLabel: stu1DotTitle, stateHTML: stu1StateBadge, time: stu1Time, fin: '47.2%', acc: '61.5%', x: 23, y: 74, matrix: ['ok','chk','prog','empty','empty','empty','empty','empty','empty','empty'] },
-    { id: 'alvarado', num: 2, name: 'Alvarado Guerrero, Jake Santiago', short: 'Alvarado Gu...', email: '10620191@aidt.app', dot: 'bg-emerald-500', dotLabel: 'Activo en clase', stateHTML: '<span class="font-mono font-bold text-[#2563EB]">○ C</span>', time: '00:01:29', fin: '58.0%', acc: '70.0%', x: 25, y: 40, matrix: ['ok','chk','ok','chk','err','ok','ok','ok','ok','ok'] },
-    { id: 'bonilla', num: 3, name: 'Bonilla Castro, María Fernanda', short: 'Bonilla Castr...', email: '10620228@aidt.app', dot: 'bg-slate-300', dotLabel: 'Inactivo', stateHTML: '', time: '00:00:00', fin: '62.5%', acc: '71.4%', x: 30, y: 18, matrix: ['empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
-    { id: 'cruz', num: 4, name: 'Cruz Hernández, Diego Alejandro', short: 'Cruz Hernán...', email: '10620265@aidt.app', dot: 'bg-emerald-500', dotLabel: 'Activo en clase', stateHTML: '<span class="font-mono font-bold text-[#2563EB]">○ C</span>', time: '00:01:16', fin: '65.0%', acc: '71.4%', x: 31, y: 25, matrix: ['ok','chk','ok','chk','ok','ok','err','ok','ok','ok'] },
-    { id: 'escobar', num: 5, name: 'Escobar Mejía, Valeria Sofía', short: 'Escobar Mejí...', email: '10620302@aidt.app', dot: 'bg-rose-500', dotLabel: '7 errores en Repaso y anticipación', stateHTML: '<span class="font-mono font-bold text-rose-500">× B</span>', time: '00:01:13', fin: '40.0%', acc: '42.0%', x: 22, y: 84, matrix: ['err','chk','err','chk','err','err','err','err','ok','err'] },
-    { id: 'flores', num: 6, name: 'Flores Ramírez, José Daniel', short: 'Flores Ramír...', email: '10620339@aidt.app', dot: 'bg-slate-300', dotLabel: 'Inactivo', stateHTML: '', time: '00:00:00', fin: '72.0%', acc: '88.9%', x: 45, y: 18, matrix: ['empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
-    { id: 'garcia', num: 7, name: 'García López, Camila Andrea', short: 'García López...', email: '10620376@aidt.app', dot: 'bg-emerald-500', dotLabel: 'Activo en clase', stateHTML: '<span class="font-mono font-bold text-[#2563EB]">○ C</span>', time: '00:01:00', fin: '85.0%', acc: '100%', x: 68, y: 12, matrix: ['ok','chk','ok','chk','ok','ok','ok','ok','ok','ok'] },
-    { id: 'henriquez', num: 8, name: 'Henríquez Portillo, Luis Fernando', short: 'Henríquez Po...', email: '10620413@aidt.app', dot: 'bg-emerald-500', dotLabel: 'Activo en clase', stateHTML: '<span class="font-mono font-bold text-[#2563EB]">○ C</span>', time: '00:01:38', fin: '80.0%', acc: '80.0%', x: 58, y: 24, matrix: ['ok','chk','ok','chk','ok','ok','ok','ok','err','ok'] },
-    { id: 'iraheta', num: 9, name: 'Iraheta Molina, Ana Gabriela', short: 'Iraheta Molin...', email: '10620450@aidt.app', dot: 'bg-slate-300', dotLabel: 'Inactivo', stateHTML: '', time: '00:00:00', fin: '82.0%', acc: '92.0%', x: 64, y: 16, matrix: ['empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
-    { id: 'juarez', num: 10, name: 'Juárez Rivas, Carlos Eduardo', short: 'Juárez Rivas,...', email: '10620487@aidt.app', dot: 'bg-emerald-500', dotLabel: 'Activo en clase', stateHTML: '<span class="font-mono font-bold text-[#2563EB]">○ C</span>', time: '00:00:40', fin: '76.0%', acc: '75.9%', x: 52, y: 28, matrix: ['ok','chk','ok','chk','ok','err','ok','ok','ok','ok'] }
+    { id: 'hernandez', num: 1, name: 'Hernández Aguilar, Carlos', short: 'Hernández A...', email: 'student1@demo.aidt', dot: stu1DotCls, dotLabel: stu1DotTitle, stateHTML: stu1StateBadge, time: stu1Time, fin: '47.2%', acc: '61.5%', x: 47, y: 39, matrix: ['prog','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
+    { id: 'alvarado', num: 2, name: 'Alvarado Guerrero, Jake Santiago', short: 'Alvarado Gu...', email: '10620191@aidt.app', dot: 'bg-emerald-500', dotLabel: 'Activo en clase', stateHTML: '<span class="font-mono font-bold text-[#2563EB]">○ C</span>', time: '00:01:29', fin: '61.1%', acc: '72.2%', x: 50, y: 29, matrix: ['ok','chk','ok','chk','ok','ok','err','ok','err','prog','empty','empty','empty','empty'] },
+    { id: 'bonilla', num: 3, name: 'Bonilla Castro, María Fernanda', short: 'Bonilla Castr...', email: '10620228@aidt.app', dot: 'bg-slate-300', dotLabel: 'Inactivo', stateHTML: '', time: '00:00:00', fin: '50%', acc: '71.4%', x: 61, y: 28, matrix: ['empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
+    { id: 'cruz', num: 4, name: 'Cruz Hernández, Diego Alejandro', short: 'Cruz Hernán...', email: '10620265@aidt.app', dot: 'bg-emerald-500', dotLabel: 'Activo en clase', stateHTML: '<span class="font-mono font-bold text-[#2563EB]">○ C</span>', time: '00:01:16', fin: '69.4%', acc: '71.4%', x: 69, y: 29, matrix: ['ok','chk','ok','chk','err','ok','err','ok','err','ok','ok','ok','prog','empty'] },
+    { id: 'escobar', num: 5, name: 'Escobar Mejía, Valeria Sofía', short: 'Escobar Mejí...', email: '10620302@aidt.app', dot: 'bg-rose-500', dotLabel: '3 respuestas incorrectas en Repaso y anticipación', stateHTML: '<span class="font-mono font-bold text-rose-500">× B</span>', time: '00:01:13', fin: '55.6%', acc: '56.3%', x: 55, y: 44, matrix: ['err','chk','err','chk','ok','ok','err','ok','ok','ok','ok','prog','empty','empty'] },
+    { id: 'flores', num: 6, name: 'Flores Ramírez, José Daniel', short: 'Flores Ramír...', email: '10620339@aidt.app', dot: 'bg-slate-300', dotLabel: 'Inactivo', stateHTML: '', time: '00:00:00', fin: '61.1%', acc: '88.9%', x: 61, y: 12, matrix: ['empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
+    { id: 'garcia', num: 7, name: 'García López, Camila Andrea', short: 'García López...', email: '10620376@aidt.app', dot: 'bg-emerald-500', dotLabel: 'Activo en clase', stateHTML: '<span class="font-mono font-bold text-[#2563EB]">○ C</span>', time: '00:01:00', fin: '97.2%', acc: '100%', x: 78, y: 2, matrix: ['ok','chk','ok','chk','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok'] },
+    { id: 'henriquez', num: 8, name: 'Henríquez Portillo, Luis Fernando', short: 'Henríquez Po...', email: '10620413@aidt.app', dot: 'bg-emerald-500', dotLabel: 'Activo en clase', stateHTML: '<span class="font-mono font-bold text-[#2563EB]">○ C</span>', time: '00:01:38', fin: '97.2%', acc: '70%', x: 97, y: 30, matrix: ['ok','chk','ok','chk','ok','err','ok','err','ok','ok','ok','ok','ok','ok'] },
+    { id: 'iraheta', num: 9, name: 'Iraheta Molina, Ana Gabriela', short: 'Iraheta Molin...', email: '10620450@aidt.app', dot: 'bg-slate-300', dotLabel: 'Inactivo', stateHTML: '', time: '00:00:00', fin: '77.8%', acc: '100%', x: 97, y: 2, matrix: ['empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
+    { id: 'juarez', num: 10, name: 'Juárez Rivas, Carlos Eduardo', short: 'Juárez Rivas,...', email: '10620487@aidt.app', dot: 'bg-emerald-500', dotLabel: 'Activo en clase', stateHTML: '<span class="font-mono font-bold text-[#2563EB]">○ C</span>', time: '00:00:40', fin: '94.4%', acc: '75.9%', x: 94, y: 24, matrix: ['ok','chk','ok','chk','err','err','ok','err','ok','ok','ok','err','ok','ok'] }
   ];
 
   // ===============================================================================================
-  // PANEL DERECHO: VISTA DEL ESTUDIANTE CLONADA EXACTAMENTE SEGÚN CAPTURAS 5–9
+  // PANEL DERECHO: VISTA DEL ESTUDIANTE CLONADA AL PÍXEL (CAPTURAS 152304..154759)
   // ===============================================================================================
   const renderM5StudentPaneInner = () => {
     const stuIsMath = st.stuClassId === '6A-math';
@@ -256,7 +309,9 @@ function renderM5MonitoringMetricsSimulator(container) {
             ? `global-aidt-base.vercel.app/#/class-room?year=${st.stuYear}`
             : (st.stuView === 'aprender'
               ? 'global-aidt-base.vercel.app/#/classroom/c-04/learn/lang-1-2'
-              : 'global-aidt-base.vercel.app/#/classroom/c-04'))));
+              : (st.stuView === 'tareas'
+                ? 'global-aidt-base.vercel.app/#/classroom/c-04/assignments'
+                : 'global-aidt-base.vercel.app/#/classroom/c-04')))));
 
     const browserTabs = [
       { id: 'aidt', label: 'Global AIDT', icon: '✦', iconBg: 'bg-[#0B0F17]', closable: false }
@@ -265,20 +320,18 @@ function renderM5MonitoringMetricsSimulator(container) {
       browserTabs.push({ id: 'new_tab', label: 'Nueva pestaña', icon: 'G', iconBg: 'bg-[#2563EB]', closable: true });
     }
 
-    const stuBrowserHeader = (window.AIDT_SCENES && window.AIDT_SCENES.browserChrome)
-      ? window.AIDT_SCENES.browserChrome({
-          tabs: browserTabs,
-          activeTab: st.stuBrowserTab,
-          url: stuUrl,
-          onSwitchTabFn: 'm5HandleStuSwitchTab',
-          onCloseTabFn: 'm5HandleStuCloseNewTab',
-          onNewTabFn: 'm5HandleStuOpenNewTab'
-        })
-      : '';
+    const stuBrowserHeader = window.AIDT_SCENES.browserChrome({
+      tabs: browserTabs,
+      activeTab: st.stuBrowserTab,
+      url: stuUrl,
+      onSwitchTabFn: 'm5HandleStuSwitchTab',
+      onCloseTabFn: 'm5HandleStuCloseNewTab',
+      onNewTabFn: 'm5HandleStuOpenNewTab'
+    });
 
     let stuBodyHTML = '';
     if (st.stuBrowserTab === 'new_tab') {
-      // Captura 9 (153213.jpg): Nueva pestaña de Google
+      // Captura 153213.png: Nueva pestaña de Google
       stuBodyHTML = `
         <div class="flex-1 bg-white flex flex-col items-center justify-center p-5 text-center space-y-4">
           <div class="text-4xl font-extrabold tracking-tight">
@@ -307,7 +360,7 @@ function renderM5MonitoringMetricsSimulator(container) {
         </div>
       `;
     } else if (st.stuAuthStep === 1) {
-      // Capturas 5 y 6 (152157.jpg): Portada exacta "Aprender sin fronteras. Crecer juntos" + "¡Comencemos!"
+      // Capturas 152304 & 153316: Portada exacta "Aprender sin fronteras. Crecer juntos"
       stuBodyHTML = `
         <div class="flex-1 bg-white overflow-y-auto custom-scroll p-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
           <div class="space-y-2.5 p-2">
@@ -381,6 +434,7 @@ function renderM5MonitoringMetricsSimulator(container) {
         </div>
       `;
     } else if (st.stuAuthStep === 3) {
+      // Captura 152435.png: Lista de Aula del estudiante
       const stuClasses = st.stuYear === '2025'
         ? [
             { id: '5A-math', title: '5A Clase de Matemática', meta: '5 / - / - / A / Matemática / Clase', color: 'bg-[#F43F5E]' },
@@ -388,17 +442,20 @@ function renderM5MonitoringMetricsSimulator(container) {
           ]
         : [
             { id: '6A-math', title: '6A Clase de Matemática', meta: '6 / - / - / A / Matemática / Clase', color: 'bg-[#F43F5E]' },
-            { id: '6A-lang', title: '6A Clase de Lenguaje', meta: '6 / - / - / A / Lenguaje / Clase', color: 'bg-[#2563EB]' }
+            { id: '6A-lang', title: '6A Clase de Lenguaje', meta: '6 / - / - / A / Lenguaje / Clase', color: 'bg-[#2563EB]' },
+            { id: '2A-math', title: '2A Clase de Matemática', meta: '2 / - / - / A / Matemática / Clase', color: 'bg-[#F43F5E]' },
+            { id: '2A-lang', title: '2A Clase de Lenguaje', meta: '2 / - / - / A / Lenguaje / Clase', color: 'bg-[#2563EB]' }
           ];
       stuBodyHTML = `
         <div class="flex-1 bg-white overflow-y-auto custom-scroll flex flex-col">
           <div class="px-4 py-2 border-b border-slate-200 flex items-center justify-between text-xs sticky top-0 bg-white z-20 relative">
             <div class="flex items-center gap-2">
               <span class="w-5 h-5 rounded bg-[#0B0F17] text-white flex items-center justify-center text-[9px]">✦</span>
-              <span class="font-extrabold text-slate-900">Lista de Aula</span>
+              <span class="font-extrabold text-slate-900">Organización</span>
+              <span class="text-slate-400">Gestión de Aula / <strong class="text-slate-800">Lista de Aula</strong></span>
             </div>
             <button type="button" onclick="m5IsolatedState.stuProfileOpen=!m5IsolatedState.stuProfileOpen; rerenderM5()"
-                    class="w-6 h-6 rounded-full bg-[#F97316] text-white font-bold text-[10px] flex items-center justify-center cursor-pointer">CH</button>
+                    class="w-6 h-6 rounded-full bg-[#2563EB] text-white font-bold text-[10px] flex items-center justify-center cursor-pointer">st</button>
             ${st.stuProfileOpen ? `
               <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute right-3 top-9 z-40 w-44 bg-white rounded-xl border border-slate-200 shadow-xl p-2 text-xs space-y-1.5">
                 <div class="font-bold text-slate-900 truncate">Carlos Hernández</div>
@@ -406,7 +463,11 @@ function renderM5MonitoringMetricsSimulator(container) {
               </div>
             ` : ''}
           </div>
-          <div class="p-3.5 space-y-3">
+          <div class="p-4 space-y-3">
+            <div>
+              <div class="text-[10px] text-slate-400 font-semibold">2026</div>
+              <div class="text-base font-extrabold text-slate-900">lun, 7 de diciembre</div>
+            </div>
             <select onchange="m5IsolatedState.stuYear=this.value; rerenderM5()" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-bold bg-white cursor-pointer">
               <option value="2026" ${st.stuYear === '2026' ? 'selected' : ''}>2026</option>
               <option value="2025" ${st.stuYear === '2025' ? 'selected' : ''}>2025</option>
@@ -432,28 +493,26 @@ function renderM5MonitoringMetricsSimulator(container) {
         </div>
       `;
     } else {
+      // Dentro del aula del estudiante (Capturas 153020, 153141, 154712, 154759)
       const stuNavItems = [
-        { k: 'lista_clases', ic: 'fa-pen-to-square', lbl: 'Lista de clases regulares' },
-        { k: 'progreso', ic: 'fa-chart-line', lbl: 'Mi progreso' },
-        { k: 'tareas', ic: 'fa-file-lines', lbl: 'Lista de tareas' },
-        { k: 'autonomo', ic: 'fa-graduation-cap', lbl: 'Lista de Aprendizaje autónomo' },
-        { k: 'fallos', ic: 'fa-list-check', lbl: 'Libreta de fallos' }
+        { k: 'lista_clases', ic: 'fa-pen-to-square', lbl: 'Lista de clases regulares', group: 'Espacio de clase' },
+        { k: 'progreso', ic: 'fa-chart-line', lbl: 'Mi progreso', group: 'Espacio de clase' },
+        { k: 'tareas', ic: 'fa-file-lines', lbl: 'Lista de tareas', group: 'Espacio de clase' },
+        { k: 'autonomo', ic: 'fa-graduation-cap', lbl: 'Lista de Aprendizaje autónomo', group: 'Mi aprendizaje' },
+        { k: 'fallos', ic: 'fa-list-check', lbl: 'Libreta de fallos', group: 'Mi aprendizaje' }
       ];
       const stuLessonsList = stuIsMath
         ? [
             { n: 1, title: '(1) 2.8.2.1 Comparemos la capacidad de recipientes', unit: 'Repaso' },
-            { n: 2, title: '(2) 2.8.2.2 Conozcamos el litro como unidad de medida', unit: 'Repaso' },
-            { n: 3, title: '(3) 2.9.1.1 El tiempo', unit: 'Repaso' }
+            { n: 2, title: '(2) 2.8.2.2 Conozcamos el litro como unidad de medida', unit: 'Repaso' }
           ]
         : [
             { n: 1, title: '(1) Construcción - Producto: Un texto instructivo', unit: 'Repaso' },
-            { n: 2, title: '(2) Las tablas de doble entrada', unit: 'Repaso' },
-            { n: 3, title: '(1) Lectura - Personajes y ambiente', unit: 'Unidad 2. El mundo de la novela' }
+            { n: 2, title: '(2) Las tablas de doble entrada', unit: 'Repaso' }
           ];
 
       let stuMainArea = '';
       if (st.stuView === 'aprender') {
-        // Captura 8 (153141.jpg): Aprender con árbol de lección a la izquierda y diapositiva a la derecha
         const lObj = stuLessonsList.find(x => x.n === st.stuLessonNum) || stuLessonsList[1];
         const sKey = `${st.stuClassId}_L${lObj.n}_S${st.stuSlideIdx}`;
         const pickedAns = st.stuSelectedAns[sKey] || '';
@@ -485,10 +544,10 @@ function renderM5MonitoringMetricsSimulator(container) {
                 <div class="font-extrabold text-slate-900 leading-snug">${lObj.title}</div>
                 <div class="pt-1 border-t border-slate-100 space-y-1">
                   <div class="font-bold text-slate-700">Repaso y anticipación</div>
-                  <div class="px-2 py-1 rounded bg-emerald-50 text-slate-900 font-semibold">Detectives de información</div>
+                  <div class="px-2 py-1 rounded bg-emerald-50 text-slate-900 font-semibold">01:37 · Detectives de información</div>
                   <div class="font-bold text-slate-700 pt-1">Comprensión</div>
-                  <div class="px-2 py-0.5 text-slate-500">¡Entendamos las tablas! (1)</div>
-                  <div class="px-2 py-0.5 text-slate-500">¡Entendamos las tablas! (2)</div>
+                  <div class="px-2 py-0.5 text-slate-500">00:00 · ¡Entendamos las tablas! (1)</div>
+                  <div class="px-2 py-0.5 text-slate-500">00:00 · ¡Entendamos las tablas! (2)</div>
                 </div>
               </div>
               <div id="m5StuRightScroll" class="flex-1 min-w-0 overflow-y-auto custom-scroll p-3 space-y-2.5">
@@ -502,6 +561,7 @@ function renderM5MonitoringMetricsSimulator(container) {
           </div>
         `;
       } else if (st.stuView === 'tareas') {
+        // Captura 154759.png: Lista de tareas del estudiante con la tarea asignada con fecha
         const assignedCard = st.aiPersonalizedSent ? `
           <div onclick="m5HandleStuClickAssignedTask()"
                class="p-3.5 rounded-2xl bg-white border-2 border-[#EC4899] hover:bg-pink-50/40 cursor-pointer space-y-2 shadow-sm transition">
@@ -511,25 +571,43 @@ function renderM5MonitoringMetricsSimulator(container) {
             </div>
             <div class="text-xs font-extrabold text-slate-900">${st.aiTaskTitle}</div>
             <div class="flex items-center gap-2 text-[10px] text-slate-500 flex-wrap">
-              <span><i class="fa-regular fa-calendar mr-1 text-slate-400"></i>${st.aiStartDate} ~ ${st.aiNoEndDate ? 'Sin fecha de fin' : st.aiEndDate}</span>
+              <span><i class="fa-regular fa-calendar mr-1 text-slate-400"></i>${st.aiStartDate} a ${st.aiNoEndDate ? 'Sin fecha de fin' : st.aiEndDate}</span>
               <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">En curso</span>
             </div>
           </div>
         ` : '';
         stuMainArea = `
-          <div id="m5StuRightScroll" class="flex-1 min-w-0 overflow-y-auto custom-scroll p-3.5 space-y-3 bg-white text-xs">
-            <h4 class="text-sm font-extrabold text-slate-900">Lista de tareas</h4>
-            <div class="space-y-2.5">
+          <div id="m5StuRightScroll" class="flex-1 min-w-0 overflow-y-auto custom-scroll p-4 space-y-3 bg-white text-xs">
+            <h4 class="text-base font-extrabold text-slate-900">Lista de tareas</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               ${assignedCard}
-              <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-1.5">
+              <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-[#EC4899] text-white flex items-center justify-center text-xs"><i class="fa-solid fa-file-lines"></i></span>
+                  <span class="w-7 h-7 rounded-full font-mono text-[9.5px] font-extrabold border-2 border-slate-200 text-slate-400 flex items-center justify-center">0%</span>
+                </div>
                 <div class="font-bold text-slate-900">[Tarea] Aprendizaje recomendado</div>
-                <div class="text-[10px] text-slate-400"><i class="fa-regular fa-calendar mr-1"></i>2024-04-01 a 2024-04-29</div>
+                <div class="text-[10px] text-slate-400 flex items-center gap-2">
+                  <span><i class="fa-regular fa-calendar mr-1"></i>2024-04-01 a 2024-04-29</span>
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">En curso</span>
+                </div>
+              </div>
+              <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-[#EC4899] text-white flex items-center justify-center text-xs"><i class="fa-solid fa-file-lines"></i></span>
+                  <span class="w-7 h-7 rounded-full font-mono text-[9.5px] font-extrabold border-2 border-orange-300 text-orange-600 flex items-center justify-center">50%</span>
+                </div>
+                <div class="font-bold text-slate-900">[Tarea] Aprendizaje recomendado</div>
+                <div class="text-[10px] text-slate-400 flex items-center gap-2">
+                  <span><i class="fa-regular fa-calendar mr-1"></i>2024-04-01 a 2024-04-29</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-bold">Finalizada</span>
+                </div>
               </div>
             </div>
           </div>
         `;
       } else {
-        // Captura 7 (153020.jpg): Estudiante en Lista de clases regulares (6A Clase de Lenguaje)
+        // Capturas 153020 & 154712: Lista de clases regulares del estudiante
         stuMainArea = `
           <div id="m5StuRightScroll" class="flex-1 min-w-0 overflow-y-auto custom-scroll p-3.5 space-y-2.5 bg-[#FBFBFD] text-xs">
             <div class="flex items-center justify-between">
@@ -539,33 +617,41 @@ function renderM5MonitoringMetricsSimulator(container) {
                 <div class="text-[10px] text-slate-400">Sin introducción de la clase</div>
               </div>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden">
-              ${stuLessonsList.map(ls => `
-                <div onclick="m5HandleStuSelectLesson(${ls.n})"
-                     class="p-3 hover:bg-blue-50/60 flex items-center justify-between gap-2 cursor-pointer transition">
-                  <div class="min-w-0">
-                    <div class="text-[9.5px] text-slate-400">${ls.unit}</div>
-                    <div class="font-bold text-slate-900 truncate text-xs">${ls.title}</div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+              <div class="text-[10px] text-slate-400 font-semibold">📖 01 · Repaso</div>
+              <div class="divide-y divide-slate-100">
+                ${stuLessonsList.map(ls => `
+                  <div onclick="m5HandleStuSelectLesson(${ls.n})"
+                       class="py-2.5 px-2 hover:bg-blue-50/60 flex items-center justify-between gap-2 cursor-pointer transition rounded-lg">
+                    <div class="min-w-0">
+                      <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9.5px] font-bold">En público</span>
+                      <div class="font-bold text-slate-900 truncate text-xs mt-1">${ls.title}</div>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-mono shrink-0">0%</span>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9.5px] font-bold">En público</span>
-                    <span class="text-[10px] text-slate-400 font-mono">0%</span>
-                  </div>
-                </div>
-              `).join('')}
+                `).join('')}
+              </div>
             </div>
           </div>
         `;
       }
 
       const showStuSidebar = st.stuView !== 'aprender';
+      const stuBreadcrumb = {
+        lista_clases: 'Lista de clases regulares',
+        progreso: 'Mi progreso',
+        tareas: 'Lista de tareas',
+        autonomo: 'Lista de Aprendizaje autónomo',
+        fallos: 'Libreta de fallos'
+      }[st.stuView] || 'Lista de clases regulares';
+
       stuBodyHTML = `
         <div class="flex flex-col flex-1 overflow-hidden">
           <div class="px-3 py-1.5 bg-white border-b border-slate-200 flex items-center justify-between text-[10.5px] shrink-0 relative">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="px-2 py-0.5 rounded bg-emerald-50 text-[#059669] font-bold shrink-0">Estudiante</span>
               <span class="text-slate-400">Espacio de clase</span>
-              <span class="text-slate-700 font-semibold truncate">${st.stuView === 'aprender' ? 'Aprender' : 'Lista de clases regulares'}</span>
+              <span class="text-slate-700 font-semibold truncate">${st.stuView === 'aprender' ? 'Aprender' : stuBreadcrumb}</span>
             </div>
             <button type="button" onclick="m5IsolatedState.stuProfileOpen=!m5IsolatedState.stuProfileOpen; rerenderM5()"
                     class="w-6 h-6 rounded-full bg-[#F97316] text-white font-bold text-[10px] flex items-center justify-center cursor-pointer shrink-0">CH</button>
@@ -614,7 +700,7 @@ function renderM5MonitoringMetricsSimulator(container) {
   };
 
   // ===============================================================================================
-  // PANTALLA PRINCIPAL SEGÚN EL ESTADO DE M5 (CLONADA CAPTURA POR CAPTURA)
+  // PANTALLA PRINCIPAL SEGÚN EL ESTADO DE M5
   // ===============================================================================================
   let viewportHTML = '';
   if (st.step === 1) {
@@ -635,7 +721,7 @@ function renderM5MonitoringMetricsSimulator(container) {
       'Ingresa al aula "6A Clase de Lenguaje".'
     );
   } else if (st.inClassMode && st.docBrowserTab === 'modo_clase') {
-    // CAPTURA 4 (152050.jpg) & CAPTURAS 5–9 (152157..153213)
+    // CAPTURAS 152050..153316: MODO CLASE IDÉNTICO A M4
     const slidesList = [
       { num: 1, stage: 'Repaso y anticipación', title: 'Detectives de información', count: '6 / 10' },
       { num: 2, stage: 'Comprensión', title: '¡Entendamos las tablas! (1)', count: '6 / 10' },
@@ -648,7 +734,7 @@ function renderM5MonitoringMetricsSimulator(container) {
       : renderSharedLanguageSlideHTML(2, st.selectedSlide, false, '', false, '');
 
     const docModePaneContent = `
-      <!-- Barra oscura superior exacta de Captura 4 (152050.jpg) -->
+      <!-- Barra oscura superior exacta (Captura 152050.png) -->
       <div class="bg-[#181C24] text-white px-3 py-2 flex items-center justify-between gap-2 border-b border-slate-800 shrink-0 text-[10.5px]">
         <span class="font-extrabold text-slate-100 truncate">${isMathDoc ? 'Clase de Matemática' : 'Clase de Lenguaje'}</span>
         <div class="flex items-center gap-2 shrink-0">
@@ -687,22 +773,28 @@ function renderM5MonitoringMetricsSimulator(container) {
       </div>
 
       <div class="flex-1 min-w-0 flex overflow-hidden bg-white">
-        <!-- Panel oscuro izquierdo de miniaturas (visible en Captura 4; oculto al abrir Detalle por estudiante en Captura 7) -->
+        <!-- Panel oscuro izquierdo con miniaturas visuales reales (visible en Captura 152050; oculto al abrir Detalle por estudiante en Captura 152304) -->
         ${!st.detailPanelOpen ? `
-          <div class="w-44 bg-[#262A33] text-white p-2.5 flex flex-col overflow-y-auto custom-scroll shrink-0 text-[10px] space-y-2">
+          <div class="w-[165px] bg-[#1E232D] text-white p-2.5 flex flex-col overflow-y-auto custom-scroll shrink-0 text-[10px] space-y-2 border-r border-slate-700">
             <div>
-              <div class="text-[9px] text-slate-400">Clase de Lenguaje 6° grado</div>
-              <div class="font-extrabold text-white leading-snug">(2) Las tablas de doble entrada</div>
+              <div class="text-[9.5px] text-slate-400">Clase de Lenguaje 6° grado</div>
+              <div class="text-[10.5px] font-bold leading-snug">(2) Las tablas de doble entrada</div>
             </div>
-            <div class="space-y-1.5 pt-1 border-t border-slate-700">
+            <div class="space-y-1.5 pt-1">
               ${slidesList.map(sl => `
-                <div onclick="m5IsolatedState.selectedSlide=${sl.num}; rerenderM5()"
-                     class="rounded-lg p-1.5 cursor-pointer transition ${st.selectedSlide === sl.num ? 'bg-white text-slate-900 ring-2 ring-[#3B82F6]' : 'bg-[#323743] text-slate-200 hover:bg-[#3B404E]'}">
-                  <div class="flex items-center justify-between text-[8.5px] mb-1">
-                    <span class="px-1 rounded bg-[#2563EB] text-white font-mono font-bold">${sl.count}</span>
-                    <span class="opacity-70">#${sl.num}</span>
+                <div class="space-y-1">
+                  ${sl.num === 1 ? '<div class="text-[9.5px] text-emerald-400 font-bold">● Repaso y anticipación</div>' : ''}
+                  ${sl.num === 2 ? '<div class="text-[9.5px] text-emerald-400 font-bold pt-1">● Comprensión</div>' : ''}
+                  ${sl.num === 4 ? '<div class="text-[9.5px] text-emerald-400 font-bold pt-1">● Ejercitación modelada y guiada</div>' : ''}
+                  <div onclick="m5IsolatedState.selectedSlide=${sl.num}; rerenderM5()"
+                       class="p-1.5 rounded-lg border-2 transition cursor-pointer ${st.selectedSlide === sl.num ? 'border-[#3B82F6] bg-white text-slate-900 shadow-sm' : 'border-slate-700 bg-white/95 text-slate-700 opacity-85 hover:opacity-100'}">
+                    <div class="flex items-center justify-between text-[8.5px] font-bold mb-1">
+                      <span>${sl.num}</span>
+                      <span class="px-1 py-0.2 rounded bg-blue-50 text-[#2563EB] font-mono">👥 6/10</span>
+                    </div>
+                    ${renderM5SlideMiniThumbHTML(sl.num)}
+                    <div class="text-[9px] font-extrabold mt-1 truncate">${sl.title}</div>
                   </div>
-                  <div class="font-bold truncate text-[9.5px]">${sl.title}</div>
                 </div>
               `).join('')}
             </div>
@@ -718,7 +810,7 @@ function renderM5MonitoringMetricsSimulator(container) {
           </div>
         </div>
 
-        <!-- Panel derecho: Detalle por estudiante 10 (idéntico a Captura 7, 8, 9) -->
+        <!-- Panel derecho: Detalle por estudiante 10 (Capturas 152304..153316) -->
         ${st.detailPanelOpen ? `
           <div class="w-56 bg-white border-l border-slate-200 p-2.5 flex flex-col overflow-hidden shrink-0">
             <div class="flex items-center justify-between pb-1.5 shrink-0">
@@ -764,27 +856,24 @@ function renderM5MonitoringMetricsSimulator(container) {
     `;
 
     if (st.detailPanelOpen) {
-      // Capturas 7, 8, 9: Pantalla dividida (Vista de docente con Detalle por estudiante a la izquierda + Vista de estudiante a la derecha)
       const leftSplitHTML = `
         ${renderDualPaneBrowserAddressBarHTML('global-aidt-base.vercel.app/#/classroom/c-04/class-mode/lang-1-2', false)}
         ${docModePaneContent}
       `;
       viewportHTML = window.AIDT_SCENES.splitViewport(leftSplitHTML, renderM5StudentPaneInner());
     } else {
-      // Captura 4 (152050.jpg): Modo Clase en pantalla completa del docente antes de pulsar 👥 6/10
       viewportHTML = `<div class="flex-1 h-full flex flex-col overflow-hidden bg-white">${docModePaneContent}</div>`;
     }
   } else {
-    // VISTA DE DOCENTE EN PORTAL AIDT (Capturas 1, 2, 3 y Pasos 11–14)
+    // VISTA DE DOCENTE EN PORTAL AIDT (Capturas 151816, 151950, 152024, 153427..154935)
     const curNav = st.activeNav || 'hoy';
     const isSplitNow = !!st.splitAfterAiSend;
     let docCenterHTML = '';
 
     if (curNav === 'hoy') {
-      // Captura 1 (151816.jpg): Clase de hoy idéntica
       docCenterHTML = renderSharedClaseDeHoyHTML('M5');
     } else if (curNav === 'realtime') {
-      // Captura 2 (151950.jpg) & Captura 3 (152024.jpg): Vista completa de 3 columnas
+      // Capturas 151950, 153427, 154333, 154355: 3 columnas reales + Matriz de Resumen de aprendizaje
       const renderCell = (c) => {
         if (c === 'ok') return '<span class="inline-block w-2.5 h-2.5 rounded-full border-[1.8px] border-[#2563EB]"></span>';
         if (c === 'chk') return '<i class="fa-solid fa-check text-[#16A34A] text-[10px]"></i>';
@@ -793,9 +882,10 @@ function renderM5MonitoringMetricsSimulator(container) {
         return '<span class="inline-block w-2.5 h-2.5 rounded-full border-[1.6px] border-dashed border-slate-300"></span>';
       };
 
+      const isResumen = st.subView === 'resumen';
       docCenterHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 h-full">
-          <!-- Columna izquierda interna de lección (Captura 2: < ≡ Lista de clases: 2 / 4 > ×) -->
+          <!-- Columna izquierda interna de lección (< ≡ Lista de clases: 2 / 4 > ×) -->
           <div class="lg:col-span-3 rounded-2xl bg-white border border-slate-200 p-3 space-y-2.5 text-xs">
             <div class="flex items-center justify-between text-[10.5px] text-slate-500 border-b border-slate-100 pb-2">
               <span>‹ &nbsp;≡ Lista de clases: 2 / 4 &nbsp;›</span>
@@ -826,15 +916,15 @@ function renderM5MonitoringMetricsSimulator(container) {
             </div>
           </div>
 
-          <!-- Columna central (Captura 2: menú [Profesor ▾], botón Modo Clase y actividad) -->
-          <div class="lg:col-span-6 rounded-2xl bg-white border border-slate-200 p-3.5 space-y-3 flex flex-col">
+          <!-- Columna central (expande a 9 cols cuando Resumen de aprendizaje está abierto, igual que Capturas 154333 & 154355) -->
+          <div class="${isResumen ? 'lg:col-span-9' : 'lg:col-span-6'} rounded-2xl bg-white border border-slate-200 p-3.5 space-y-3 flex flex-col">
             <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-              <div class="relative">
+              <div class="relative flex items-center gap-2">
                 <button type="button" onclick="m5IsolatedState.profDropdownOpen=!m5IsolatedState.profDropdownOpen; rerenderM5()"
                         class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer">
-                  <span class="w-5 h-5 rounded bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px]"><i class="fa-solid fa-chalkboard-user"></i></span>
-                  <span>Profesor</span>
-                  <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
+                  <span class="w-5 h-5 rounded bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px]"><i class="fa-solid fa-table-cells"></i></span>
+                  <span>${st.valeriaSelectedInResumen && isResumen ? 'Escobar Mejí...' : 'Profesor'}</span>
+                  <span class="text-[10px] text-slate-400 ml-1">◀ ▶</span>
                 </button>
                 ${st.profDropdownOpen ? `
                   <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-10 z-40 w-56 bg-white rounded-2xl border border-slate-200 shadow-2xl py-1.5 text-xs">
@@ -849,44 +939,47 @@ function renderM5MonitoringMetricsSimulator(container) {
                 ` : ''}
               </div>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="m5HandleOpenModeClassModal()"
-                        class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-900 hover:text-white text-slate-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
-                  <i class="fa-solid fa-display text-[10px]"></i>
-                  <span>Modo Clase</span>
-                </button>
+                ${!isResumen ? `
+                  <button type="button" onclick="m5HandleOpenModeClassModal()"
+                          class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-900 hover:text-white text-slate-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                    <i class="fa-solid fa-display text-[10px]"></i>
+                    <span>Modo Clase</span>
+                  </button>
+                ` : `
+                  <span class="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 text-xs"><i class="fa-solid fa-user-group"></i></span>
+                `}
               </div>
             </div>
 
-            <div class="text-[10.5px] text-slate-400 flex items-center gap-1.5">
-              <span class="text-[#059669] font-bold">Grupo</span>
-              <span>Repaso y anticipación</span>
-              <span>/</span>
-              <span class="text-slate-700 font-bold">Detectives de información</span>
-            </div>
-
-            ${st.subView === 'resumen' ? `
+            ${isResumen ? `
+              <!-- Matriz exacta de Resumen de aprendizaje (Capturas 154333 & 154355) -->
               <div class="overflow-x-auto rounded-xl border border-slate-200">
                 <table class="w-full text-[11px] border-collapse">
                   <thead>
                     <tr class="bg-[#F8FAFC] text-slate-600 font-bold border-b border-slate-200">
-                      <th class="p-2 border-r border-slate-200 text-left">Estudiante</th>
-                      ${['1','2-1','2-2','3-1','3-2','3-3','3-4','3-5','3-6','3-7'].map(h => `<th class="p-1.5 border-r border-slate-200 text-center">${h}</th>`).join('')}
+                      <th rowspan="2" class="p-2.5 border-r border-slate-200 text-left w-44"></th>
+                      <th class="p-1.5 border-r border-slate-200 text-center">1</th>
+                      <th colspan="2" class="p-1.5 border-r border-slate-200 text-center">2</th>
+                      <th colspan="7" class="p-1.5 border-r border-slate-200 text-center">3</th>
+                      <th colspan="4" class="p-1.5 text-center">4</th>
+                    </tr>
+                    <tr class="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-200 text-[10px]">
+                      ${['-','2-1','2-2','3-1','3-2','3-3','3-4','3-5','3-6','3-7','4-1','4-2','4-3','4-4'].map(h => `<th class="py-1 px-1.5 border-r border-slate-200 text-center font-mono ${h==='3-5'?'bg-[#FFF3E8]':''}">${h}</th>`).join('')}
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-200">
                     ${students10.map(s => {
-                      const errCnt = s.matrix.filter(x => x === 'err').length;
                       const isVal = s.id === 'escobar';
                       return `
-                        <tr class="transition ${isVal && st.valeriaSelectedInResumen ? 'bg-[#ECFDF5] ring-1 ring-[#10B981]' : 'hover:bg-slate-50'}">
+                        <tr class="transition ${isVal && st.valeriaSelectedInResumen ? 'bg-[#ECFDF5]' : 'hover:bg-slate-50'}">
                           <td class="px-2.5 py-2 border-r border-slate-200">
                             <button type="button" onclick="m5HandleSelectResumenStudent('${s.id}')"
-                                    class="w-full text-left flex items-center justify-between gap-2 hover:text-[#2563EB] hover:underline cursor-pointer ${isVal ? 'font-extrabold text-slate-900' : 'font-semibold text-slate-700'}">
+                                    class="w-full text-left flex items-center justify-between gap-2 hover:text-[#2563EB] cursor-pointer ${isVal ? 'font-extrabold text-slate-900' : 'font-semibold text-slate-700'}">
                               <span>${s.name}</span>
-                              ${errCnt > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 font-mono text-[9.5px] font-bold">${errCnt} ×</span>` : ''}
+                              <i class="fa-regular fa-paper-plane text-slate-400 text-[10px]"></i>
                             </button>
                           </td>
-                          ${s.matrix.map(c => `<td class="py-2 px-1 border-r border-slate-100 text-center">${renderCell(c)}</td>`).join('')}
+                          ${s.matrix.map((c, ci) => `<td class="py-2 px-1.5 border-r border-slate-100 text-center ${ci===7?'bg-[#FFF3E8]/70':''}">${renderCell(c)}</td>`).join('')}
                         </tr>
                       `;
                     }).join('')}
@@ -894,60 +987,69 @@ function renderM5MonitoringMetricsSimulator(container) {
                 </table>
               </div>
             ` : `
+              <div class="text-[10.5px] text-slate-400 flex items-center gap-1.5">
+                <span class="text-[#059669] font-bold">Grupo</span>
+                <span>Repaso y anticipación</span>
+                <span>/</span>
+                <span class="text-slate-700 font-bold">Detectives de información</span>
+              </div>
               ${renderSharedLanguageSlideHTML(2, st.selectedSlide, false, 'C', false, '')}
             `}
           </div>
 
-          <!-- Columna derecha (Captura 2: Detalle por estudiante 10 ×) -->
-          <div class="lg:col-span-3 rounded-2xl bg-white border border-slate-200 p-3 flex flex-col justify-between text-xs">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#10B981]">10</span></span>
-                <span class="text-slate-400">×</span>
-              </div>
-              <div class="grid grid-cols-2 gap-2 py-1.5 border-b border-slate-100">
-                <div>
-                  <div class="text-[9px] text-slate-400">Tasa de finalización</div>
-                  <div class="text-base font-extrabold text-slate-900">60<span class="text-[10px]">%</span></div>
+          <!-- Columna derecha Detalle por estudiante 10 × (cuando no está en Resumen expandido) -->
+          ${!isResumen ? `
+            <div class="lg:col-span-3 rounded-2xl bg-white border border-slate-200 p-3 flex flex-col justify-between text-xs">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#10B981]">10</span></span>
+                  <span class="text-slate-400">×</span>
                 </div>
-                <div>
-                  <div class="text-[9px] text-slate-400">Tasa de respuesta</div>
-                  <div class="text-base font-extrabold text-slate-900">83<span class="text-[10px]">%</span></div>
-                </div>
-              </div>
-              <div class="divide-y divide-slate-100 text-[10.5px]">
-                <div class="py-1.5 px-2 rounded bg-[#ECFDF5] font-bold text-slate-900 mb-1 flex items-center justify-between">
-                  <span># Pantalla del profesor</span>
-                  <i class="fa-solid fa-desktop text-[#10B981]"></i>
-                </div>
-                ${students10.map(s => `
-                  <div class="py-1.5 px-1 flex items-center justify-between gap-1">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <span class="font-mono text-[9.5px] text-slate-400">${s.num}</span>
-                      <span class="w-2 h-2 rounded-full ${s.dot} shrink-0"></span>
-                      <span class="truncate text-slate-700">${s.short}</span>
-                    </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                      ${s.stateHTML}
-                      <span class="font-mono text-[9.5px] text-slate-400">${s.time}</span>
-                    </div>
+                <div class="grid grid-cols-2 gap-2 py-1.5 border-b border-slate-100">
+                  <div>
+                    <div class="text-[9px] text-slate-400">Tasa de finalización</div>
+                    <div class="text-base font-extrabold text-slate-900">60<span class="text-[10px]">%</span></div>
                   </div>
-                `).join('')}
+                  <div>
+                    <div class="text-[9px] text-slate-400">Tasa de respuesta</div>
+                    <div class="text-base font-extrabold text-slate-900">83<span class="text-[10px]">%</span></div>
+                  </div>
+                </div>
+                <div class="divide-y divide-slate-100 text-[10.5px]">
+                  <div class="py-1.5 px-2 rounded bg-[#ECFDF5] font-bold text-slate-900 mb-1 flex items-center justify-between">
+                    <span># Pantalla del profesor</span>
+                    <i class="fa-solid fa-desktop text-[#10B981]"></i>
+                  </div>
+                  ${students10.map(s => `
+                    <div class="py-1.5 px-1 flex items-center justify-between gap-1">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="font-mono text-[9.5px] text-slate-400">${s.num}</span>
+                        <span class="w-2 h-2 rounded-full ${s.dot} shrink-0"></span>
+                        <span class="truncate text-slate-700">${s.short}</span>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        ${s.stateHTML}
+                        <span class="font-mono text-[9.5px] text-slate-400">${s.time}</span>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
               </div>
             </div>
-          </div>
+          ` : ''}
         </div>
       `;
     } else if (curNav === 'progreso') {
+      // CAPTURAS 154452..154935: Mi progreso (Tablero de Clase de Lenguaje + Estado por unidad + Panel individual Valeria Sofía)
       const isValeriaPanel = st.progressStudentFilter === 'Escobar Mejía, Valeria Sofía';
       docCenterHTML = `
         <div class="max-w-5xl mx-auto space-y-4 pb-8">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-8 h-8 rounded-xl bg-[#65A30D] text-white flex items-center justify-center text-[9.5px] font-mono font-extrabold shrink-0">○=<br>×≡</div>
-              <h4 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Tablero de ${docClassTitle}</h4>
+              <h4 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Tablero de ${isMathDoc ? 'Clase de Matemática' : 'Clase de Lenguaje'}</h4>
               <select onchange="m5HandleSelectProgressStudent(this.value)"
-                      class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 cursor-pointer">
+                      class="px-3 py-1.5 rounded-xl border border-[#2563EB] bg-white text-xs font-bold text-[#1D4ED8] cursor-pointer">
                 <option value="Toda la clase" ${!isValeriaPanel ? 'selected' : ''}>Toda la clase</option>
                 ${students10.map(s => `<option value="${s.name}" ${st.progressStudentFilter === s.name ? 'selected' : ''}>${s.name}</option>`).join('')}
               </select>
@@ -955,35 +1057,110 @@ function renderM5MonitoringMetricsSimulator(container) {
           </div>
 
           ${isValeriaPanel ? `
+            <!-- Captura 154935.png: Panel individual exacto de Escobar Mejía, Valeria Sofía -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <div class="lg:col-span-4 p-5 rounded-2xl bg-white border border-slate-200 flex flex-col items-center justify-center text-center space-y-2">
-                <div class="w-14 h-14 rounded-full bg-[#2563EB] text-white font-extrabold text-sm flex items-center justify-center">Valeria</div>
-                <h5 class="text-sm font-extrabold text-slate-900">Escobar Mejía, Valeria Sofía</h5>
-                <div class="text-[11px] text-slate-400">Aprendizaje reciente: Repaso y anticipación</div>
+              <div class="lg:col-span-4 p-5 rounded-2xl bg-white border border-slate-200 flex flex-col items-center justify-between text-center space-y-3">
+                <div class="pt-2 space-y-2">
+                  <div class="w-16 h-16 rounded-full bg-[#1D4ED8] text-white font-extrabold text-sm flex items-center justify-center mx-auto">Valeria</div>
+                  <h5 class="text-base font-extrabold text-slate-900">Escobar Mejía, Valeria Sofía</h5>
+                </div>
+                <div class="w-full text-left space-y-1">
+                  <div class="text-[10.5px] font-bold text-slate-600">Aprendizaje reciente</div>
+                  <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+                    <div class="text-[9.5px] text-slate-400">Unidad 2. El mundo de la novela</div>
+                    <div class="text-xs font-extrabold text-slate-900">Repaso y anticipación</div>
+                  </div>
+                </div>
               </div>
-              <div class="lg:col-span-8 grid grid-cols-2 gap-3">
-                <div class="p-4 rounded-2xl bg-white border border-slate-200">
-                  <div class="text-[11px] font-bold text-slate-500">Clases completadas</div>
-                  <div class="text-2xl font-extrabold text-slate-900 mt-1">56.3<span class="text-xs">%</span></div>
-                  <div class="text-[10px] text-slate-400">49 de 87 actividades completadas</div>
+
+              <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
+                  <div class="text-xs font-extrabold text-slate-900">Clases completadas</div>
+                  <div class="text-[10px] text-slate-400">49 de 87 actividades de aprendizaje completadas</div>
+                  <div class="text-2xl font-extrabold text-slate-900 pt-2">56.3<span class="text-xs">%</span></div>
+                  <div class="text-[10px] text-slate-500 space-y-0.5">
+                    <div>■ Problemas - completados 33 en total</div>
+                    <div>■ Actividades - completadas 16 en total</div>
+                  </div>
                 </div>
-                <div class="p-4 rounded-2xl bg-white border border-slate-200">
-                  <div class="text-[11px] font-bold text-slate-500">Promedio de tasa de respuestas correctas</div>
-                  <div class="text-2xl font-extrabold text-rose-600 mt-1">57<span class="text-xs">%</span></div>
-                  <div class="text-[10px] text-rose-600 font-semibold">7 respuestas incorrectas en Repaso y anticipación</div>
+
+                <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-slate-900">Promedio de tasa de respuestas correctas</span>
+                    <span class="text-xl font-extrabold text-slate-900">57<span class="text-xs">%</span></span>
+                  </div>
+                  <div class="text-[10px] text-slate-400">Tasa promedio de respuestas correctas de 7 unidades de lección estudiadas</div>
+                  <div class="w-full h-3 rounded bg-slate-100 overflow-hidden flex">
+                    <div class="bg-emerald-300 h-full" style="width:60%"></div>
+                    <div class="bg-rose-300 h-full" style="width:40%"></div>
+                  </div>
+                  <div class="text-[10px] text-slate-500">■ Correctas 20 &nbsp; ■ Incorrectas 13</div>
                 </div>
-                <div class="col-span-2 p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
-                  <div class="text-xs font-extrabold text-slate-900">Estado de logro de conocimiento (Tasa de adquisición: 25%)</div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                    <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 flex justify-between font-bold text-emerald-900"><span>✓ Construcción - Texto instructivo</span><span>Adquirido</span></div>
-                    <div class="p-2 rounded-lg bg-rose-50 border border-rose-200 flex justify-between font-bold text-rose-800"><span>× Las tablas de doble entrada</span><span>Requiere refuerzo</span></div>
+
+                <div class="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-extrabold text-slate-900">Tasa de finalización de preguntas</div>
+                    <div class="text-[10px] text-slate-400">33 de 57 problemas completados</div>
+                  </div>
+                  <span class="text-xl font-extrabold text-slate-900">58<span class="text-xs">%</span></span>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-extrabold text-slate-900">Tasa de finalización de actividades</div>
+                    <div class="text-[10px] text-slate-400">16 completadas de un total de 30 actividades</div>
+                  </div>
+                  <span class="text-xl font-extrabold text-slate-900">53<span class="text-xs">%</span></span>
+                </div>
+              </div>
+
+              <!-- Estado de logro de conocimiento (Captura 154935.png) -->
+              <div class="lg:col-span-12 space-y-3">
+                <h5 class="text-base font-extrabold text-slate-900">Estado de logro de conocimiento</h5>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-1">
+                    <div class="text-xs font-extrabold text-slate-900">Tasa de adquisición</div>
+                    <div class="text-[10px] text-slate-400">De un total de 4 conocimientos, 1 adquiridos</div>
+                    <div class="text-2xl font-extrabold text-slate-900 pt-2">25<span class="text-xs">%</span></div>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
+                    <div class="text-xs font-extrabold text-slate-900">Lista de conocimientos</div>
+                    <div class="px-3 py-1.5 rounded-full bg-[#16A34A] text-white text-[10.5px] font-bold flex items-center justify-between">
+                      <span class="truncate">Construcción - Producto: Un texto...</span>
+                      <span>2026-09-21</span>
+                    </div>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-1.5 text-[10.5px]">
+                    <div class="text-xs font-extrabold text-slate-900">Lista por Fecha de aprendizaje</div>
+                    <div class="px-2.5 py-1 rounded-full bg-rose-500 text-white font-bold flex justify-between"><span>Lectura - Personajes y ambiente</span><span>2026-10-02</span></div>
+                    <div class="px-2.5 py-1 rounded-full bg-rose-500 text-white font-bold flex justify-between"><span>Las tablas de doble entrada</span><span>2026-09-28</span></div>
+                    <div class="px-2.5 py-1 rounded-full bg-[#16A34A] text-white font-bold flex justify-between"><span>Construcción - Producto: Un te...</span><span>2026-09-21</span></div>
                   </div>
                 </div>
               </div>
             </div>
           ` : `
+            <!-- Capturas 154452..154829: Tablero Toda la clase -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <div class="lg:col-span-6 p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
+              <div class="lg:col-span-4 space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200">
+                    <div class="text-[11px] font-bold text-slate-600">No. de estudiantes</div>
+                    <div class="text-2xl font-extrabold text-slate-900 mt-3">10<span class="text-[11px] font-normal text-slate-500 ml-1">Estudiante(s)</span></div>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200">
+                    <div class="text-[11px] font-bold text-slate-600">Aciertos promedio de la clase</div>
+                    <div class="text-2xl font-extrabold text-slate-900 mt-1">76.8<span class="text-xs">%</span></div>
+                  </div>
+                </div>
+                <div class="p-4 rounded-2xl bg-white border border-slate-200">
+                  <div class="text-[11px] font-bold text-slate-600">Tasa de progreso de la clase</div>
+                  <div class="text-2xl font-extrabold text-slate-900 mt-1">50<span class="text-xs">%</span></div>
+                  <div class="text-[10px] text-slate-400">Total 4 clases, 2 clases completadas</div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-8 p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
                 <div class="text-xs font-extrabold text-slate-900">Progreso de los estudiantes</div>
                 <div class="relative h-52 border border-slate-200 ml-7 bg-white">
                   <span class="absolute -left-7 top-0 text-[9px] text-slate-400">100%</span>
@@ -993,24 +1170,84 @@ function renderM5MonitoringMetricsSimulator(container) {
                     <div onclick="m5HandleSelectProgressStudent('${s.name}')" title="${s.name} (Aciertos: ${s.acc})"
                          class="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 hover:z-30" style="left:${s.x}%; top:${s.y}%;">
                       <div class="w-4 h-4 rounded-full transition ${s.id === 'escobar' ? 'bg-rose-400/50 border-2 border-rose-500' : 'bg-amber-300/40 border-2 border-amber-400'} group-hover:scale-125"></div>
-                      <div style="background-color:#FFFFFF;" class="hidden group-hover:block absolute left-4 top-0 z-40 w-48 p-2 rounded-xl bg-white border border-slate-200 shadow-lg text-[10px]">
+                      <div style="background-color:#FFFFFF;" class="hidden group-hover:block absolute left-4 top-0 z-40 w-52 p-2.5 rounded-xl bg-white border border-slate-200 shadow-lg text-[10px]">
                         <div class="font-bold text-slate-900">${s.name}</div>
-                        <div class="text-slate-500">Tasa de aciertos: <strong>${s.acc}</strong></div>
+                        <div class="text-slate-500 mt-0.5">Aciertos <strong>${s.acc}</strong> · Clases completadas <strong>${s.fin}</strong></div>
                       </div>
                     </div>
                   `).join('')}
                 </div>
               </div>
+            </div>
 
-              <div class="lg:col-span-6 p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
+            <!-- Estado de aprendizaje por unidad (Capturas 154520 & 154654) -->
+            <div class="space-y-3">
+              <h4 class="text-base font-extrabold text-slate-900">Estado de aprendizaje por unidad</h4>
+              <div class="rounded-2xl bg-white border border-slate-200 overflow-hidden">
+                <div onclick="m5IsolatedState.lesson2Open=!m5IsolatedState.lesson2Open; rerenderM5()"
+                     class="px-4 py-3.5 flex items-center justify-between cursor-pointer hover:bg-slate-50">
+                  <div class="flex items-center gap-2 text-xs font-extrabold text-slate-900">
+                    <i class="fa-solid fa-chevron-${st.lesson2Open ? 'down' : 'right'} text-[10px] text-slate-400"></i>
+                    <span class="text-purple-500"><i class="fa-solid fa-cube"></i></span>
+                    <span>(2) Las tablas de doble entrada</span>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10.5px] font-bold">En público</span>
+                </div>
+                ${st.lesson2Open ? `
+                  <div class="p-4 border-t border-slate-100 space-y-3 bg-[#FBFBFD]">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                      <div class="text-xs font-extrabold text-slate-900"><i class="fa-solid fa-layer-group text-slate-500 mr-1.5"></i>Repaso y anticipación</div>
+                      <div class="flex items-center gap-2 text-[10.5px]">
+                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">Tasa de finalización 72.2%</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">Tasa promedio de respuestas correctas 75.7%</span>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3 bg-white rounded-xl border border-slate-200 p-3 text-xs">
+                      <div>
+                        <div class="text-[10px] text-slate-400">Composición de la unidad de clase</div>
+                        <div class="text-lg font-extrabold text-slate-900 mt-1">18 <span class="text-[11px] font-normal text-slate-500">Aprendizajes</span></div>
+                      </div>
+                      <div>
+                        <div class="text-[10px] text-slate-400">Tasa de finalización de clase</div>
+                        <div class="text-lg font-extrabold text-slate-900 mt-1">72.2<span class="text-xs">%</span></div>
+                      </div>
+                      <div>
+                        <div class="text-[10px] text-slate-400">Aciertos promedio de la clase</div>
+                        <div class="text-lg font-extrabold text-slate-900 mt-1">75.7<span class="text-xs">%</span></div>
+                      </div>
+                    </div>
+                    <div class="space-y-1.5">
+                      <div class="text-xs font-extrabold text-slate-900">Comentarios del profesor asistente de IA</div>
+                      <div class="p-4 rounded-xl bg-white border border-[#C084FC] flex items-start gap-3 text-xs text-slate-800 leading-relaxed">
+                        <span class="w-9 h-9 rounded-full bg-gradient-to-br from-[#A855F7] to-[#3B82F6] text-white flex items-center justify-center text-sm shrink-0 mt-0.5"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                        <div class="space-y-2.5">
+                          <p>De 10 estudiantes en total, 3 han completado la tarea. Según la tasa de aciertos, se clasificaron en tres grupos: 6 en el grupo avanzado, 4 en el intermedio y 0 en el inicial. Según el desempeño de cada estudiante, se puede enviar contenido de aprendizaje personalizado.</p>
+                          <button type="button" onclick="m5IsolatedState.aiModalOpen=true; rerenderM5()"
+                                  class="px-3.5 py-2 rounded-lg bg-[#3B82F6] hover:bg-blue-600 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-2xs cursor-pointer">
+                            <span class="px-1 py-0.2 rounded bg-white/20 text-[9.5px] font-extrabold">AI</span>
+                            <span>Enviar aprendizaje personalizado</span>
+                            <i class="fa-regular fa-paper-plane text-[10px]"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Ver el estado de aprendizaje en detalle (Captura 154654.png) -->
+            <div class="space-y-3">
+              <h4 class="text-base font-extrabold text-slate-900">Ver el estado de aprendizaje en detalle</h4>
+              <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
                 <div class="text-xs font-extrabold text-slate-900">Registro de aprendizaje por estudiante</div>
                 <table class="w-full text-left text-[11px]">
                   <thead>
                     <tr class="border-b border-slate-200 text-slate-400 text-[10px]">
                       <th class="py-1.5">#</th>
                       <th class="py-1.5">Nombre</th>
-                      <th class="py-1.5 text-right">Finalización</th>
-                      <th class="py-1.5 text-right">Aciertos</th>
+                      <th class="py-1.5 text-right">Tasa de finalización</th>
+                      <th class="py-1.5 text-right">Tasa de aciertos</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
@@ -1024,41 +1261,6 @@ function renderM5MonitoringMetricsSimulator(container) {
                     `).join('')}
                   </tbody>
                 </table>
-              </div>
-            </div>
-
-            <div class="space-y-3">
-              <h4 class="text-base font-extrabold text-slate-900">Estado de aprendizaje por unidad</h4>
-              <div class="rounded-2xl bg-white border border-slate-200 overflow-hidden">
-                <div onclick="m5IsolatedState.lesson2Open=!m5IsolatedState.lesson2Open; rerenderM5()"
-                     class="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-slate-50">
-                  <div class="flex items-center gap-2 text-xs font-extrabold text-slate-900">
-                    <i class="fa-solid fa-chevron-${st.lesson2Open ? 'down' : 'right'} text-[10px] text-slate-400"></i>
-                    <span class="text-purple-500"><i class="fa-solid fa-cube"></i></span>
-                    <span>${isMathDoc ? '(2) 2.8.2.2 Conozcamos el litro como unidad de medida' : '(2) Las tablas de doble entrada'}</span>
-                  </div>
-                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10.5px] font-bold">En público</span>
-                </div>
-                ${st.lesson2Open ? `
-                  <div class="p-4 border-t border-slate-100 space-y-3 bg-[#FBFBFD]">
-                    <div class="flex items-center justify-between flex-wrap gap-2">
-                      <div class="text-xs font-extrabold text-slate-900"><i class="fa-solid fa-layer-group text-slate-500 mr-1.5"></i>Repaso y anticipación</div>
-                      <div class="text-[11px] text-slate-500">Tasa de finalización <strong>72.2%</strong> · Respuestas correctas <strong>75.7%</strong></div>
-                    </div>
-                    <div class="p-4 rounded-xl bg-white border border-[#C084FC] flex items-start gap-3 text-xs text-slate-800 leading-relaxed">
-                      <span class="w-9 h-9 rounded-full bg-gradient-to-br from-[#A855F7] to-[#3B82F6] text-white flex items-center justify-center text-sm shrink-0 mt-0.5"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
-                      <div class="space-y-2">
-                        <p>De 10 estudiantes en total, 3 han completado la tarea. Según la tasa de aciertos, se clasificaron en tres grupos: 6 en el grupo avanzado, 4 en el intermedio y 0 en el inicial. Según el desempeño de cada estudiante, se puede enviar contenido de aprendizaje personalizado.</p>
-                        <button type="button" onclick="m5IsolatedState.aiModalOpen=true; rerenderM5()"
-                                class="px-3.5 py-2 rounded-lg bg-[#3B82F6] hover:bg-blue-600 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-2xs cursor-pointer">
-                          <span class="px-1 py-0.2 rounded bg-white/20 text-[9.5px] font-extrabold">AI</span>
-                          <span>Enviar aprendizaje personalizado</span>
-                          <i class="fa-regular fa-paper-plane text-[10px]"></i>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ` : ''}
               </div>
             </div>
           `}
@@ -1078,12 +1280,12 @@ function renderM5MonitoringMetricsSimulator(container) {
           <div class="p-5 overflow-y-auto custom-scroll space-y-3.5 text-xs">
             <div class="rounded-xl border border-slate-200/90 bg-white overflow-hidden">
               <div class="px-4 py-2.5 bg-[#F8F9FA] border-b border-slate-200/80 font-bold text-slate-800">
-                <i class="fa-solid fa-users text-slate-500 mr-2"></i>Objetivo de aprendizaje · Grupo Básico / Intermedio
+                <i class="fa-solid fa-users text-slate-500 mr-2"></i>Objetivo de aprendizaje · Grupo Intermedio / Básico
               </div>
               <div class="divide-y divide-slate-100">
                 <div class="px-4 py-2 flex items-center justify-between">
                   <span class="font-semibold text-slate-900">Escobar Mejía, Valeria Sofía</span>
-                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-medium">Repaso (42.0%)</span>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-medium">Repaso (56.3%)</span>
                 </div>
                 <div class="px-4 py-2 flex items-center justify-between">
                   <span class="font-semibold text-slate-900">Hernández Aguilar, Carlos</span>
@@ -1129,7 +1331,6 @@ function renderM5MonitoringMetricsSimulator(container) {
       </div>
     ` : '';
 
-    // Captura 3 (152024.jpg): Modal "¿Deseas activar el Modo Clase?" con botones "Cancelar" y "Activar Modo Clase"
     const confirmModeModalHTML = st.confirmModalOpen ? `
       <div class="absolute inset-0 bg-slate-950/55 z-40 flex items-center justify-center p-4">
         <div style="background-color:#FFFFFF;" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
@@ -1239,7 +1440,7 @@ function renderM5MonitoringMetricsSimulator(container) {
 
     if (isSplitNow) {
       const docLeftInner = `
-        ${renderDualPaneBrowserAddressBarHTML('global-aidt-base.vercel.app/#/classroom/c-04/progress', false)}
+        ${renderDualPaneBrowserAddressBarHTML('global-aidt-base.vercel.app/#/classroom/c-04/dashboard', false)}
         ${teacherShellHTML}
       `;
       viewportHTML = window.AIDT_SCENES.splitViewport(docLeftInner, renderM5StudentPaneInner());
@@ -1508,7 +1709,7 @@ function m5HandleSubmitAiPersonalized() {
   st.splitAfterAiSend = true;
   st.stuAuthStep = 4;
   st.stuClassId = st.activeClassId;
-  st.stuView = 'tareas';
+  st.stuView = 'lista_clases';
   rerenderM5();
 }
 
