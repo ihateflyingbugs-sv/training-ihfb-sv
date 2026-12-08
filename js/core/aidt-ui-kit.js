@@ -2263,7 +2263,11 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                     <div class="space-y-1.5">
                       <label class="block font-bold text-slate-900">Período</label>
                       <div class="flex items-center gap-3 flex-wrap">
-                        <input type="date" value="${m2SimState.aiTaskStartDate}" onchange="m2SimState.aiTaskStartDate=this.value" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-mono">
+                        <input type="date" value="${m2SimState.aiTaskStartDate}" onchange="m2SimState.aiTaskStartDate=this.value; m2SimState.aiDateChangedByUser=true; rerenderActiveClassroomSim()" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-mono">
+                        ${!m2SimState.aiTaskNoEndDate ? `
+                          <span class="text-slate-400">~</span>
+                          <input type="date" value="${m2SimState.aiTaskEndDate || ''}" onchange="m2SimState.aiTaskEndDate=this.value; m2SimState.aiDateChangedByUser=true; rerenderActiveClassroomSim()" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-mono">
+                        ` : ''}
                         <label class="flex items-center gap-2 cursor-pointer text-slate-700 font-medium">
                           <input type="checkbox" ${m2SimState.aiTaskNoEndDate ? 'checked' : ''} onchange="m2SimState.aiTaskNoEndDate=this.checked; rerenderActiveClassroomSim()" class="accent-[#2563EB]">
                           <span>Sin fecha de finalización</span>
@@ -4260,6 +4264,8 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       m2SimState.aiConfigDetailsOpen = false;
       m2SimState.aiTaskTitle = '[Refuerzo] Aprendizaje personalizado';
       m2SimState.aiTaskStartDate = '2026-11-29';
+      m2SimState.aiTaskEndDate = '';
+      m2SimState.aiDateChangedByUser = false;
       m2SimState.aiTaskNoEndDate = true;
       if (studentId) {
         const mapById = {
@@ -4284,11 +4290,15 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
     function submitM2AiPersonalizedTask() {
       const targetStu = m2SimState.aiModalTargetStudent;
       if (targetStu && (targetStu.progAcc === '100%' || targetStu.progAcc === '100')) return;
+      if (window.__aidtModuleHooks[currentSelectedModuleId]?.validateBeforeAiSubmit) {
+        if (!window.__aidtModuleHooks[currentSelectedModuleId].validateBeforeAiSubmit()) return;
+      }
 
       const title = (m2SimState.aiTaskTitle || '[Refuerzo] Aprendizaje personalizado').trim();
+      const endVal = (m2SimState.aiTaskEndDate || '').trim();
       const periodStr = m2SimState.aiTaskNoEndDate
         ? `${m2SimState.aiTaskStartDate || '2026-11-29'} ~`
-        : `${m2SimState.aiTaskStartDate || '2026-11-29'} a 2026-12-06`;
+        : (endVal ? `${m2SimState.aiTaskStartDate || '2026-11-29'} a ${endVal}` : `${m2SimState.aiTaskStartDate || '2026-11-29'}`);
       m2SimState.extraCreatedTasks.unshift({
         id: 'ai_' + Date.now(),
         isAssignedAiTask: true,
@@ -5492,92 +5502,90 @@ function renderSharedStudentRightPaneHTML() {
           </svg>
         `;
 
+        const renderStuLessonRow = (ls) => `
+          <div onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onStudentSelectLesson && !window.__aidtModuleHooks[currentSelectedModuleId].onStudentSelectLesson(${ls.n})) return; m3SimState.stuLessonNum=${ls.n}; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; rerenderActiveClassroomSim()"
+               class="p-4 border-t border-slate-100 hover:bg-blue-50/40 flex items-center justify-between gap-3 cursor-pointer transition">
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded bg-purple-100 text-purple-600 flex items-center justify-center text-[9px] shrink-0"><i class="fa-solid fa-cube"></i></span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] text-[10px] font-bold">
+                  <i class="fa-solid fa-lock-open text-[8.5px]"></i>
+                  <span>En público</span>
+                </span>
+              </div>
+              <div class="text-xs sm:text-sm font-extrabold text-slate-900 hover:text-[#2563EB] truncate">${ls.t}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="w-14 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${ls.pct}"></div></div>
+              <span class="font-mono text-[10.5px] text-slate-400">${ls.pct}</span>
+            </div>
+          </div>
+        `;
+
         mainStuBody = `
           <div class="flex flex-1 overflow-hidden">
             ${stuSidebar}
             <div id="m3StudentRightScrollArea" class="flex-1 flex flex-col bg-[#FBFBFD] overflow-y-auto custom-scroll">
               ${topBar('Espacio de clase / <strong class="text-slate-800">Lista de clases regulares</strong>')}
-              <div class="p-4 sm:p-5 space-y-4">
-                <div class="flex items-start justify-between gap-3">
-                  <div>
-                    <span class="px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] text-[10px] font-bold">Clase</span>
-                    <h4 class="text-lg font-extrabold text-slate-900 mt-1">${stuClassName}</h4>
-                    <div class="text-[11px] text-slate-400">Sin introducción de clase</div>
-                  </div>
-                  <div class="w-28 h-16 rounded-xl border border-slate-200 bg-white flex items-center justify-center shrink-0 overflow-hidden">
-                    ${m2SimState.classCoverPreviewDataUrl
-                      ? `<img src="${m2SimState.classCoverPreviewDataUrl}" alt="Portada" class="w-full h-full object-cover">`
-                      : bookPencilGraphic}
-                  </div>
-                </div>
-
-                ${u1Lessons.length > 0 ? `
-                  <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 text-xs overflow-hidden">
-                    <button type="button" onclick="m3SimState.stuUnit1Open=!${u1Open}; rerenderActiveClassroomSim()"
-                            class="w-full p-3 bg-slate-50/70 hover:bg-slate-100/70 flex items-center justify-between text-left transition cursor-pointer">
-                      <div>
-                        <div class="text-[10px] text-slate-400">📖 01</div>
-                        <div class="font-extrabold text-slate-900">Repaso</div>
-                      </div>
-                      <i class="fa-solid fa-chevron-${u1Open ? 'up' : 'down'} text-slate-400 text-[10px]"></i>
-                    </button>
-                    ${u1Open ? u1Lessons.map(ls => `
-                      <div onclick="m3SimState.stuLessonNum=${ls.n}; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; rerenderActiveClassroomSim()"
-                           class="p-3 hover:bg-blue-50/50 flex items-center justify-between gap-3 cursor-pointer transition">
-                        <div class="space-y-1 min-w-0">
-                          <div class="flex items-center gap-1.5">
-                            <span class="w-4 h-4 rounded bg-purple-100 text-purple-600 flex items-center justify-center text-[9px]"><i class="fa-solid fa-cube"></i></span>
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] text-[9.5px] font-bold"><i class="fa-solid fa-lock-open text-[8px]"></i>En público</span>
-                          </div>
-                          <div class="font-bold text-slate-900 hover:text-[#2563EB] truncate">${ls.t}</div>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                          <div class="w-12 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${ls.pct}"></div></div>
-                          <span class="font-mono text-[10px] text-slate-400">${ls.pct}</span>
-                        </div>
-                      </div>
-                    `).join('') : ''}
-                  </div>
-                ` : ''}
-
-                ${u2Lessons.length > 0 ? `
-                  <div class="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 text-xs overflow-hidden">
-                    <button type="button" onclick="m3SimState.stuUnit2Open=!${u2Open}; rerenderActiveClassroomSim()"
-                            class="w-full p-3 bg-slate-50/70 hover:bg-slate-100/70 flex items-center justify-between text-left transition cursor-pointer">
-                      <div>
-                        <div class="text-[10px] text-slate-400">📖 02</div>
-                        <div class="font-extrabold text-slate-900">${u2Title}</div>
-                      </div>
-                      <i class="fa-solid fa-chevron-${u2Open ? 'up' : 'down'} text-slate-400 text-[10px]"></i>
-                    </button>
-                    ${u2Open ? u2Lessons.map(ls => `
-                      <div onclick="m3SimState.stuLessonNum=${ls.n}; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; rerenderActiveClassroomSim()"
-                           class="p-3 hover:bg-blue-50/50 flex items-center justify-between gap-3 cursor-pointer transition">
-                        <div class="space-y-1 min-w-0">
-                          <div class="flex items-center gap-1.5">
-                            <span class="w-4 h-4 rounded bg-purple-100 text-purple-600 flex items-center justify-center text-[9px]"><i class="fa-solid fa-cube"></i></span>
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] text-[9.5px] font-bold"><i class="fa-solid fa-lock-open text-[8px]"></i>En público</span>
-                          </div>
-                          <div class="font-bold text-slate-900 hover:text-[#2563EB] truncate">${ls.t}</div>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                          <div class="w-12 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${ls.pct}"></div></div>
-                          <span class="font-mono text-[10px] text-slate-400">${ls.pct}</span>
-                        </div>
-                      </div>
-                    `).join('') : ''}
-                  </div>
-                ` : ''}
-
-                ${(u1Lessons.length === 0 && u2Lessons.length === 0) ? `
-                  <div class="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2">
-                    <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-sm">
-                      <i class="fa-solid fa-lock"></i>
+              <div class="p-4 sm:p-6 space-y-5">
+                <div class="max-w-3xl mx-auto space-y-5">
+                  <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                    <div class="space-y-1.5">
+                      <span class="inline-block px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] text-[10px] font-bold">Clase</span>
+                      <h4 class="text-xl font-extrabold text-slate-900">${stuClassName}</h4>
+                      <div class="text-xs text-slate-400">Sin introducción de clase</div>
                     </div>
-                    <div class="text-xs font-bold text-slate-700">No hay clases públicas disponibles</div>
-                    <div class="text-[11px] text-slate-400">Cuando el docente publique una clase en «En público», aparecerá aquí automáticamente.</div>
+                    <div class="w-44 h-24 rounded-2xl border border-slate-200 bg-white flex flex-col items-center justify-center text-center p-2 shrink-0 overflow-hidden shadow-2xs">
+                      ${m2SimState.classCoverPreviewDataUrl
+                        ? `<img src="${m2SimState.classCoverPreviewDataUrl}" alt="Portada" class="w-full h-full object-cover rounded-xl">`
+                        : bookPencilGraphic}
+                    </div>
                   </div>
-                ` : ''}
+
+                  ${u1Lessons.length > 0 ? `
+                    <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
+                      <button type="button" onclick="m3SimState.stuUnit1Open=!${u1Open}; rerenderActiveClassroomSim()"
+                              class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50/70 transition cursor-pointer">
+                        <div>
+                          <div class="text-[11px] text-slate-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-book-open text-slate-400"></i>
+                            <span>01</span>
+                          </div>
+                          <div class="text-sm font-extrabold text-slate-900 mt-1">Repaso</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-${u1Open ? 'up' : 'down'} text-slate-400 text-xs"></i>
+                      </button>
+                      ${u1Open ? u1Lessons.map(renderStuLessonRow).join('') : ''}
+                    </div>
+                  ` : ''}
+
+                  ${u2Lessons.length > 0 ? `
+                    <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
+                      <button type="button" onclick="m3SimState.stuUnit2Open=!${u2Open}; rerenderActiveClassroomSim()"
+                              class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50/70 transition cursor-pointer">
+                        <div>
+                          <div class="text-[11px] text-slate-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-book-open text-slate-400"></i>
+                            <span>02</span>
+                          </div>
+                          <div class="text-sm font-extrabold text-slate-900 mt-1">${u2Title}</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-${u2Open ? 'up' : 'down'} text-slate-400 text-xs"></i>
+                      </button>
+                      ${u2Open ? u2Lessons.map(renderStuLessonRow).join('') : ''}
+                    </div>
+                  ` : ''}
+
+                  ${(u1Lessons.length === 0 && u2Lessons.length === 0) ? `
+                    <div class="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2">
+                      <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-lock"></i>
+                      </div>
+                      <div class="text-xs font-bold text-slate-700">No hay clases públicas disponibles</div>
+                      <div class="text-[11px] text-slate-400">Cuando el docente publique una clase en «En público», aparecerá aquí automáticamente.</div>
+                    </div>
+                  ` : ''}
+                </div>
               </div>
             </div>
           </div>
@@ -5670,7 +5678,7 @@ function renderSharedStudentRightPaneHTML() {
                     ${m3SimState.stuLessonSwitcherOpen ? `
                       <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-7 z-50 w-56 bg-white rounded-xl border border-slate-200 shadow-2xl p-1.5 space-y-1 text-xs">
                         ${allLessonsForClass.map(item => `
-                          <button type="button" onclick="m3SimState.stuLessonNum=${item.n}; m3SimState.stuSlideIdx=1; m3SimState.stuLessonSwitcherOpen=false; rerenderActiveClassroomSim()"
+                          <button type="button" onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onStudentSelectLesson && !window.__aidtModuleHooks[currentSelectedModuleId].onStudentSelectLesson(${item.n})){m3SimState.stuLessonSwitcherOpen=false; rerenderActiveClassroomSim(); return;} m3SimState.stuLessonNum=${item.n}; m3SimState.stuSlideIdx=1; m3SimState.stuLessonSwitcherOpen=false; rerenderActiveClassroomSim()"
                                   class="w-full px-2.5 py-2 rounded-lg text-left transition cursor-pointer ${item.n===curLessonObj.n ? 'bg-blue-50 text-[#2563EB] font-extrabold' : 'hover:bg-slate-50 text-slate-700 font-semibold'}">
                             <div class="text-[9.5px] text-slate-400">${item.unit}</div>
                             <div class="truncate">${item.title}</div>
@@ -6361,7 +6369,7 @@ function renderSharedStudentRightPaneHTML() {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   ${allStuTaskCards.map(tk => `
                     <div onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onStudentTaskClick){if(!window.__aidtModuleHooks[currentSelectedModuleId].onStudentTaskClick(${!!tk.isAssignedAiTask}, '${tk.assignedDate || ''}')) return;} m3SimState.stuLessonNum=2; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; rerenderActiveClassroomSim()"
-                         class="p-4 rounded-2xl bg-white ${tk.isAssignedAiTask ? 'border-2 border-[#EC4899] bg-pink-50/20' : 'border border-slate-200'} hover:border-[#EC4899] cursor-pointer space-y-3 shadow-2xs transition">
+                         class="p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-400 cursor-pointer space-y-3 shadow-2xs transition">
                       <div class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-xl bg-[#EC4899] text-white flex items-center justify-center text-xs shadow-2xs"><i class="fa-solid fa-file-lines"></i></span>
                         <span class="w-8 h-8 rounded-full font-mono text-[10px] font-extrabold border-2 ${tk.pct > 0 ? 'border-[#F59E0B] text-[#D97706]' : 'border-slate-200 text-slate-400'} flex items-center justify-center">${tk.pct}%</span>
