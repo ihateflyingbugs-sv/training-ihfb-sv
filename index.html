@@ -1198,25 +1198,27 @@
           </div>
 
           <!-- Progressive Step-by-Step Instructions with Live Checkmarks (Scrolls upward automatically so active step is never hidden) -->
-          <div class="p-3 rounded-xl bg-white/[0.05] border border-white/10 space-y-2">
+          <div class="p-3 rounded-xl bg-white/[0.05] border border-white/10 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-[10px] font-bold uppercase tracking-widest text-[#60A5FA]">Indicaciones Paso a Paso</span>
               <span id="studioStepCountBadge" class="font-mono text-[10px] font-bold text-slate-400">0/0</span>
             </div>
-            <div id="studioProgressiveChecklist" class="space-y-1.5 max-h-[215px] overflow-y-auto custom-scroll pr-1"></div>
+            <div id="studioProgressiveChecklist" class="space-y-2 max-h-[260px] overflow-y-auto custom-scroll pr-1"></div>
           </div>
 
-          <!-- Live Mistake / Feedback Alert inside Left Rail (Appears right below active step when error occurs so it is never cut off) -->
-          <div id="simMistakeBanner" class="hidden p-3 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-100 text-xs space-y-1">
-            <div class="font-extrabold text-rose-300 flex items-center gap-1.5">
-              <i class="fa-solid fa-circle-exclamation"></i>
-              <span>Revisa tu acción</span>
+          <!-- Reserved fixed-space slot for Revisión de acción so layout never jumps -->
+          <div class="min-h-[82px] flex flex-col justify-start">
+            <div id="simMistakeBanner" class="hidden p-3 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-100 text-xs space-y-1">
+              <div class="font-extrabold text-rose-300 flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>Revisa tu acción</span>
+              </div>
+              <p id="simMistakeText" class="leading-relaxed text-[11.5px]"></p>
             </div>
-            <p id="simMistakeText" class="leading-relaxed text-[11.5px]"></p>
           </div>
 
-          <!-- Live Progress Bar inside Left Rail -->
-          <div class="p-3 rounded-xl bg-white/[0.05] border border-white/10 space-y-1.5">
+          <!-- Live Progress Bar inside Left Rail (spaced cleanly below) -->
+          <div class="p-3 rounded-xl bg-white/[0.05] border border-white/10 space-y-1.5 mt-2">
             <div class="flex items-center justify-between text-xs">
               <span class="text-slate-300 font-semibold">Progreso Práctica</span>
               <span id="simLivePctText" class="font-mono text-sm font-extrabold text-[#34D399]">0%</span>
