@@ -31,6 +31,23 @@
     }
 
     function renderDualPaneBrowserAddressBarHTML(urlStr, isStudent) {
+      const isGoogleNewTab = urlStr === 'chrome://newtab';
+      if (isGoogleNewTab) {
+        return `
+          <div class="px-2.5 py-1.5 bg-[#F1F3F4] border-b border-slate-200 flex items-center gap-2 shrink-0 select-none">
+            <div class="flex items-center gap-1.5 text-slate-400 text-[10px] shrink-0">
+              <i class="fa-solid fa-arrow-left"></i>
+              <i class="fa-solid fa-arrow-right"></i>
+              <i class="fa-solid fa-rotate-right text-slate-600"></i>
+            </div>
+            <div class="flex-1 bg-white border border-slate-200 rounded-full px-3 py-0.5 text-[10.5px] text-slate-400 flex items-center gap-2 truncate shadow-2xs">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+              <span class="truncate">Pregúntale a Google o escribe una URL</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#1A73E8] text-white text-[10px] font-bold shrink-0">Ir</span>
+          </div>
+        `;
+      }
       return `
         <div class="px-2.5 py-1.5 bg-[#E8EAED] border-b border-slate-300 flex items-center gap-2 shrink-0 select-none">
           <div class="flex items-center gap-1.5 text-slate-500 text-[10px] shrink-0">
@@ -465,7 +482,51 @@
       return rawItems;
     }
 
-function renderLeftRailProgressiveChecklist(modId) {
+function formatInstructionVisualHTML(rawText) {
+      const txt = String(rawText || '').trim();
+      const lower = txt.toLowerCase();
+      let roleBadge = '';
+      if (lower.includes('finalizar práctica')) {
+        roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9.5px] font-bold uppercase tracking-wider"><i class="fa-solid fa-flag-checkered text-[8.5px]"></i>Cierre</span>';
+      } else if (lower.includes('vista de estudiante') || lower.includes('navegador del estudiante') || lower.includes('navegador de la vista de estudiante')) {
+        roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9.5px] font-bold uppercase tracking-wider"><i class="fa-solid fa-user-graduate text-[8.5px]"></i>Vista de estudiante</span>';
+      } else {
+        roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[9.5px] font-bold uppercase tracking-wider"><i class="fa-solid fa-chalkboard-user text-[8.5px]"></i>Vista de docente</span>';
+      }
+
+      const highlightTerms = (s) => s
+        .replace(/(«[^»]+»|“[^”]+”|"[^"]+")/g, '<strong class="text-white font-extrabold underline decoration-[#60A5FA]/70 underline-offset-2">$1</strong>');
+
+      const parts = txt
+        .split(/(?<=\.)\s+|\n+/)
+        .map(p => p.trim())
+        .filter(Boolean);
+
+      if (parts.length > 1) {
+        return `
+          <div class="space-y-2 flex-1 min-w-0">
+            <div>${roleBadge}</div>
+            <ul class="space-y-1.5 text-[11.5px] text-slate-100 font-medium leading-snug">
+              ${parts.map(p => `
+                <li class="flex items-start gap-1.5">
+                  <span class="text-[#60A5FA] font-extrabold mt-0.5">•</span>
+                  <span>${highlightTerms(p)}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-1.5 flex-1 min-w-0">
+          <div>${roleBadge}</div>
+          <div class="text-[12px] text-slate-100 font-medium leading-relaxed">${highlightTerms(txt)}</div>
+        </div>
+      `;
+    }
+
+    function renderLeftRailProgressiveChecklist(modId) {
       const box = document.getElementById('studioProgressiveChecklist');
       const countEl = document.getElementById('studioStepCountBadge');
       if (!box) return;
@@ -488,11 +549,11 @@ function renderLeftRailProgressiveChecklist(modId) {
         if (!activeShown) {
           activeShown = true;
           return `
-            <div id="studioActiveStepCard" class="p-3 rounded-xl bg-[#1A64FF]/25 border-2 border-[#60A5FA] flex items-start gap-2.5 text-xs shadow-md sticky bottom-0 backdrop-blur-md">
-              <span class="w-5 h-5 rounded-full bg-[#1A64FF] text-white font-mono text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+            <div id="studioActiveStepCard" class="p-3 rounded-xl bg-[#0F254A]/95 border-2 border-[#60A5FA] flex items-start gap-2.5 text-xs shadow-lg sticky bottom-0 backdrop-blur-md">
+              <span class="w-5 h-5 rounded-full bg-[#1A64FF] text-white font-mono text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
                 ${idx + 1}
               </span>
-              <span class="text-white font-bold leading-relaxed">${it.text}</span>
+              ${formatInstructionVisualHTML(it.text)}
             </div>
           `;
         }
