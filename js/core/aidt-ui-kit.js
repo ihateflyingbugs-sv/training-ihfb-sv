@@ -5175,33 +5175,9 @@ function renderSharedStudentRightPaneHTML() {
           </div>
         `;
       }
-      // Student 2-Step Login Flow (1: AIDT Login with Mascots -> 2: Google Institutional Account Chooser)
+      // Student 2-Step Login Flow (1: Complete AIDT Login -> 2: Google Institutional Account Chooser)
       if (m3SimState.stuLoggedOut || m3SimState.stuAuthStep === 1) {
-        return `
-          <div class="grid grid-cols-1 lg:grid-cols-2 flex-1 min-h-full bg-white">
-            <div class="bg-[#F7F8FA] p-6 sm:p-8 flex flex-col justify-center items-center text-center space-y-5">
-              <div class="space-y-1.5 max-w-xs">
-                <div class="text-[9.5px] font-bold uppercase tracking-[0.18em] text-slate-400">UN MUNDO POR DESCUBRIR</div>
-                <h4 class="text-2xl font-extrabold text-slate-900 leading-tight">Aprender sin fronteras.<br>Crecer juntos</h4>
-                <p class="text-xs text-slate-500">Juntos, en cada paso del camino.</p>
-              </div>
-              <div class="pt-2 flex items-center justify-center w-full">
-                <img src="${PLATFORM_MASCOTS_IMG}" alt="Personajes AIDT" style="width:235px;height:165px;object-fit:contain;display:block;margin:0 auto;">
-              </div>
-            </div>
-            <div class="p-6 sm:p-8 flex flex-col items-center justify-center bg-white">
-              <div class="w-full max-w-[290px] space-y-4 text-center">
-                <div class="w-9 h-9 rounded-xl bg-[#27272A] text-white mx-auto flex items-center justify-center shadow-sm"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg></div>
-                <div class="text-xl font-extrabold text-slate-900">¡Comencemos!</div>
-                <button type="button" onclick="clearSimMistakeToast(); m3SimState.stuLoggedOut=false; m3SimState.stuAuthStep=2; rerenderActiveClassroomSim()"
-                        class="w-full py-2.5 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-center gap-2.5 shadow-2xs transition cursor-pointer">
-                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
-                  <span>Iniciar sesión con <span class="notranslate">Google</span></span>
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
+        return renderSharedAidtLoginScreen("m3SimState.stuLoggedOut=false; m3SimState.stuAuthStep=2; rerenderActiveClassroomSim()", "Haz clic en «Iniciar sesión con Google» en la Vista de estudiante.");
       }
       if (m3SimState.stuAuthStep === 2) {
         return `
@@ -5293,7 +5269,7 @@ function renderSharedStudentRightPaneHTML() {
                         <div class="text-[11px] text-slate-400 mt-1">${c.meta}</div>
                       </div>
                     </div>
-                    <button type="button" onclick="if(currentSelectedModuleId==='M5' && !isPracticeAt100('M5') && (stuYear!=='2026' || '${c.id}'!=='6A-lang')){showSimMistakeToast('Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula \'6A Clase de Lenguaje\'.'); return;} clearSimMistakeToast(); m3SimState.stuClassId='${c.id}'; m3SimState.stuLessonNum=(currentSelectedModuleId==='M5'?2:1); m3SimState.stuSlideIdx=1; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; m3SimState.stuInListaAulas=false; m3SimState.stuView='lista_clases'; rerenderActiveClassroomSim()"
+                    <button type="button" onclick="if(currentSelectedModuleId==='M5' && !isPracticeAt100('M5') && (m3SimState.stuYear!=='2026' || '${c.id}'!=='6A-lang')){showSimMistakeToast('Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula 6A Clase de Lenguaje.'); return;} clearSimMistakeToast(); m3SimState.stuClassId='${c.id}'; m3SimState.stuLessonNum=(currentSelectedModuleId==='M5'?2:1); m3SimState.stuSlideIdx=1; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; m3SimState.stuInListaAulas=false; m3SimState.stuView='lista_clases'; rerenderActiveClassroomSim()" 
                             class="px-4 py-2 rounded-xl border border-slate-300 hover:border-slate-900 hover:bg-slate-900 hover:text-white text-slate-800 text-xs font-bold shrink-0 transition cursor-pointer">
                       Ir al aula &nbsp;›
                     </button>
