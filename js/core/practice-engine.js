@@ -213,6 +213,9 @@
     }
 
     function resetAllPracticeStatesForModule(modId) {
+      if (window.__aidtAiToastTimer) { clearTimeout(window.__aidtAiToastTimer); window.__aidtAiToastTimer = null; }
+      m2SimState.aiToastVisible = false;
+      m2SimState.rtRefToastType = null;
       m2SimState.classroomYear = '2026';
       m2SimState.classDropdownOpen = false;
       m2SimState.profileMenuOpen = false;
@@ -381,7 +384,7 @@
         let prevAllDone = true;
         return actionSteps.map(s => {
           if (sess.completedStepIds.has(s.id) || sess.reached100) {
-            return { text: s.instruccion, done: true };
+            return { text: s.instruccion, role: s.role || '', done: true };
           }
           const nowDone = prevAllDone && !!s.isDone();
           if (nowDone) {
@@ -389,7 +392,7 @@
           } else {
             prevAllDone = false;
           }
-          return { text: s.instruccion, done: nowDone };
+          return { text: s.instruccion, role: s.role || '', done: nowDone };
         });
       }
       if (modId === "M1") {
@@ -487,13 +490,20 @@
       return rawItems;
     }
 
-function formatInstructionVisualHTML(rawText) {
+function formatInstructionVisualHTML(rawText, explicitRole) {
       const txt = String(rawText || '').trim();
       const lower = txt.toLowerCase();
+      const roleKey = String(explicitRole || '').toLowerCase();
       let roleBadge = '';
-      if (lower.includes('finalizar práctica')) {
+      if (roleKey === 'cierre' || lower.includes('finalizar práctica')) {
         roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9.5px] font-bold tracking-wide"><i class="fa-solid fa-flag-checkered text-[8.5px]"></i>Cierre</span>';
-      } else if (lower.includes('vista de estudiante') || lower.includes('navegador del estudiante') || lower.includes('navegador de la vista de estudiante')) {
+      } else if (
+        roleKey === 'estudiante' ||
+        lower.includes('vista de estudiante') ||
+        lower.includes('navegador del estudiante') ||
+        lower.includes('navegador de la vista de estudiante') ||
+        lower.includes('sesión del estudiante')
+      ) {
         roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9.5px] font-bold tracking-wide"><i class="fa-solid fa-user-graduate text-[8.5px]"></i>Vista de estudiante</span>';
       } else {
         roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[9.5px] font-bold tracking-wide"><i class="fa-solid fa-chalkboard-user text-[8.5px]"></i>Vista de docente</span>';
@@ -558,7 +568,7 @@ function formatInstructionVisualHTML(rawText) {
               <span class="w-5 h-5 rounded-full bg-[#1A64FF] text-white font-mono text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
                 ${idx + 1}
               </span>
-              ${formatInstructionVisualHTML(it.text)}
+              ${formatInstructionVisualHTML(it.text, it.role)}
             </div>
           `;
         }
