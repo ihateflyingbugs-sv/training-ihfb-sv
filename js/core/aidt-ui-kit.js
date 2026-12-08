@@ -525,8 +525,15 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
     function rerenderActiveClassroomSim() {
       const vp = document.getElementById('practiceStudioViewport');
       if (!vp) return;
+      const prevAiScroll = (document.getElementById('m2AiModalScroll') || {}).scrollTop || 0;
       const fn = window.__aidtModuleRenderers[currentSelectedModuleId];
       if (typeof fn === 'function') fn(vp);
+      if (prevAiScroll > 0) {
+        requestAnimationFrame(() => {
+          const nextAiEl = document.getElementById('m2AiModalScroll');
+          if (nextAiEl) nextAiEl.scrollTop = prevAiScroll;
+        });
+      }
     }
 
     function renderM2RealtimeClassroomWorkspace() {
@@ -2407,7 +2414,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                   <div class="flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-[#65A30D] text-white flex items-center justify-center text-[10px] font-mono font-extrabold shadow-2xs">○=<br>×≡</div>
                     <h4 class="text-lg font-extrabold text-slate-900">${isMath ? 'Tablero de Clase de Matemática' : 'Tablero de Clase de Lenguaje'}</h4>
-                    <select onchange="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onOpenStudentDashboard && this.value!=='Toda la clase'){if(!window.__aidtModuleHooks[currentSelectedModuleId].onOpenStudentDashboard(this.value)){this.value=m2SimState.progressStudentFilter||'Toda la clase'; return;}} m2SimState.progressStudentFilter=this.value; rerenderActiveClassroomSim()"
+                    <select onchange="if(this.value==='Toda la clase'){m2SimState.progressStudentFilter='Toda la clase'; rerenderActiveClassroomSim();}else{openM2StudentDashboard(this.value); this.value=m2SimState.progressStudentFilter||'Toda la clase';}" 
                             class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-900 shadow-2xs cursor-pointer">
                       <option value="Toda la clase">Toda la clase</option>
                       ${all10StudentsPerf.map(s => `<option value="${s.name}" ${selStu===s.name ? 'selected' : ''}>${s.name}</option>`).join('')}
@@ -2856,7 +2863,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                   <div class="flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-[#65A30D] text-white flex items-center justify-center text-[10px] font-mono font-extrabold shadow-2xs">○=<br>×≡</div>
                     <h4 class="text-lg font-extrabold text-slate-900">${isMath ? 'Tablero de Clase de Matemática' : 'Tablero de Clase de Lenguaje'}</h4>
-                    <select onchange="m2SimState.progressStudentFilter=this.value; rerenderActiveClassroomSim()"
+                    <select onchange="if(this.value==='Toda la clase'){m2SimState.progressStudentFilter='Toda la clase'; rerenderActiveClassroomSim();}else{openM2StudentDashboard(this.value); this.value=m2SimState.progressStudentFilter||'Toda la clase';}" 
                             class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-900 shadow-2xs cursor-pointer">
                       <option value="Toda la clase" selected>Toda la clase</option>
                       ${all10StudentsPerf.map(s => `<option value="${s.name}">${s.name}</option>`).join('')}
@@ -4317,6 +4324,12 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       m2SimState.aiCartDropdownKey = null;
       m2SimState.aiCalendarOpen = false;
       m2SimState.aiToastVisible = true;
+      if (window.__aidtAiToastTimer) clearTimeout(window.__aidtAiToastTimer);
+      window.__aidtAiToastTimer = setTimeout(() => {
+        m2SimState.aiToastVisible = false;
+        const tEl = document.getElementById('m2AiSentToast');
+        if (tEl) tEl.remove();
+      }, 3500);
       if (window.__aidtModuleHooks[currentSelectedModuleId]?.onAiTaskSubmitted) {
         window.__aidtModuleHooks[currentSelectedModuleId].onAiTaskSubmitted();
       }
