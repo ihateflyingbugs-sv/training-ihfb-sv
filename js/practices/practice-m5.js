@@ -1,6 +1,6 @@
 // =================================================================================================
 // CONFIGURACIÓN EDITABLE DE ADMINISTRADOR — PRÁCTICA 5 (M5)
-// Plan (23) + Capturas Oficiales M5 · Arquitectura Modular (AIDT_SCENES) & 100% Aislada
+// Plan (24) + Capturas Oficiales M5 (1–9 clonadas al píxel) · 100% Aislada (m5Store)
 // =================================================================================================
 window.__aidtPracticeConfigs = window.__aidtPracticeConfigs || {};
 window.__aidtPracticeConfigs.M5 = {
@@ -26,7 +26,7 @@ window.__aidtPracticeConfigs.M5 = {
 };
 
 // =================================================================================================
-// ESTADO 100% AISLADO DE M5 MEDIANTE AIDT_SCENES.createIsolatedPracticeStore
+// ESTADO 100% AISLADO DE M5 (m5Store)
 // =================================================================================================
 function createInitialM5IsolatedState() {
   return {
@@ -36,7 +36,6 @@ function createInitialM5IsolatedState() {
     activeNav: 'hoy',
     sidebarCollapsed: false,
     classDropdownOpen: false,
-    profileMenuOpen: false,
     confirmModalOpen: false,
     docBrowserTab: 'portal', // 'portal' | 'modo_clase'
     inClassMode: false,
@@ -44,12 +43,15 @@ function createInitialM5IsolatedState() {
     profDropdownOpen: false,
     subView: 'actividad', // 'actividad' | 'resumen'
     selectedSlide: 1,
+    rtStage1Open: true,
+    rtStage2Open: true,
+    rtStage3Open: true,
     lockOn: false,
     syncOn: false,
     wbOn: false,
     zoomLevel: 100,
     // Student independent browser & platform state
-    stuAuthStep: 1, // 1: AIDT login, 2: Google chooser, 3: Lista de Aula, 4: Inside classroom
+    stuAuthStep: 1, // 1: AIDT login (Aprender sin fronteras), 2: Google chooser, 3: Lista de Aula, 4: Inside classroom
     stuYear: '2026',
     stuClassId: '6A-lang',
     stuView: 'lista_clases',
@@ -63,7 +65,7 @@ function createInitialM5IsolatedState() {
     stuClassDropdownOpen: false,
     stuWbOpen: false,
     stuRefOpen: false,
-    // Step progression flags (Plan 23)
+    // Step progression flags (Plan 24)
     stuEnteredClass2Active: false,
     stuOpenedNewTabOrange: false,
     stuReturnedPlatformGreen: false,
@@ -135,9 +137,10 @@ function rerenderM5() {
   if (vp) renderM5MonitoringMetricsSimulator(vp);
 }
 
+// Vista dividida activa en Paso 6 (cuando se abre Detalle por estudiante) hasta Paso 10, o en Paso 13
 function m5IsDualPaneNow() {
   const st = ensureM5IsolatedState();
-  return Boolean((st.step >= 6 && st.inClassMode && st.docBrowserTab === 'modo_clase') || st.splitAfterAiSend);
+  return Boolean((st.step >= 6 && st.inClassMode && st.docBrowserTab === 'modo_clase' && st.detailPanelOpen) || st.splitAfterAiSend);
 }
 
 function renderM5MonitoringMetricsSimulator(container) {
@@ -169,25 +172,25 @@ function renderM5MonitoringMetricsSimulator(container) {
   const docShortTitle = isMathDoc ? '6A Clase de M...' : '6A Clase de Le...';
 
   const navUrlMap = {
-    hoy: `https://aidt.app/class-room/${st.activeClassId}/today`,
-    realtime: `https://aidt.app/class-room/${st.activeClassId}/real-time`,
-    progreso: `https://aidt.app/class-room/${st.activeClassId}/progress`,
-    lista_clases: `https://aidt.app/class-room/${st.activeClassId}/regular-classes`,
-    lista_tareas: `https://aidt.app/class-room/${st.activeClassId}/tasks`,
-    info_aula: `https://aidt.app/class-room/${st.activeClassId}/info`,
-    asistencia: `https://aidt.app/class-room/${st.activeClassId}/attendance`
+    hoy: 'https://global-aidt-base.vercel.app/#/classroom/c-04',
+    realtime: 'https://global-aidt-base.vercel.app/#/classroom/c-04/realtime/lang-1-2',
+    progreso: 'https://global-aidt-base.vercel.app/#/classroom/c-04/progress',
+    lista_clases: 'https://global-aidt-base.vercel.app/#/classroom/c-04/regular-classes',
+    lista_tareas: 'https://global-aidt-base.vercel.app/#/classroom/c-04/tasks',
+    info_aula: 'https://global-aidt-base.vercel.app/#/classroom/c-04/info',
+    asistencia: 'https://global-aidt-base.vercel.app/#/classroom/c-04/attendance'
   };
   const topBrowserUrl = st.step === 1
-    ? 'https://aidt.app/#/'
+    ? 'https://global-aidt-base.vercel.app/#/'
     : (st.step === 2
       ? 'https://accounts.google.com/v3/signin/accountchooser'
       : (st.step === 3
-        ? `https://aidt.app/class-room?year=${st.classroomYear}`
+        ? `https://global-aidt-base.vercel.app/#/class-room?year=${st.classroomYear}`
         : (st.inClassMode && st.docBrowserTab === 'modo_clase'
-          ? `https://aidt.app/class-room/${st.activeClassId}/live-mode`
+          ? 'https://global-aidt-base.vercel.app/#/classroom/c-04/class-mode/lang-1-2'
           : (navUrlMap[st.activeNav] || navUrlMap.hoy))));
 
-  // Pestañas superiores del navegador del docente cuando existe la pestaña de Modo Clase
+  // Barra superior de pestañas del navegador del docente (Capturas 4 a 9: Global AIDT + Modo Clase - (2) Las tablas de...)
   const tabsTopBar = document.getElementById('studioBrowserTabsTopBar');
   if (tabsTopBar) {
     if (st.step >= 6 && st.inClassMode) {
@@ -200,9 +203,9 @@ function renderM5MonitoringMetricsSimulator(container) {
           <span class="text-slate-400 text-[10px] ml-1">×</span>
         </button>
         <button type="button" onclick="m5HandleSwitchDocBrowserTab('modo_clase')"
-                class="px-3.5 py-1.5 rounded-t-lg flex items-center gap-2 max-w-[195px] transition cursor-pointer ${st.docBrowserTab === 'modo_clase' ? 'bg-[#E8EAED] text-slate-900 font-bold shadow-2xs' : 'bg-transparent hover:bg-white/40 text-slate-600 font-medium'}">
+                class="px-3.5 py-1.5 rounded-t-lg flex items-center gap-2 max-w-[225px] transition cursor-pointer ${st.docBrowserTab === 'modo_clase' ? 'bg-[#E8EAED] text-slate-900 font-bold shadow-2xs' : 'bg-transparent hover:bg-white/40 text-slate-600 font-medium'}">
           <span class="w-3.5 h-3.5 rounded bg-[#181C24] text-white flex items-center justify-center text-[8px] shrink-0"><i class="fa-solid fa-chalkboard"></i></span>
-          <span class="truncate">Modo Clase</span>
+          <span class="truncate">Modo Clase - (2) Las tablas de...</span>
           <span class="text-slate-400 text-[10px] ml-1">×</span>
         </button>
         <span class="px-2 py-1 text-slate-500 text-xs">+</span>
@@ -212,7 +215,7 @@ function renderM5MonitoringMetricsSimulator(container) {
     }
   }
 
-  // Estados en tiempo real de los 10 estudiantes de 6A
+  // Estados en tiempo real de los 10 estudiantes de 6A (idénticos a Capturas 2, 7, 8, 9)
   const stu1Green = st.stuEnteredClass2Active && st.stuAuthStep >= 3 && st.stuBrowserTab === 'aidt';
   const stu1Orange = st.stuEnteredClass2Active && st.stuAuthStep >= 3 && st.stuBrowserTab === 'new_tab';
   const stu1DotCls = stu1Orange ? 'bg-amber-400' : (stu1Green ? 'bg-emerald-500' : 'bg-rose-500');
@@ -220,9 +223,9 @@ function renderM5MonitoringMetricsSimulator(container) {
     ? 'Activo pero en otras pestañas (Anaranjado)'
     : (stu1Green ? 'Activo en clase (Verde)' : 'Desconectado (Rojo)');
   const stu1StateBadge = stu1Green
-    ? '<span class="px-1.5 py-0.5 rounded bg-blue-50 text-[#2563EB] font-bold text-[9px]">En curso</span>'
-    : (stu1Orange ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-bold text-[9px]">En curso</span>' : '');
-  const stu1Time = stu1Green ? '00:01:37' : (stu1Orange ? '00:01:06' : '00:00:00');
+    ? '<span class="inline-flex items-center gap-1 text-[#2563EB] font-bold text-[9.5px]"><span class="w-2 h-2 rounded-full border border-dashed border-[#2563EB]"></span>En curso</span>'
+    : (stu1Orange ? '<span class="inline-flex items-center gap-1 text-amber-600 font-bold text-[9.5px]"><span class="w-2 h-2 rounded-full border border-dashed border-amber-500"></span>En curso</span>' : '');
+  const stu1Time = stu1Green ? '00:00:36' : (stu1Orange ? '00:01:06' : '00:00:00');
 
   const students10 = [
     { id: 'hernandez', num: 1, name: 'Hernández Aguilar, Carlos', short: 'Hernández A...', email: 'student1@demo.aidt', dot: stu1DotCls, dotLabel: stu1DotTitle, stateHTML: stu1StateBadge, time: stu1Time, fin: '47.2%', acc: '61.5%', x: 23, y: 74, matrix: ['ok','chk','prog','empty','empty','empty','empty','empty','empty','empty'] },
@@ -238,20 +241,22 @@ function renderM5MonitoringMetricsSimulator(container) {
   ];
 
   // ===============================================================================================
-  // PANEL DERECHO: VISTA INDEPENDIENTE DEL ESTUDIANTE (USANDO AIDT_SCENES.browserChrome)
+  // PANEL DERECHO: VISTA DEL ESTUDIANTE CLONADA EXACTAMENTE SEGÚN CAPTURAS 5–9
   // ===============================================================================================
   const renderM5StudentPaneInner = () => {
     const stuIsMath = st.stuClassId === '6A-math';
     const stuClassTitle = stuIsMath ? '6A Clase de Matemática' : '6A Clase de Lenguaje';
     const stuUrl = st.stuBrowserTab === 'new_tab'
-      ? 'chrome://newtab'
+      ? 'Pregúntale a Google o escribe una URL'
       : (st.stuAuthStep === 1
-        ? 'https://aidt.app/#/'
+        ? 'global-aidt-base.vercel.app/#/'
         : (st.stuAuthStep === 2
-          ? 'https://accounts.google.com/v3/signin/accountchooser'
+          ? 'accounts.google.com/v3/signin/accountchooser'
           : (st.stuAuthStep === 3
-            ? `https://aidt.app/student?year=${st.stuYear}`
-            : `https://aidt.app/student/${st.stuClassId}/${st.stuView}`)));
+            ? `global-aidt-base.vercel.app/#/class-room?year=${st.stuYear}`
+            : (st.stuView === 'aprender'
+              ? 'global-aidt-base.vercel.app/#/classroom/c-04/learn/lang-1-2'
+              : 'global-aidt-base.vercel.app/#/classroom/c-04'))));
 
     const browserTabs = [
       { id: 'aidt', label: 'Global AIDT', icon: '✦', iconBg: 'bg-[#0B0F17]', closable: false }
@@ -273,34 +278,72 @@ function renderM5MonitoringMetricsSimulator(container) {
 
     let stuBodyHTML = '';
     if (st.stuBrowserTab === 'new_tab') {
+      // Captura 9 (153213.jpg): Nueva pestaña de Google
       stuBodyHTML = `
-        <div class="flex-1 bg-[#F8FAFC] flex flex-col items-center justify-center p-5 text-center space-y-3">
-          <div class="text-3xl font-extrabold tracking-tight text-slate-800">
+        <div class="flex-1 bg-white flex flex-col items-center justify-center p-5 text-center space-y-4">
+          <div class="text-4xl font-extrabold tracking-tight">
             <span class="text-[#4285F4]">G</span><span class="text-[#EA4335]">o</span><span class="text-[#FBBC05]">o</span><span class="text-[#4285F4]">g</span><span class="text-[#34A853]">l</span><span class="text-[#EA4335]">e</span>
           </div>
-          <div class="w-full max-w-xs px-3.5 py-1.5 rounded-full bg-white border border-slate-300 shadow-2xs flex items-center gap-2 text-xs text-slate-400">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <span>Buscar en Google o escribir una URL</span>
+          <div class="w-full max-w-sm px-4 py-2 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-between text-xs text-slate-400">
+            <div class="flex items-center gap-2">
+              <span>+</span>
+              <span>Pregúntale a Google</span>
+            </div>
+            <div class="flex items-center gap-2 text-slate-500">
+              <i class="fa-solid fa-microphone"></i>
+              <i class="fa-solid fa-camera"></i>
+            </div>
+          </div>
+          <div class="flex items-center justify-center gap-5 pt-2 text-[10px] text-slate-600">
+            <div class="flex flex-col items-center gap-1">
+              <span class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center font-bold text-slate-900">✦</span>
+              <span>Global AIDT</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <span class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">+</span>
+              <span>Agregar acceso</span>
+            </div>
           </div>
         </div>
       `;
     } else if (st.stuAuthStep === 1) {
+      // Capturas 5 y 6 (152157.jpg): Portada exacta "Aprender sin fronteras. Crecer juntos" + "¡Comencemos!"
       stuBodyHTML = `
-        <div class="flex-1 bg-white overflow-y-auto custom-scroll p-5 flex flex-col justify-center">
-          <div class="max-w-sm mx-auto w-full space-y-4">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-md bg-[#0B0F17] text-white text-xs flex items-center justify-center font-bold">✦</span>
-              <span class="text-xs font-extrabold text-slate-900">Global AIDT</span>
+        <div class="flex-1 bg-white overflow-y-auto custom-scroll p-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          <div class="space-y-2.5 p-2">
+            <div class="text-[8.5px] font-bold uppercase tracking-wider text-slate-400">UN MUNDO POR DESCUBRIR</div>
+            <h4 class="text-lg font-extrabold text-slate-900 leading-snug">Aprender sin fronteras.<br>Crecer juntos</h4>
+            <p class="text-[10.5px] text-slate-500">Juntos, en cada paso del camino</p>
+            <div class="pt-2 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-rose-500 inline-block"></span>
+              <span class="w-7 h-7 rounded-full bg-amber-400 inline-block"></span>
+              <span class="w-7 h-7 rounded-full bg-sky-400 inline-block"></span>
+              <span class="w-7 h-7 rounded-full bg-purple-400 inline-block"></span>
             </div>
-            <div class="space-y-1">
-              <h4 class="text-lg font-extrabold text-slate-900 leading-tight">Conéctate, colabora y aprende en un solo lugar</h4>
-              <p class="text-[11px] text-slate-500">Inicia sesión con tu cuenta institucional de estudiante.</p>
-            </div>
+          </div>
+          <div class="p-4 rounded-2xl border border-slate-100 bg-white space-y-3 text-center">
+            <div class="w-8 h-8 rounded-lg bg-[#0B0F17] text-white text-xs flex items-center justify-center mx-auto font-bold">✦</div>
+            <h5 class="text-base font-extrabold text-slate-900">¡Comencemos!</h5>
             <button type="button" onclick="m5HandleStuLoginGoogle()"
-                    class="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-bold text-xs flex items-center justify-center gap-2 shadow-2xs transition cursor-pointer">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+                    class="w-full py-2 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-[11px] flex items-center justify-center gap-2 shadow-2xs cursor-pointer">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
               <span>Iniciar sesión con Google</span>
             </button>
+            <div class="text-[9.5px] text-slate-400">O continúa con</div>
+            <div class="text-left space-y-1.5 text-[10px]">
+              <div>
+                <div class="text-slate-500 font-semibold">Correo electrónico *</div>
+                <input type="text" readonly value="student@demo.aidt" class="w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700">
+              </div>
+              <div>
+                <div class="text-slate-500 font-semibold">Contraseña *</div>
+                <input type="password" readonly value="••••••••" class="w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700">
+              </div>
+              <button type="button" onclick="showSimMistakeToast('Haz clic en \"Iniciar sesión con Google\" en la Vista de estudiante.')"
+                      class="w-full py-1.5 rounded-lg bg-[#181C24] text-white font-bold text-[11px] cursor-pointer mt-1">
+                Iniciar sesión
+              </button>
+            </div>
           </div>
         </div>
       `;
@@ -393,7 +436,7 @@ function renderM5MonitoringMetricsSimulator(container) {
         { k: 'lista_clases', ic: 'fa-pen-to-square', lbl: 'Lista de clases regulares' },
         { k: 'progreso', ic: 'fa-chart-line', lbl: 'Mi progreso' },
         { k: 'tareas', ic: 'fa-file-lines', lbl: 'Lista de tareas' },
-        { k: 'autonomo', ic: 'fa-graduation-cap', lbl: 'Aprendizaje autónomo' },
+        { k: 'autonomo', ic: 'fa-graduation-cap', lbl: 'Lista de Aprendizaje autónomo' },
         { k: 'fallos', ic: 'fa-list-check', lbl: 'Libreta de fallos' }
       ];
       const stuLessonsList = stuIsMath
@@ -410,6 +453,7 @@ function renderM5MonitoringMetricsSimulator(container) {
 
       let stuMainArea = '';
       if (st.stuView === 'aprender') {
+        // Captura 8 (153141.jpg): Aprender con árbol de lección a la izquierda y diapositiva a la derecha
         const lObj = stuLessonsList.find(x => x.n === st.stuLessonNum) || stuLessonsList[1];
         const sKey = `${st.stuClassId}_L${lObj.n}_S${st.stuSlideIdx}`;
         const pickedAns = st.stuSelectedAns[sKey] || '';
@@ -421,30 +465,38 @@ function renderM5MonitoringMetricsSimulator(container) {
         stuMainArea = `
           <div class="flex-1 min-w-0 flex flex-col bg-white overflow-hidden">
             <div class="px-2.5 py-1.5 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between gap-2 text-[10px] shrink-0">
-              <button type="button" onclick="m5IsolatedState.stuView='lista_clases'; rerenderM5()"
-                      class="px-2 py-0.5 rounded bg-slate-200/80 hover:bg-slate-300 text-slate-800 font-bold cursor-pointer shrink-0">‹ Clases</button>
-              <span class="font-extrabold text-slate-900 truncate">${lObj.title}</span>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <button type="button" onclick="m5IsolatedState.stuView='lista_clases'; rerenderM5()"
+                        class="text-slate-600 hover:text-slate-900 font-semibold cursor-pointer shrink-0">‹ Lista de clases regulares</button>
+                <span class="font-extrabold text-slate-900">Aprender</span>
+                <span class="text-slate-400 truncate">${stuClassTitle}</span>
+              </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button type="button" onclick="m5IsolatedState.stuWbOpen=!m5IsolatedState.stuWbOpen; rerenderM5()" title="Pizarra"
                         class="w-6 h-6 rounded border ${st.stuWbOpen ? 'bg-emerald-50 border-emerald-400 text-emerald-700' : 'border-slate-200 text-slate-600'} flex items-center justify-center cursor-pointer"><i class="fa-solid fa-pen text-[9px]"></i></button>
-                <button type="button" onclick="m5IsolatedState.stuRefOpen=!m5IsolatedState.stuRefOpen; rerenderM5()" title="Material"
+                <button type="button" onclick="m5IsolatedState.stuRefOpen=!m5IsolatedState.stuRefOpen; rerenderM5()" title="Material de referencia"
                         class="w-6 h-6 rounded border ${st.stuRefOpen ? 'bg-emerald-50 border-emerald-400 text-emerald-700' : 'border-slate-200 text-slate-600'} flex items-center justify-center cursor-pointer"><i class="fa-solid fa-puzzle-piece text-[9px]"></i></button>
               </div>
             </div>
-            <div id="m5StuRightScroll" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2.5">
-              <div class="flex items-center justify-between text-[10px] text-slate-500">
-                <span class="truncate">${lObj.unit}</span>
-                <div class="flex items-center gap-1 shrink-0">
-                  ${[1, 2, 3, 4].map(n => `
-                    <button type="button" onclick="m5IsolatedState.stuSlideIdx=${n}; rerenderM5()"
-                            class="w-5 h-5 rounded font-mono font-bold text-[9.5px] cursor-pointer ${st.stuSlideIdx === n ? 'bg-[#2563EB] text-white' : 'bg-slate-100 text-slate-600'}">${n}</button>
-                  `).join('')}
+            <div class="flex-1 min-w-0 flex overflow-hidden">
+              <div class="w-40 border-r border-slate-200 bg-white p-2.5 overflow-y-auto custom-scroll shrink-0 text-[10px] space-y-2">
+                <div class="text-[9px] text-slate-400">‹ Lista de clases: 2 / 2</div>
+                <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[9px]">En público</span>
+                <div class="font-extrabold text-slate-900 leading-snug">${lObj.title}</div>
+                <div class="pt-1 border-t border-slate-100 space-y-1">
+                  <div class="font-bold text-slate-700">Repaso y anticipación</div>
+                  <div class="px-2 py-1 rounded bg-emerald-50 text-slate-900 font-semibold">Detectives de información</div>
+                  <div class="font-bold text-slate-700 pt-1">Comprensión</div>
+                  <div class="px-2 py-0.5 text-slate-500">¡Entendamos las tablas! (1)</div>
+                  <div class="px-2 py-0.5 text-slate-500">¡Entendamos las tablas! (2)</div>
                 </div>
               </div>
-              ${slideContent}
-              <div class="pt-1 flex justify-end">
-                <button type="button" onclick="m5IsolatedState.stuShowRes['${sKey}']=true; rerenderM5()"
-                        class="px-3 py-1 rounded-lg bg-[#0F172A] hover:bg-[#2563EB] text-white text-[10.5px] font-bold cursor-pointer">Ver resultados</button>
+              <div id="m5StuRightScroll" class="flex-1 min-w-0 overflow-y-auto custom-scroll p-3 space-y-2.5">
+                ${slideContent}
+                <div class="pt-1 flex justify-end">
+                  <button type="button" onclick="m5IsolatedState.stuShowRes['${sKey}']=true; rerenderM5()"
+                          class="px-3 py-1 rounded-lg bg-[#0F172A] hover:bg-[#2563EB] text-white text-[10.5px] font-bold cursor-pointer">Ver resultados</button>
+                </div>
               </div>
             </div>
           </div>
@@ -476,47 +528,29 @@ function renderM5MonitoringMetricsSimulator(container) {
             </div>
           </div>
         `;
-      } else if (st.stuView === 'progreso') {
-        stuMainArea = `
-          <div id="m5StuRightScroll" class="flex-1 min-w-0 overflow-y-auto custom-scroll p-3.5 space-y-2.5 bg-white text-xs">
-            <h4 class="text-sm font-extrabold text-slate-900">Mi progreso · ${stuClassTitle}</h4>
-            <div class="grid grid-cols-2 gap-2">
-              <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50">
-                <div class="text-[10px] text-slate-500">Clases completadas</div>
-                <div class="text-base font-extrabold text-slate-900">47.2%</div>
-              </div>
-              <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50">
-                <div class="text-[10px] text-slate-500">Tasa de aciertos</div>
-                <div class="text-base font-extrabold text-[#2563EB]">61.5%</div>
-              </div>
-            </div>
-          </div>
-        `;
-      } else if (st.stuView === 'autonomo' || st.stuView === 'fallos') {
-        stuMainArea = `
-          <div id="m5StuRightScroll" class="flex-1 min-w-0 overflow-y-auto custom-scroll p-3.5 space-y-2.5 bg-white text-xs">
-            <h4 class="text-sm font-extrabold text-slate-900">${st.stuView === 'autonomo' ? 'Aprendizaje autónomo' : 'Libreta de fallos'} · ${stuClassTitle}</h4>
-            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-[11px] text-slate-600">
-              Repaso y anticipación · ${stuIsMath ? 'Capacidad y litro' : 'Las tablas de doble entrada'}
-            </div>
-          </div>
-        `;
       } else {
+        // Captura 7 (153020.jpg): Estudiante en Lista de clases regulares (6A Clase de Lenguaje)
         stuMainArea = `
           <div id="m5StuRightScroll" class="flex-1 min-w-0 overflow-y-auto custom-scroll p-3.5 space-y-2.5 bg-[#FBFBFD] text-xs">
-            <div>
-              <span class="px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] text-[9.5px] font-bold">Clase</span>
-              <h4 class="text-sm font-extrabold text-slate-900 mt-1">${stuClassTitle}</h4>
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] text-[9.5px] font-bold">Clase</span>
+                <h4 class="text-base font-extrabold text-slate-900 mt-1">${stuClassTitle}</h4>
+                <div class="text-[10px] text-slate-400">Sin introducción de la clase</div>
+              </div>
             </div>
             <div class="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden">
               ${stuLessonsList.map(ls => `
                 <div onclick="m5HandleStuSelectLesson(${ls.n})"
-                     class="p-2.5 hover:bg-blue-50/60 flex items-center justify-between gap-2 cursor-pointer transition">
+                     class="p-3 hover:bg-blue-50/60 flex items-center justify-between gap-2 cursor-pointer transition">
                   <div class="min-w-0">
                     <div class="text-[9.5px] text-slate-400">${ls.unit}</div>
-                    <div class="font-bold text-slate-900 truncate text-[11.5px]">${ls.title}</div>
+                    <div class="font-bold text-slate-900 truncate text-xs">${ls.title}</div>
                   </div>
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9.5px] font-bold shrink-0">En público</span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9.5px] font-bold">En público</span>
+                    <span class="text-[10px] text-slate-400 font-mono">0%</span>
+                  </div>
                 </div>
               `).join('')}
             </div>
@@ -524,12 +558,14 @@ function renderM5MonitoringMetricsSimulator(container) {
         `;
       }
 
+      const showStuSidebar = st.stuView !== 'aprender';
       stuBodyHTML = `
         <div class="flex flex-col flex-1 overflow-hidden">
           <div class="px-3 py-1.5 bg-white border-b border-slate-200 flex items-center justify-between text-[10.5px] shrink-0 relative">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="px-2 py-0.5 rounded bg-emerald-50 text-[#059669] font-bold shrink-0">Estudiante</span>
-              <span class="text-slate-600 font-semibold truncate">${stuClassTitle}</span>
+              <span class="text-slate-400">Espacio de clase</span>
+              <span class="text-slate-700 font-semibold truncate">${st.stuView === 'aprender' ? 'Aprender' : 'Lista de clases regulares'}</span>
             </div>
             <button type="button" onclick="m5IsolatedState.stuProfileOpen=!m5IsolatedState.stuProfileOpen; rerenderM5()"
                     class="w-6 h-6 rounded-full bg-[#F97316] text-white font-bold text-[10px] flex items-center justify-center cursor-pointer shrink-0">CH</button>
@@ -548,36 +584,37 @@ function renderM5MonitoringMetricsSimulator(container) {
           </div>
 
           <div class="flex flex-1 overflow-hidden">
-            <div class="w-11 bg-[#F8F9FA] border-r border-slate-200 py-2 flex flex-col items-center justify-between shrink-0 select-none">
-              <div class="space-y-1.5 flex flex-col items-center">
-                <button type="button" onclick="m5IsolatedState.stuClassDropdownOpen=!m5IsolatedState.stuClassDropdownOpen; rerenderM5()" title="Cambiar asignatura"
-                        class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-800 font-extrabold text-[10px] flex items-center justify-center cursor-pointer">6A</button>
-                ${stuNavItems.map(it => `
-                  <button type="button" onclick="m5IsolatedState.stuView='${it.k}'; rerenderM5()" title="${it.lbl}"
-                          class="w-7 h-7 rounded-lg flex items-center justify-center text-xs transition cursor-pointer ${st.stuView === it.k ? 'bg-[#2563EB] text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-200/70'}">
-                    <i class="fa-solid ${it.ic}"></i>
-                  </button>
-                `).join('')}
+            ${showStuSidebar ? `
+              <div class="w-36 bg-[#F8F9FA] border-r border-slate-200 p-2 flex flex-col justify-between shrink-0 select-none text-[10px]">
+                <div class="space-y-2">
+                  <div class="font-extrabold text-slate-900 px-1.5 truncate">${stuClassTitle}</div>
+                  <div class="space-y-0.5">
+                    ${stuNavItems.map(it => `
+                      <button type="button" onclick="m5IsolatedState.stuView='${it.k}'; rerenderM5()"
+                              class="w-full px-2 py-1.5 rounded-lg text-left flex items-center gap-1.5 transition cursor-pointer ${st.stuView === it.k ? 'bg-slate-200/80 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-200/50'}">
+                        <i class="fa-solid ${it.ic} text-[9.5px] w-3.5 text-center shrink-0"></i>
+                        <span class="truncate">${it.lbl}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+                <button type="button" onclick="m5IsolatedState.stuAuthStep=3; rerenderM5()"
+                        class="w-full py-1.5 px-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[10px] font-bold text-slate-700 text-center cursor-pointer">
+                  <i class="fa-solid fa-house mr-1"></i>Ir a Lista de Aulas
+                </button>
               </div>
-              <button type="button" onclick="m5IsolatedState.stuAuthStep=3; rerenderM5()" title="Ir a Lista de Aulas"
-                      class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs flex items-center justify-center cursor-pointer">
-                <i class="fa-solid fa-house"></i>
-              </button>
-            </div>
+            ` : ''}
             ${stuMainArea}
           </div>
         </div>
       `;
     }
 
-    const headerHTML = (window.AIDT_SCENES && window.AIDT_SCENES.paneHeader)
-      ? window.AIDT_SCENES.paneHeader({ role: 'estudiante', badgeRight: 'Carlos Hernández (CH)' })
-      : '';
-    return `${headerHTML}${stuBrowserHeader}${stuBodyHTML}`;
+    return `${stuBrowserHeader}${stuBodyHTML}`;
   };
 
   // ===============================================================================================
-  // PANTALLA PRINCIPAL SEGÚN EL ESTADO DE M5
+  // PANTALLA PRINCIPAL SEGÚN EL ESTADO DE M5 (CLONADA CAPTURA POR CAPTURA)
   // ===============================================================================================
   let viewportHTML = '';
   if (st.step === 1) {
@@ -598,115 +635,125 @@ function renderM5MonitoringMetricsSimulator(container) {
       'Ingresa al aula "6A Clase de Lenguaje".'
     );
   } else if (st.inClassMode && st.docBrowserTab === 'modo_clase') {
-    const slidesList = isMathDoc
-      ? [
-          { num: 1, stage: 'Repaso y anticipación', title: 'Comparemos recipientes', count: '6 / 10' },
-          { num: 2, stage: 'Comprensión', title: 'El litro como unidad', count: '6 / 10' },
-          { num: 3, stage: 'Ejercitación', title: 'Medimos líquidos', count: '6 / 10' }
-        ]
-      : [
-          { num: 1, stage: 'Repaso y anticipación', title: 'Detectives de información', count: '6 / 10' },
-          { num: 2, stage: 'Comprensión', title: '¡Entendamos las tablas! (1)', count: '6 / 10' },
-          { num: 3, stage: 'Comprensión', title: '¡Entendamos las tablas! (2)', count: '6 / 10' }
-        ];
+    // CAPTURA 4 (152050.jpg) & CAPTURAS 5–9 (152157..153213)
+    const slidesList = [
+      { num: 1, stage: 'Repaso y anticipación', title: 'Detectives de información', count: '6 / 10' },
+      { num: 2, stage: 'Comprensión', title: '¡Entendamos las tablas! (1)', count: '6 / 10' },
+      { num: 3, stage: 'Comprensión', title: '¡Entendamos las tablas! (2)', count: '6 / 10' },
+      { num: 4, stage: 'Ejercitación modelada y guiada', title: 'La tabla del recreo', count: '6 / 10' }
+    ];
     const curSlide = slidesList.find(s => s.num === st.selectedSlide) || slidesList[0];
     const docSlideHTML = isMathDoc
       ? renderMathCapacitySlideHTML(2, st.selectedSlide, false, 'A', false, '')
-      : renderSharedLanguageSlideHTML(2, st.selectedSlide, false, st.selectedSlide === 1 ? 'C' : '', false, '');
+      : renderSharedLanguageSlideHTML(2, st.selectedSlide, false, '', false, '');
 
-    const docHeader = (window.AIDT_SCENES && window.AIDT_SCENES.paneHeader)
-      ? window.AIDT_SCENES.paneHeader({ role: 'docente', badgeRight: docClassTitle })
-      : '';
-
-    const docModeLeftInner = `
-      ${docHeader}
-      ${renderDualPaneBrowserAddressBarHTML(`https://aidt.app/class-room/${st.activeClassId}/live-mode`, false)}
-
-      <!-- Barra oscura superior exacta de Modo Clase -->
-      <div class="bg-[#181C24] text-white px-2.5 py-1.5 flex items-center justify-between gap-1.5 border-b border-slate-800 shrink-0 text-[10px]">
+    const docModePaneContent = `
+      <!-- Barra oscura superior exacta de Captura 4 (152050.jpg) -->
+      <div class="bg-[#181C24] text-white px-3 py-2 flex items-center justify-between gap-2 border-b border-slate-800 shrink-0 text-[10.5px]">
         <span class="font-extrabold text-slate-100 truncate">${isMathDoc ? 'Clase de Matemática' : 'Clase de Lenguaje'}</span>
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" onclick="m5HandleToggleLock()" title="Bloqueo de pantalla:${st.lockOn ? 'ON' : 'OFF'}"
-                  class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${st.lockOn ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-200'}">
-            <i class="fa-solid fa-lock text-[9.5px]"></i>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="m5HandleToggleLock()"
+                  class="px-2 py-1 rounded-md flex items-center gap-1 cursor-pointer ${st.lockOn ? 'bg-white text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'}">
+            <i class="fa-solid fa-lock text-[10px]"></i>
+            ${!st.detailPanelOpen ? `<span>Bloqueo de pantalla:${st.lockOn ? 'ON' : 'OFF'}</span>` : ''}
           </button>
-          <button type="button" onclick="m5HandleToggleSync()" title="Sincronización:${st.syncOn ? 'ON' : 'OFF'}"
-                  class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${st.syncOn ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-200'}">
-            <i class="fa-solid fa-rotate text-[9.5px]"></i>
+          <button type="button" onclick="m5HandleToggleSync()"
+                  class="px-2 py-1 rounded-md flex items-center gap-1 cursor-pointer ${st.syncOn ? 'bg-white text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'}">
+            <i class="fa-solid fa-rotate text-[10px]"></i>
+            <span>Sincronización:${st.syncOn ? 'ON' : 'OFF'}</span>
           </button>
-          <button type="button" onclick="m5IsolatedState.wbOn=!m5IsolatedState.wbOn; rerenderM5()" title="Pizarra"
-                  class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${st.wbOn ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-200'}">
-            <i class="fa-solid fa-pen text-[9.5px]"></i>
+          <button type="button" onclick="m5IsolatedState.wbOn=!m5IsolatedState.wbOn; rerenderM5()"
+                  class="px-2 py-1 rounded-md flex items-center gap-1 cursor-pointer ${st.wbOn ? 'bg-white text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'}">
+            <i class="fa-solid fa-pen text-[10px]"></i>
+            <span>Pizarra:${st.wbOn ? 'ON' : 'OFF'}</span>
           </button>
-          <button type="button" title="Material de referencia" class="w-6 h-6 rounded-md bg-white/10 text-slate-200 flex items-center justify-center cursor-pointer">
-            <i class="fa-solid fa-puzzle-piece text-[9.5px]"></i>
+          <button type="button" title="Material de referencia" class="w-6 h-6 rounded-md text-slate-200 hover:bg-white/10 flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-puzzle-piece text-[10px]"></i>
           </button>
-          <button type="button" title="Pasar lista" class="w-6 h-6 rounded-md bg-[#2563EB] text-white flex items-center justify-center cursor-pointer">
-            <i class="fa-regular fa-id-card text-[9.5px]"></i>
+          <button type="button" title="Pantalla completa" class="w-6 h-6 rounded-md text-slate-200 hover:bg-white/10 flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-expand text-[10px]"></i>
+          </button>
+          <span class="text-slate-200 font-mono text-[10px] px-1"><i class="fa-solid fa-magnifying-glass mr-0.5"></i>100%</span>
+          <button type="button" class="px-2.5 py-1 rounded-md bg-[#2563EB] text-white font-bold text-[10px] flex items-center gap-1 cursor-pointer">
+            <i class="fa-regular fa-id-card"></i>
+            <span>Pasar lista</span>
           </button>
           <button type="button" onclick="m5HandleOpenDetailTool()" title="Detalle por estudiante (6/10)"
-                  class="px-2 py-1 rounded-md font-bold flex items-center gap-1 cursor-pointer ${st.detailPanelOpen ? 'bg-white text-slate-900 ring-2 ring-[#10B981]' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
-            <i class="fa-solid fa-user-group text-[9.5px]"></i>
-            <span class="font-mono text-[9.5px]">6/10</span>
+                  class="px-2 py-1 rounded-md font-bold flex items-center gap-1 cursor-pointer ${st.detailPanelOpen ? 'bg-white text-slate-900 ring-2 ring-[#10B981]' : 'bg-white/15 hover:bg-white/25 text-white'}">
+            <i class="fa-solid fa-user-group text-[10px]"></i>
+            <span class="font-mono text-[10px]">6/10</span>
           </button>
         </div>
       </div>
 
-      <div class="flex-1 min-w-0 flex overflow-hidden bg-[#F5F7FA] p-2 gap-2">
+      <div class="flex-1 min-w-0 flex overflow-hidden bg-white">
+        <!-- Panel oscuro izquierdo de miniaturas (visible en Captura 4; oculto al abrir Detalle por estudiante en Captura 7) -->
         ${!st.detailPanelOpen ? `
-          <div class="w-36 bg-white rounded-xl border border-slate-200 p-2 flex flex-col overflow-y-auto custom-scroll shrink-0 text-[10px]">
-            <div class="font-extrabold text-slate-900 leading-snug mb-1">${isMathDoc ? '(2) 2.8.2.2 Conozcamos el litro...' : '(2) Las tablas de doble entrada'}</div>
-            <div class="text-[9px] text-slate-400 mb-1.5">Repaso y anticipación</div>
-            <div class="space-y-1 pt-1 border-t border-slate-100">
+          <div class="w-44 bg-[#262A33] text-white p-2.5 flex flex-col overflow-y-auto custom-scroll shrink-0 text-[10px] space-y-2">
+            <div>
+              <div class="text-[9px] text-slate-400">Clase de Lenguaje 6° grado</div>
+              <div class="font-extrabold text-white leading-snug">(2) Las tablas de doble entrada</div>
+            </div>
+            <div class="space-y-1.5 pt-1 border-t border-slate-700">
               ${slidesList.map(sl => `
-                <button type="button" onclick="m5IsolatedState.selectedSlide=${sl.num}; rerenderM5()"
-                        class="w-full px-1.5 py-1.5 rounded-lg text-left flex items-center gap-1 cursor-pointer ${st.selectedSlide === sl.num ? 'bg-[#ECFDF5] font-bold text-slate-900 border border-[#A7F3D0]' : 'text-slate-600 hover:bg-slate-50'}">
-                  <span class="font-mono text-[8.5px] text-slate-400 shrink-0">${sl.count}</span>
-                  <span class="truncate">${sl.title}</span>
-                </button>
+                <div onclick="m5IsolatedState.selectedSlide=${sl.num}; rerenderM5()"
+                     class="rounded-lg p-1.5 cursor-pointer transition ${st.selectedSlide === sl.num ? 'bg-white text-slate-900 ring-2 ring-[#3B82F6]' : 'bg-[#323743] text-slate-200 hover:bg-[#3B404E]'}">
+                  <div class="flex items-center justify-between text-[8.5px] mb-1">
+                    <span class="px-1 rounded bg-[#2563EB] text-white font-mono font-bold">${sl.count}</span>
+                    <span class="opacity-70">#${sl.num}</span>
+                  </div>
+                  <div class="font-bold truncate text-[9.5px]">${sl.title}</div>
+                </div>
               `).join('')}
             </div>
           </div>
         ` : ''}
 
-        <div class="flex-1 min-w-0 bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col overflow-y-auto custom-scroll">
-          <div class="text-[10px] text-slate-500 flex items-center gap-1 pb-1.5 border-b border-slate-100 mb-2 shrink-0 truncate">
-            <span class="truncate">${curSlide.stage}</span>
-            <span>/</span>
-            <strong class="text-slate-900 truncate">${curSlide.title}</strong>
-          </div>
+        <!-- Área central de la actividad -->
+        <div class="flex-1 min-w-0 bg-white p-3.5 flex flex-col overflow-y-auto custom-scroll">
+          <div class="text-xs font-extrabold text-slate-700 mb-1">${curSlide.title}</div>
           ${docSlideHTML}
+          <div class="pt-3 flex justify-center">
+            <span class="px-5 py-1.5 rounded-lg bg-slate-200 text-slate-500 text-xs font-bold">Ver resultados</span>
+          </div>
         </div>
 
+        <!-- Panel derecho: Detalle por estudiante 10 (idéntico a Captura 7, 8, 9) -->
         ${st.detailPanelOpen ? `
-          <div class="w-48 bg-white rounded-xl border border-slate-200 p-2 flex flex-col overflow-hidden shrink-0">
-            <div class="flex items-center justify-between pb-1 border-b border-slate-100 shrink-0">
-              <span class="text-[10.5px] font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#10B981]">10</span></span>
+          <div class="w-56 bg-white border-l border-slate-200 p-2.5 flex flex-col overflow-hidden shrink-0">
+            <div class="flex items-center justify-between pb-1.5 shrink-0">
+              <span class="text-xs font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#10B981]">10</span></span>
+              <span class="text-slate-400 text-xs">×</span>
             </div>
-            <div class="grid grid-cols-2 gap-1 py-1 border-b border-slate-100 text-center shrink-0">
-              <div class="p-1 rounded bg-slate-50">
-                <div class="text-[8px] text-slate-500">Entrega</div>
-                <div class="text-[11px] font-extrabold text-slate-900">60%</div>
+            <div class="grid grid-cols-2 gap-1.5 py-1.5 border-b border-slate-100 shrink-0">
+              <div>
+                <div class="text-[8.5px] text-slate-500 leading-tight">Tasa de finalización de entrega</div>
+                <div class="text-sm font-extrabold text-slate-900 mt-0.5">60<span class="text-[9px]">%</span></div>
               </div>
-              <div class="p-1 rounded bg-slate-50">
-                <div class="text-[8px] text-slate-500">Aciertos</div>
-                <div class="text-[11px] font-extrabold text-slate-900">83%</div>
+              <div>
+                <div class="text-[8.5px] text-slate-500 leading-tight">Tasa de respuesta correcta</div>
+                <div class="text-sm font-extrabold text-slate-900 mt-0.5">83<span class="text-[9px]">%</span></div>
               </div>
             </div>
-            <div class="flex-1 overflow-y-auto custom-scroll divide-y divide-slate-100 text-[9.5px] pt-1">
-              <div class="py-1 px-1.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] font-bold text-slate-900 mb-1 truncate">
-                # Pantalla del profesor
+            <div class="text-[9px] text-slate-400 font-semibold py-1 flex justify-between shrink-0">
+              <span>Nombre</span>
+              <span>Estado · Tiempo</span>
+            </div>
+            <div class="flex-1 overflow-y-auto custom-scroll divide-y divide-slate-100 text-[10px]">
+              <div class="py-1.5 px-2 rounded bg-[#ECFDF5] font-bold text-slate-900 mb-1 flex items-center justify-between">
+                <span># Pantalla del profesor</span>
+                <i class="fa-solid fa-desktop text-[#10B981]"></i>
               </div>
               ${students10.map(s => `
-                <div title="${s.dotLabel}" class="py-1 px-1 rounded flex items-center justify-between gap-1 ${s.num === 1 ? 'bg-slate-50 ring-1 ring-slate-200' : ''}">
-                  <div class="flex items-center gap-1 min-w-0">
-                    <span class="font-mono text-[8.5px] text-slate-400 shrink-0">${s.num}</span>
+                <div title="${s.dotLabel}" class="py-1.5 px-1 flex items-center justify-between gap-1 ${s.num === 1 ? 'bg-slate-50/80' : ''}">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="font-mono text-[9px] text-slate-400 shrink-0">${s.num}</span>
                     <span class="w-2 h-2 rounded-full ${s.dot} shrink-0"></span>
                     <span class="truncate ${s.num === 1 ? 'font-bold text-slate-900' : 'text-slate-700'}">${s.short}</span>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
                     ${s.stateHTML}
-                    <span class="font-mono text-[8.5px] text-slate-400">${s.time}</span>
+                    <span class="font-mono text-[9px] text-slate-400">${s.time}</span>
                   </div>
                 </div>
               `).join('')}
@@ -716,19 +763,28 @@ function renderM5MonitoringMetricsSimulator(container) {
       </div>
     `;
 
-    viewportHTML = window.AIDT_SCENES.splitViewport(docModeLeftInner, renderM5StudentPaneInner());
+    if (st.detailPanelOpen) {
+      // Capturas 7, 8, 9: Pantalla dividida (Vista de docente con Detalle por estudiante a la izquierda + Vista de estudiante a la derecha)
+      const leftSplitHTML = `
+        ${renderDualPaneBrowserAddressBarHTML('global-aidt-base.vercel.app/#/classroom/c-04/class-mode/lang-1-2', false)}
+        ${docModePaneContent}
+      `;
+      viewportHTML = window.AIDT_SCENES.splitViewport(leftSplitHTML, renderM5StudentPaneInner());
+    } else {
+      // Captura 4 (152050.jpg): Modo Clase en pantalla completa del docente antes de pulsar 👥 6/10
+      viewportHTML = `<div class="flex-1 h-full flex flex-col overflow-hidden bg-white">${docModePaneContent}</div>`;
+    }
   } else {
+    // VISTA DE DOCENTE EN PORTAL AIDT (Capturas 1, 2, 3 y Pasos 11–14)
     const curNav = st.activeNav || 'hoy';
     const isSplitNow = !!st.splitAfterAiSend;
     let docCenterHTML = '';
 
     if (curNav === 'hoy') {
-      // Usa únicamente renderSharedClaseDeHoyHTML('M5') sin duplicar tarjetas ni botones
+      // Captura 1 (151816.jpg): Clase de hoy idéntica
       docCenterHTML = renderSharedClaseDeHoyHTML('M5');
     } else if (curNav === 'realtime') {
-      const activeLessonTitle = isMathDoc
-        ? '(2) 2.8.2.2 Conozcamos el litro como unidad de medida'
-        : '(2) Las tablas de doble entrada';
+      // Captura 2 (151950.jpg) & Captura 3 (152024.jpg): Vista completa de 3 columnas
       const renderCell = (c) => {
         if (c === 'ok') return '<span class="inline-block w-2.5 h-2.5 rounded-full border-[1.8px] border-[#2563EB]"></span>';
         if (c === 'chk') return '<i class="fa-solid fa-check text-[#16A34A] text-[10px]"></i>';
@@ -738,44 +794,74 @@ function renderM5MonitoringMetricsSimulator(container) {
       };
 
       docCenterHTML = `
-        <div class="space-y-3">
-          <div class="p-3 rounded-2xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold shrink-0">Lista de clases: 2 / 4 ▾</span>
-              <span class="text-xs font-extrabold text-slate-900 truncate">${activeLessonTitle}</span>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 h-full">
+          <!-- Columna izquierda interna de lección (Captura 2: < ≡ Lista de clases: 2 / 4 > ×) -->
+          <div class="lg:col-span-3 rounded-2xl bg-white border border-slate-200 p-3 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between text-[10.5px] text-slate-500 border-b border-slate-100 pb-2">
+              <span>‹ &nbsp;≡ Lista de clases: 2 / 4 &nbsp;›</span>
+              <span>×</span>
             </div>
-            <div class="flex items-center gap-2 relative shrink-0">
-              <button type="button" onclick="m5IsolatedState.profDropdownOpen=!m5IsolatedState.profDropdownOpen; rerenderM5()"
-                      class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 flex items-center gap-1.5 cursor-pointer">
-                <i class="fa-solid fa-chalkboard-user text-[#2563EB]"></i>
-                <span>Profesor</span>
-                <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
-              </button>
-              ${st.profDropdownOpen ? `
-                <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute right-24 top-10 z-40 w-56 bg-white rounded-2xl border border-slate-200 shadow-2xl py-1.5 text-xs">
-                  <button type="button" onclick="m5IsolatedState.subView='resumen'; m5IsolatedState.profDropdownOpen=false; clearSimMistakeToast(); rerenderM5()"
-                          class="w-full px-3.5 py-2 text-left hover:bg-emerald-50 font-extrabold text-[#059669] flex items-center gap-2 cursor-pointer">
-                    <i class="fa-solid fa-table-cells"></i>
-                    <span>Resumen de aprendizaje</span>
-                  </button>
-                  <div class="border-t border-slate-100 my-1"></div>
-                  ${students10.map(s => `
-                    <div class="px-3.5 py-1 text-slate-600 text-[11px] truncate">${s.name}</div>
-                  `).join('')}
-                </div>
-              ` : ''}
-              <button type="button" onclick="m5HandleOpenModeClassModal()"
-                      class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-                <i class="fa-solid fa-display text-[10px]"></i>
-                <span>Modo Clase</span>
-              </button>
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">En público</span>
+              <h5 class="text-sm font-extrabold text-slate-900 mt-1">(2) Las tablas de doble entrada</h5>
+              <div class="text-[10.5px] text-slate-400">Repaso</div>
+            </div>
+            <div class="space-y-1.5 pt-1">
+              <div class="p-2 rounded-xl border border-slate-200 bg-slate-50/70">
+                <div class="text-[9.5px] text-slate-400">Calificación individual</div>
+                <div class="font-bold text-slate-900">Repaso y anticipación</div>
+                <div class="mt-1 px-2 py-1 rounded-lg bg-emerald-50 text-slate-900 font-semibold text-[11px]">6/10 Detectives de información</div>
+              </div>
+              <div class="p-2 rounded-xl border border-slate-100">
+                <div class="text-[9.5px] text-slate-400">Calificación individual</div>
+                <div class="font-bold text-slate-800">Comprensión</div>
+                <div class="text-[10.5px] text-slate-500 mt-1">6/10 ¡Entendamos las tablas! (1)</div>
+                <div class="text-[10.5px] text-slate-500">6/10 ¡Entendamos las tablas! (2)</div>
+              </div>
+              <div class="p-2 rounded-xl border border-slate-100">
+                <div class="text-[9.5px] text-slate-400">Calificación individual</div>
+                <div class="font-bold text-slate-800">Ejercitación modelada y guiada</div>
+                <div class="text-[10.5px] text-slate-500 mt-1">6/10 La tabla del recreo</div>
+              </div>
             </div>
           </div>
 
-          <div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
-            <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-2.5">
-              <span class="text-xs font-extrabold text-slate-900">Repaso y anticipación</span>
-              ${st.subView === 'resumen' ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#059669] text-[10.5px] font-bold">Resumen de aprendizaje</span>' : ''}
+          <!-- Columna central (Captura 2: menú [Profesor ▾], botón Modo Clase y actividad) -->
+          <div class="lg:col-span-6 rounded-2xl bg-white border border-slate-200 p-3.5 space-y-3 flex flex-col">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div class="relative">
+                <button type="button" onclick="m5IsolatedState.profDropdownOpen=!m5IsolatedState.profDropdownOpen; rerenderM5()"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer">
+                  <span class="w-5 h-5 rounded bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px]"><i class="fa-solid fa-chalkboard-user"></i></span>
+                  <span>Profesor</span>
+                  <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
+                </button>
+                ${st.profDropdownOpen ? `
+                  <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-10 z-40 w-56 bg-white rounded-2xl border border-slate-200 shadow-2xl py-1.5 text-xs">
+                    <button type="button" onclick="m5IsolatedState.subView='resumen'; m5IsolatedState.profDropdownOpen=false; clearSimMistakeToast(); rerenderM5()"
+                            class="w-full px-3.5 py-2 text-left hover:bg-emerald-50 font-extrabold text-[#059669] flex items-center gap-2 cursor-pointer">
+                      <i class="fa-solid fa-table-cells"></i>
+                      <span>Resumen de aprendizaje</span>
+                    </button>
+                    <div class="border-t border-slate-100 my-1"></div>
+                    ${students10.map(s => `<div class="px-3.5 py-1 text-slate-600 text-[11px] truncate">${s.name}</div>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="m5HandleOpenModeClassModal()"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-900 hover:text-white text-slate-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                  <i class="fa-solid fa-display text-[10px]"></i>
+                  <span>Modo Clase</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="text-[10.5px] text-slate-400 flex items-center gap-1.5">
+              <span class="text-[#059669] font-bold">Grupo</span>
+              <span>Repaso y anticipación</span>
+              <span>/</span>
+              <span class="text-slate-700 font-bold">Detectives de información</span>
             </div>
 
             ${st.subView === 'resumen' ? `
@@ -808,10 +894,47 @@ function renderM5MonitoringMetricsSimulator(container) {
                 </table>
               </div>
             ` : `
-              ${isMathDoc
-                ? renderMathCapacitySlideHTML(2, st.selectedSlide, false, 'A', false, '')
-                : renderSharedLanguageSlideHTML(2, st.selectedSlide, false, 'C', false, '')}
+              ${renderSharedLanguageSlideHTML(2, st.selectedSlide, false, 'C', false, '')}
             `}
+          </div>
+
+          <!-- Columna derecha (Captura 2: Detalle por estudiante 10 ×) -->
+          <div class="lg:col-span-3 rounded-2xl bg-white border border-slate-200 p-3 flex flex-col justify-between text-xs">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#10B981]">10</span></span>
+                <span class="text-slate-400">×</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 py-1.5 border-b border-slate-100">
+                <div>
+                  <div class="text-[9px] text-slate-400">Tasa de finalización</div>
+                  <div class="text-base font-extrabold text-slate-900">60<span class="text-[10px]">%</span></div>
+                </div>
+                <div>
+                  <div class="text-[9px] text-slate-400">Tasa de respuesta</div>
+                  <div class="text-base font-extrabold text-slate-900">83<span class="text-[10px]">%</span></div>
+                </div>
+              </div>
+              <div class="divide-y divide-slate-100 text-[10.5px]">
+                <div class="py-1.5 px-2 rounded bg-[#ECFDF5] font-bold text-slate-900 mb-1 flex items-center justify-between">
+                  <span># Pantalla del profesor</span>
+                  <i class="fa-solid fa-desktop text-[#10B981]"></i>
+                </div>
+                ${students10.map(s => `
+                  <div class="py-1.5 px-1 flex items-center justify-between gap-1">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="font-mono text-[9.5px] text-slate-400">${s.num}</span>
+                      <span class="w-2 h-2 rounded-full ${s.dot} shrink-0"></span>
+                      <span class="truncate text-slate-700">${s.short}</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      ${s.stateHTML}
+                      <span class="font-mono text-[9.5px] text-slate-400">${s.time}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
           </div>
         </div>
       `;
@@ -1006,30 +1129,44 @@ function renderM5MonitoringMetricsSimulator(container) {
       </div>
     ` : '';
 
+    // Captura 3 (152024.jpg): Modal "¿Deseas activar el Modo Clase?" con botones "Cancelar" y "Activar Modo Clase"
     const confirmModeModalHTML = st.confirmModalOpen ? `
       <div class="absolute inset-0 bg-slate-950/55 z-40 flex items-center justify-center p-4">
         <div style="background-color:#FFFFFF;" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-          <h4 class="text-base font-extrabold text-slate-900">¿Deseas activar el Modo Clase?</h4>
-          <p class="text-xs text-slate-600 leading-relaxed">Activa el Modo Clase al iniciar una sesión en tiempo real con tus estudiantes para registrar tu asistencia y la ejecución de la clase.</p>
+          <div class="flex items-center justify-between">
+            <h4 class="text-base font-extrabold text-slate-900">¿Deseas activar el Modo Clase?</h4>
+            <button type="button" onclick="m5IsolatedState.confirmModalOpen=false; rerenderM5()" class="text-slate-400 hover:text-slate-700 text-base cursor-pointer">×</button>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">Activa el Modo Clase al iniciar una sesión en tiempo real con tus estudiantes para registrar tu asistencia y la ejecución de la clase. Si continúas sin activarlo, la sesión no será registrada como impartida.</p>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="m5IsolatedState.confirmModalOpen=false; rerenderM5()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 cursor-pointer">Cancelar</button>
-            <button type="button" onclick="m5HandleConfirmOpenModeClass()" class="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">Abrir Modo Clase</button>
+            <button type="button" onclick="m5HandleConfirmOpenModeClass()" class="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">Activar Modo Clase</button>
           </div>
         </div>
       </div>
     ` : '';
 
     const docNavItems = [
-      { key: 'hoy', icon: 'fa-bullhorn', label: 'Clase de hoy' },
-      { key: 'realtime', icon: 'fa-chalkboard', label: 'Clase regular en tiempo real' },
-      { key: 'progreso', icon: 'fa-chart-line', label: 'Mi progreso' },
-      { key: 'lista_clases', icon: 'fa-pen-to-square', label: 'Lista de clases regulares' },
-      { key: 'lista_tareas', icon: 'fa-file-lines', label: 'Lista de tareas' },
-      { key: 'info_aula', icon: 'fa-gear', label: 'Información del aula' },
-      { key: 'asistencia', icon: 'fa-id-card', label: 'Control de asistencia' }
+      { key: 'hoy', icon: 'fa-bullhorn', label: 'Clase de hoy', group: 'Espacio de clase' },
+      { key: 'realtime', icon: 'fa-chalkboard', label: 'Clase regular en tiempo real', group: 'Espacio de clase' },
+      { key: 'progreso', icon: 'fa-chart-line', label: 'Mi progreso', group: 'Espacio de clase' },
+      { key: 'lista_clases', icon: 'fa-pen-to-square', label: 'Lista de clases regulares', group: 'Gestión de clases' },
+      { key: 'lista_tareas', icon: 'fa-file-lines', label: 'Lista de tareas', group: 'Gestión de clases' },
+      { key: 'info_aula', icon: 'fa-gear', label: 'Información del aula', group: 'Gestión de clases' },
+      { key: 'asistencia', icon: 'fa-id-card', label: 'Control de asistencia', group: 'Gestión de clases' }
     ];
 
     const compactSidebar = isSplitNow || st.sidebarCollapsed;
+    const breadcrumbLabel = {
+      hoy: 'Clase de hoy',
+      realtime: 'Clase regular en tiempo real',
+      progreso: 'Mi progreso',
+      lista_clases: 'Lista de clases regulares',
+      lista_tareas: 'Lista de tareas',
+      info_aula: 'Información del aula',
+      asistencia: 'Control de asistencia'
+    }[curNav] || 'Clase de hoy';
+
     const teacherShellHTML = `
       <div class="flex flex-1 h-full overflow-hidden bg-white relative">
         <div class="${compactSidebar ? 'w-11' : 'w-48'} h-full bg-[#F8F9FA] border-r border-slate-200 flex flex-col justify-between shrink-0 select-none z-20">
@@ -1054,7 +1191,16 @@ function renderM5MonitoringMetricsSimulator(container) {
               ` : ''}
             </div>
             <div class="space-y-1">
-              ${docNavItems.map(it => `
+              ${!compactSidebar ? '<div class="px-2 text-[9.5px] font-semibold text-slate-400">Espacio de clase</div>' : ''}
+              ${docNavItems.filter(x => x.group === 'Espacio de clase').map(it => `
+                <button type="button" onclick="m5HandleSidebarNav('${it.key}')" title="${it.label}"
+                        class="w-full ${compactSidebar ? 'px-1.5 justify-center' : 'px-2.5'} py-2 rounded-lg text-left text-[11px] flex items-center gap-2 transition cursor-pointer ${curNav === it.key ? 'bg-slate-200/90 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-200/50 font-medium'}">
+                  <i class="fa-solid ${it.icon} text-xs w-4 text-center shrink-0"></i>
+                  ${!compactSidebar ? `<span class="truncate">${it.label}</span>` : ''}
+                </button>
+              `).join('')}
+              ${!compactSidebar ? '<div class="px-2 pt-2 text-[9.5px] font-semibold text-slate-400">Gestión de clases</div>' : ''}
+              ${docNavItems.filter(x => x.group === 'Gestión de clases').map(it => `
                 <button type="button" onclick="m5HandleSidebarNav('${it.key}')" title="${it.label}"
                         class="w-full ${compactSidebar ? 'px-1.5 justify-center' : 'px-2.5'} py-2 rounded-lg text-left text-[11px] flex items-center gap-2 transition cursor-pointer ${curNav === it.key ? 'bg-slate-200/90 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-200/50 font-medium'}">
                   <i class="fa-solid ${it.icon} text-xs w-4 text-center shrink-0"></i>
@@ -1064,10 +1210,10 @@ function renderM5MonitoringMetricsSimulator(container) {
             </div>
           </div>
           <div class="p-2 border-t border-slate-200">
-            <button type="button" onclick="m5IsolatedState.step=3; rerenderM5()" title="Lista de Aulas"
+            <button type="button" onclick="m5IsolatedState.step=3; rerenderM5()" title="Ir a Lista de Aulas"
                     class="w-full py-1.5 px-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[10.5px] font-bold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer">
               <i class="fa-solid fa-house text-[10px]"></i>
-              ${!compactSidebar ? '<span>Lista de Aulas</span>' : ''}
+              ${!compactSidebar ? '<span>Ir a Lista de Aulas</span>' : ''}
             </button>
           </div>
         </div>
@@ -1076,9 +1222,13 @@ function renderM5MonitoringMetricsSimulator(container) {
           <div class="flex items-center justify-between gap-2 text-xs border-b border-slate-200/80 pb-2">
             <div class="flex items-center gap-2 min-w-0">
               <span class="px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] font-bold text-[10px] shrink-0">Profesor</span>
-              <span class="text-slate-500 font-semibold truncate">${docClassTitle}</span>
+              <span class="text-slate-400 shrink-0">Espacio de clase</span>
+              <span class="text-slate-800 font-bold truncate">${breadcrumbLabel}</span>
             </div>
-            <span class="w-6 h-6 rounded-full bg-[#3B5BDB] text-white font-bold text-[10px] flex items-center justify-center shrink-0">ML</span>
+            <div class="flex items-center gap-2 shrink-0">
+              ${curNav === 'realtime' ? '<span class="px-3 py-1 rounded-lg bg-[#6366F1] text-white text-[10.5px] font-bold">Pasar lista</span>' : ''}
+              <span class="w-6 h-6 rounded-full bg-[#3B5BDB] text-white font-bold text-[10px] flex items-center justify-center">ML</span>
+            </div>
           </div>
           ${docCenterHTML}
         </div>
@@ -1088,12 +1238,8 @@ function renderM5MonitoringMetricsSimulator(container) {
     `;
 
     if (isSplitNow) {
-      const docHeader = (window.AIDT_SCENES && window.AIDT_SCENES.paneHeader)
-        ? window.AIDT_SCENES.paneHeader({ role: 'docente', badgeRight: docClassTitle })
-        : '';
       const docLeftInner = `
-        ${docHeader}
-        ${renderDualPaneBrowserAddressBarHTML(`https://aidt.app/class-room/${st.activeClassId}/progress`, false)}
+        ${renderDualPaneBrowserAddressBarHTML('global-aidt-base.vercel.app/#/classroom/c-04/progress', false)}
         ${teacherShellHTML}
       `;
       viewportHTML = window.AIDT_SCENES.splitViewport(docLeftInner, renderM5StudentPaneInner());
