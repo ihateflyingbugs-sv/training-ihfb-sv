@@ -316,7 +316,13 @@
           stuSlideNum: 1, stuRefOpen: false, stuRefDownloadedToast: false, stuWbOpen: false, stuTutorAiOpen: false, stuTab: 'lista_clases'
         };
       }
-      if (modId === "M5" && typeof createInitialM5IsolatedState === 'function') m5IsolatedState = createInitialM5IsolatedState();
+      if (modId === "M5") {
+        if (typeof m5Store !== 'undefined' && m5Store && typeof m5Store.reset === 'function') {
+          m5IsolatedState = m5Store.reset();
+        } else if (typeof createInitialM5IsolatedState === 'function') {
+          m5IsolatedState = createInitialM5IsolatedState();
+        }
+      }
       if (modId === "M6") m6SimState = { step: 1, activeNav: 'hoy', sidebarCollapsed: false, visibilityMenuOpen: false, lessonPublic: false, attendanceModalOpen: false, attendanceOn: false, attendanceClosed: false, modeConfirmOpen: false, inClassMode: false, syncOn: false, slide3Selected: false, lockOn: false, detailPanelOpen: false, summaryChecked: false, q1Done: false, q2Done: false, q3Done: false, q4Done: false };
       if (modId === "M7") m7SimState = { step: 1, navTab: 'diaria', diariaSubTab: 'escuelas', visitedImpl: false, searchQuery: '', selectedSchool: null, classSearch: '', selectedGroup: null, inGroupPanel: false, panelStudent: 'Toda la clase', inspectedElena: false };
     }
