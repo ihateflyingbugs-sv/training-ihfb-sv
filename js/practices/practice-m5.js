@@ -479,11 +479,7 @@ function renderM5MonitoringMetricsSimulator(container) {
 
     const stu1Green = st.stuEnteredClass2Active && !m3SimState.stuLoggedOut && m3SimState.stuBrowserTab !== 'new_tab';
     const stu1Orange = st.stuEnteredClass2Active && !m3SimState.stuLoggedOut && m3SimState.stuBrowserTab === 'new_tab';
-    const stu1Dot = stu1Orange
-      ? 'bg-[#F97316] ring-4 ring-[#F97316]/35 animate-pulse'
-      : (stu1Green
-        ? 'bg-[#10B981] ring-4 ring-[#10B981]/25'
-        : 'bg-[#EF4444] ring-4 ring-[#EF4444]/25');
+    const stu1Dot = stu1Orange ? 'bg-[#F97316]' : (stu1Green ? 'bg-[#10B981]' : 'bg-[#EF4444]');
     const stu1State = (stu1Green || stu1Orange)
       ? '<span class="inline-flex items-center gap-1 text-[#2563EB] font-semibold text-[9.5px]"><span class="w-2 h-2 rounded-full border border-dashed border-[#10B981]"></span>En curso</span>'
       : '';
@@ -656,23 +652,23 @@ function renderM5MonitoringMetricsSimulator(container) {
           ` : ''}
 
           ${!st.fullscreenOn && !st.refDrawerOpen && st.detailPanelOpen ? `
-            <div class="w-[248px] shrink-0 bg-white border-l border-slate-200 p-3.5 flex flex-col justify-between overflow-hidden">
-              <div class="space-y-2.5 shrink-0">
+            <div class="w-[235px] shrink-0 bg-white border-l border-slate-200 p-3 flex flex-col overflow-hidden">
+              <div class="space-y-2 shrink-0">
                 <div class="flex items-center justify-between">
-                  <span class="text-[13px] font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#10B981]">10</span></span>
-                  <button type="button" onclick="m5IsolatedState.detailPanelOpen=false; rerenderM5()" class="text-slate-400 hover:text-slate-700 text-sm cursor-pointer">×</button>
+                  <span class="text-xs font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#10B981]">10</span></span>
+                  <button type="button" onclick="m5IsolatedState.detailPanelOpen=false; rerenderM5()" class="text-slate-400 hover:text-slate-700 text-xs cursor-pointer">×</button>
                 </div>
-                <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+                <div class="grid grid-cols-2 gap-2 pt-0.5">
                   <div>
-                    <div class="text-[10px] font-bold text-slate-600 leading-tight">Tasa de finalización</div>
-                    <div class="text-lg font-extrabold text-slate-900 mt-0.5">60<span class="text-[10.5px] font-bold">%</span></div>
+                    <div class="text-[9.5px] font-bold text-slate-600 leading-tight">Tasa de finalización</div>
+                    <div class="text-base font-extrabold text-slate-900 mt-0.5">60<span class="text-[10px] font-bold">%</span></div>
                   </div>
                   <div>
-                    <div class="text-[10px] font-bold text-slate-600 leading-tight">Respuestas correctas</div>
-                    <div class="text-lg font-extrabold text-slate-900 mt-0.5">83<span class="text-[10.5px] font-bold">%</span></div>
+                    <div class="text-[9.5px] font-bold text-slate-600 leading-tight">Respuestas correctas</div>
+                    <div class="text-base font-extrabold text-slate-900 mt-0.5">83<span class="text-[10px] font-bold">%</span></div>
                   </div>
                 </div>
-                <div class="px-2.5 py-2 rounded-xl border bg-[#ECFDF5] border-[#A7F3D0] text-slate-900 flex items-center justify-between text-[11px] font-bold">
+                <div class="px-2.5 py-1.5 rounded-xl border bg-[#ECFDF5] border-[#A7F3D0] text-slate-900 flex items-center justify-between text-[11px] font-bold">
                   <div class="flex items-center gap-2">
                     <span class="text-slate-400 font-mono">#</span>
                     <span>Pantalla del profesor</span>
@@ -680,16 +676,16 @@ function renderM5MonitoringMetricsSimulator(container) {
                   <i class="fa-solid fa-desktop text-[#059669]"></i>
                 </div>
               </div>
-              <div class="divide-y divide-slate-100 text-[11px] flex-1 flex flex-col justify-between overflow-y-auto custom-scroll mt-2 pr-0.5">
+              <div class="divide-y divide-slate-100 text-[10.5px] flex-1 overflow-y-auto custom-scroll mt-1.5 pr-0.5">
                 ${m5StudentRows.map(sr => `
-                  <div title="${sr.fullName}" class="py-2 px-1.5 grid grid-cols-12 items-center rounded-xl transition ${sr.n === 1 ? (stu1Orange ? 'bg-orange-50/90 border-l-4 border-[#F97316] shadow-2xs' : (stu1Green ? 'bg-emerald-50/80 border-l-4 border-[#10B981] shadow-2xs' : 'bg-rose-50/80 border-l-4 border-[#EF4444] shadow-2xs')) : 'hover:bg-slate-50'}">
-                    <div class="col-span-6 flex items-center gap-1.5 min-w-0">
+                  <div title="${sr.fullName}" class="py-1.5 px-1.5 grid grid-cols-12 items-center rounded-lg transition ${sr.n === 1 ? (stu1Orange ? 'bg-orange-50' : (stu1Green ? 'bg-emerald-50/70' : 'bg-rose-50/70')) : 'hover:bg-slate-50'}">
+                    <div class="col-span-6 flex items-center gap-1 min-w-0">
                       <span class="text-slate-400 font-mono w-3.5 text-[10px] shrink-0">${sr.n}</span>
-                      <span class="w-2.5 h-2.5 rounded-full ${sr.dot} shrink-0"></span>
-                      <span class="truncate text-slate-800 ${sr.n === 1 ? 'font-extrabold text-slate-950' : ''}">${sr.name}</span>
+                      <span class="w-2 h-2 rounded-full ${sr.dot} shrink-0"></span>
+                      <span class="truncate text-slate-800 ${sr.n === 1 ? 'font-bold' : ''}">${sr.name}</span>
                     </div>
-                    <div class="col-span-4 text-center font-mono text-[9.5px] font-bold truncate ${sr.status.includes('×') ? 'text-rose-500' : 'text-[#2563EB]'}">${sr.status}</div>
-                    <div class="col-span-2 text-right font-mono text-[9px] text-slate-500">${sr.time}</div>
+                    <div class="col-span-3 text-center font-mono text-[9px] font-bold truncate ${sr.status.includes('×') ? 'text-rose-500' : 'text-[#2563EB]'}">${sr.status}</div>
+                    <div class="col-span-3 text-right font-mono text-[9px] text-slate-500">${sr.time}</div>
                   </div>
                 `).join('')}
               </div>
@@ -1125,6 +1121,28 @@ window.__aidtModuleHooks['M5'] = {
       st.activeNav = 'progreso';
       m2SimState.progressStudentFilter = 'Toda la clase';
     }
+    return true;
+  },
+  onStudentSelectLesson: (lessonNum) => {
+    if (!isPracticeAt100('M5') && Number(lessonNum) !== 2) {
+      showSimMistakeToast('Ingresa únicamente a la clase «(2) Las tablas de doble entrada».');
+      return false;
+    }
+    clearSimMistakeToast();
+    return true;
+  },
+  validateBeforeAiSubmit: () => {
+    if (isPracticeAt100('M5')) return true;
+    if (m2SimState.aiTaskNoEndDate) {
+      showSimMistakeToast('Desmarca «Sin fecha de finalización» y elige una fecha para enviar el aprendizaje personalizado.');
+      return false;
+    }
+    const isDefaultStart = (m2SimState.aiTaskStartDate === '2026-11-29' && !m2SimState.aiDateChangedByUser && !(m2SimState.aiTaskEndDate || '').trim());
+    if (isDefaultStart) {
+      showSimMistakeToast('Elige una nueva fecha antes de presionar «Enviar aprendizaje personalizado».');
+      return false;
+    }
+    clearSimMistakeToast();
     return true;
   },
   onOpenStudentDashboard: (studentName) => {
