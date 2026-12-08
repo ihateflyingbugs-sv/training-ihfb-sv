@@ -4291,6 +4291,8 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
         : `${m2SimState.aiTaskStartDate || '2026-11-29'} a 2026-12-06`;
       m2SimState.extraCreatedTasks.unshift({
         id: 'ai_' + Date.now(),
+        isAssignedAiTask: true,
+        assignedDate: m2SimState.aiTaskStartDate || '2026-11-29',
         status: m2SimState.aiTaskNoEndDate ? 'Sin fecha de finalización' : 'En curso',
         statusStyle: m2SimState.aiTaskNoEndDate ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700',
         title: title,
@@ -4583,56 +4585,69 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
             <div class="text-xs sm:text-[13px] font-extrabold text-slate-900 leading-snug">
               La opción que me ayuda a saber a qué hora se realiza una actividad en particular es …
             </div>
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-3">
-              <div class="grid grid-cols-3 gap-2.5 items-stretch">
-                <!-- Card A -->
+            <div class="rounded-2xl border border-slate-200/90 bg-white p-3.5">
+              <div class="grid grid-cols-3 gap-3 items-stretch">
+                <!-- Card A (Rectangular vertical igual que Clase regular en tiempo real) -->
                 <div onclick="${chooseJs('A')}" class="flex flex-col items-center space-y-1.5 ${isInteractive ? 'cursor-pointer' : ''}">
-                  <div class="text-[10px] font-bold text-slate-700 flex items-center gap-1"><i class="fa-regular fa-circle-play"></i><span>Escucha</span><i class="fa-solid fa-headphones text-slate-400"></i></div>
-                  <span style="background-color:#2639D8;" class="px-2.5 py-0.5 rounded text-white text-[10px] font-extrabold">A</span>
-                  <div style="background:linear-gradient(180deg,#FDF2F8 0%,#EEF2FF 100%);" class="w-full flex-1 rounded-lg p-2 flex flex-col justify-between border-2 ${sel==='A' ? 'border-[#2563EB] ring-2 ring-blue-200' : 'border-slate-100'}">
+                  <div class="text-[10.5px] font-bold text-slate-800 flex items-center gap-1"><i class="fa-regular fa-circle-play text-slate-600"></i><span>Escucha</span><i class="fa-solid fa-headphones text-slate-400"></i></div>
+                  <span style="background-color:#2639D8;" class="px-2.5 py-0.5 rounded text-white text-[10px] font-extrabold shadow-2xs">A</span>
+                  <div style="background:linear-gradient(180deg,#FDF2F8 0%,#EEF2FF 100%);" class="w-full min-h-[215px] flex-1 rounded-xl p-2.5 flex flex-col justify-between border-2 ${sel==='A' ? 'border-[#2563EB] ring-2 ring-blue-200' : 'border-slate-100'}">
                     <div>
-                      <div class="text-center font-extrabold italic text-[#F97316] text-[10px]">Invitados para el cumple</div>
-                      <div class="mt-1.5 space-y-1 text-[9px] text-slate-800">
+                      <div class="text-center font-extrabold italic text-[#F97316] text-[11px]">Invitados para el cumple</div>
+                      <div class="mt-2 space-y-1.5 text-[9.5px] text-slate-800 font-medium">
                         <div class="border-b border-slate-400 pb-0.5">☑ Marco</div>
                         <div class="border-b border-slate-400 pb-0.5">☐ Isabella</div>
                         <div class="border-b border-slate-400 pb-0.5">☑ Diego</div>
+                        <div class="border-b border-slate-400 pb-0.5">☐ &nbsp;</div>
+                        <div class="border-b border-slate-400 pb-0.5">☐ &nbsp;</div>
                       </div>
                     </div>
-                    <div class="text-right text-xs pt-1">🎂 🎈</div>
+                    <div class="text-right text-sm pt-2">🎂 🎈</div>
                   </div>
                 </div>
-                <!-- Card B -->
+                <!-- Card B (Rectangular vertical igual que Clase regular en tiempo real) -->
                 <div onclick="${chooseJs('B')}" class="flex flex-col items-center space-y-1.5 ${isInteractive ? 'cursor-pointer' : ''}">
-                  <div class="text-[10px] font-bold text-slate-700 flex items-center gap-1"><i class="fa-regular fa-circle-play"></i><span>Escucha</span><i class="fa-solid fa-headphones text-slate-400"></i></div>
-                  <span style="background-color:#2639D8;" class="px-2.5 py-0.5 rounded text-white text-[10px] font-extrabold">B</span>
-                  <div style="background-color:#FEF3C7;" class="w-full flex-1 rounded-lg overflow-hidden flex border-2 ${sel==='B' ? 'border-[#2563EB] ring-2 ring-blue-200' : 'border-amber-200/70'}">
-                    <div class="w-2.5 shrink-0" style="background-image:repeating-conic-gradient(#DC2626 0% 25%, #FFFFFF 0% 50%); background-size:5px 5px;"></div>
-                    <div class="flex-1 p-2 space-y-1">
-                      <div class="text-xs font-extrabold text-[#B91C1C]">Menú</div>
-                      <div class="text-[8px] font-bold text-[#B91C1C] space-y-0.5">
-                        <div>🍔 Clásica $3.50</div>
-                        <div>🍔 Con queso $4.00</div>
-                        <div>🍟 Papas fritas $1.50</div>
+                  <div class="text-[10.5px] font-bold text-slate-800 flex items-center gap-1"><i class="fa-regular fa-circle-play text-slate-600"></i><span>Escucha</span><i class="fa-solid fa-headphones text-slate-400"></i></div>
+                  <span style="background-color:#2639D8;" class="px-2.5 py-0.5 rounded text-white text-[10px] font-extrabold shadow-2xs">B</span>
+                  <div style="background-color:#FEF3C7;" class="w-full min-h-[215px] flex-1 rounded-xl overflow-hidden flex border-2 ${sel==='B' ? 'border-[#2563EB] ring-2 ring-blue-200' : 'border-amber-200/70'}">
+                    <div class="w-3 shrink-0" style="background-image:repeating-conic-gradient(#DC2626 0% 25%, #FFFFFF 0% 50%); background-size:6px 6px;"></div>
+                    <div class="flex-1 p-2.5 flex flex-col justify-between">
+                      <div class="text-sm font-extrabold text-[#B91C1C] tracking-tight">Menú</div>
+                      <div class="space-y-1.5 text-[8.5px] font-bold text-[#B91C1C] my-auto">
+                        <div class="flex items-center justify-between gap-1"><span>🍔 Hamburguesa clásica</span><span class="w-6 h-6 rounded-full bg-[#B91C1C] text-white text-[7.5px] flex items-center justify-center shrink-0">$3.50</span></div>
+                        <div class="flex items-center justify-between gap-1"><span>🍔 Con queso</span><span class="w-6 h-6 rounded-full bg-[#B91C1C] text-white text-[7.5px] flex items-center justify-center shrink-0">$4.00</span></div>
+                        <div class="flex items-center justify-between gap-1"><span>🍔 Con aguacate</span><span class="w-6 h-6 rounded-full bg-[#B91C1C] text-white text-[7.5px] flex items-center justify-center shrink-0">$5.50</span></div>
+                        <div class="flex items-center justify-between gap-1"><span>🍟 Papas fritas</span><span class="w-6 h-6 rounded-full bg-[#B91C1C] text-white text-[7.5px] flex items-center justify-center shrink-0">$1.50</span></div>
                       </div>
+                      <div></div>
                     </div>
                   </div>
                 </div>
-                <!-- Card C -->
+                <!-- Card C (Rectangular vertical igual que Clase regular en tiempo real) -->
                 <div onclick="${chooseJs('C')}" class="flex flex-col items-center space-y-1.5 ${isInteractive ? 'cursor-pointer' : ''}">
-                  <div class="text-[10px] font-bold text-slate-700 flex items-center gap-1"><i class="fa-regular fa-circle-play"></i><span>Escucha</span><i class="fa-solid fa-headphones text-slate-400"></i></div>
-                  <span style="background-color:#2639D8;" class="px-2.5 py-0.5 rounded text-white text-[10px] font-extrabold">C</span>
-                  <div style="background-color:#FFFBEB;" class="w-full flex-1 rounded-lg border-2 ${sel==='C' ? 'border-[#2563EB] ring-2 ring-blue-200' : 'border-[#EAB308]'} p-2 flex flex-col justify-between">
+                  <div class="text-[10.5px] font-bold text-slate-800 flex items-center gap-1"><i class="fa-regular fa-circle-play text-slate-600"></i><span>Escucha</span><i class="fa-solid fa-headphones text-slate-400"></i></div>
+                  <span style="background-color:#2639D8;" class="px-2.5 py-0.5 rounded text-white text-[10px] font-extrabold shadow-2xs">C</span>
+                  <div style="background-color:#FFFBEB;" class="w-full min-h-[215px] flex-1 rounded-xl border-2 ${sel==='C' ? 'border-[#2563EB] ring-2 ring-blue-200' : 'border-[#EAB308]'} p-2.5 flex flex-col justify-between">
                     <div class="space-y-1">
-                      <div class="text-center text-[8.5px]">🌲 ⛺ 🌲</div>
-                      <div class="text-center text-[9px] font-extrabold text-[#B45309] leading-tight">Horario de Actividades del Campamento</div>
-                      <table class="w-full text-center text-[7.5px] bg-white border border-slate-300 border-collapse">
-                        <thead><tr><th class="p-0.5 border border-slate-300"></th><th style="background:#78B13F;" class="p-0.5 border border-slate-300">Sáb</th><th style="background:#78B13F;" class="p-0.5 border border-slate-300">Dom</th></tr></thead>
-                        <tbody>
-                          <tr><td style="background:#FACC15;" class="p-0.5 border border-slate-300 font-bold">9:00</td><td class="p-0.5 border border-slate-300">Carpas</td><td class="p-0.5 border border-slate-300">Caminata</td></tr>
-                          <tr><td style="background:#FACC15;" class="p-0.5 border border-slate-300 font-bold">1:00</td><td class="p-0.5 border border-slate-300">Almuerzo</td><td class="p-0.5 border border-slate-300">Almuerzo</td></tr>
+                      <div class="text-center text-[9px] select-none">🌲 ⛺ 🌲</div>
+                      <div class="text-center text-[9.5px] font-extrabold text-[#B45309] leading-tight">Horario de Actividades del Campamento</div>
+                      <table class="w-full text-center text-[8px] bg-white border border-slate-300 border-collapse mt-1">
+                        <thead>
+                          <tr class="font-bold">
+                            <th class="p-1 border border-slate-300 bg-white"></th>
+                            <th style="background-color:#78B13F;" class="p-1 border border-slate-300 text-slate-900">Sábado</th>
+                            <th style="background-color:#78B13F;" class="p-1 border border-slate-300 text-slate-900">Domingo</th>
+                          </tr>
+                        </thead>
+                        <tbody class="text-slate-800 font-semibold">
+                          <tr><td style="background-color:#FACC15;" class="p-1 border border-slate-300 font-bold">9:00 AM</td><td class="p-1 border border-slate-300">Armar carpas</td><td class="p-1 border border-slate-300">Caminata</td></tr>
+                          <tr><td style="background-color:#FACC15;" class="p-1 border border-slate-300 font-bold">11:00 AM</td><td class="p-1 border border-slate-300">Juegos</td><td class="p-1 border border-slate-300 bg-slate-100">Tesoro</td></tr>
+                          <tr><td style="background-color:#FACC15;" class="p-1 border border-slate-300 font-bold">1:00 PM</td><td class="p-1 border border-slate-300">Almuerzo</td><td class="p-1 border border-slate-300">Almuerzo</td></tr>
+                          <tr><td style="background-color:#FACC15;" class="p-1 border border-slate-300 font-bold">3:00 PM</td><td class="p-1 border border-slate-300">Natación</td><td class="p-1 border border-slate-300 bg-slate-100">Salida</td></tr>
                         </tbody>
                       </table>
                     </div>
+                    <div class="text-center text-[8.5px] pt-1 select-none">🌰 🍂 🌰 🍁 🌰 🍂</div>
                   </div>
                 </div>
               </div>
@@ -5164,14 +5179,49 @@ function renderSharedStudentRightPaneHTML() {
 
       if (m3SimState.stuBrowserTab === 'new_tab') {
         return `
-          <div class="flex-1 bg-white flex flex-col items-center justify-center p-6 text-center space-y-4">
-            <div class="text-4xl font-extrabold tracking-tight">
-              <span class="text-[#4285F4]">G</span><span class="text-[#EA4335]">o</span><span class="text-[#FBBC05]">o</span><span class="text-[#4285F4]">g</span><span class="text-[#34A853]">l</span><span class="text-[#EA4335]">e</span>
+          <div class="flex-1 bg-white flex flex-col justify-between p-4 select-none overflow-y-auto">
+            <div class="flex items-center justify-end gap-3 text-[11px] text-slate-700 pr-1">
+              <span>Gmail</span>
+              <span>Imágenes</span>
+              <span class="w-6 h-6 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600"><i class="fa-solid fa-grip"></i></span>
+              <span class="w-7 h-7 rounded-full bg-[#1A73E8] text-white font-bold text-xs flex items-center justify-center">R</span>
             </div>
-            <div class="w-full max-w-sm px-4 py-2 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-between text-xs text-slate-400">
-              <span>+ &nbsp;Pregúntale a Google</span>
-              <span class="flex items-center gap-2 text-slate-500"><i class="fa-solid fa-microphone"></i><i class="fa-solid fa-camera"></i></span>
+
+            <div class="my-auto flex flex-col items-center justify-center text-center space-y-5 px-4 pb-8">
+              <div class="text-5xl font-bold tracking-tight">
+                <span class="text-[#4285F4]">G</span><span class="text-[#EA4335]">o</span><span class="text-[#FBBC05]">o</span><span class="text-[#4285F4]">g</span><span class="text-[#34A853]">l</span><span class="text-[#EA4335]">e</span>
+              </div>
+
+              <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-[0_2px_10px_rgba(15,23,42,0.08)] px-4 py-2.5 text-left space-y-2">
+                <div class="flex items-center gap-2.5 text-xs text-slate-500">
+                  <span class="text-base font-normal text-slate-600">+</span>
+                  <span>Pregúntale a Google</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-0.5">
+                  <span class="text-[10.5px] text-slate-400 truncate">Haz más cosas con el Modo IA • Crea, resume y planifica</span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <i class="fa-solid fa-microphone text-slate-500 text-xs"></i>
+                    <span class="px-2.5 py-1 rounded-full bg-[#F1F3F4] text-slate-700 text-[10.5px] font-semibold flex items-center gap-1">
+                      <i class="fa-solid fa-magnifying-glass text-[9px]"></i>
+                      <span>Modo IA</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-start justify-center gap-7 pt-2">
+                <div class="flex flex-col items-center gap-1.5 w-24">
+                  <div class="w-10 h-10 rounded-full bg-[#F1F3F4] flex items-center justify-center text-slate-700 text-base font-semibold">+</div>
+                  <div class="text-[11px] font-medium text-slate-800">Acceso directo</div>
+                </div>
+                <div class="flex flex-col items-center gap-1.5 w-28">
+                  <div class="w-10 h-10 rounded-full bg-[#E8F0FE] flex items-center justify-center text-[#1A73E8] text-sm"><i class="fa-regular fa-image"></i></div>
+                  <div class="text-[11px] font-medium text-slate-800 leading-tight">Crear imágenes</div>
+                  <div class="text-[9.5px] text-slate-400 leading-tight">Reimagina, ilustra y edita</div>
+                </div>
+              </div>
             </div>
+            <div></div>
           </div>
         `;
       }
@@ -6291,6 +6341,8 @@ function renderSharedStudentRightPaneHTML() {
           { title: '[Tarea] Aprendizaje recomendado', period: '2024-04-01 a 2024-04-29', pct: 50, badge: 'Finalizada', badgeCls: 'bg-slate-100 text-slate-600' }
         ];
         const syncedTeacherCards = teacherTasks.map(tk => ({
+          isAssignedAiTask: !!tk.isAssignedAiTask,
+          assignedDate: tk.assignedDate || '',
           title: tk.title || '[Tarea] Aprendizaje recomendado',
           period: tk.period || '2026-12-01 ~',
           pct: 0,
@@ -6308,8 +6360,8 @@ function renderSharedStudentRightPaneHTML() {
                 <h4 class="text-base font-extrabold text-slate-900">Lista de tareas</h4>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   ${allStuTaskCards.map(tk => `
-                    <div onclick="m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; rerenderActiveClassroomSim()"
-                         class="p-4 rounded-2xl bg-white border border-slate-200 hover:border-[#EC4899] cursor-pointer space-y-3 shadow-2xs transition">
+                    <div onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onStudentTaskClick){if(!window.__aidtModuleHooks[currentSelectedModuleId].onStudentTaskClick(${!!tk.isAssignedAiTask}, '${tk.assignedDate || ''}')) return;} m3SimState.stuLessonNum=2; m3SimState.stuSlideIdx=1; m3SimState.stuView='aprender'; rerenderActiveClassroomSim()"
+                         class="p-4 rounded-2xl bg-white ${tk.isAssignedAiTask ? 'border-2 border-[#EC4899] bg-pink-50/20' : 'border border-slate-200'} hover:border-[#EC4899] cursor-pointer space-y-3 shadow-2xs transition">
                       <div class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-xl bg-[#EC4899] text-white flex items-center justify-center text-xs shadow-2xs"><i class="fa-solid fa-file-lines"></i></span>
                         <span class="w-8 h-8 rounded-full font-mono text-[10px] font-extrabold border-2 ${tk.pct > 0 ? 'border-[#F59E0B] text-[#D97706]' : 'border-slate-200 text-slate-400'} flex items-center justify-center">${tk.pct}%</span>
