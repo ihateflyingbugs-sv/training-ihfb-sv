@@ -232,7 +232,7 @@ window.__aidtPracticeConfigs.M2 = {
                           <div class="text-[11px] text-slate-400 mt-0.5">${c.meta}</div>
                         </div>
                       </div>
-                      <button type=«button» onclick=«${isTarget ? `clearSimMistakeToast(); m2SimState.activeClassId='${c.id}'; m2SimState.step=4; m2SimState.activeNav='hoy'; m2SimState.visitedHoy=true; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; rerenderActiveClassroomSim()` : `showSimMistakeToast('Ingresa al aula »6A Clase de Lenguaje« en la opción »Ir al aula«.')`}»
+                      <button type="button" onclick="${isTarget ? `clearSimMistakeToast(); m2SimState.activeClassId='${c.id}'; m2SimState.step=4; m2SimState.activeNav='hoy'; m2SimState.visitedHoy=true; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; rerenderActiveClassroomSim()` : `showSimMistakeToast('Ingresa al aula "6A Clase de Lenguaje" en la opción "Ir al aula".')`}"
                               class="px-4 py-2 rounded-xl border ${curListTheme.btnBorder} text-xs font-bold transition shrink-0 cursor-pointer">
                         Ir al aula &nbsp;›
                       </button>
@@ -325,7 +325,7 @@ window.__aidtPracticeConfigs.M2 = {
                       { id: '2A-math', label: '2A Clase de Matemática' },
                       { id: '2A-lang', label: '2A Clase de Lenguaje' }
                     ]).map(opt => `
-                      <button type=«button» onclick=«if(!isPracticeAt100('M2') && '${opt.id}' !== '6A-lang'){ m2SimState.classDropdownOpen=false; showSimMistakeToast('Permanece en el aula asignada para esta práctica.'); rerenderActiveClassroomSim(); return; } m2SimState.activeClassId='${opt.id}'; m2SimState.classDropdownOpen=false; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; rerenderActiveClassroomSim()»
+                      <button type="button" onclick="if(!isPracticeAt100('M2') && '${opt.id}' !== '6A-lang'){ m2SimState.classDropdownOpen=false; showSimMistakeToast('Permanece en el aula asignada para esta práctica.'); rerenderActiveClassroomSim(); return; } m2SimState.activeClassId='${opt.id}'; m2SimState.classDropdownOpen=false; m2SimState.realtimeLessonNum=1; m2SimState.realtimeSlideIdx=1; rerenderActiveClassroomSim()"
                               class="w-full px-3.5 py-2 text-left transition cursor-pointer ${m2SimState.activeClassId===opt.id ? 'bg-slate-100 font-extrabold text-slate-900' : 'text-slate-700 hover:bg-slate-50 font-medium'}">
                         ${opt.label}
                       </button>
