@@ -16,7 +16,7 @@ window.__aidtPracticeConfigs.M1 = {
     {
       id: 2,
       instruccion: 'Escribe la dirección URL para ingresar a la plataforma.',
-      revisionDefault: 'Escribe la dirección URL correcta y presiona Enter o "Ir".',
+      revisionDefault: 'Escribe la dirección URL correcta y presiona Enter o «Ir».',
       isDone: () => m1SimStep > 2
     },
     {
@@ -34,13 +34,13 @@ window.__aidtPracticeConfigs.M1 = {
     {
       id: 5,
       instruccion: 'Ingresa al aula 6A Clase de Matemática (del año 2026).',
-      revisionDefault: 'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula "6A Clase de Matemática".',
+      revisionDefault: 'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Matemática».',
       isDone: () => m1SimStep > 5
     },
     {
       id: 6,
       instruccion: 'Haz clic en «Finalizar práctica».',
-      revisionDefault: 'Haz clic en el botón "Finalizar práctica" para registrar tu avance.',
+      revisionDefault: 'Haz clic en el botón «Finalizar práctica» para registrar tu avance.',
       isDone: () => isPracticeAt100('M1')
     }
   ]
@@ -87,7 +87,7 @@ function onM1DoneClassroomNav(key) {
       if (m1SimStep === 1) {
         // Paso 1 (PDF Pág. 2): Escritorio Windows 11 azul oscuro con ondas abstractas + Ícono Google Chrome + Barra de tareas inferior
         viewportHTML = `
-          <div onclick="showSimMistakeToast('Abre el navegador indicado.')" class="relative flex-1 min-h-full bg-[#0A1E3F] flex flex-col justify-between overflow-hidden select-none">
+          <div onclick=«showSimMistakeToast('Abre el navegador indicado.')» class=«relative flex-1 min-h-full bg-[#0A1E3F] flex flex-col justify-between overflow-hidden select-none»>
             <!-- Abstract Blue Wave Wallpaper matching PDF Page 2 -->
             <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid slice">
               <defs>
@@ -149,7 +149,7 @@ function onM1DoneClassroomNav(key) {
       } else if (m1SimStep === 2) {
         // Paso 2 (PDF Pág. 3): Nueva pestaña de Google Chrome con barra de direcciones + logo Google en sus 4 colores característicos
         viewportHTML = `
-          <div onclick="showSimMistakeToast('Escribe la dirección URL correcta y presiona Enter o «Ir».')" class="flex-1 min-h-full bg-white flex flex-col">
+          <div onclick=«showSimMistakeToast('Escribe la dirección URL correcta y presiona Enter o «Ir».')» class=«flex-1 min-h-full bg-white flex flex-col»>
             <!-- Chrome Address Bar -->
             <div class="px-4 py-2.5 bg-[#F1F3F4] border-b border-slate-200 flex items-center gap-3">
               <div class="flex items-center gap-2 text-slate-400 text-xs shrink-0">
@@ -232,7 +232,7 @@ function onM1DoneClassroomNav(key) {
           activeNav: m2SimState.activeNav || 'hoy',
           sidebarCollapsed: false,
           onNavFn: 'onM1DoneClassroomNav',
-          onToggleCollapseJs: "showSimMistakeToast('Haz clic en el botón «Finalizar práctica» para registrar tu avance.')",
+          onToggleCollapseJs: «showSimMistakeToast('Haz clic en el botón «Finalizar práctica» para registrar tu avance.')»,
           onBackToClassesJs: "m1SimStep=5; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))",
           onLogoutJs: "m1SimStep=3; renderM1PlatformSimulator(document.getElementById('practiceStudioViewport'))",
           bodyHTML: (m2SimState.activeNav && m2SimState.activeNav !== 'hoy') ? (m2SimState.activeNav === 'realtime' ? renderM2RealtimeClassroomWorkspace() : renderM2SecondarySubViewHTML(m2SimState.activeNav)) : renderSharedClaseDeHoyHTML('M1')
