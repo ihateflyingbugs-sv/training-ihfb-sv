@@ -954,7 +954,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                     <tr class="hover:bg-slate-50/70">
                       <td class="px-2.5 py-2 border-r border-slate-200 bg-white w-[178px]">
                         <div class="flex items-center justify-between gap-1.5">
-                          <button type="button" onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onResumenStudentClick){window.__aidtModuleHooks[currentSelectedModuleId].onResumenStudentClick('${st.id}');} m2SimState.rtSelectedStudentId='${st.id}'; rerenderActiveClassroomSim()" class="text-left text-slate-900 hover:text-[#2563EB] hover:underline font-medium leading-tight cursor-pointer">${st.name}</button>
+                          <button type="button" onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onResumenStudentClick){if(!window.__aidtModuleHooks[currentSelectedModuleId].onResumenStudentClick('${st.id}', '${stageObj.stageKey}')) return;} m2SimState.rtSelectedStudentId='${st.id}'; rerenderActiveClassroomSim()" class="text-left text-slate-900 hover:text-[#2563EB] hover:underline font-medium leading-tight cursor-pointer">${st.name}</button>
                           <button type="button" onclick="openM2SummaryAiSenderModal('${st.id}', '${st.name}')"
                                   title="Enviar aprendizaje personalizado con IA a ${st.name}"
                                   class="w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-500 hover:text-[#2563EB] flex items-center justify-center shrink-0 transition cursor-pointer">
@@ -2192,7 +2192,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
               <button type="button" onclick="m2SimState.aiModalOpen=false; rerenderActiveClassroomSim()" class="text-slate-400 hover:text-slate-700 text-base cursor-pointer">×</button>
             </div>
 
-            <div class="p-6 overflow-y-auto custom-scroll space-y-4 text-xs">
+            <div id="m2AiModalScroll" class="p-6 overflow-y-auto custom-scroll space-y-4 text-xs">
               <div class="rounded-xl border border-slate-200/90 bg-white overflow-hidden">
                 <div class="px-4 py-3 bg-[#F8F9FA] border-b border-slate-200/80 flex items-center justify-between font-bold text-slate-800">
                   <span><i class="fa-solid fa-users text-slate-500 mr-2"></i>Objetivo de aprendizaje</span>
@@ -4211,7 +4211,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
 
       const toggleProfJs = "m2SimState.profileMenuOpen=!m2SimState.profileMenuOpen; rerenderActiveClassroomSim()";
       const aiSuccessToastHTML = m2SimState.aiToastVisible ? `
-        <div onclick="event.stopPropagation()" style="background-color:#ECFDF5;" class="absolute top-12 right-4 z-50 max-w-xs p-3.5 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] shadow-[0_12px_30px_rgba(6,95,70,0.18)] text-xs space-y-1">
+        <div id="m2AiSentToast" onclick="event.stopPropagation()" style="background-color:#ECFDF5;" class="absolute top-12 right-4 z-50 max-w-xs p-3.5 rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] shadow-[0_12px_30px_rgba(6,95,70,0.18)] text-xs space-y-1">
           <div class="flex items-center justify-between gap-2">
             <span class="font-extrabold text-[#047857]">Envío completado</span>
             <button type="button" onclick="m2SimState.aiToastVisible=false; rerenderActiveClassroomSim()" class="text-[#047857] hover:text-slate-900 font-bold cursor-pointer">×</button>
