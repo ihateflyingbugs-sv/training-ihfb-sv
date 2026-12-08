@@ -1017,7 +1017,7 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
           (mod.id === 'M3' && m3SimState.step >= 4) ||
           (mod.id === 'M4' && m4SimState.step >= 4) ||
           (mod.id === 'M5' && m5SimState.step >= 4) ||
-          (mod.id === 'M6' && m6SimState.step >= 4)
+          (mod.id === 'M6' && typeof m6IsolatedState !== 'undefined' && m6IsolatedState.step >= 4)
         );
         if (!isInAsistencia || !m2SimState.attendanceDownloadedFile || m2SimState.attendanceBubbleDismissed) {
           dlBubbleEl.classList.add('hidden');
