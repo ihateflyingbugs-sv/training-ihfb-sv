@@ -5239,7 +5239,7 @@ function renderSharedStudentRightPaneHTML() {
       }
 
       // Phase A (or whenever student clicks "Ir a Lista de Aulas"): Student Lista de Aula with 2026 / 2025 year selector
-      if ((!isM2Dual && currentSelectedModuleId !== 'M4' && !m3SimState.attendanceHasStarted) || m3SimState.stuInListaAulas) {
+      if ((!isM2Dual && currentSelectedModuleId !== 'M4' && currentSelectedModuleId !== 'M5' && !m3SimState.attendanceHasStarted) || m3SimState.stuInListaAulas) {
         const stuClasses = stuYear === '2025' ? [
           { id: "5A-math", title: "5A Clase de Matemática", meta: "5 / - / - / A / Matemática / Clase", color: "bg-[#F43F5E]" },
           { id: "5A-lang", title: "5A Clase de Lenguaje", meta: "5 / - / - / A / Lenguaje / Clase", color: "bg-[#2563EB]" }
@@ -5293,7 +5293,7 @@ function renderSharedStudentRightPaneHTML() {
                         <div class="text-[11px] text-slate-400 mt-1">${c.meta}</div>
                       </div>
                     </div>
-                    <button type="button" onclick="m3SimState.stuClassId='${c.id}'; m3SimState.stuLessonNum=1; m3SimState.stuSlideIdx=1; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; m3SimState.stuInListaAulas=false; m3SimState.stuView='lista_clases'; rerenderActiveClassroomSim()"
+                    <button type="button" onclick="if(currentSelectedModuleId==='M5' && !isPracticeAt100('M5') && (stuYear!=='2026' || '${c.id}'!=='6A-lang')){showSimMistakeToast('Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula \'6A Clase de Lenguaje\'.'); return;} clearSimMistakeToast(); m3SimState.stuClassId='${c.id}'; m3SimState.stuLessonNum=(currentSelectedModuleId==='M5'?2:1); m3SimState.stuSlideIdx=1; m3SimState.stuActiveAutoId=null; m3SimState.stuActiveFalloId=null; m3SimState.stuInListaAulas=false; m3SimState.stuView='lista_clases'; rerenderActiveClassroomSim()"
                             class="px-4 py-2 rounded-xl border border-slate-300 hover:border-slate-900 hover:bg-slate-900 hover:text-white text-slate-800 text-xs font-bold shrink-0 transition cursor-pointer">
                       Ir al aula &nbsp;›
                     </button>
