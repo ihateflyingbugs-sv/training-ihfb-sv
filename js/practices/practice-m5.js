@@ -1,6 +1,6 @@
 // =================================================================================================
 // CONFIGURACIÓN EDITABLE DE ADMINISTRADOR — PRÁCTICA 5 (M5)
-// Plan (24) · Ensamblada 100% sobre la Plataforma Real AIDT (`aidt-ui-kit.js`) y Aislada (`m5Store`)
+// Plan (25) · Plataforma Real AIDT + Vistas Alineadas + Todas las Herramientas y Clases
 // =================================================================================================
 window.__aidtPracticeConfigs = window.__aidtPracticeConfigs || {};
 window.__aidtPracticeConfigs.M5 = {
@@ -26,7 +26,7 @@ window.__aidtPracticeConfigs.M5 = {
 };
 
 // =================================================================================================
-// ALMACÉN AISLADO DE PROGRESIÓN DE M5 (`m5Store`)
+// ALMACÉN AISLADO DE M5 (`m5Store`)
 // =================================================================================================
 function createInitialM5IsolatedState() {
   return {
@@ -41,7 +41,13 @@ function createInitialM5IsolatedState() {
     lockOn: false,
     syncOn: false,
     wbOn: false,
+    wbTool: 'pencil',
+    wbColor: '#0F172A',
+    wbObjectsBySlide: {},
     refDrawerOpen: false,
+    refItems: [],
+    refTitleDraft: '',
+    refBodyDraft: '',
     fullscreenOn: false,
     zoomLevel: 100,
     stuEnteredClass2Active: false,
@@ -112,54 +118,127 @@ function m5IsDualPaneNow() {
   return Boolean((st.step >= 6 && st.inClassMode && st.docBrowserTab === 'modo_clase' && !st.fullscreenOn && st.detailPanelOpen) || st.splitAfterAiSend);
 }
 
-function renderM5MiniThumb(slNum) {
-  if (slNum === 1) {
+function renderM5MiniThumb(slNum, isMathDoc) {
+  if (isMathDoc) {
     return `
-      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-        <div class="text-[5.5px] font-bold text-slate-700 truncate">Observemos las imágenes.</div>
-        <div class="grid grid-cols-3 gap-1 flex-1 pt-0.5">
-          <div class="rounded-xs bg-pink-50 border border-pink-200 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">A</span><span class="text-[6px] text-orange-500 font-bold">Invitados</span></div>
-          <div class="rounded-xs bg-amber-100 border border-amber-300 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">B</span><span class="text-[6px] text-red-700 font-bold">Menú</span></div>
-          <div class="rounded-xs bg-amber-50 border border-yellow-400 flex flex-col items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">C</span><span class="text-[6px] text-amber-700 font-bold">Horario</span></div>
+      <div class="h-12 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
+        <div class="text-[5.5px] font-extrabold text-[#2563EB] truncate">Actividad ${slNum} · El litro (L)</div>
+        <div class="flex items-center justify-around text-[7px] text-slate-700 font-bold">
+          <span>🫙 1 L</span><span>🥛 500 ml</span><span>🥤 250 ml</span>
         </div>
       </div>
     `;
   }
-  if (slNum === 2) {
+  if (slNum === 1) {
     return `
-      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col items-center justify-center overflow-hidden">
-        <div class="w-4/5 rounded border-2 border-amber-500 bg-amber-50 p-1 text-center">
-          <div class="text-[5.5px] font-extrabold text-amber-700 leading-none">Horario de Actividades</div>
+      <div class="h-12 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
+        <div class="text-[5.5px] font-bold text-slate-700 truncate">Observemos las imágenes.</div>
+        <div class="grid grid-cols-3 gap-1 flex-1 pt-0.5">
+          <div class="rounded-xs bg-pink-50 border border-pink-200 flex items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">A</span></div>
+          <div class="rounded-xs bg-amber-100 border border-amber-300 flex items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">B</span></div>
+          <div class="rounded-xs bg-amber-50 border border-yellow-400 flex items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">C</span></div>
+        </div>
+      </div>
+    `;
+  }
+  if (slNum === 2 || slNum === 3) {
+    return `
+      <div class="h-12 rounded bg-white border border-slate-200 p-1.5 flex flex-col items-center justify-center overflow-hidden">
+        <div class="w-4/5 rounded border border-amber-500 bg-amber-50 p-1 text-center">
+          <div class="text-[5.5px] font-extrabold text-amber-700 leading-none">${slNum === 2 ? 'Horario de Actividades' : 'Horario de deportes'}</div>
           <div class="grid grid-cols-3 gap-0.5 mt-0.5 text-[4.5px]">
             <span class="bg-slate-200"></span><span class="bg-[#78B13F] text-white">Sáb</span><span class="bg-[#78B13F] text-white">Dom</span>
-            <span class="bg-[#FACC15]">9:00</span><span class="bg-white">Carpas</span><span class="bg-white">Caminata</span>
           </div>
         </div>
       </div>
     `;
   }
-  if (slNum === 3) {
+  if (slNum >= 4 && slNum <= 10) {
     return `
-      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-        <div class="text-[6.5px] font-extrabold text-slate-900 text-center leading-none">Horario de deportes</div>
-        <div class="grid grid-cols-4 text-center text-[6px] leading-none"><span>⚾</span><span>🏐</span><span>🏀</span><span>⚽</span></div>
-        <div class="grid grid-cols-4 gap-px bg-slate-600 border border-slate-600 text-[4.5px] text-center font-bold">
-          <span class="bg-[#C7D2FE]">Hora</span><span class="bg-[#FED7AA]">Mié</span><span class="bg-[#FED7AA]">Vie</span><span class="bg-[#FED7AA]">(C)</span>
-          <span class="bg-[#E0E7FF]">(A)</span><span class="bg-white">Fútbol</span><span class="bg-white">Básquet</span><span class="bg-white">Nat.</span>
+      <div class="h-12 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
+        <div class="text-[5.5px] font-extrabold text-[#2563EB] truncate">La tabla del recreo ${slNum > 4 ? `· P${slNum - 4}` : ''}</div>
+        <div class="grid grid-cols-4 gap-0.5 text-[4.5px] font-bold text-center">
+          <span class="bg-[#FDE68A]">Grado</span><span class="bg-[#FB923C]">Patio</span><span class="bg-[#FB923C]">Cancha</span><span class="bg-[#FB923C]">Salón</span>
         </div>
       </div>
     `;
   }
   return `
-    <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-      <div class="h-2.5 rounded-full bg-[#EAF7EE] px-1.5 flex items-center gap-1">
-        <span class="text-[#16A34A] text-[6px]">▶</span>
-        <span class="flex-1 h-0.5 bg-emerald-300"></span>
+    <div class="h-12 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
+      <div class="text-[5.5px] font-extrabold text-emerald-700 truncate">${slNum === 11 ? 'Descubre el mensaje' : `Refuerzo P${slNum - 11}`}</div>
+      <div class="text-[5px] text-slate-500 truncate">Consolidación de tabla de doble entrada</div>
+    </div>
+  `;
+}
+
+function renderM5ModeClassCenterActivityHTML(sIdx, isMathDoc) {
+  if (isMathDoc) {
+    return renderMathCapacitySlideHTML(2, Math.min(4, sIdx), false, 'A', false, '');
+  }
+  if (sIdx <= 3) {
+    return renderSharedLanguageSlideHTML(2, sIdx, false, sIdx === 1 ? 'C' : '', false, '');
+  }
+  if (sIdx >= 4 && sIdx <= 10) {
+    const pTitles = {
+      4: 'Escuchemos el audio y observemos la tabla del recreo.',
+      5: 'P1 · ¿Qué actividad realiza 1.° grado en el Salón de Clases?',
+      6: 'P2 · ¿En qué lugar juega 3.° grado durante el recreo?',
+      7: 'P3 · ¿Qué grado realiza juegos de mesa en el Salón de Clases?',
+      8: 'P4 · ¿Qué actividad se realiza en la Cancha para 2.° grado?',
+      9: 'P5 · ¿En qué columna ubicamos el lugar de juego?',
+      10: 'P6 · Conclusión sobre la lectura de filas y columnas'
+    };
+    return `
+      <div class="space-y-3 text-xs">
+        <div class="text-sm font-extrabold text-slate-900">${pTitles[sIdx] || pTitles[4]}</div>
+        <div class="rounded-2xl border border-amber-300 bg-[#FFFBEB] p-3.5 space-y-2">
+          <div class="text-center font-extrabold text-[#1D4ED8] text-sm">¿Dónde jugamos en el recreo?</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-center border-collapse text-[11px] bg-white rounded-xl overflow-hidden">
+              <thead>
+                <tr class="bg-[#FDE68A] font-extrabold text-slate-900">
+                  <th class="p-2 border border-amber-300">Grado</th>
+                  <th class="p-2 border border-amber-300 bg-[#FED7AA]">Patio</th>
+                  <th class="p-2 border border-amber-300 bg-[#FED7AA]">Cancha</th>
+                  <th class="p-2 border border-amber-300 bg-[#FED7AA]">Salón de Clases</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="p-2 border border-amber-200 font-bold bg-amber-50">1.° grado</td>
+                  <td class="p-2 border border-amber-200">Saltar la cuerda</td>
+                  <td class="p-2 border border-amber-200">Jugar fútbol</td>
+                  <td class="p-2 border border-amber-200 font-semibold text-[#1D4ED8]">Juegos de mesa</td>
+                </tr>
+                <tr>
+                  <td class="p-2 border border-amber-200 font-bold bg-amber-50">2.° grado</td>
+                  <td class="p-2 border border-amber-200">Jugar al escondite</td>
+                  <td class="p-2 border border-amber-200">Jugar baloncesto</td>
+                  <td class="p-2 border border-amber-200">Dibujar y colorear</td>
+                </tr>
+                <tr>
+                  <td class="p-2 border border-amber-200 font-bold bg-amber-50">3.° grado</td>
+                  <td class="p-2 border border-amber-200">Carreras de relevos</td>
+                  <td class="p-2 border border-amber-200">Jugar voleibol</td>
+                  <td class="p-2 border border-amber-200">Leer cuentos</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
-      <div class="rounded bg-[#FCE7B2] p-1 text-center">
-        <div class="text-[5.5px] font-extrabold text-[#2563EB] leading-none">¿Dónde jugamos en el recreo?</div>
-        <div class="grid grid-cols-4 gap-0.5 mt-0.5 text-[4px] font-bold">
-          <span class="bg-[#FDE68A]">Grado</span><span class="bg-[#FB923C]">Patio</span><span class="bg-[#FB923C]">Cancha</span><span class="bg-[#FB923C]">Salón</span>
+    `;
+  }
+  const rTitle = sIdx === 11 ? 'Descubre el mensaje' : `Refuerzo posterior · P${sIdx - 11}`;
+  return `
+    <div class="space-y-3 text-xs">
+      <div class="text-sm font-extrabold text-slate-900">${rTitle}</div>
+      <div class="p-4 rounded-2xl border border-slate-200 bg-[#FAFAFA] space-y-2.5 text-slate-800">
+        <p>Cruza la fila del horario con la columna del día para identificar la actividad correcta y completar el mensaje final.</p>
+        <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center gap-2">
+          <span class="text-slate-400 font-bold">[</span>
+          <span class="px-3.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 font-extrabold text-emerald-800">Tabla de doble entrada completada</span>
+          <span class="text-slate-400 font-bold">]</span>
         </div>
       </div>
     </div>
@@ -167,7 +246,7 @@ function renderM5MiniThumb(slNum) {
 }
 
 // =================================================================================================
-// RENDERIZADOR PRINCIPAL DE M5 (ENSAMBLADO 100% SOBRE LA PLATAFORMA REAL AIDT)
+// RENDERIZADOR PRINCIPAL DE M5
 // =================================================================================================
 function renderM5MonitoringMetricsSimulator(container) {
   const st = ensureM5IsolatedState();
@@ -216,6 +295,8 @@ function renderM5MonitoringMetricsSimulator(container) {
   const pct = isPracticeAt100('M5') ? 100 : Math.min(100, Math.round((completedCount / 14) * 100));
 
   const curClassId = (typeof m2SimState !== 'undefined' && m2SimState.activeClassId) || '6A-lang';
+  const isDualNow = m5IsDualPaneNow();
+
   const navUrlMap = {
     hoy: `https://aidt.app/class-room/${curClassId}/today`,
     realtime: `https://aidt.app/class-room/${curClassId}/real-time`,
@@ -237,7 +318,7 @@ function renderM5MonitoringMetricsSimulator(container) {
 
   const tabsTopBar = document.getElementById('studioBrowserTabsTopBar');
   if (tabsTopBar) {
-    if (st.step >= 6 && st.inClassMode && !st.fullscreenOn) {
+    if (st.step >= 6 && st.inClassMode && !st.fullscreenOn && !isDualNow) {
       tabsTopBar.classList.remove('hidden');
       tabsTopBar.innerHTML = `
         <button type="button" onclick="m5HandleSwitchDocBrowserTab('portal')"
@@ -258,6 +339,22 @@ function renderM5MonitoringMetricsSimulator(container) {
     }
   }
 
+  // Barra de pestañas + URL exactamente al mismo nivel vertical en Docente y Estudiante
+  const renderAlignedBrowserChrome = (tabsArr, activeTabId, urlStr, isStudent, onSwitchFn, onCloseFn, onNewFn) => `
+    <div class="bg-[#DFE1E5] px-2 pt-1.5 flex items-end gap-1 border-b border-slate-300 shrink-0 text-[10.5px] select-none h-[31px]">
+      ${tabsArr.map(t => `
+        <div onclick="${onSwitchFn}('${t.id}')"
+             class="px-3 py-1 rounded-t-lg flex items-center gap-1.5 max-w-[180px] transition cursor-pointer ${activeTabId === t.id ? 'bg-[#E8EAED] text-slate-900 font-bold shadow-2xs' : 'bg-[#CFD3D9] hover:bg-white/70 text-slate-700 font-medium'}">
+          <span class="w-3.5 h-3.5 rounded ${t.iconBg} text-white text-[8px] flex items-center justify-center shrink-0">${t.icon}</span>
+          <span class="truncate">${t.label}</span>
+          ${t.closable ? `<button type="button" onclick="event.stopPropagation(); ${onCloseFn}()" class="text-slate-400 hover:text-slate-800 text-xs leading-none ml-0.5 cursor-pointer">×</button>` : ''}
+        </div>
+      `).join('')}
+      ${onNewFn ? `<button type="button" onclick="${onNewFn}()" title="Nueva pestaña (+)" class="w-6 h-6 mb-0.5 rounded-full hover:bg-slate-300/80 text-slate-700 font-bold text-sm flex items-center justify-center transition cursor-pointer shrink-0">+</button>` : ''}
+    </div>
+    ${renderDualPaneBrowserAddressBarHTML(urlStr, isStudent)}
+  `;
+
   const renderM5GenuineStudentWindow = () => {
     const stuTabs = [
       { id: 'aidt', label: 'Global AIDT', icon: '✦', iconBg: 'bg-[#0B0F17]', closable: false }
@@ -265,36 +362,21 @@ function renderM5MonitoringMetricsSimulator(container) {
     if (m3SimState.stuHasNewTab) {
       stuTabs.push({ id: 'new_tab', label: 'Nueva pestaña', icon: 'G', iconBg: 'bg-[#2563EB]', closable: true });
     }
-    const stuTabsBarHTML = `
-      <div class="bg-[#DFE1E5] px-2 pt-1.5 flex items-end gap-1 border-b border-slate-300 shrink-0 text-[10.5px] select-none">
-        ${stuTabs.map(t => `
-          <div onclick="m5HandleStuSwitchTab('${t.id}')"
-               class="px-3 py-1 rounded-t-lg flex items-center gap-1.5 max-w-[175px] transition cursor-pointer ${(m3SimState.stuBrowserTab || 'aidt') === t.id ? 'bg-white text-slate-900 font-bold shadow-2xs' : 'bg-[#CFD3D9] hover:bg-white/70 text-slate-700 font-medium'}">
-            <span class="w-3.5 h-3.5 rounded ${t.iconBg} text-white text-[8px] flex items-center justify-center shrink-0">${t.icon}</span>
-            <span class="truncate">${t.label}</span>
-            ${t.closable ? `<button type="button" onclick="event.stopPropagation(); m5HandleStuCloseNewTab()" class="text-slate-400 hover:text-slate-800 text-xs leading-none ml-0.5 cursor-pointer">×</button>` : ''}
-          </div>
-        `).join('')}
-        <button type="button" onclick="m5HandleStuOpenNewTab()" title="Nueva pestaña (+)"
-                class="w-6 h-6 mb-0.5 rounded-full hover:bg-slate-300/80 text-slate-700 font-bold text-sm flex items-center justify-center transition cursor-pointer shrink-0">+</button>
-      </div>
-    `;
 
     return `
       <div class="xl:col-span-6 min-w-0 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white relative">
-        <div class="px-3 py-1.5 bg-[#064E3B] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0">
+        <div class="px-3 py-1.5 bg-[#064E3B] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0 h-[28px]">
           <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
           <span class="text-emerald-200 font-mono">Carlos Hernández (CH)</span>
         </div>
-        ${stuTabsBarHTML}
-        ${renderDualPaneBrowserAddressBarHTML(getStudentIndependentBrowserUrl(), true)}
+        ${renderAlignedBrowserChrome(stuTabs, m3SimState.stuBrowserTab || 'aidt', getStudentIndependentBrowserUrl(), true, 'm5HandleStuSwitchTab', 'm5HandleStuCloseNewTab', 'm5HandleStuOpenNewTab')}
         ${st.syncOn ? `
           <div class="py-1 px-3 bg-[#16A34A] text-white text-[10.5px] font-bold text-center flex items-center justify-center gap-1.5 shrink-0">
             <i class="fa-solid fa-rotate text-[9px]"></i>
             <span>Modo de clase sincronizada</span>
           </div>
         ` : ''}
-        <div class="flex-1 flex flex-col overflow-hidden" style="zoom: 0.78;">
+        <div class="flex-1 flex flex-col overflow-hidden" style="zoom: 0.84;">
           ${renderSharedStudentRightPaneHTML()}
         </div>
         ${st.lockOn ? `
@@ -329,23 +411,34 @@ function renderM5MonitoringMetricsSimulator(container) {
     const showSplitStudent = !st.fullscreenOn && st.detailPanelOpen;
     const sIdx = st.selectedSlide || 1;
     const isMathDoc = curClassId.includes('math');
+
     const slidesCatalog = isMathDoc
       ? [
-          { num: 1, stage: 'Repaso y anticipación', title: 'Comparemos recipientes', score: '6 / 10' },
-          { num: 2, stage: 'Comprensión', title: 'El litro como unidad', score: '6 / 10' },
-          { num: 3, stage: 'Ejercitación modelada y guiada', title: 'Medimos líquidos', score: '6 / 10' },
-          { num: 4, stage: 'Ejercitación modelada y guiada', title: 'P1', score: '6 / 10' }
+          { num: 1, stage: 'Repaso y anticipación', title: 'T1 · Comparemos recipientes', score: '6 / 10' },
+          { num: 2, stage: 'Repaso y anticipación', title: 'T2 · El litro como unidad', score: '6 / 10' },
+          { num: 3, stage: 'Repaso y anticipación', title: 'T5 · Medimos líquidos', score: '6 / 10' },
+          { num: 4, stage: 'Repaso y anticipación', title: 'T6 · Capacidad total', score: '5 / 10' },
+          { num: 5, stage: 'Repaso y anticipación', title: 'T14 · Problemas de litro', score: '4 / 10' },
+          { num: 6, stage: 'Repaso y anticipación', title: 'T15 · Consolidación', score: '4 / 10' }
         ]
       : [
           { num: 1, stage: 'Repaso y anticipación', title: 'Detectives de información', score: '6 / 10' },
           { num: 2, stage: 'Comprensión', title: '¡Entendamos las tablas! (1)', score: '6 / 10' },
           { num: 3, stage: 'Comprensión', title: '¡Entendamos las tablas! (2)', score: '6 / 10' },
-          { num: 4, stage: 'Ejercitación modelada y guiada', title: 'La tabla del recreo', score: '6 / 10' }
+          { num: 4, stage: 'Ejercitación modelada y guiada', title: 'La tabla del recreo', score: '6 / 10' },
+          { num: 5, stage: 'Ejercitación modelada y guiada', title: 'P1', score: '6 / 10' },
+          { num: 6, stage: 'Ejercitación modelada y guiada', title: 'P2', score: '6 / 10' },
+          { num: 7, stage: 'Ejercitación modelada y guiada', title: 'P3', score: '6 / 10' },
+          { num: 8, stage: 'Ejercitación modelada y guiada', title: 'P4', score: '6 / 10' },
+          { num: 9, stage: 'Ejercitación modelada y guiada', title: 'P5', score: '6 / 10' },
+          { num: 10, stage: 'Ejercitación modelada y guiada', title: 'P6', score: '5 / 10' },
+          { num: 11, stage: 'Refuerzo posterior', title: 'Descubre el mensaje', score: '5 / 10' },
+          { num: 12, stage: 'Refuerzo posterior', title: 'P1', score: '5 / 10' },
+          { num: 13, stage: 'Refuerzo posterior', title: 'P2', score: '4 / 10' },
+          { num: 14, stage: 'Refuerzo posterior', title: 'P3', score: '3 / 10' }
         ];
     const curSlideMeta = slidesCatalog.find(x => x.num === sIdx) || slidesCatalog[0];
-    const slideContentHTML = isMathDoc
-      ? renderMathCapacitySlideHTML(2, sIdx, false, 'A', false, '')
-      : renderSharedLanguageSlideHTML(2, sIdx, false, sIdx === 1 ? 'C' : '', false, '');
+    const slideContentHTML = renderM5ModeClassCenterActivityHTML(sIdx, isMathDoc);
 
     const stu1Green = st.stuEnteredClass2Active && !m3SimState.stuLoggedOut && m3SimState.stuBrowserTab !== 'new_tab';
     const stu1Orange = st.stuEnteredClass2Active && !m3SimState.stuLoggedOut && m3SimState.stuBrowserTab === 'new_tab';
@@ -365,6 +458,10 @@ function renderM5MonitoringMetricsSimulator(container) {
       { id: 'iraheta', n: 9, name: 'Iraheta Molin...', fullName: 'Iraheta Molina, Ana Gabriela', dot: 'bg-slate-300', status: '', time: '00:00:00' },
       { id: 'juarez', n: 10, name: 'Juárez Rivas,...', fullName: 'Juárez Rivas, Carlos Eduardo', dot: 'bg-emerald-500', status: '○ C', time: '00:00:40' }
     ];
+
+    const zoomScaleMap = { 100: 1, 125: 1.08, 150: 1.15, 75: 0.88 };
+    const curZoomScale = zoomScaleMap[st.zoomLevel] || 1;
+    const curWbStrokes = (st.wbObjectsBySlide && st.wbObjectsBySlide[String(sIdx)]) || [];
 
     const teacherLiveWindowHTML = `
       <div class="flex flex-col flex-1 h-full bg-white select-none overflow-hidden relative">
@@ -395,25 +492,25 @@ function renderM5MonitoringMetricsSimulator(container) {
                 <span class="${showSplitStudent ? 'hidden' : ''}">Pizarra:${st.wbOn ? 'ON' : 'OFF'}</span>
               </button>
 
-              <button type="button" onclick="m5IsolatedState.refDrawerOpen=!m5IsolatedState.refDrawerOpen; rerenderM5()" title="Material de referencia"
+              <button type="button" onclick="m5HandleToggleRefDrawer()" title="Material de referencia"
                       class="w-8 h-8 rounded-lg flex items-center justify-center transition cursor-pointer ${st.refDrawerOpen ? 'bg-white text-slate-900 ring-2 ring-[#10B981]' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
                 <i class="fa-solid fa-puzzle-piece text-xs"></i>
               </button>
 
               <div class="h-4 w-px bg-slate-700 mx-0.5"></div>
 
-              <button type="button" onclick="m5IsolatedState.fullscreenOn=!m5IsolatedState.fullscreenOn; rerenderM5()" title="Pantalla completa"
+              <button type="button" onclick="m5HandleToggleFullscreen()" title="Pantalla completa"
                       class="w-8 h-8 rounded-lg flex items-center justify-center transition cursor-pointer bg-white/10 hover:bg-white/20 text-slate-200">
                 <i class="fa-solid fa-expand text-xs"></i>
               </button>
 
-              <button type="button" onclick="m5IsolatedState.zoomLevel=(m5IsolatedState.zoomLevel===100?125:100); rerenderM5()" title="Zoom (${st.zoomLevel}%)"
-                      class="${showSplitStudent ? 'w-8 h-8 justify-center' : 'px-2.5 py-1.5 gap-1'} rounded-lg font-mono font-bold flex items-center transition cursor-pointer bg-white/10 hover:bg-white/20 text-slate-200">
+              <button type="button" onclick="m5HandleCycleZoom()" title="Zoom (${st.zoomLevel}%)"
+                      class="${showSplitStudent ? 'w-8 h-8 justify-center' : 'px-2.5 py-1.5 gap-1'} rounded-lg font-mono font-bold flex items-center transition cursor-pointer ${st.zoomLevel !== 100 ? 'bg-white text-slate-900 ring-2 ring-[#10B981]' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
                 <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
                 <span class="${showSplitStudent ? 'hidden' : ''}">${st.zoomLevel}%</span>
               </button>
 
-              <button type="button" onclick="m2SimState.rtRollCallModalOpen=true; rerenderM5()" title="Pasar lista"
+              <button type="button" onclick="m5HandleOpenRollCall()" title="Pasar lista"
                       class="${showSplitStudent ? 'w-8 h-8 justify-center' : 'px-3 py-1.5 gap-1.5'} rounded-lg bg-[#2563EB] hover:bg-blue-600 text-white font-bold flex items-center cursor-pointer">
                 <i class="fa-regular fa-id-card text-xs"></i>
                 <span class="${showSplitStudent ? 'hidden' : ''}">Pasar lista</span>
@@ -428,40 +525,58 @@ function renderM5MonitoringMetricsSimulator(container) {
           </div>
         `}
 
-        <div class="flex-1 flex relative overflow-hidden" style="${showSplitStudent ? 'zoom: 0.75;' : ''}">
+        <div class="flex-1 flex relative overflow-hidden" style="${showSplitStudent ? 'zoom: 0.84;' : ''}">
           ${!st.fullscreenOn && !st.detailPanelOpen && !st.refDrawerOpen ? `
-            <div class="w-[165px] shrink-0 bg-[#1E232D] text-white p-2 space-y-2 border-r border-slate-700 overflow-y-auto custom-scroll">
+            <div class="w-[175px] shrink-0 bg-[#1E232D] text-white p-2 space-y-2 border-r border-slate-700 overflow-y-auto custom-scroll">
               <div class="text-[9.5px] text-slate-400">${isMathDoc ? 'Clase de Matemática 6° grado' : 'Clase de Lenguaje 6° grado'}</div>
               <div class="text-[10.5px] font-bold leading-snug">${isMathDoc ? '(2) 2.8.2.2 Conozcamos el litro...' : '(2) Las tablas de doble entrada'}</div>
               <div class="space-y-1.5 pt-1">
-                ${slidesCatalog.map(sl => `
-                  <div class="space-y-1">
-                    ${sl.num === 1 ? '<div class="text-[9.5px] text-emerald-400 font-bold">● Repaso y anticipación</div>' : ''}
-                    ${sl.num === 2 ? '<div class="text-[9.5px] text-emerald-400 font-bold pt-1">● Comprensión</div>' : ''}
-                    ${sl.num === 4 ? '<div class="text-[9.5px] text-emerald-400 font-bold pt-1">● Ejercitación modelada y guiada</div>' : ''}
-                    <div onclick="m5IsolatedState.selectedSlide=${sl.num}; rerenderM5()"
-                         class="p-1.5 rounded-lg border-2 transition cursor-pointer ${sIdx === sl.num ? 'border-[#3B82F6] bg-white text-slate-900 shadow-sm' : 'border-slate-700 bg-white/95 text-slate-700 opacity-85 hover:opacity-100'}">
-                      <div class="flex items-center justify-between text-[8.5px] font-bold mb-1">
-                        <span>${sl.num}</span>
-                        <span class="px-1 py-0.2 rounded bg-blue-50 text-[#2563EB] font-mono">👥 6/10</span>
+                ${slidesCatalog.map((sl, idx) => {
+                  const prevStage = idx > 0 ? slidesCatalog[idx - 1].stage : '';
+                  return `
+                    <div class="space-y-1">
+                      ${sl.stage !== prevStage ? `<div class="text-[9.5px] text-emerald-400 font-bold pt-1">● ${sl.stage}</div>` : ''}
+                      <div onclick="m5HandleSelectSlide(${sl.num})"
+                           class="p-1.5 rounded-lg border-2 transition cursor-pointer ${sIdx === sl.num ? 'border-[#3B82F6] bg-white text-slate-900 shadow-sm' : 'border-slate-700 bg-white/95 text-slate-700 opacity-85 hover:opacity-100'}">
+                        <div class="flex items-center justify-between text-[8.5px] font-bold mb-1">
+                          <span>${sl.num}</span>
+                          <span class="px-1 py-0.2 rounded bg-blue-50 text-[#2563EB] font-mono">👥 ${sl.score}</span>
+                        </div>
+                        ${renderM5MiniThumb(sl.num, isMathDoc)}
+                        <div class="text-[9px] font-extrabold mt-1 truncate">${sl.title}</div>
                       </div>
-                      ${renderM5MiniThumb(sl.num)}
-                      <div class="text-[9px] font-extrabold mt-1 truncate">${sl.title}</div>
                     </div>
-                  </div>
-                `).join('')}
+                  `;
+                }).join('')}
               </div>
             </div>
           ` : ''}
 
           <div class="flex-1 min-w-0 p-4 sm:p-5 bg-white relative flex flex-col justify-between overflow-y-auto custom-scroll">
             <div class="max-w-[780px] w-full mx-auto flex-1 flex flex-col justify-between space-y-3">
-              <div class="space-y-3" style="transform: scale(${st.zoomLevel === 125 ? 1.06 : 1}); transform-origin: top;">
+              ${st.wbOn && !st.fullscreenOn ? `
+                <div class="mx-auto mb-1 px-3 py-1.5 rounded-2xl bg-white border border-slate-200 shadow-lg flex flex-wrap items-center gap-1.5 z-20 text-xs">
+                  <button type="button" onclick="m5IsolatedState.wbTool='pencil'; rerenderM5()" class="px-2 py-1 rounded-lg cursor-pointer ${st.wbTool==='pencil'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}"><i class="fa-solid fa-pencil"></i></button>
+                  <button type="button" onclick="m5IsolatedState.wbTool='eraser'; rerenderM5()" class="px-2 py-1 rounded-lg cursor-pointer ${st.wbTool==='eraser'?'bg-slate-900 text-white':'text-slate-600 hover:bg-slate-100'}"><i class="fa-solid fa-eraser"></i></button>
+                  <div class="h-4 w-px bg-slate-200"></div>
+                  ${['#0F172A','#2563EB','#10B981','#FACC15','#EF4444'].map(col => `
+                    <button type="button" onclick="m5IsolatedState.wbColor='${col}'; rerenderM5()"
+                            class="w-4 h-4 rounded-full cursor-pointer ${st.wbColor===col?'ring-2 ring-offset-1 ring-slate-900':''}" style="background:${col};"></button>
+                  `).join('')}
+                  <button type="button" onclick="m5IsolatedState.wbObjectsBySlide['${sIdx}']=[]; rerenderM5()" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-bold text-[10px] cursor-pointer">Limpiar</button>
+                </div>
+              ` : ''}
+
+              <div class="space-y-3 relative ${st.wbOn && !st.fullscreenOn ? 'rounded-2xl border-2 border-[#3B82F6] p-3' : ''}" style="transform: scale(${curZoomScale}); transform-origin: top;">
                 <div class="flex items-center justify-between text-xs text-slate-400">
-                  <span class="font-bold text-slate-500">${curSlideMeta.title}</span>
+                  <span class="font-bold text-slate-500">${curSlideMeta.stage} / ${curSlideMeta.title}</span>
                 </div>
                 ${slideContentHTML}
+                ${(st.wbOn || curWbStrokes.length > 0) ? `
+                  <canvas id="m5TeacherWhiteboardCanvas" class="absolute inset-0 w-full h-full z-10 ${st.wbOn ? 'cursor-crosshair' : 'pointer-events-none'}"></canvas>
+                ` : ''}
               </div>
+
               <div class="pt-4 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
                 <span>🏷️ ${isMathDoc ? '(2) 2.8.2.2 Conozcamos el litro...' : '(2) Las tablas de doble entrada'}</span>
                 <span class="px-4 py-1.5 rounded-xl bg-slate-200 text-slate-500 font-bold">Ver resultados</span>
@@ -470,18 +585,35 @@ function renderM5MonitoringMetricsSimulator(container) {
           </div>
 
           ${!st.fullscreenOn && st.refDrawerOpen ? `
-            <div class="w-[240px] shrink-0 bg-white border-l border-slate-200 p-3 flex flex-col justify-between overflow-hidden">
-              <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
-                <span class="text-xs font-extrabold text-[#2563EB]">Mi material</span>
-                <button type="button" onclick="m5IsolatedState.refDrawerOpen=false; rerenderM5()" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
+            <div class="w-[235px] shrink-0 bg-white border-l border-slate-200 p-3 flex flex-col justify-between overflow-hidden text-xs">
+              <div class="space-y-2 overflow-y-auto custom-scroll flex-1">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                  <span class="font-extrabold text-[#2563EB]">Mi material</span>
+                  <button type="button" onclick="m5IsolatedState.refDrawerOpen=false; rerenderM5()" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
+                </div>
+                ${(st.refItems || []).length === 0 ? `
+                  <div class="py-8 text-center text-[11px] text-slate-400">No hay materiales registrados en esta actividad.</div>
+                ` : (st.refItems || []).map((it, i) => `
+                  <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="font-bold text-slate-900 truncate">${it.title}</span>
+                      <button type="button" onclick="m5IsolatedState.refItems.splice(${i},1); rerenderM5()" class="text-rose-500 text-[10px] font-bold cursor-pointer">Eliminar</button>
+                    </div>
+                    <p class="text-[10.5px] text-slate-600">${it.body}</p>
+                  </div>
+                `).join('')}
               </div>
-              <div class="my-auto text-center text-[11px] text-slate-400">No hay materiales registrados en esta actividad.</div>
-              <span></span>
+              <div class="pt-2 border-t border-slate-100 space-y-1.5 shrink-0">
+                <input type="text" value="${st.refTitleDraft || ''}" oninput="m5IsolatedState.refTitleDraft=this.value" placeholder="Título del material..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px]">
+                <input type="text" value="${st.refBodyDraft || ''}" oninput="m5IsolatedState.refBodyDraft=this.value" placeholder="Nota o enlace..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px]">
+                <button type="button" onclick="if((m5IsolatedState.refTitleDraft||'').trim()){m5IsolatedState.refItems.push({title:m5IsolatedState.refTitleDraft.trim(), body:(m5IsolatedState.refBodyDraft||'Material de apoyo').trim()}); m5IsolatedState.refTitleDraft=''; m5IsolatedState.refBodyDraft=''; rerenderM5();}"
+                        class="w-full py-1.5 rounded-lg bg-[#181C24] hover:bg-[#2563EB] text-white font-bold text-[11px] cursor-pointer">Guardar material</button>
+              </div>
             </div>
           ` : ''}
 
           ${!st.fullscreenOn && !st.refDrawerOpen && st.detailPanelOpen ? `
-            <div class="w-[240px] shrink-0 bg-white border-l border-slate-200 p-3 flex flex-col overflow-hidden">
+            <div class="w-[230px] shrink-0 bg-white border-l border-slate-200 p-3 flex flex-col overflow-hidden">
               <div class="space-y-2 shrink-0">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#10B981]">10</span></span>
@@ -525,14 +657,18 @@ function renderM5MonitoringMetricsSimulator(container) {
     `;
 
     if (showSplitStudent) {
+      const docTabs = [
+        { id: 'portal', label: 'Global AIDT', icon: '✦', iconBg: 'bg-[#0B0F17]', closable: false },
+        { id: 'modo_clase', label: 'Modo Clase', icon: '▣', iconBg: 'bg-[#181C24]', closable: false }
+      ];
       viewportHTML = `
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5 bg-slate-200/80 p-2 flex-1 h-full overflow-hidden">
-          <div class="xl:col-span-6 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white">
-            <div class="px-3 py-1.5 bg-[#0B0F17] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0">
+          <div class="xl:col-span-6 min-w-0 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white">
+            <div class="px-3 py-1.5 bg-[#0B0F17] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0 h-[28px]">
               <span><i class="fa-solid fa-chalkboard-user text-[#60A5FA] mr-1.5"></i>Vista de docente</span>
               <span class="text-slate-400 font-mono">Profesor Oficial</span>
             </div>
-            ${renderDualPaneBrowserAddressBarHTML(`https://aidt.app/class-room/${curClassId}/live-mode`, false)}
+            ${renderAlignedBrowserChrome(docTabs, 'modo_clase', `https://aidt.app/class-room/${curClassId}/live-mode`, false, 'm5HandleSwitchDocBrowserTab', '', '')}
             ${teacherLiveWindowHTML}
           </div>
           ${renderM5GenuineStudentWindow()}
@@ -584,15 +720,18 @@ function renderM5MonitoringMetricsSimulator(container) {
     });
 
     if (st.splitAfterAiSend) {
+      const docTabs = [
+        { id: 'portal', label: 'Global AIDT', icon: '✦', iconBg: 'bg-[#0B0F17]', closable: false }
+      ];
       viewportHTML = `
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5 bg-slate-200/80 p-2 flex-1 h-full overflow-hidden">
-          <div class="xl:col-span-6 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white">
-            <div class="px-3 py-1.5 bg-[#0B0F17] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0">
+          <div class="xl:col-span-6 min-w-0 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white">
+            <div class="px-3 py-1.5 bg-[#0B0F17] text-white text-[10.5px] font-bold flex items-center justify-between shrink-0 h-[28px]">
               <span><i class="fa-solid fa-chalkboard-user text-[#60A5FA] mr-1.5"></i>Vista de docente</span>
               <span class="text-slate-400 font-mono">Profesor Oficial</span>
             </div>
-            ${renderDualPaneBrowserAddressBarHTML(`https://aidt.app/class-room/${curClassId}/progress`, false)}
-            <div class="flex-1 flex flex-col overflow-hidden" style="zoom: 0.78;">
+            ${renderAlignedBrowserChrome(docTabs, 'portal', `https://aidt.app/class-room/${curClassId}/progress`, false, 'm5HandleSwitchDocBrowserTab', '', '')}
+            <div class="flex-1 flex flex-col overflow-hidden" style="zoom: 0.84;">
               ${teacherPortalFrame}
             </div>
           </div>
@@ -619,10 +758,70 @@ function renderM5MonitoringMetricsSimulator(container) {
   if (nRight && prevRightScroll > 0) nRight.scrollTop = prevRightScroll;
   const nStu = document.getElementById('m3StudentRightScrollArea');
   if (nStu && prevStuScroll > 0) nStu.scrollTop = prevStuScroll;
+  requestAnimationFrame(initM5TeacherWhiteboardCanvas);
 }
 
 // =================================================================================================
-// MANEJADORES Y HOOKS DE LA PRÁCTICA 5 (M5)
+// PIZARRA INTERACTIVA DE M5 (TRAZO LIBRE Y BORRADOR)
+// =================================================================================================
+function initM5TeacherWhiteboardCanvas() {
+  const canvas = document.getElementById('m5TeacherWhiteboardCanvas');
+  if (!canvas) return;
+  const st = ensureM5IsolatedState();
+  const sKey = String(st.selectedSlide || 1);
+  if (!st.wbObjectsBySlide) st.wbObjectsBySlide = {};
+  if (!Array.isArray(st.wbObjectsBySlide[sKey])) st.wbObjectsBySlide[sKey] = [];
+  const strokes = st.wbObjectsBySlide[sKey];
+
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(10, Math.round(rect.width));
+  canvas.height = Math.max(10, Math.round(rect.height));
+
+  const redraw = () => {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    strokes.forEach(obj => {
+      if (!obj || !obj.points || obj.points.length === 0) return;
+      ctx.beginPath();
+      ctx.strokeStyle = obj.color || '#0F172A';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.moveTo(obj.points[0].x, obj.points[0].y);
+      for (let i = 1; i < obj.points.length; i++) ctx.lineTo(obj.points[i].x, obj.points[i].y);
+      ctx.stroke();
+    });
+  };
+  redraw();
+
+  if (!st.wbOn) return;
+  let drawing = false;
+  let curStroke = null;
+  canvas.onpointerdown = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    if (st.wbTool === 'eraser') {
+      strokes.pop();
+      redraw();
+      return;
+    }
+    drawing = true;
+    curStroke = { color: st.wbColor || '#0F172A', points: [{ x, y }] };
+    strokes.push(curStroke);
+    redraw();
+  };
+  canvas.onpointermove = (e) => {
+    if (!drawing || !curStroke) return;
+    const r = canvas.getBoundingClientRect();
+    curStroke.points.push({ x: e.clientX - r.left, y: e.clientY - r.top });
+    redraw();
+  };
+  canvas.onpointerup = () => { drawing = false; curStroke = null; };
+}
+
+// =================================================================================================
+// MANEJADORES Y HOOKS DE LA PRÁCTICA 5 (M5 — GUIADO + EXPLORACIÓN LIBRE AL 100%)
 // =================================================================================================
 function m5HandleStartTodayClass() {
   const st = ensureM5IsolatedState();
@@ -674,6 +873,21 @@ function m5HandleSwitchDocBrowserTab(tabKey) {
     st.inClassMode = false;
     st.activeNav = 'realtime';
     m2SimState.activeNav = 'realtime';
+  } else {
+    st.inClassMode = true;
+  }
+  rerenderM5();
+}
+
+function m5HandleSelectSlide(slNum) {
+  const st = ensureM5IsolatedState();
+  if (!isPracticeAt100('M5')) {
+    showSimMistakeToast(getM5WrongActionToast());
+    return;
+  }
+  st.selectedSlide = slNum;
+  if (st.syncOn && typeof m3SimState !== 'undefined' && m3SimState) {
+    m3SimState.stuSlideIdx = slNum;
   }
   rerenderM5();
 }
@@ -707,6 +921,10 @@ function m5HandleToggleSync() {
     return;
   }
   st.syncOn = !st.syncOn;
+  if (st.syncOn && typeof m3SimState !== 'undefined' && m3SimState) {
+    m3SimState.stuView = 'aprender';
+    m3SimState.stuSlideIdx = st.selectedSlide || 1;
+  }
   rerenderM5();
 }
 
@@ -717,6 +935,48 @@ function m5HandleToggleWb() {
     return;
   }
   st.wbOn = !st.wbOn;
+  rerenderM5();
+}
+
+function m5HandleToggleRefDrawer() {
+  const st = ensureM5IsolatedState();
+  if (!isPracticeAt100('M5')) {
+    showSimMistakeToast(getM5WrongActionToast());
+    return;
+  }
+  st.refDrawerOpen = !st.refDrawerOpen;
+  if (st.refDrawerOpen) st.detailPanelOpen = false;
+  rerenderM5();
+}
+
+function m5HandleToggleFullscreen() {
+  const st = ensureM5IsolatedState();
+  if (!isPracticeAt100('M5')) {
+    showSimMistakeToast(getM5WrongActionToast());
+    return;
+  }
+  st.fullscreenOn = !st.fullscreenOn;
+  rerenderM5();
+}
+
+function m5HandleCycleZoom() {
+  const st = ensureM5IsolatedState();
+  if (!isPracticeAt100('M5')) {
+    showSimMistakeToast(getM5WrongActionToast());
+    return;
+  }
+  const order = [100, 125, 150, 75];
+  const next = order[(order.indexOf(st.zoomLevel || 100) + 1) % order.length];
+  st.zoomLevel = next;
+  rerenderM5();
+}
+
+function m5HandleOpenRollCall() {
+  if (!isPracticeAt100('M5')) {
+    showSimMistakeToast(getM5WrongActionToast());
+    return;
+  }
+  m2SimState.rtRollCallModalOpen = true;
   rerenderM5();
 }
 
@@ -779,7 +1039,10 @@ function onM5SidebarNav(key) {
 window.__aidtModuleRenderers['M5'] = renderM5MonitoringMetricsSimulator;
 window.__aidtModuleHooks['M5'] = {
   enableClassModeBtn: true,
-  keepTopBrowserTabs: () => ensureM5IsolatedState().step >= 6 && ensureM5IsolatedState().inClassMode && !ensureM5IsolatedState().fullscreenOn,
+  keepTopBrowserTabs: () => {
+    const st = ensureM5IsolatedState();
+    return st.step >= 6 && st.inClassMode && !st.fullscreenOn && !m5IsDualPaneNow();
+  },
   isDualPaneActive: () => m5IsDualPaneNow(),
   onHoyStartClass: () => m5HandleStartTodayClass(),
   onEnterClassMode: () => m5HandleOpenModeClassModal(),
