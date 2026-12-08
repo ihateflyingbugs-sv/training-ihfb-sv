@@ -1100,7 +1100,7 @@ function renderM4ClassModeToolsSimulator(container) {
             if (m4SimState.selectedSlide !== 3) {
               showSimMistakeToast('Activa «Sincronización: ON» y luego dirígete a la Actividad 3.');
             } else if ((m4SimState.wbColor || '').toUpperCase() !== '#EF4444') {
-              showSimMistakeToast('Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".');
+              showSimMistakeToast('Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 «Horario de deportes».');
             } else {
               clearSimMistakeToast();
               m4SimState.wbCircleDrawn = true;
@@ -1264,7 +1264,7 @@ function renderM4ClassModeToolsSimulator(container) {
       }
       const stg = getM4ActiveStageIndex();
       if (stg === 1 && !m4SimState.syncOn) {
-        showSimMistakeToast('Activa "Sincronización: ON" y luego dirígete a la Actividad 3.');
+        showSimMistakeToast('Activa «Sincronización: ON» y luego dirígete a la Actividad 3.');
         return;
       }
       if (stg === 1 && m4SimState.syncOn && sNum !== 3) {
@@ -1332,7 +1332,7 @@ function renderM4ClassModeToolsSimulator(container) {
         m4SimState.lockOn = false;
       } else {
         if (!m4SimState.wbCircleDrawn) {
-          showSimMistakeToast('Activa "Pizarra: ON", elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 "Horario de deportes".');
+          showSimMistakeToast('Activa «Pizarra: ON», elige el lápiz en color rojo y traza un círculo alrededor del título de la actividad 3 «Horario de deportes».');
           return;
         }
         clearSimMistakeToast();
