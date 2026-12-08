@@ -353,7 +353,7 @@
         m2SimState.rtSelectedStudentId = null;
         m2SimState.progressStudentFilter = 'Toda la clase';
         m2SimState.progressLesson1Open = false;
-        m2SimState.progressLesson2Open = true;
+        m2SimState.progressLesson2Open = false;
         m2SimState.aiModalOpen = false;
         m2SimState.extraCreatedTasks = [];
         m3SimState = Object.assign(m3SimState || {}, {
@@ -372,7 +372,25 @@
           stuProfileMenuOpen: false
         });
       }
-      if (modId === "M6") m6SimState = { step: 1, activeNav: 'hoy', sidebarCollapsed: false, visibilityMenuOpen: false, lessonPublic: false, attendanceModalOpen: false, attendanceOn: false, attendanceClosed: false, modeConfirmOpen: false, inClassMode: false, syncOn: false, slide3Selected: false, lockOn: false, detailPanelOpen: false, summaryChecked: false, q1Done: false, q2Done: false, q3Done: false, q4Done: false };
+      if (modId === "M6") {
+        if (typeof m6Store !== 'undefined' && m6Store && typeof m6Store.reset === 'function') {
+          m6IsolatedState = m6Store.reset();
+        } else if (typeof createInitialM6IsolatedState === 'function') {
+          m6IsolatedState = createInitialM6IsolatedState();
+        }
+        m2SimState.activeClassId = '6A-lang';
+        m2SimState.activeNav = 'hoy';
+        m2SimState.lessonVisibility = { u1l1: 'Privado', u1l2: 'Privado', u2l1: 'Privado', u2l2: 'Privado' };
+        m2SimState.realtimeLessonNum = 1;
+        m2SimState.realtimeSlideIdx = 1;
+        m2SimState.rtStudentDetailOpen = true;
+        m2SimState.rtRefMaterialOpen = false;
+        m2SimState.rtSelectedStudentId = null;
+        m2SimState.rtRollCallModalOpen = false;
+        m2SimState.rtRollCallActive = false;
+        m2SimState.rtRollCallFilter = 'todo';
+        m2SimState.rtRollCallNote = '';
+      }
       if (modId === "M7") m7SimState = { step: 1, navTab: 'diaria', diariaSubTab: 'escuelas', visitedImpl: false, searchQuery: '', selectedSchool: null, classSearch: '', selectedGroup: null, inGroupPanel: false, panelStudent: 'Toda la clase', inspectedElena: false };
     }
 
@@ -461,15 +479,7 @@
         ];
       }
 
-      if (modId === "M6") {
-        return [
-          { text: "Inicia sesión con Google e ingresa a 6A Clase de Lenguaje.", done: m6SimState.step > 3 },
-          { text: "En Lista de clases regulares, cambia la lección (1) a En público y ábrela.", done: m6SimState.step > 5 },
-          { text: "Registra la asistencia en Pasar lista y activa el Modo Clase.", done: m6SimState.step > 6 },
-          { text: "Activa Sincronización en la diapositiva 3 y abre Detalle por estudiante (6/10).", done: m6SimState.step === 7 && m6SimState.syncOn && m6SimState.slide3Selected && m6SimState.detailPanelOpen },
-          { text: "Responde las 4 preguntas de monitoreo en vivo y finaliza el flujo.", done: m6SimState.step === 7 && m6SimState.q1Done && m6SimState.q2Done && m6SimState.q3Done && m6SimState.q4Done }
-        ];
-      }
+
       if (modId === "M7") {
         return [
           { text: "Inicia sesión con tu cuenta institucional en el portal de supervisión.", done: m7SimState.step > 2 },
@@ -939,7 +949,6 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
         return;
       }
       if (modId === 'M4') { validateM4FinalComplete(); return; }
-      if (modId === 'M6') { validateM6FinalComplete(); return; }
       completePracticeAndUnlockQuiz(modId);
     }
 
@@ -1052,16 +1061,16 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
                 <div class="flex-1 h-px bg-slate-200"></div>
               </div>
 
-              <div class="space-y-3">
+              <div class="space-y-3" autocomplete="off">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-700 mb-1">Correo electrónico <span class="text-rose-500">*</span></label>
-                  <input type="text" placeholder="Ingresa tu correo electrónico" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-slate-900">
+                  <input type="text" name="aidt_sim_user_entry" value="" readonly onfocus="this.removeAttribute('readonly');" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ingresa tu correo electrónico" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-slate-900">
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-700 mb-1">Contraseña <span class="text-rose-500">*</span></label>
-                  <input type="password"
-                         onfocus="const img=document.getElementById('aidtSimMascotsImg'); if(img) img.src=PLATFORM_MASCOTS_EYES_CLOSED_IMG;"
-                         onclick="const img=document.getElementById('aidtSimMascotsImg'); if(img) img.src=PLATFORM_MASCOTS_EYES_CLOSED_IMG;"
+                  <input type="password" name="aidt_sim_pass_entry" value="" readonly autocomplete="new-password"
+                         onfocus="this.removeAttribute('readonly'); const img=document.getElementById('aidtSimMascotsImg'); if(img) img.src=PLATFORM_MASCOTS_EYES_CLOSED_IMG;"
+                         onclick="this.removeAttribute('readonly'); const img=document.getElementById('aidtSimMascotsImg'); if(img) img.src=PLATFORM_MASCOTS_EYES_CLOSED_IMG;"
                          oninput="const img=document.getElementById('aidtSimMascotsImg'); if(img) img.src=PLATFORM_MASCOTS_EYES_CLOSED_IMG;"
                          onblur="const img=document.getElementById('aidtSimMascotsImg'); if(img) img.src=PLATFORM_MASCOTS_IMG;"
                          placeholder="Ingresa tu contraseña"
@@ -1147,8 +1156,7 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
         resetAllPracticeStatesForModule('M5');
         renderM5MonitoringMetricsSimulator(vp);
       } else if (currentSelectedModuleId === 'M6') {
-        m6SimState.step = 1;
-        m6SimState.activeNav = 'hoy';
+        resetAllPracticeStatesForModule('M6');
         renderM6ClassFlowSimulator(vp);
       } else {
         m2SimState.step = 1;
