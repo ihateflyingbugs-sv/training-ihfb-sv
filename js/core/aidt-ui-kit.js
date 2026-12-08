@@ -769,7 +769,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
 
       // Student list in Right Panel (with individual selected answer per student!)
       const rtStudentRows = [
-        { id: "hernandez", n: 1, name: "Hernández A...", fullName: "Hernández Aguilar, Carlos", dot: "bg-slate-300", status: "", choiceIdx: -1, p3Choice: -1, ans: "Sin responder", time: "00:00:00" },
+        { id: "hernandez", n: 1, name: "Hernández A...", fullName: "Hernández Aguilar, Carlos", dot: (currentSelectedModuleId === 'M5' && typeof m5IsolatedState !== 'undefined' && m5IsolatedState.stuEnteredClass2Active) ? ((typeof m3SimState !== 'undefined' && m3SimState.stuLoggedOut) ? "bg-rose-500" : ((typeof m3SimState !== 'undefined' && m3SimState.stuBrowserTab === 'new_tab') ? "bg-amber-400" : "bg-emerald-500")) : "bg-slate-300", status: (currentSelectedModuleId === 'M5' && typeof m5IsolatedState !== 'undefined' && m5IsolatedState.stuEnteredClass2Active && typeof m3SimState !== 'undefined' && !m3SimState.stuLoggedOut) ? "En curso" : "", choiceIdx: -1, p3Choice: -1, ans: "En curso", time: (currentSelectedModuleId === 'M5' && typeof m5IsolatedState !== 'undefined' && m5IsolatedState.stuEnteredClass2Active && typeof m3SimState !== 'undefined' && !m3SimState.stuLoggedOut) ? "00:01:37" : "00:00:00" },
         { id: "alvarado", n: 2, name: "Alvarado Gu...", fullName: "Alvarado Guerrero, Jake Santiago", dot: "bg-emerald-500", status: "○ C", choiceIdx: -2, p3Choice: 1, ans: "Correcta", time: "00:01:45" },
         { id: "bonilla", n: 3, name: "Bonilla Castr...", fullName: "Bonilla Castro, María Fernanda", dot: "bg-slate-300", status: "", choiceIdx: -1, p3Choice: -1, ans: "Inactivo", time: "00:00:00" },
         { id: "cruz", n: 4, name: "Cruz Hernán...", fullName: "Cruz Hernández, Diego Alejandro", dot: "bg-emerald-500", status: "○ C", choiceIdx: -2, p3Choice: 1, ans: "Correcta", time: "00:01:15" },
@@ -947,7 +947,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                     <tr class="hover:bg-slate-50/70">
                       <td class="px-2.5 py-2 border-r border-slate-200 bg-white w-[178px]">
                         <div class="flex items-center justify-between gap-1.5">
-                          <span class="text-slate-900 font-medium leading-tight">${st.name}</span>
+                          <button type="button" onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onResumenStudentClick){window.__aidtModuleHooks[currentSelectedModuleId].onResumenStudentClick('${st.id}');} m2SimState.rtSelectedStudentId='${st.id}'; rerenderActiveClassroomSim()" class="text-left text-slate-900 hover:text-[#2563EB] hover:underline font-medium leading-tight cursor-pointer">${st.name}</button>
                           <button type="button" onclick="openM2SummaryAiSenderModal('${st.id}', '${st.name}')"
                                   title="Enviar aprendizaje personalizado con IA a ${st.name}"
                                   class="w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-500 hover:text-[#2563EB] flex items-center justify-center shrink-0 transition cursor-pointer">
@@ -1620,11 +1620,25 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
           <!-- CENTER PANEL (6 or 9 Cols): Independent Scrollbar + Compact Natural Layout -->
           <div class="${centerColSpanClass} h-full bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] p-3.5 flex flex-col overflow-hidden relative">
             <div class="flex items-center justify-between border-b border-slate-100 pb-2 text-xs gap-2 flex-wrap shrink-0">
-              <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 shadow-2xs">
-                <i class="fa-solid fa-chalkboard-user text-[#10B981]"></i>
-                <span>${selDetailStu ? selDetailStu.fullName.split(',')[0] + ' ' + (selDetailStu.fullName.split(',')[1]?.trim().slice(0,4) || '') + '...' : 'Profesor'}</span>
-                <button type="button" onclick="const idx=rtStudentRows.findIndex(s=>s.id===m2SimState.rtSelectedStudentId); m2SimState.rtSelectedStudentId = idx<=0 ? rtStudentRows[rtStudentRows.length-1].id : rtStudentRows[idx-1].id; rerenderActiveClassroomSim()" class="text-slate-400 hover:text-slate-700 px-0.5 cursor-pointer">◂</button>
-                <button type="button" onclick="const idx=rtStudentRows.findIndex(s=>s.id===m2SimState.rtSelectedStudentId); m2SimState.rtSelectedStudentId = idx>=rtStudentRows.length-1 ? null : rtStudentRows[idx+1].id; rerenderActiveClassroomSim()" class="text-slate-400 hover:text-slate-700 px-0.5 cursor-pointer">▸</button>
+              <div class="relative">
+                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 shadow-2xs">
+                  <button type="button" onclick="event.stopPropagation(); m2SimState.rtProfMenuOpen=!m2SimState.rtProfMenuOpen; rerenderActiveClassroomSim()" class="flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-chalkboard-user text-[#10B981]"></i>
+                    <span>${selDetailStu ? selDetailStu.fullName.split(',')[0] + ' ' + (selDetailStu.fullName.split(',')[1]?.trim().slice(0,4) || '') + '...' : 'Profesor'}</span>
+                    <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
+                  </button>
+                  <button type="button" onclick="const idx=rtStudentRows.findIndex(s=>s.id===m2SimState.rtSelectedStudentId); m2SimState.rtSelectedStudentId = idx<=0 ? rtStudentRows[rtStudentRows.length-1].id : rtStudentRows[idx-1].id; rerenderActiveClassroomSim()" class="text-slate-400 hover:text-slate-700 px-0.5 cursor-pointer">◂</button>
+                  <button type="button" onclick="const idx=rtStudentRows.findIndex(s=>s.id===m2SimState.rtSelectedStudentId); m2SimState.rtSelectedStudentId = idx>=rtStudentRows.length-1 ? null : rtStudentRows[idx+1].id; rerenderActiveClassroomSim()" class="text-slate-400 hover:text-slate-700 px-0.5 cursor-pointer">▸</button>
+                </div>
+                ${m2SimState.rtProfMenuOpen ? `
+                  <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-9 z-40 w-52 bg-white rounded-xl border border-slate-200 shadow-xl py-1 text-xs">
+                    <button type="button" onclick="m2SimState.rtProfMenuOpen=false; m2SimState.realtimeSlideIdx=101; clearSimMistakeToast(); rerenderActiveClassroomSim()"
+                            class="w-full px-3.5 py-2 text-left hover:bg-emerald-50 font-bold text-[#059669] flex items-center gap-2 cursor-pointer">
+                      <i class="fa-solid fa-table-cells"></i>
+                      <span>Resumen de aprendizaje</span>
+                    </button>
+                  </div>
+                ` : ''}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${curSlideObj.isSummary ? '' : `
@@ -2389,7 +2403,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                   <div class="flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-[#65A30D] text-white flex items-center justify-center text-[10px] font-mono font-extrabold shadow-2xs">○=<br>×≡</div>
                     <h4 class="text-lg font-extrabold text-slate-900">${isMath ? 'Tablero de Clase de Matemática' : 'Tablero de Clase de Lenguaje'}</h4>
-                    <select onchange="m2SimState.progressStudentFilter=this.value; rerenderActiveClassroomSim()"
+                    <select onchange="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onOpenStudentDashboard && this.value!=='Toda la clase'){if(!window.__aidtModuleHooks[currentSelectedModuleId].onOpenStudentDashboard(this.value)){this.value=m2SimState.progressStudentFilter||'Toda la clase'; return;}} m2SimState.progressStudentFilter=this.value; rerenderActiveClassroomSim()"
                             class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-900 shadow-2xs cursor-pointer">
                       <option value="Toda la clase">Toda la clase</option>
                       ${all10StudentsPerf.map(s => `<option value="${s.name}" ${selStu===s.name ? 'selected' : ''}>${s.name}</option>`).join('')}
@@ -4291,6 +4305,9 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       m2SimState.aiCartDropdownKey = null;
       m2SimState.aiCalendarOpen = false;
       m2SimState.aiToastVisible = true;
+      if (window.__aidtModuleHooks[currentSelectedModuleId]?.onAiTaskSubmitted) {
+        window.__aidtModuleHooks[currentSelectedModuleId].onAiTaskSubmitted();
+      }
       rerenderActiveClassroomSim();
     }
 
@@ -4301,6 +4318,9 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
     }
 
     function openM2StudentDashboard(studentName) {
+      if (window.__aidtModuleHooks[currentSelectedModuleId]?.onOpenStudentDashboard) {
+        if (!window.__aidtModuleHooks[currentSelectedModuleId].onOpenStudentDashboard(studentName)) return;
+      }
       m2SimState.activeNav = 'progreso';
       m2SimState.progressStudentFilter = studentName;
       m2SimState.profileMenuOpen = false;
@@ -5142,9 +5162,46 @@ function renderSharedStudentRightPaneHTML() {
         </div>
       `;
 
-      // Student 2-Step Login Flow (1: AIDT Login -> 2: Google Institutional Account Chooser)
+      if (m3SimState.stuBrowserTab === 'new_tab') {
+        return `
+          <div class="flex-1 bg-white flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <div class="text-4xl font-extrabold tracking-tight">
+              <span class="text-[#4285F4]">G</span><span class="text-[#EA4335]">o</span><span class="text-[#FBBC05]">o</span><span class="text-[#4285F4]">g</span><span class="text-[#34A853]">l</span><span class="text-[#EA4335]">e</span>
+            </div>
+            <div class="w-full max-w-sm px-4 py-2 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-between text-xs text-slate-400">
+              <span>+ &nbsp;Pregúntale a Google</span>
+              <span class="flex items-center gap-2 text-slate-500"><i class="fa-solid fa-microphone"></i><i class="fa-solid fa-camera"></i></span>
+            </div>
+          </div>
+        `;
+      }
+      // Student 2-Step Login Flow (1: AIDT Login with Mascots -> 2: Google Institutional Account Chooser)
       if (m3SimState.stuLoggedOut || m3SimState.stuAuthStep === 1) {
-        return renderSharedAidtLoginScreen("m3SimState.stuLoggedOut=false; m3SimState.stuAuthStep=2; rerenderActiveClassroomSim()");
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-2 flex-1 min-h-full bg-white">
+            <div class="bg-[#F7F8FA] p-6 sm:p-8 flex flex-col justify-center items-center text-center space-y-5">
+              <div class="space-y-1.5 max-w-xs">
+                <div class="text-[9.5px] font-bold uppercase tracking-[0.18em] text-slate-400">UN MUNDO POR DESCUBRIR</div>
+                <h4 class="text-2xl font-extrabold text-slate-900 leading-tight">Aprender sin fronteras.<br>Crecer juntos</h4>
+                <p class="text-xs text-slate-500">Juntos, en cada paso del camino.</p>
+              </div>
+              <div class="pt-2 flex items-center justify-center w-full">
+                <img src="${PLATFORM_MASCOTS_IMG}" alt="Personajes AIDT" style="width:235px;height:165px;object-fit:contain;display:block;margin:0 auto;">
+              </div>
+            </div>
+            <div class="p-6 sm:p-8 flex flex-col items-center justify-center bg-white">
+              <div class="w-full max-w-[290px] space-y-4 text-center">
+                <div class="w-9 h-9 rounded-xl bg-[#27272A] text-white mx-auto flex items-center justify-center shadow-sm"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg></div>
+                <div class="text-xl font-extrabold text-slate-900">¡Comencemos!</div>
+                <button type="button" onclick="clearSimMistakeToast(); m3SimState.stuLoggedOut=false; m3SimState.stuAuthStep=2; rerenderActiveClassroomSim()"
+                        class="w-full py-2.5 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-center gap-2.5 shadow-2xs transition cursor-pointer">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+                  <span>Iniciar sesión con <span class="notranslate">Google</span></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
       }
       if (m3SimState.stuAuthStep === 2) {
         return `
