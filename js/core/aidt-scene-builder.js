@@ -1,44 +1,26 @@
 // =================================================================================================
 // AIDT SCENE BUILDER & DECLARATIVE PRACTICE ENGINE (js/core/aidt-scene-builder.js)
-// Catálogo unificado de pantallas en Pantalla Completa (_COMPLETA) y Pantalla Dividida (DIVIDIDA_)
-// para Docente y Estudiante. 100 % sin estado compartido (Stateless UI Mold).
+// Biblioteca visual pura y motor declarativo para crear prácticas 100% independientes y sin
+// distorsión visual en pantallas simples o divididas (Vista Docente + Vista Estudiante).
 // =================================================================================================
 window.AIDT_SCENES = {
+  // Catálogo oficial de escenas visuales disponibles para cualquier práctica (M1–M10+)
   CATALOG: {
-    // Acceso y Navegación
-    LOGIN_AIDT_COMPLETA: 'Inicio de sesión AIDT (Pantalla completa)',
-    GOOGLE_CHOOSER_COMPLETA: 'Selector de cuenta Google (Pantalla completa)',
-    LISTA_AULAS_DOC_COMPLETA: 'Lista de Aula — Docente (Pantalla completa)',
-    LISTA_AULAS_EST_COMPLETA: 'Lista de Aula — Estudiante (Pantalla completa)',
-    FINALIZAR_PRACTICA: 'Botón Finalizar práctica + Exploración libre permanente',
-
-    // Plataforma del Docente — Pantalla Completa
-    DOCENTE_HOY_COMPLETA: 'Clase de hoy — Docente (Pantalla completa)',
-    DOCENTE_LISTA_CLASES_COMPLETA: 'Lista de clases regulares — Docente (Pantalla completa)',
-    DOCENTE_REALTIME_COMPLETA: 'Clase regular en tiempo real — Docente (Pantalla completa)',
-    DOCENTE_PROGRESO_COMPLETA: 'Mi progreso / Tablero del aula — Docente (Pantalla completa)',
-    DOCENTE_PANEL_INDIVIDUAL_COMPLETA: 'Panel individual del estudiante — Docente (Pantalla completa)',
-    DOCENTE_TAREAS_COMPLETA: 'Lista de tareas — Docente (Pantalla completa)',
-    DOCENTE_INFO_AULA_COMPLETA: 'Información del aula — Docente (Pantalla completa)',
-    DOCENTE_ASISTENCIA_COMPLETA: 'Control de asistencia — Docente (Pantalla completa)',
-
-    // Plataforma del Estudiante — Pantalla Completa
-    ESTUDIANTE_LISTA_CLASES_COMPLETA: 'Lista de clases regulares — Estudiante (Pantalla completa)',
-    ESTUDIANTE_APRENDER_COMPLETA: 'Aprender — Área de estudio Estudiante (Pantalla completa)',
-    ESTUDIANTE_TAREAS_COMPLETA: 'Lista de tareas — Estudiante (Pantalla completa)',
-    ESTUDIANTE_PROGRESO_COMPLETA: 'Mi progreso — Estudiante (Pantalla completa)',
-    ESTUDIANTE_AUTONOMO_COMPLETA: 'Aprendizaje autónomo — Estudiante (Pantalla completa)',
-    ESTUDIANTE_FALLOS_COMPLETA: 'Libreta de fallos — Estudiante (Pantalla completa)',
-
-    // Vistas Divididas (Docente + Estudiante lado a lado)
-    DIVIDIDA_MODO_CLASE: 'Modo Clase Dividido (Vista docente izquierda + Vista estudiante derecha)',
-    DIVIDIDA_MODO_CLASE_PANEL_10: 'Modo Clase Dividido + Detalle por estudiante (10)',
-    DIVIDIDA_LISTA_CLASES: 'Visibilidad en vivo (Docente izquierda + Estudiante derecha)',
-    DIVIDIDA_REALTIME_SYNC: 'Clase regular en tiempo real (Docente izquierda + Estudiante derecha)',
-    DIVIDIDA_PROGRESO_TAREAS: 'Mi progreso Docente (izquierda) + Lista de tareas Estudiante (derecha)'
+    LOGIN_AIDT: 'Pantalla de Inicio de Sesión AIDT (aidt.app)',
+    GOOGLE_CHOOSER: 'Selector de Cuenta Institucional Google',
+    LISTA_AULAS: 'Lista de Aulas (Selector de año 2026/2025 y tarjetas)',
+    DOCENTE_HOY: 'Vista Docente · Clase de hoy',
+    DOCENTE_REALTIME: 'Vista Docente · Clase regular en tiempo real (Actividad / Resumen)',
+    DOCENTE_PROGRESO: 'Vista Docente · Mi progreso (Tablero, Gráfica, Registro y Modal IA)',
+    DOCENTE_LISTA_CLASES: 'Vista Docente · Lista de clases regulares (Visibilidad)',
+    DOCENTE_TAREAS: 'Vista Docente · Lista de tareas',
+    DOCENTE_INFO_AULA: 'Vista Docente · Información del aula (Temas)',
+    DOCENTE_ASISTENCIA: 'Vista Docente · Control de asistencia',
+    MODO_CLASE_DIVIDIDO: 'Pantalla Dividida · Modo Clase (Docente + Estudiante)',
+    DOCENTE_ESTUDIANTE_TAREAS: 'Pantalla Dividida · Docente + Estudiante (Lista de tareas)'
   },
 
-  // Contenedor dividido anti-distorsión (min-w-0 + altura completa)
+  // Contenedor dividido anti-distorsión (fuerza min-w-0 y altura completa sin aplastar tablas)
   splitViewport(leftPaneHTML, rightPaneHTML) {
     return `
       <div class="flex-1 h-full grid grid-cols-1 xl:grid-cols-12 gap-2 p-2 bg-[#E2E8F0] overflow-hidden">
@@ -66,7 +48,7 @@ window.AIDT_SCENES = {
     `;
   },
 
-  // Barra de pestañas y URL independiente para navegador secundario
+  // Barra de pestañas y URL independiente para ventana secundaria
   browserChrome({ tabs = [], activeTab = '', url = '', onSwitchTabFn = '', onCloseTabFn = '', onNewTabFn = '' }) {
     return `
       <div class="bg-[#DFE1E5] px-2 pt-1.5 flex items-end gap-1 border-b border-slate-300 shrink-0 text-[10.5px] select-none">
@@ -94,7 +76,7 @@ window.AIDT_SCENES = {
     `;
   },
 
-  // Fábrica de Prácticas Aisladas: crea un almacén privado por módulo sin compartir variables
+  // Fábrica de Prácticas Aisladas: crea un gestor de estado privado por módulo sin compartir variables
   createIsolatedPracticeStore(moduleId, initialFactory) {
     const stores = window.__aidtIsolatedStores = window.__aidtIsolatedStores || {};
     return {
