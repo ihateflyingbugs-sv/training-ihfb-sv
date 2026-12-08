@@ -7,21 +7,21 @@ window.__aidtPracticeConfigs.M5 = {
   id: 'M5',
   title: 'Monitoreo y Métricas del Aula',
   steps: [
-    { id: 1, role: 'docente', instruccion: 'Inicia sesión en la plataforma.', revisionDefault: 'Haz clic en "Iniciar sesión con Google".', isDone: () => m5IsolatedState.step > 1 },
+    { id: 1, role: 'docente', instruccion: 'Inicia sesión en la plataforma.', revisionDefault: 'Haz clic en «Iniciar sesión con Google».', isDone: () => m5IsolatedState.step > 1 },
     { id: 2, role: 'docente', instruccion: 'En la ventana de selección, elige la cuenta institucional para acceder a la plataforma.', revisionDefault: 'Elige tu cuenta institucional para acceder a la plataforma.', isDone: () => m5IsolatedState.step > 2 },
-    { id: 3, role: 'docente', instruccion: 'Ingresa al aula 6A Clase de Lenguaje.', revisionDefault: 'Ingresa al aula "6A Clase de Lenguaje".', isDone: () => m5IsolatedState.step > 3 },
-    { id: 4, role: 'docente', instruccion: 'Inicia la clase « (2) Las tablas de doble entrada»', revisionDefault: 'En "Clase de hoy", haz clic en el botón "Iniciar clase".', isDone: () => m5IsolatedState.step > 4 },
-    { id: 5, role: 'docente', instruccion: 'Ingresa al Modo Clase y confirma su activación.', revisionDefault: 'Haz clic en el botón "Modo Clase" y confirma para abrir la vista de monitoreo.', isDone: () => m5IsolatedState.step >= 6 },
-    { id: 6, role: 'docente', instruccion: 'Abrir la herramienta «Detalle por estudiante».', revisionDefault: 'Abre la herramienta "Detalle por estudiante" en la vista del docente.', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.detailPanelOpen },
-    { id: 7, role: 'estudiante', instruccion: 'En la vista de estudiante, inicia sesión e ingresa al aula 6A Clase de Lenguaje y a la clase «(2) Las tablas de doble entrada» para comprobar su estado «activo».', revisionDefault: 'Inicia sesión en la Vista de estudiante para comprobar que el estado de Carlos Aguilar aparece activo (Verde).', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.stuEnteredClass2Active },
+    { id: 3, role: 'docente', instruccion: 'Ingresa al aula «6A Clase de Lenguaje».', revisionDefault: 'Ingresa al aula «6A Clase de Lenguaje».', isDone: () => m5IsolatedState.step > 3 },
+    { id: 4, role: 'docente', instruccion: 'Inicia la clase «(2) Las tablas de doble entrada».', revisionDefault: 'Inicia la clase «(2) Las tablas de doble entrada».', isDone: () => m5IsolatedState.step > 4 },
+    { id: 5, role: 'docente', instruccion: 'Ingresa al «Modo Clase» y confirma su activación.', revisionDefault: 'Haz clic en el botón «Modo Clase» y confirma para abrir la vista de monitoreo.', isDone: () => m5IsolatedState.step >= 6 },
+    { id: 6, role: 'docente', instruccion: 'Abrir la herramienta «Detalle por estudiante».', revisionDefault: 'Abre la herramienta «Detalle por estudiante» en la vista del docente.', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.detailPanelOpen },
+    { id: 7, role: 'estudiante', instruccion: 'En la vista de estudiante, inicia sesión e ingresa al aula «6A Clase de Lenguaje» y a la clase «(2) Las tablas de doble entrada» para comprobar su estado «activo».', revisionDefault: 'Inicia sesión en la Vista de estudiante para comprobar que el estado de Carlos Aguilar aparece activo (Verde).', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.stuEnteredClass2Active },
     { id: 8, role: 'estudiante', instruccion: 'Abre una nueva pestaña (+) en el navegador de la Vista de estudiante para comprobar el cambio de estado «activo pero en otras pestañas».', revisionDefault: 'Abre una nueva pestaña (+) en el navegador del estudiante para comprobar que su estado cambia a Anaranjado.', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.stuOpenedNewTabOrange },
     { id: 9, role: 'estudiante', instruccion: 'Regresa a la pestaña de la plataforma en el navegador del estudiante para comprobar que vuelve a Verde.', revisionDefault: 'Regresa a la pestaña de la plataforma en el navegador del estudiante para verificar que su estado vuelve a Verde.', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.stuReturnedPlatformGreen },
     { id: 10, role: 'estudiante', instruccion: 'Cierra la sesión del estudiante desde su navegador para verificar que su estado cambia a Rojo.', revisionDefault: 'Cierra la sesión en la Vista de estudiante para comprobar que su indicador cambia a Rojo (Desconectado).', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.stuLoggedOutRed },
-    { id: 11, role: 'docente', instruccion: 'Dirígete a «Clase regular en tiempo real». Abre «Resumen de aprendizaje» en la etapa “Repaso y anticipación” y haz clic sobre el nombre del estudiante con más respuestas incorrectas (×).', revisionDefault: 'Antes de ir a «Mi progreso», abre «Resumen de aprendizaje» y haz clic en el estudiante con más respuestas incorrectas.', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.valeriaSelectedInResumen },
-    { id: 12, role: 'docente', instruccion: 'Dirígete a «Mi progreso», ubica la sección «Estado de aprendizaje por unidad» verifica la clase (2) Las tablas de doble entrada, en la etapa de «Repaso y anticipación», envía el aprendizaje personalizado en la fecha que elijas.', revisionDefault: 'En "Mi progreso", ve a "Estado de aprendizaje por unidad" → Clase (2) "Repaso y aprendizaje" y presiona "Enviar aprendizaje personalizado".', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.aiPersonalizedSent },
-    { id: 13, role: 'estudiante', instruccion: 'Dirígete a la sección “Lista de tareas” y selecciona la actividad que asignaste como docente.', revisionDefault: 'Revisa la lista de tareas en la vista de estudiante y haz clic en la tarea con fecha asignada.', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.stuClickedAssignedTask },
+    { id: 11, role: 'docente', instruccion: 'Dirígete a «Clase regular en tiempo real». Abre «Resumen de aprendizaje» en la etapa «Repaso y anticipación» y haz clic sobre el nombre del estudiante con más respuestas incorrectas (×).', revisionDefault: 'Antes de ir a «Mi progreso», abre «Resumen de aprendizaje» y haz clic en el estudiante con más respuestas incorrectas.', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.valeriaSelectedInResumen },
+    { id: 12, role: 'docente', instruccion: 'Dirígete a «Mi progreso», ubica la sección «Estado de aprendizaje por unidad» verifica la clase «(2) Las tablas de doble entrada», en la etapa de «Repaso y anticipación», envía el aprendizaje personalizado en la fecha que elijas.', revisionDefault: 'En «Mi progreso», ve a «Estado de aprendizaje por unidad» → Clase (2) «Repaso y anticipación» y presiona «Enviar aprendizaje personalizado».', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.aiPersonalizedSent },
+    { id: 13, role: 'estudiante', instruccion: 'Dirígete a la sección «Lista de tareas» y selecciona la actividad que asignaste como docente.', revisionDefault: 'Revisa la lista de tareas en la vista de estudiante y haz clic en la tarea con fecha asignada.', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.stuClickedAssignedTask },
     { id: 14, role: 'docente', instruccion: 'Abre el panel de control individual de Escobar Mejía, Valeria Sofía.', revisionDefault: 'Abre el panel de Escobar Mejía, Valeria Sofía desde cualquiera de las vistas disponibles en el tablero de la clase.', isDone: () => m5IsolatedState.step >= 6 && m5IsolatedState.valeriaDashboardOpened },
-    { id: 15, role: 'cierre', instruccion: 'Haz clic en «Finalizar práctica».', revisionDefault: 'Haz clic en el botón "Finalizar práctica" para registrar tu avance.', isDone: () => isPracticeAt100('M5') }
+    { id: 15, role: 'cierre', instruccion: 'Haz clic en «Finalizar práctica».', revisionDefault: 'Haz clic en el botón «Finalizar práctica» para registrar tu avance.', isDone: () => isPracticeAt100('M5') }
   ]
 };
 
@@ -90,22 +90,22 @@ function getM5ActiveStageIndex() {
 function getM5WrongActionToast() {
   if (isPracticeAt100('M5')) return '';
   const st = ensureM5IsolatedState();
-  if (st.step === 1) return 'Haz clic en "Iniciar sesión con Google".';
+  if (st.step === 1) return 'Haz clic en «Iniciar sesión con Google».';
   if (st.step === 2) return 'Elige tu cuenta institucional para acceder a la plataforma.';
-  if (st.step === 3) return 'Ingresa al aula "6A Clase de Lenguaje".';
-  if (st.step === 4) return 'En "Clase de hoy", haz clic en el botón "Iniciar clase".';
-  if (st.step === 5) return 'Haz clic en el botón "Modo Clase" y confirma para abrir la vista de monitoreo.';
+  if (st.step === 3) return 'Ingresa al aula «6A Clase de Lenguaje».';
+  if (st.step === 4) return 'Inicia la clase «(2) Las tablas de doble entrada».';
+  if (st.step === 5) return 'Haz clic en el botón «Modo Clase» y confirma para abrir la vista de monitoreo.';
   const stg = getM5ActiveStageIndex();
-  if (stg === 6) return 'Abre la herramienta "Detalle por estudiante" en la vista del docente.';
+  if (stg === 6) return 'Abre la herramienta «Detalle por estudiante» en la vista del docente.';
   if (stg === 7) return 'Inicia sesión en la Vista de estudiante para comprobar que el estado de Carlos Aguilar aparece activo (Verde).';
   if (stg === 8) return 'Abre una nueva pestaña (+) en el navegador del estudiante para comprobar que su estado cambia a Anaranjado.';
   if (stg === 9) return 'Regresa a la pestaña de la plataforma en el navegador del estudiante para verificar que su estado vuelve a Verde.';
   if (stg === 10) return 'Cierra la sesión en la Vista de estudiante para comprobar que su indicador cambia a Rojo (Desconectado).';
   if (stg === 11) return 'Antes de ir a «Mi progreso», abre «Resumen de aprendizaje» y haz clic en el estudiante con más respuestas incorrectas.';
-  if (stg === 12) return 'En "Mi progreso", ve a "Estado de aprendizaje por unidad" → Clase (2) "Repaso y aprendizaje" y presiona "Enviar aprendizaje personalizado".';
+  if (stg === 12) return 'En «Mi progreso», ve a «Estado de aprendizaje por unidad» → Clase (2) «Repaso y anticipación» y presiona «Enviar aprendizaje personalizado».';
   if (stg === 13) return 'Revisa la lista de tareas en la vista de estudiante y haz clic en la tarea con fecha asignada.';
   if (stg === 14) return 'Abre el panel de Escobar Mejía, Valeria Sofía desde cualquiera de las vistas disponibles en el tablero de la clase.';
-  return 'Haz clic en el botón "Finalizar práctica" para registrar tu avance.';
+  return 'Haz clic en el botón «Finalizar práctica» para registrar tu avance.';
 }
 
 function rerenderM5() {
@@ -1072,6 +1072,13 @@ function onM5SidebarNav(key) {
         rerenderM5();
         return;
       }
+      if (st.step === 4 && key === 'lista_clases') {
+        clearSimMistakeToast();
+        st.activeNav = 'lista_clases';
+        m2SimState.activeNav = 'lista_clases';
+        rerenderM5();
+        return;
+      }
       showSimMistakeToast(getM5WrongActionToast());
       return;
     }
@@ -1104,14 +1111,38 @@ window.__aidtModuleHooks['M5'] = {
   isDualPaneActive: () => m5IsDualPaneNow(),
   onHoyStartClass: () => m5HandleStartTodayClass(),
   onEnterClassMode: () => m5HandleOpenModeClassModal(),
-  onResumenStudentClick: (stuId) => {
+  onOpenRealtimeLesson: (lessonNum) => {
     const st = ensureM5IsolatedState();
-    if (!isPracticeAt100('M5') && stuId !== 'escobar') {
-      showSimMistakeToast('Observa las respuestas incorrectas en el resumen de aprendizaje');
-      return;
+    if (!isPracticeAt100('M5') && st.step === 4) {
+      if (Number(lessonNum) !== 2) {
+        showSimMistakeToast('Selecciona la clase del día «(2) Las tablas de doble entrada».');
+        return false;
+      }
+      clearSimMistakeToast();
+      m2SimState.realtimeLessonNum = 2;
+      m2SimState.realtimeSlideIdx = 1;
+      st.activeNav = 'realtime';
+      m2SimState.activeNav = 'realtime';
+      st.step = 5;
+      return true;
+    }
+    return true;
+  },
+  onResumenStudentClick: (stuId, stageKey) => {
+    const st = ensureM5IsolatedState();
+    if (!isPracticeAt100('M5')) {
+      if (stageKey && stageKey !== 's1') {
+        showSimMistakeToast('Ubica «Resumen de aprendizaje» en la etapa correspondiente.');
+        return false;
+      }
+      if (stuId !== 'escobar') {
+        showSimMistakeToast('Observa las respuestas incorrectas en el resumen de aprendizaje.');
+        return false;
+      }
     }
     clearSimMistakeToast();
     st.valeriaSelectedInResumen = true;
+    return true;
   },
   onAiTaskSubmitted: () => {
     const st = ensureM5IsolatedState();
