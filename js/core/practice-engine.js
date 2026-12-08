@@ -378,12 +378,17 @@
       if (cfg && Array.isArray(cfg.steps)) {
         const sess = getPracticeSession(modId);
         const actionSteps = cfg.steps.filter(s => !/finalizar pr[aá]ctica/i.test(s.instruccion));
+        let prevAllDone = true;
         return actionSteps.map(s => {
           if (sess.completedStepIds.has(s.id) || sess.reached100) {
             return { text: s.instruccion, done: true };
           }
-          const nowDone = !!s.isDone();
-          if (nowDone) sess.completedStepIds.add(s.id);
+          const nowDone = prevAllDone && !!s.isDone();
+          if (nowDone) {
+            sess.completedStepIds.add(s.id);
+          } else {
+            prevAllDone = false;
+          }
           return { text: s.instruccion, done: nowDone };
         });
       }
@@ -487,15 +492,15 @@ function formatInstructionVisualHTML(rawText) {
       const lower = txt.toLowerCase();
       let roleBadge = '';
       if (lower.includes('finalizar práctica')) {
-        roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9.5px] font-bold uppercase tracking-wider"><i class="fa-solid fa-flag-checkered text-[8.5px]"></i>Cierre</span>';
+        roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9.5px] font-bold tracking-wide"><i class="fa-solid fa-flag-checkered text-[8.5px]"></i>Cierre</span>';
       } else if (lower.includes('vista de estudiante') || lower.includes('navegador del estudiante') || lower.includes('navegador de la vista de estudiante')) {
-        roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9.5px] font-bold uppercase tracking-wider"><i class="fa-solid fa-user-graduate text-[8.5px]"></i>Vista de estudiante</span>';
+        roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9.5px] font-bold tracking-wide"><i class="fa-solid fa-user-graduate text-[8.5px]"></i>Vista de estudiante</span>';
       } else {
-        roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[9.5px] font-bold uppercase tracking-wider"><i class="fa-solid fa-chalkboard-user text-[8.5px]"></i>Vista de docente</span>';
+        roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[9.5px] font-bold tracking-wide"><i class="fa-solid fa-chalkboard-user text-[8.5px]"></i>Vista de docente</span>';
       }
 
       const highlightTerms = (s) => s
-        .replace(/(«[^»]+»|“[^”]+”|"[^"]+")/g, '<strong class="text-white font-extrabold underline decoration-[#60A5FA]/70 underline-offset-2">$1</strong>');
+        .replace(/(«[^»]+»|“[^”]+”|"[^"]+")/g, '<strong class="text-white font-extrabold">$1</strong>');
 
       const parts = txt
         .split(/(?<=\.)\s+|\n+/)
@@ -504,12 +509,12 @@ function formatInstructionVisualHTML(rawText) {
 
       if (parts.length > 1) {
         return `
-          <div class="space-y-2 flex-1 min-w-0">
+          <div class="space-y-1.5 flex-1 min-w-0">
             <div>${roleBadge}</div>
-            <ul class="space-y-1.5 text-[11.5px] text-slate-100 font-medium leading-snug">
+            <ul class="space-y-1 text-[11.5px] text-slate-200 font-normal leading-snug">
               ${parts.map(p => `
                 <li class="flex items-start gap-1.5">
-                  <span class="text-[#60A5FA] font-extrabold mt-0.5">•</span>
+                  <span class="text-[#60A5FA] font-bold mt-0.5">•</span>
                   <span>${highlightTerms(p)}</span>
                 </li>
               `).join('')}
@@ -521,7 +526,7 @@ function formatInstructionVisualHTML(rawText) {
       return `
         <div class="space-y-1.5 flex-1 min-w-0">
           <div>${roleBadge}</div>
-          <div class="text-[12px] text-slate-100 font-medium leading-relaxed">${highlightTerms(txt)}</div>
+          <div class="text-[11.5px] text-slate-200 font-normal leading-snug">${highlightTerms(txt)}</div>
         </div>
       `;
     }
@@ -538,19 +543,19 @@ function formatInstructionVisualHTML(rawText) {
       box.innerHTML = items.map((it, idx) => {
         if (it.done) {
           return `
-            <div class="p-2 rounded-lg bg-emerald-500/15 border border-emerald-500/35 flex items-start gap-2 text-[11px]">
-              <span class="w-4 h-4 rounded-full bg-[#10B981] text-white flex items-center justify-center text-[9px] font-extrabold shrink-0 mt-0.5">
+            <div class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-start gap-2 text-[11px]">
+              <span class="w-4 h-4 rounded-full bg-[#10B981] text-white flex items-center justify-center text-[8.5px] font-extrabold shrink-0 mt-0.5">
                 <i class="fa-solid fa-check"></i>
               </span>
-              <span class="text-emerald-200 line-through decoration-emerald-400/60 leading-snug">${it.text}</span>
+              <span class="text-emerald-200/90 line-through decoration-emerald-400/50 leading-snug">${it.text}</span>
             </div>
           `;
         }
         if (!activeShown) {
           activeShown = true;
           return `
-            <div id="studioActiveStepCard" class="p-3 rounded-xl bg-[#0F254A]/95 border-2 border-[#60A5FA] flex items-start gap-2.5 text-xs shadow-lg sticky bottom-0 backdrop-blur-md">
-              <span class="w-5 h-5 rounded-full bg-[#1A64FF] text-white font-mono text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+            <div id="studioActiveStepCard" class="p-3 rounded-xl bg-[#0F254A] border-2 border-[#60A5FA] flex items-start gap-2.5 text-xs shadow-md">
+              <span class="w-5 h-5 rounded-full bg-[#1A64FF] text-white font-mono text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
                 ${idx + 1}
               </span>
               ${formatInstructionVisualHTML(it.text)}
@@ -560,10 +565,9 @@ function formatInstructionVisualHTML(rawText) {
         return '';
       }).join('');
       requestAnimationFrame(() => {
-        box.scrollTop = box.scrollHeight;
         const activeEl = document.getElementById('studioActiveStepCard');
-        if (activeEl && typeof activeEl.scrollIntoView === 'function') {
-          activeEl.scrollIntoView({ block: 'nearest' });
+        if (activeEl) {
+          box.scrollTop = Math.max(0, activeEl.offsetTop - 8);
         }
       });
     }
