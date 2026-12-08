@@ -1,6 +1,6 @@
 // =================================================================================================
 // CONFIGURACIÓN EDITABLE DE ADMINISTRADOR — PRÁCTICA 5 (M5)
-// Plan (23) + Capturas Oficiales M5 · Arquitectura Modular & 100% Independiente (m5IsolatedState)
+// Plan (23) + Capturas Oficiales M5 · Arquitectura Modular (AIDT_SCENES) & 100% Aislada
 // =================================================================================================
 window.__aidtPracticeConfigs = window.__aidtPracticeConfigs || {};
 window.__aidtPracticeConfigs.M5 = {
@@ -26,10 +26,8 @@ window.__aidtPracticeConfigs.M5 = {
 };
 
 // =================================================================================================
-// ESTADO 100% AISLADO DE M5 (CERO CÓDIGO COMPARTIDO CON M1–M4)
+// ESTADO 100% AISLADO DE M5 MEDIANTE AIDT_SCENES.createIsolatedPracticeStore
 // =================================================================================================
-let m5IsolatedState = null;
-
 function createInitialM5IsolatedState() {
   return {
     step: 1,
@@ -86,8 +84,14 @@ function createInitialM5IsolatedState() {
   };
 }
 
+const m5Store = (window.AIDT_SCENES && window.AIDT_SCENES.createIsolatedPracticeStore)
+  ? window.AIDT_SCENES.createIsolatedPracticeStore('M5', createInitialM5IsolatedState)
+  : { get: () => (window.__m5FallbackState = window.__m5FallbackState || createInitialM5IsolatedState()), reset: () => (window.__m5FallbackState = createInitialM5IsolatedState()) };
+
+let m5IsolatedState = m5Store.get();
+
 function ensureM5IsolatedState() {
-  if (!m5IsolatedState) m5IsolatedState = createInitialM5IsolatedState();
+  m5IsolatedState = m5Store.get();
   return m5IsolatedState;
 }
 
@@ -131,9 +135,6 @@ function rerenderM5() {
   if (vp) renderM5MonitoringMetricsSimulator(vp);
 }
 
-// =================================================================================================
-// BIBLIOTECA VISUAL MODULAR ANTI-DISTORSIÓN PARA M5
-// =================================================================================================
 function m5IsDualPaneNow() {
   const st = ensureM5IsolatedState();
   return Boolean((st.step >= 6 && st.inClassMode && st.docBrowserTab === 'modo_clase') || st.splitAfterAiSend);
@@ -186,7 +187,7 @@ function renderM5MonitoringMetricsSimulator(container) {
           ? `https://aidt.app/class-room/${st.activeClassId}/live-mode`
           : (navUrlMap[st.activeNav] || navUrlMap.hoy))));
 
-  // Pestañas superiores del navegador del docente cuando existe la pestaña de Modo Clase (Capturas 152050..153316)
+  // Pestañas superiores del navegador del docente cuando existe la pestaña de Modo Clase
   const tabsTopBar = document.getElementById('studioBrowserTabsTopBar');
   if (tabsTopBar) {
     if (st.step >= 6 && st.inClassMode) {
@@ -211,7 +212,7 @@ function renderM5MonitoringMetricsSimulator(container) {
     }
   }
 
-  // Estados de los 10 estudiantes de 6A
+  // Estados en tiempo real de los 10 estudiantes de 6A
   const stu1Green = st.stuEnteredClass2Active && st.stuAuthStep >= 3 && st.stuBrowserTab === 'aidt';
   const stu1Orange = st.stuEnteredClass2Active && st.stuAuthStep >= 3 && st.stuBrowserTab === 'new_tab';
   const stu1DotCls = stu1Orange ? 'bg-amber-400' : (stu1Green ? 'bg-emerald-500' : 'bg-rose-500');
@@ -237,9 +238,9 @@ function renderM5MonitoringMetricsSimulator(container) {
   ];
 
   // ===============================================================================================
-  // PANEL DERECHO: VISTA INDEPENDIENTE DEL ESTUDIANTE (PROPORCIONAL Y ANTI-DISTORSIÓN)
+  // PANEL DERECHO: VISTA INDEPENDIENTE DEL ESTUDIANTE (USANDO AIDT_SCENES.browserChrome)
   // ===============================================================================================
-  const renderM5StudentPane = () => {
+  const renderM5StudentPaneInner = () => {
     const stuIsMath = st.stuClassId === '6A-math';
     const stuClassTitle = stuIsMath ? '6A Clase de Matemática' : '6A Clase de Lenguaje';
     const stuUrl = st.stuBrowserTab === 'new_tab'
@@ -252,36 +253,23 @@ function renderM5MonitoringMetricsSimulator(container) {
             ? `https://aidt.app/student?year=${st.stuYear}`
             : `https://aidt.app/student/${st.stuClassId}/${st.stuView}`)));
 
-    const stuBrowserHeader = `
-      <div class="bg-[#DFE1E5] px-2 pt-1.5 flex items-end gap-1 border-b border-slate-300 shrink-0 text-[10.5px] select-none">
-        <div onclick="m5HandleStuSwitchTab('aidt')"
-             class="px-3 py-1 rounded-t-lg flex items-center gap-1.5 max-w-[170px] transition cursor-pointer ${st.stuBrowserTab === 'aidt' ? 'bg-white text-slate-900 font-bold shadow-2xs' : 'bg-[#CFD3D9] hover:bg-white/70 text-slate-700 font-medium'}">
-          <span class="w-3.5 h-3.5 rounded bg-[#0B0F17] text-white text-[8px] flex items-center justify-center shrink-0">✦</span>
-          <span class="truncate">Global AIDT</span>
-        </div>
-        ${st.stuHasNewTab ? `
-          <div onclick="m5HandleStuSwitchTab('new_tab')"
-               class="px-3 py-1 rounded-t-lg flex items-center gap-1.5 max-w-[145px] transition cursor-pointer ${st.stuBrowserTab === 'new_tab' ? 'bg-white text-slate-900 font-bold shadow-2xs' : 'bg-[#CFD3D9] hover:bg-white/70 text-slate-700 font-medium'}">
-            <i class="fa-brands fa-google text-[#2563EB] text-[10px] shrink-0"></i>
-            <span class="truncate">Nueva pestaña</span>
-            <button type="button" onclick="event.stopPropagation(); m5HandleStuCloseNewTab()" class="text-slate-400 hover:text-slate-800 text-xs leading-none ml-0.5 cursor-pointer">×</button>
-          </div>
-        ` : ''}
-        <button type="button" onclick="m5HandleStuOpenNewTab()" title="Nueva pestaña (+)"
-                class="w-6 h-6 mb-0.5 rounded-full hover:bg-slate-300/80 text-slate-700 font-bold text-sm flex items-center justify-center transition cursor-pointer shrink-0">+</button>
-      </div>
-      <div class="bg-white px-2.5 py-1 border-b border-slate-200 flex items-center gap-2 text-[10px] shrink-0">
-        <div class="flex items-center gap-1.5 text-slate-400 shrink-0">
-          <i class="fa-solid fa-arrow-left"></i>
-          <i class="fa-solid fa-arrow-right"></i>
-          <i class="fa-solid fa-rotate-right"></i>
-        </div>
-        <div class="flex-1 min-w-0 px-2.5 py-0.5 rounded-full bg-[#F1F3F4] text-slate-700 font-mono flex items-center gap-1.5 truncate">
-          <i class="fa-solid ${st.stuBrowserTab === 'new_tab' ? 'fa-magnifying-glass text-slate-400' : 'fa-lock text-emerald-600'} text-[9px] shrink-0"></i>
-          <span class="truncate">${stuUrl}</span>
-        </div>
-      </div>
-    `;
+    const browserTabs = [
+      { id: 'aidt', label: 'Global AIDT', icon: '✦', iconBg: 'bg-[#0B0F17]', closable: false }
+    ];
+    if (st.stuHasNewTab) {
+      browserTabs.push({ id: 'new_tab', label: 'Nueva pestaña', icon: 'G', iconBg: 'bg-[#2563EB]', closable: true });
+    }
+
+    const stuBrowserHeader = (window.AIDT_SCENES && window.AIDT_SCENES.browserChrome)
+      ? window.AIDT_SCENES.browserChrome({
+          tabs: browserTabs,
+          activeTab: st.stuBrowserTab,
+          url: stuUrl,
+          onSwitchTabFn: 'm5HandleStuSwitchTab',
+          onCloseTabFn: 'm5HandleStuCloseNewTab',
+          onNewTabFn: 'm5HandleStuOpenNewTab'
+        })
+      : '';
 
     let stuBodyHTML = '';
     if (st.stuBrowserTab === 'new_tab') {
@@ -297,7 +285,6 @@ function renderM5MonitoringMetricsSimulator(container) {
         </div>
       `;
     } else if (st.stuAuthStep === 1) {
-      // Login limpio adaptado al ancho del panel estudiante (sin grid 2 columnas comprimido)
       stuBodyHTML = `
         <div class="flex-1 bg-white overflow-y-auto custom-scroll p-5 flex flex-col justify-center">
           <div class="max-w-sm mx-auto w-full space-y-4">
@@ -402,7 +389,6 @@ function renderM5MonitoringMetricsSimulator(container) {
         </div>
       `;
     } else {
-      // Dentro del aula en Vista de estudiante (`stuAuthStep === 4`) — Barra compacta para evitar aplastamiento
       const stuNavItems = [
         { k: 'lista_clases', ic: 'fa-pen-to-square', lbl: 'Lista de clases regulares' },
         { k: 'progreso', ic: 'fa-chart-line', lbl: 'Mi progreso' },
@@ -562,7 +548,6 @@ function renderM5MonitoringMetricsSimulator(container) {
           </div>
 
           <div class="flex flex-1 overflow-hidden">
-            <!-- Barra lateral compacta (w-11) en modo dividido para dejar todo el ancho al contenido -->
             <div class="w-11 bg-[#F8F9FA] border-r border-slate-200 py-2 flex flex-col items-center justify-between shrink-0 select-none">
               <div class="space-y-1.5 flex flex-col items-center">
                 <button type="button" onclick="m5IsolatedState.stuClassDropdownOpen=!m5IsolatedState.stuClassDropdownOpen; rerenderM5()" title="Cambiar asignatura"
@@ -585,16 +570,10 @@ function renderM5MonitoringMetricsSimulator(container) {
       `;
     }
 
-    return `
-      <div class="xl:col-span-6 min-w-0 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white relative">
-        <div class="px-3 py-1 bg-[#064E3B] text-white text-[10px] font-bold flex items-center justify-between shrink-0">
-          <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1"></i>Vista de estudiante</span>
-          <span class="text-emerald-200 font-mono">Carlos Hernández (CH)</span>
-        </div>
-        ${stuBrowserHeader}
-        ${stuBodyHTML}
-      </div>
-    `;
+    const headerHTML = (window.AIDT_SCENES && window.AIDT_SCENES.paneHeader)
+      ? window.AIDT_SCENES.paneHeader({ role: 'estudiante', badgeRight: 'Carlos Hernández (CH)' })
+      : '';
+    return `${headerHTML}${stuBrowserHeader}${stuBodyHTML}`;
   };
 
   // ===============================================================================================
@@ -619,7 +598,6 @@ function renderM5MonitoringMetricsSimulator(container) {
       'Ingresa al aula "6A Clase de Lenguaje".'
     );
   } else if (st.inClassMode && st.docBrowserTab === 'modo_clase') {
-    // MODO CLASE (Capturas 152050..153241): Barra oscura exacta + 2 vistas equilibradas
     const slidesList = isMathDoc
       ? [
           { num: 1, stage: 'Repaso y anticipación', title: 'Comparemos recipientes', count: '6 / 10' },
@@ -636,142 +614,117 @@ function renderM5MonitoringMetricsSimulator(container) {
       ? renderMathCapacitySlideHTML(2, st.selectedSlide, false, 'A', false, '')
       : renderSharedLanguageSlideHTML(2, st.selectedSlide, false, st.selectedSlide === 1 ? 'C' : '', false, '');
 
-    const docModePaneHTML = `
-      <div class="xl:col-span-6 min-w-0 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white">
-        <div class="px-3 py-1 bg-[#0F172A] text-white text-[10px] font-bold flex items-center justify-between shrink-0">
-          <span><i class="fa-solid fa-chalkboard-user text-[#38BDF8] mr-1"></i>Vista de docente</span>
-          <span class="text-slate-400 font-mono truncate">${docClassTitle}</span>
-        </div>
-        ${renderDualPaneBrowserAddressBarHTML(`https://aidt.app/class-room/${st.activeClassId}/live-mode`, false)}
+    const docHeader = (window.AIDT_SCENES && window.AIDT_SCENES.paneHeader)
+      ? window.AIDT_SCENES.paneHeader({ role: 'docente', badgeRight: docClassTitle })
+      : '';
 
-        <!-- Barra oscura superior idéntica a Capturas 152050..153241 -->
-        <div class="bg-[#181C24] text-white px-2.5 py-1.5 flex items-center justify-between gap-1.5 border-b border-slate-800 shrink-0 text-[10px]">
-          <span class="font-extrabold text-slate-100 truncate">${isMathDoc ? 'Clase de Matemática' : 'Clase de Lenguaje'}</span>
-          <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="m5HandleToggleLock()" title="Bloqueo de pantalla:${st.lockOn ? 'ON' : 'OFF'}"
-                    class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${st.lockOn ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-200'}">
-              <i class="fa-solid fa-lock text-[9.5px]"></i>
-            </button>
-            <button type="button" onclick="m5HandleToggleSync()" title="Sincronización:${st.syncOn ? 'ON' : 'OFF'}"
-                    class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${st.syncOn ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-200'}">
-              <i class="fa-solid fa-rotate text-[9.5px]"></i>
-            </button>
-            <button type="button" onclick="m5IsolatedState.wbOn=!m5IsolatedState.wbOn; rerenderM5()" title="Pizarra"
-                    class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${st.wbOn ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-200'}">
-              <i class="fa-solid fa-pen text-[9.5px]"></i>
-            </button>
-            <button type="button" title="Material de referencia" class="w-6 h-6 rounded-md bg-white/10 text-slate-200 flex items-center justify-center cursor-pointer">
-              <i class="fa-solid fa-puzzle-piece text-[9.5px]"></i>
-            </button>
-            <button type="button" title="Pasar lista" class="w-6 h-6 rounded-md bg-[#2563EB] text-white flex items-center justify-center cursor-pointer">
-              <i class="fa-regular fa-id-card text-[9.5px]"></i>
-            </button>
-            <button type="button" onclick="m5HandleOpenDetailTool()" title="Detalle por estudiante (6/10)"
-                    class="px-2 py-1 rounded-md font-bold flex items-center gap-1 cursor-pointer ${st.detailPanelOpen ? 'bg-white text-slate-900 ring-2 ring-[#10B981]' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
-              <i class="fa-solid fa-user-group text-[9.5px]"></i>
-              <span class="font-mono text-[9.5px]">6/10</span>
-            </button>
+    const docModeLeftInner = `
+      ${docHeader}
+      ${renderDualPaneBrowserAddressBarHTML(`https://aidt.app/class-room/${st.activeClassId}/live-mode`, false)}
+
+      <!-- Barra oscura superior exacta de Modo Clase -->
+      <div class="bg-[#181C24] text-white px-2.5 py-1.5 flex items-center justify-between gap-1.5 border-b border-slate-800 shrink-0 text-[10px]">
+        <span class="font-extrabold text-slate-100 truncate">${isMathDoc ? 'Clase de Matemática' : 'Clase de Lenguaje'}</span>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="m5HandleToggleLock()" title="Bloqueo de pantalla:${st.lockOn ? 'ON' : 'OFF'}"
+                  class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${st.lockOn ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-200'}">
+            <i class="fa-solid fa-lock text-[9.5px]"></i>
+          </button>
+          <button type="button" onclick="m5HandleToggleSync()" title="Sincronización:${st.syncOn ? 'ON' : 'OFF'}"
+                  class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${st.syncOn ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-200'}">
+            <i class="fa-solid fa-rotate text-[9.5px]"></i>
+          </button>
+          <button type="button" onclick="m5IsolatedState.wbOn=!m5IsolatedState.wbOn; rerenderM5()" title="Pizarra"
+                  class="w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${st.wbOn ? 'bg-white text-slate-900' : 'bg-white/10 text-slate-200'}">
+            <i class="fa-solid fa-pen text-[9.5px]"></i>
+          </button>
+          <button type="button" title="Material de referencia" class="w-6 h-6 rounded-md bg-white/10 text-slate-200 flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-puzzle-piece text-[9.5px]"></i>
+          </button>
+          <button type="button" title="Pasar lista" class="w-6 h-6 rounded-md bg-[#2563EB] text-white flex items-center justify-center cursor-pointer">
+            <i class="fa-regular fa-id-card text-[9.5px]"></i>
+          </button>
+          <button type="button" onclick="m5HandleOpenDetailTool()" title="Detalle por estudiante (6/10)"
+                  class="px-2 py-1 rounded-md font-bold flex items-center gap-1 cursor-pointer ${st.detailPanelOpen ? 'bg-white text-slate-900 ring-2 ring-[#10B981]' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
+            <i class="fa-solid fa-user-group text-[9.5px]"></i>
+            <span class="font-mono text-[9.5px]">6/10</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 min-w-0 flex overflow-hidden bg-[#F5F7FA] p-2 gap-2">
+        ${!st.detailPanelOpen ? `
+          <div class="w-36 bg-white rounded-xl border border-slate-200 p-2 flex flex-col overflow-y-auto custom-scroll shrink-0 text-[10px]">
+            <div class="font-extrabold text-slate-900 leading-snug mb-1">${isMathDoc ? '(2) 2.8.2.2 Conozcamos el litro...' : '(2) Las tablas de doble entrada'}</div>
+            <div class="text-[9px] text-slate-400 mb-1.5">Repaso y anticipación</div>
+            <div class="space-y-1 pt-1 border-t border-slate-100">
+              ${slidesList.map(sl => `
+                <button type="button" onclick="m5IsolatedState.selectedSlide=${sl.num}; rerenderM5()"
+                        class="w-full px-1.5 py-1.5 rounded-lg text-left flex items-center gap-1 cursor-pointer ${st.selectedSlide === sl.num ? 'bg-[#ECFDF5] font-bold text-slate-900 border border-[#A7F3D0]' : 'text-slate-600 hover:bg-slate-50'}">
+                  <span class="font-mono text-[8.5px] text-slate-400 shrink-0">${sl.count}</span>
+                  <span class="truncate">${sl.title}</span>
+                </button>
+              `).join('')}
+            </div>
           </div>
+        ` : ''}
+
+        <div class="flex-1 min-w-0 bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col overflow-y-auto custom-scroll">
+          <div class="text-[10px] text-slate-500 flex items-center gap-1 pb-1.5 border-b border-slate-100 mb-2 shrink-0 truncate">
+            <span class="truncate">${curSlide.stage}</span>
+            <span>/</span>
+            <strong class="text-slate-900 truncate">${curSlide.title}</strong>
+          </div>
+          ${docSlideHTML}
         </div>
 
-        <div class="flex-1 min-w-0 flex overflow-hidden bg-[#F5F7FA] p-2 gap-2">
-          <!-- En Paso 6, al abrir Detalle por estudiante (👥 6/10) se oculta la vista lateral en miniatura -->
-          ${!st.detailPanelOpen ? `
-            <div class="w-36 bg-white rounded-xl border border-slate-200 p-2 flex flex-col overflow-y-auto custom-scroll shrink-0 text-[10px]">
-              <div class="font-extrabold text-slate-900 leading-snug mb-1">${isMathDoc ? '(2) 2.8.2.2 Conozcamos el litro...' : '(2) Las tablas de doble entrada'}</div>
-              <div class="text-[9px] text-slate-400 mb-1.5">Repaso y anticipación</div>
-              <div class="space-y-1 pt-1 border-t border-slate-100">
-                ${slidesList.map(sl => `
-                  <button type="button" onclick="m5IsolatedState.selectedSlide=${sl.num}; rerenderM5()"
-                          class="w-full px-1.5 py-1.5 rounded-lg text-left flex items-center gap-1 cursor-pointer ${st.selectedSlide === sl.num ? 'bg-[#ECFDF5] font-bold text-slate-900 border border-[#A7F3D0]' : 'text-slate-600 hover:bg-slate-50'}">
-                    <span class="font-mono text-[8.5px] text-slate-400 shrink-0">${sl.count}</span>
-                    <span class="truncate">${sl.title}</span>
-                  </button>
-                `).join('')}
+        ${st.detailPanelOpen ? `
+          <div class="w-48 bg-white rounded-xl border border-slate-200 p-2 flex flex-col overflow-hidden shrink-0">
+            <div class="flex items-center justify-between pb-1 border-b border-slate-100 shrink-0">
+              <span class="text-[10.5px] font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#10B981]">10</span></span>
+            </div>
+            <div class="grid grid-cols-2 gap-1 py-1 border-b border-slate-100 text-center shrink-0">
+              <div class="p-1 rounded bg-slate-50">
+                <div class="text-[8px] text-slate-500">Entrega</div>
+                <div class="text-[11px] font-extrabold text-slate-900">60%</div>
+              </div>
+              <div class="p-1 rounded bg-slate-50">
+                <div class="text-[8px] text-slate-500">Aciertos</div>
+                <div class="text-[11px] font-extrabold text-slate-900">83%</div>
               </div>
             </div>
-          ` : ''}
-
-          <!-- Área central de la actividad -->
-          <div class="flex-1 min-w-0 bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col overflow-y-auto custom-scroll">
-            <div class="text-[10px] text-slate-500 flex items-center gap-1 pb-1.5 border-b border-slate-100 mb-2 shrink-0 truncate">
-              <span class="truncate">${curSlide.stage}</span>
-              <span>/</span>
-              <strong class="text-slate-900 truncate">${curSlide.title}</strong>
-            </div>
-            ${docSlideHTML}
-          </div>
-
-          <!-- Panel derecho: Detalle por estudiante 10 -->
-          ${st.detailPanelOpen ? `
-            <div class="w-48 bg-white rounded-xl border border-slate-200 p-2 flex flex-col overflow-hidden shrink-0">
-              <div class="flex items-center justify-between pb-1 border-b border-slate-100 shrink-0">
-                <span class="text-[10.5px] font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#10B981]">10</span></span>
+            <div class="flex-1 overflow-y-auto custom-scroll divide-y divide-slate-100 text-[9.5px] pt-1">
+              <div class="py-1 px-1.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] font-bold text-slate-900 mb-1 truncate">
+                # Pantalla del profesor
               </div>
-              <div class="grid grid-cols-2 gap-1 py-1 border-b border-slate-100 text-center shrink-0">
-                <div class="p-1 rounded bg-slate-50">
-                  <div class="text-[8px] text-slate-500">Entrega</div>
-                  <div class="text-[11px] font-extrabold text-slate-900">60%</div>
-                </div>
-                <div class="p-1 rounded bg-slate-50">
-                  <div class="text-[8px] text-slate-500">Aciertos</div>
-                  <div class="text-[11px] font-extrabold text-slate-900">83%</div>
-                </div>
-              </div>
-              <div class="flex-1 overflow-y-auto custom-scroll divide-y divide-slate-100 text-[9.5px] pt-1">
-                <div class="py-1 px-1.5 rounded bg-[#ECFDF5] border border-[#A7F3D0] font-bold text-slate-900 mb-1 truncate">
-                  # Pantalla del profesor
-                </div>
-                ${students10.map(s => `
-                  <div title="${s.dotLabel}" class="py-1 px-1 rounded flex items-center justify-between gap-1 ${s.num === 1 ? 'bg-slate-50 ring-1 ring-slate-200' : ''}">
-                    <div class="flex items-center gap-1 min-w-0">
-                      <span class="font-mono text-[8.5px] text-slate-400 shrink-0">${s.num}</span>
-                      <span class="w-2 h-2 rounded-full ${s.dot} shrink-0"></span>
-                      <span class="truncate ${s.num === 1 ? 'font-bold text-slate-900' : 'text-slate-700'}">${s.short}</span>
-                    </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                      ${s.stateHTML}
-                      <span class="font-mono text-[8.5px] text-slate-400">${s.time}</span>
-                    </div>
+              ${students10.map(s => `
+                <div title="${s.dotLabel}" class="py-1 px-1 rounded flex items-center justify-between gap-1 ${s.num === 1 ? 'bg-slate-50 ring-1 ring-slate-200' : ''}">
+                  <div class="flex items-center gap-1 min-w-0">
+                    <span class="font-mono text-[8.5px] text-slate-400 shrink-0">${s.num}</span>
+                    <span class="w-2 h-2 rounded-full ${s.dot} shrink-0"></span>
+                    <span class="truncate ${s.num === 1 ? 'font-bold text-slate-900' : 'text-slate-700'}">${s.short}</span>
                   </div>
-                `).join('')}
-              </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${s.stateHTML}
+                    <span class="font-mono text-[8.5px] text-slate-400">${s.time}</span>
+                  </div>
+                </div>
+              `).join('')}
             </div>
-          ` : ''}
-        </div>
+          </div>
+        ` : ''}
       </div>
     `;
 
-    viewportHTML = `
-      <div class="flex-1 h-full grid grid-cols-1 xl:grid-cols-12 gap-2 p-2 bg-[#E2E8F0] overflow-hidden">
-        ${docModePaneHTML}
-        ${renderM5StudentPane()}
-      </div>
-    `;
+    viewportHTML = window.AIDT_SCENES.splitViewport(docModeLeftInner, renderM5StudentPaneInner());
   } else {
-    // VISTA DE DOCENTE EN PORTAL AIDT (o dividida en Paso 13 tras enviar aprendizaje personalizado)
     const curNav = st.activeNav || 'hoy';
     const isSplitNow = !!st.splitAfterAiSend;
     let docCenterHTML = '';
 
     if (curNav === 'hoy') {
-      docCenterHTML = `
-        <div class="max-w-5xl mx-auto space-y-4">
-          <div class="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
-            <div class="space-y-1">
-              <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#2563EB] text-[10.5px] font-bold">Sesión programada del día</span>
-              <h4 class="text-base sm:text-lg font-extrabold text-slate-900">${isMathDoc ? '(2) 2.8.2.2 Conozcamos el litro como unidad de medida' : '(2) Las tablas de doble entrada'}</h4>
-              <p class="text-xs text-slate-500">${docClassTitle} · Repaso y anticipación</p>
-            </div>
-            <button type="button" onclick="m5HandleStartTodayClass()"
-                    class="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 cursor-pointer">
-              <span>Iniciar clase</span>
-              <i class="fa-solid fa-chevron-right text-[10px]"></i>
-            </button>
-          </div>
-          ${renderSharedClaseDeHoyHTML('M5')}
-        </div>
-      `;
+      // Usa únicamente renderSharedClaseDeHoyHTML('M5') sin duplicar tarjetas ni botones
+      docCenterHTML = renderSharedClaseDeHoyHTML('M5');
     } else if (curNav === 'realtime') {
       const activeLessonTitle = isMathDoc
         ? '(2) 2.8.2.2 Conozcamos el litro como unidad de medida'
@@ -822,10 +775,7 @@ function renderM5MonitoringMetricsSimulator(container) {
           <div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
             <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-2.5">
               <span class="text-xs font-extrabold text-slate-900">Repaso y anticipación</span>
-              <button type="button" onclick="m5IsolatedState.subView='resumen'; clearSimMistakeToast(); rerenderM5()"
-                      class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${st.subView === 'resumen' ? 'bg-[#10B981] text-white' : 'bg-blue-50 text-[#2563EB] hover:bg-blue-100'}">
-                Resumen de aprendizaje
-              </button>
+              ${st.subView === 'resumen' ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#059669] text-[10.5px] font-bold">Resumen de aprendizaje</span>' : ''}
             </div>
 
             ${st.subView === 'resumen' ? `
@@ -879,10 +829,6 @@ function renderM5MonitoringMetricsSimulator(container) {
                 ${students10.map(s => `<option value="${s.name}" ${st.progressStudentFilter === s.name ? 'selected' : ''}>${s.name}</option>`).join('')}
               </select>
             </div>
-            ${isValeriaPanel ? `
-              <button type="button" onclick="m5IsolatedState.progressStudentFilter='Toda la clase'; rerenderM5()"
-                      class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 cursor-pointer">← Volver a Toda la clase</button>
-            ` : ''}
           </div>
 
           ${isValeriaPanel ? `
@@ -1083,7 +1029,6 @@ function renderM5MonitoringMetricsSimulator(container) {
       { key: 'asistencia', icon: 'fa-id-card', label: 'Control de asistencia' }
     ];
 
-    // Colapso automático inteligente de la barra lateral cuando está en modo dividido (`isSplitNow`)
     const compactSidebar = isSplitNow || st.sidebarCollapsed;
     const teacherShellHTML = `
       <div class="flex flex-1 h-full overflow-hidden bg-white relative">
@@ -1143,19 +1088,15 @@ function renderM5MonitoringMetricsSimulator(container) {
     `;
 
     if (isSplitNow) {
-      viewportHTML = `
-        <div class="flex-1 h-full grid grid-cols-1 xl:grid-cols-12 gap-2 p-2 bg-[#E2E8F0] overflow-hidden">
-          <div class="xl:col-span-6 min-w-0 flex flex-col h-full overflow-hidden rounded-xl border border-slate-300 shadow-sm bg-white">
-            <div class="px-3 py-1 bg-[#0F172A] text-white text-[10px] font-bold flex items-center justify-between shrink-0">
-              <span><i class="fa-solid fa-chalkboard-user text-[#38BDF8] mr-1"></i>Vista de docente</span>
-              <span class="text-slate-400 font-mono truncate">${docClassTitle}</span>
-            </div>
-            ${renderDualPaneBrowserAddressBarHTML(`https://aidt.app/class-room/${st.activeClassId}/progress`, false)}
-            ${teacherShellHTML}
-          </div>
-          ${renderM5StudentPane()}
-        </div>
+      const docHeader = (window.AIDT_SCENES && window.AIDT_SCENES.paneHeader)
+        ? window.AIDT_SCENES.paneHeader({ role: 'docente', badgeRight: docClassTitle })
+        : '';
+      const docLeftInner = `
+        ${docHeader}
+        ${renderDualPaneBrowserAddressBarHTML(`https://aidt.app/class-room/${st.activeClassId}/progress`, false)}
+        ${teacherShellHTML}
       `;
+      viewportHTML = window.AIDT_SCENES.splitViewport(docLeftInner, renderM5StudentPaneInner());
     } else {
       viewportHTML = teacherShellHTML;
     }
