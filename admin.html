@@ -2067,13 +2067,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       });
 
       if (autoRefreshTimer) clearInterval(autoRefreshTimer);
-      autoRefreshTimer = setInterval(async () => {
-        if (!isQuizEditorDirty && !isSavingCmsNow) {
-          const cmsChanged = await hydrateCmsFromSupabase(false);
-          if (cmsChanged) refreshAllAdminSelectorsAndViews(true, false);
-        }
-        syncAllRealtimeData(false);
-      }, 15000);
+      // Sincronización bajo demanda (al abrir consola o pulsar Sincronizar/Guardar) para optimizar cuota de Supabase
     }
 
     function switchAdminTab(tab) {
