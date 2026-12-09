@@ -413,7 +413,7 @@ function renderM5MonitoringMetricsSimulator(container) {
             <span>Modo de clase sincronizada</span>
           </div>
         ` : ''}
-        <div class="flex-1 flex flex-col overflow-hidden" style="zoom: 0.84;">
+        <div class="flex-1 flex flex-col overflow-hidden" style="zoom: 0.74;">
           ${renderSharedStudentRightPaneHTML()}
         </div>
         ${st.lockOn ? `
