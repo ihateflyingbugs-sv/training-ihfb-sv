@@ -1020,18 +1020,18 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
       const hookKeepsTopTabs = typeof modHook.keepTopBrowserTabs === 'function' ? !!modHook.keepTopBrowserTabs() : false;
       const hookIsDualActive = typeof modHook.isDualPaneActive === 'function' ? !!modHook.isDualPaneActive() : false;
 
+      const isDualActiveNow = hookIsDualActive || (
+        (mod.id === 'M2' && m2SimState.step >= 4 && m2SimState.activeNav === 'lista_clases') ||
+        (mod.id === 'M3' && m3SimState.step >= 4 && (m3SimState.activeNav === 'lista_clases' || m3SimState.activeNav === 'realtime')) ||
+        (mod.id === 'M4' && m4SimState.step === 6 && m4SimState.browserTab === 'modo_clase' && !m4SimState.fullscreenOn && (m4SimState.syncOn || m4SimState.lockOn || (m4SimState.refSaved && m4SimState.refDrawerOpen)))
+      );
       const tabsTopBar = document.getElementById('studioBrowserTabsTopBar');
-      if (tabsTopBar && !(mod.id === 'M4' && m4SimState.step === 6 && !m4SimState.fullscreenOn) && !hookKeepsTopTabs) {
+      if (tabsTopBar && (isDualActiveNow || (!(mod.id === 'M4' && m4SimState.step === 6 && !m4SimState.fullscreenOn) && !hookKeepsTopTabs))) {
         tabsTopBar.classList.add('hidden');
       }
       const chromeBar = document.getElementById('studioBrowserChromeBar');
       const urlEl = document.getElementById('studioBrowserUrlText');
       if (chromeBar && urlEl) {
-        const isDualActiveNow = hookIsDualActive || (
-          (mod.id === 'M2' && m2SimState.step >= 4 && m2SimState.activeNav === 'lista_clases') ||
-          (mod.id === 'M3' && m3SimState.step >= 4 && (m3SimState.activeNav === 'lista_clases' || m3SimState.activeNav === 'realtime')) ||
-          (mod.id === 'M4' && m4SimState.step === 6 && m4SimState.browserTab === 'modo_clase' && !m4SimState.fullscreenOn && (m4SimState.syncOn || m4SimState.lockOn || (m4SimState.refSaved && m4SimState.refDrawerOpen)))
-        );
         if (urlText && !isDualActiveNow && !(mod.id === 'M4' && m4SimState.step === 6 && m4SimState.fullscreenOn)) {
           chromeBar.classList.remove('hidden');
           urlEl.textContent = urlText;
