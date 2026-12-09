@@ -73,8 +73,26 @@
       }
     }
 
+    window.__aidtQuizFilePickerActive = false;
+    window.__aidtQuizFilePickerTimer = null;
+
+    function armQuizFilePickerGrace() {
+      window.__aidtQuizFilePickerActive = true;
+      if (window.__aidtQuizFilePickerTimer) clearTimeout(window.__aidtQuizFilePickerTimer);
+      window.__aidtQuizFilePickerTimer = setTimeout(() => {
+        window.__aidtQuizFilePickerActive = false;
+      }, 20000);
+    }
+
+    function disarmQuizFilePickerGraceSoon() {
+      if (window.__aidtQuizFilePickerTimer) clearTimeout(window.__aidtQuizFilePickerTimer);
+      window.__aidtQuizFilePickerTimer = setTimeout(() => {
+        window.__aidtQuizFilePickerActive = false;
+      }, 650);
+    }
+
     document.addEventListener('visibilitychange', () => {
-      if (!quizActiveLock) return;
+      if (!quizActiveLock || window.__aidtQuizFilePickerActive) return;
       if (document.hidden) {
         scheduleQuizExitVerification('visibility');
       } else {
@@ -83,12 +101,15 @@
     });
 
     window.addEventListener('blur', () => {
-      if (!quizActiveLock) return;
+      if (!quizActiveLock || window.__aidtQuizFilePickerActive) return;
       scheduleQuizExitVerification('blur');
     });
 
     window.addEventListener('focus', () => {
       cancelPendingQuizExitIfReturned();
+      if (window.__aidtQuizFilePickerActive) {
+        disarmQuizFilePickerGraceSoon();
+      }
     });
 
     // Protect quiz questions from copy/cut/paste and right-click context menu during active attempt
@@ -756,11 +777,11 @@
                 ${ptsBadge}
               </div>
               <div class="text-[11px] font-mono text-slate-500">Formatos: ${escapeQuizHtml(fmt)} | Máx. ${maxMb} MB | Hasta ${maxF} archivo(s)</div>
-              <label class="p-6 rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#1A64FF] bg-white flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition">
+              <label onmousedown="armQuizFilePickerGrace()" onclick="armQuizFilePickerGrace()" class="p-6 rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#1A64FF] bg-white flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition">
                 <i class="fa-solid fa-cloud-arrow-up text-2xl text-[#1A64FF]"></i>
                 <span class="text-xs font-bold text-slate-800">Haz clic para seleccionar archivo(s) desde tu equipo</span>
                 <span class="text-[11px] text-slate-400">Validación automática de formato y tamaño</span>
-                <input type="file" multiple onchange="handleQuizFileSelect(${idx}, this, ${maxMb}, ${maxF}, '${escapeQuizHtml(fmt)}')" class="hidden">
+                <input type="file" multiple onfocus="armQuizFilePickerGrace()" onclick="armQuizFilePickerGrace()" onchange="disarmQuizFilePickerGraceSoon(); handleQuizFileSelect(${idx}, this, ${maxMb}, ${maxF}, '${escapeQuizHtml(fmt)}')" class="hidden">
               </label>
               <div id="qFileList_${idx}" class="space-y-1.5"></div>
             </div>
