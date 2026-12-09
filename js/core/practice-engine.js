@@ -380,7 +380,7 @@
         }
         m2SimState.activeClassId = '6A-math';
         m2SimState.activeNav = 'hoy';
-        m2SimState.lessonVisibility = { u1l1: 'Privado', u1l2: 'Privado', u2l1: 'Privado', u2l2: 'Privado', u1l5: 'Privado' };
+        m2SimState.lessonVisibility = { u1l1: 'Privado', u1l2: 'Privado', u1l3: 'Privado', u1l4: 'Privado', u1l5: 'Privado', u2l1: 'Privado', u2l2: 'Privado' };
         m2SimState.realtimeLessonNum = 1;
         m2SimState.realtimeSlideIdx = 1;
         m2SimState.rtStage1Open = true;
@@ -398,7 +398,7 @@
         m2SimState.attendanceByDate['2026-11-29'] = [
           { id: 'hernandez', status: 'Comprobar', deviceIssue: false },
           { id: 'alvarado', status: 'Comprobar', deviceIssue: false },
-          { id: 'bonilla', status: 'Ausente', deviceIssue: false },
+          { id: 'bonilla', status: 'Comprobar', deviceIssue: false },
           { id: 'cruz', status: 'Comprobar', deviceIssue: false },
           { id: 'escobar', status: 'Comprobar', deviceIssue: false },
           { id: 'flores', status: 'Comprobar', deviceIssue: false },
