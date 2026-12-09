@@ -398,7 +398,7 @@
         m2SimState.attendanceByDate['2026-11-29'] = [
           { id: 'hernandez', status: 'Comprobar', deviceIssue: false },
           { id: 'alvarado', status: 'Comprobar', deviceIssue: false },
-          { id: 'bonilla', status: 'Comprobar', deviceIssue: false },
+          { id: 'bonilla', status: 'Ausente', deviceIssue: false },
           { id: 'cruz', status: 'Comprobar', deviceIssue: false },
           { id: 'escobar', status: 'Comprobar', deviceIssue: false },
           { id: 'flores', status: 'Comprobar', deviceIssue: false },
@@ -408,7 +408,13 @@
           { id: 'juarez', status: 'Comprobar', deviceIssue: false }
         ];
       }
-      if (modId === "M7") m7SimState = { step: 1, navTab: 'diaria', diariaSubTab: 'escuelas', visitedImpl: false, searchQuery: '', selectedSchool: null, classSearch: '', selectedGroup: null, inGroupPanel: false, panelStudent: 'Toda la clase', inspectedElena: false };
+      if (modId === "M7") {
+        if (typeof m7Store !== 'undefined' && m7Store && typeof m7Store.reset === 'function') {
+          m7IsolatedState = m7Store.reset();
+        } else if (typeof createInitialM7IsolatedState === 'function') {
+          m7IsolatedState = createInitialM7IsolatedState();
+        }
+      }
     }
 
     function _computeRawChecklistItems(modId) {
@@ -497,15 +503,7 @@
       }
 
 
-      if (modId === "M7") {
-        return [
-          { text: "Inicia sesión con tu cuenta institucional en el portal de supervisión.", done: m7SimState.step > 2 },
-          { text: "Compara Gestión diaria con Gestión de implementación.", done: m7SimState.step === 3 && m7SimState.visitedImpl },
-          { text: "Localiza y abre el centro educativo CEIP Rosalía de Castro (10011).", done: m7SimState.step === 3 && m7SimState.selectedSchool === '10011' },
-          { text: "Inspecciona el grupo 3A Clase de Lenguaje y abre su Panel.", done: m7SimState.step === 3 && m7SimState.inGroupPanel },
-          { text: "Filtra el tablero individual de Gil Torres, Elena y finaliza la auditoría.", done: m7SimState.step === 3 && m7SimState.inspectedElena }
-        ];
-      }
+
       return [{ text: "Completa los pasos operativos indicados en el área de trabajo.", done: false }];
     }
 
@@ -785,7 +783,7 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
                 <i class="fa-solid fa-rotate-right mr-1"></i> Repetir en Ventana Amplia
               </button>
               ${p.quizCompleted
-                ? `<button type="button" onclick="continueWhereLeftOff()" class="px-6 py-3 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-bold shadow-md cursor-pointer">Ir al Siguiente Módulo →</button>`
+                ? `<button type="button" onclick="goToSequentialNextModule('${mod.id}')" class="px-6 py-3 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-bold shadow-md cursor-pointer">Ir al Siguiente Módulo →</button>`
                 : `<button type="button" onclick="goToModuleQuiz('${mod.id}')" class="px-6 py-3 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-md flex items-center gap-2 cursor-pointer"><span>Ir a Quiz (Paso 3)</span><i class="fa-solid fa-arrow-right"></i></button>`
               }
             </div>
@@ -954,6 +952,20 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
     };
 
     let simMaxPctByModule = {};
+
+    function goToSequentialNextModule(curModId) {
+      const roleMods = (typeof getRoleModulesList === 'function' && currentUser)
+        ? getRoleModulesList(currentUser.role)
+        : ALL_MODULES_MASTER;
+      const idx = roleMods.findIndex(m => m.id === curModId);
+      const nextMod = (idx >= 0 && idx + 1 < roleMods.length) ? roleMods[idx + 1] : null;
+      if (!nextMod) {
+        if (typeof switchTab === 'function') switchTab('progreso');
+        return;
+      }
+      currentSelectedModuleId = nextMod.id;
+      if (typeof switchTab === 'function') switchTab('modulos');
+    }
 
     function handleStudioFinalizePracticeClick() {
       const modId = currentSelectedModuleId;
