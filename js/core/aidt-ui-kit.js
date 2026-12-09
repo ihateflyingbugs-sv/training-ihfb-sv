@@ -3346,9 +3346,9 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                   ${m2SimState.unit1Open ? (isMath ? `
                     ${renderLessonRow('u1l1', 1, '(1) 2.8.2.1 Comparemos la capacidad de recipientes')}
                     ${renderLessonRow('u1l2', 2, '(2) 2.8.2.2 Conozcamos el litro como unidad de medida')}
-                    ${renderLessonRow('u2l1', 3, '(3) 2.9.1.1 El tiempo')}
-                    ${renderLessonRow('u2l2', 4, '(4) 2.9.1.2 La hora')}
-                    ${renderLessonRow('u1l5', 4, '(5) 2.9.1.3 Las horas del día')}
+                    ${renderLessonRow('u1l3', 3, '(3) 2.9.1.1 El tiempo')}
+                    ${renderLessonRow('u1l4', 4, '(4) 2.9.1.2 La hora')}
+                    ${renderLessonRow('u1l5', 5, '(5) 2.9.1.3 Las horas del día')}
                   ` : `
                     ${renderLessonRow('u1l1', 1, '(1) Construcción - Producto: Un texto instructivo')}
                     ${renderLessonRow('u1l2', 2, '(2) Las tablas de doble entrada')}
@@ -5702,7 +5702,7 @@ function renderSharedStudentRightPaneHTML() {
             <div class="flex flex-1 overflow-hidden relative">
               <!-- Collapsible Left Slide Drawer with Functional "Lista de clases: X / Y" selector -->
               ${drawerOpen ? `
-                <div class="w-52 border-r border-slate-200 p-2.5 bg-white overflow-y-auto custom-scroll space-y-2 text-[10.5px] shrink-0 relative">
+                <div class="w-44 border-r border-slate-200 p-2 bg-white overflow-y-auto custom-scroll space-y-2 text-[10px] shrink-0 relative">
                   <div class="flex items-center justify-between text-slate-500 border-b border-slate-100 pb-1.5 relative">
                     <button type="button" onclick="event.stopPropagation(); m3SimState.stuLessonSwitcherOpen=!m3SimState.stuLessonSwitcherOpen; rerenderActiveClassroomSim()"
                             class="px-2 py-0.5 rounded-full border border-slate-200 hover:border-slate-400 text-[9.5px] font-bold text-slate-700 flex items-center gap-1 cursor-pointer">
@@ -5917,15 +5917,19 @@ function renderSharedStudentRightPaneHTML() {
               </div>
 
               <!-- Right-Hand Material de referencia Drawer -->
-              ${m3SimState.stuRefOpen ? `
-                <div class="w-48 border-l border-slate-200 bg-white p-3 flex flex-col justify-between shrink-0 text-xs overflow-y-auto custom-scroll">
+              ${m3SimState.stuRefOpen ? (() => {
+                const matchingM4Refs = (currentSelectedModuleId === 'M4' && typeof m4SimState !== 'undefined' && m4SimState.refSaved && Array.isArray(m4SimState.refItems))
+                  ? m4SimState.refItems.filter(it => (it.slideNum || 3) === curS && (m3SimState.stuLessonNum || 2) === 2)
+                  : [];
+                return `
+                <div class="${drawerOpen ? 'w-36' : 'w-44'} border-l border-slate-200 bg-white p-2.5 flex flex-col justify-between shrink-0 text-xs overflow-y-auto custom-scroll">
                   <div class="flex items-center justify-between border-b border-slate-100 pb-2 shrink-0">
-                    <span class="font-extrabold text-slate-900">Material de referencia</span>
+                    <span class="font-extrabold text-slate-900 text-[11px]">Material de referencia</span>
                     <button type="button" onclick="m3SimState.stuRefOpen=false; rerenderActiveClassroomSim()" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
                   </div>
-                  ${(currentSelectedModuleId === 'M4' && typeof m4SimState !== 'undefined' && m4SimState.refSaved && Array.isArray(m4SimState.refItems) && m4SimState.refItems.length > 0) ? `
+                  ${matchingM4Refs.length > 0 ? `
                     <div class="space-y-2.5 py-2 flex-1">
-                      ${m4SimState.refItems.map(it => {
+                      ${matchingM4Refs.map(it => {
                         const sMeta = getAidtFileExtMeta(it.fileName, it.dataUrl);
                         return `
                           <div class="p-2 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
@@ -5959,7 +5963,7 @@ function renderSharedStudentRightPaneHTML() {
                   `}
                   <span></span>
                 </div>
-              ` : ''}
+              `; })() : ''}
             </div>
           </div>
         `;
