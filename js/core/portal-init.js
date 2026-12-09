@@ -1421,11 +1421,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
       const lineFillPct = s4 ? 100 : (s3 ? 75 : (s2 ? 50 : (s1 ? 25 : 0)));
 
-      const step1ActionBtn = (activeStepNum === 1)
-        ? (p.materialConfirmed
-          ? `<button type="button" onclick="goToModulePractice('${mod.id}')" class="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-bold shadow-xs transition cursor-pointer shrink-0">Ir a Práctica (Paso 2) →</button>`
-          : `<button type="button" onclick="confirmModuleMaterialViewed()" class="px-4 py-2 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-xs transition cursor-pointer shrink-0"><i class="fa-solid fa-check-double mr-1"></i> Confirmar Lectura → Paso 2</button>`)
-        : '';
+      const step1ActionBtn = '';
 
       return `
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -1786,14 +1782,14 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
                     <span>Manual leído</span>
                   </button>
 
-                  <button type="button" id="btnExplicitConfirmVideoManual" onclick="confirmModuleMaterialViewed()" ${bothReady ? '' : 'disabled'}
+                  <button type="button" id="btnExplicitConfirmVideoManual" onclick="${mp.materialConfirmed ? `goToModulePractice('${mod.id}')` : 'confirmModuleMaterialViewed()'}" ${bothReady ? '' : 'disabled'}
                           class="${mp.materialConfirmed
-                            ? 'px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs'
+                            ? 'px-3.5 py-1.5 rounded-lg bg-[#10B981] hover:bg-emerald-600 text-white text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs'
                             : (bothReady
-                                ? 'px-3 py-1 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs'
+                                ? 'px-3.5 py-1.5 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs'
                                 : 'px-3 py-1 rounded-lg bg-slate-200/80 text-slate-400 text-[11px] font-semibold cursor-not-allowed flex items-center gap-1.5')}">
                     <i class="fa-solid ${mp.materialConfirmed ? 'fa-arrow-right' : 'fa-check'} text-[9.5px]"></i>
-                    <span>${mp.materialConfirmed ? 'Ir a Práctica' : 'Confirmar'}</span>
+                    <span>${mp.materialConfirmed ? 'Ir a Práctica (Paso 2) →' : 'Confirmar'}</span>
                   </button>
                 </div>
               `;
