@@ -527,6 +527,8 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
       let roleBadge = '';
       if (roleKey === 'cierre' || lower.includes('finalizar práctica')) {
         roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9.5px] font-bold tracking-wide"><i class="fa-solid fa-flag-checkered text-[8.5px]"></i>Cierre</span>';
+      } else if (roleKey === 'supervisor' || currentSelectedModuleId === 'M7') {
+        roleBadge = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/40 text-purple-200 text-[9.5px] font-bold tracking-wide"><i class="fa-solid fa-user-shield text-[8.5px]"></i>Vista de supervisor</span>';
       } else if (
         roleKey === 'estudiante' ||
         lower.includes('vista de estudiante') ||
