@@ -23,7 +23,7 @@ window.__aidtPracticeConfigs.M6 = {
     { id: 14, role: 'docente', instruccion: 'Desactiva el bloqueo de pantalla y abre «Detalle por estudiante».', revisionDefault: 'Desactiva primero «Bloqueo de pantalla: OFF».', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.lockOffAndDetailOpen },
     { id: 15, role: 'docente', instruccion: 'En «Detalle por estudiante», haz clic sobre el nombre del estudiante con mayor «Tiempo de aprendizaje».', revisionDefault: 'Observa la columna «Tiempo de aprendizaje» y haz clic sobre el estudiante con mayor tiempo.', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.topTimeStudentClicked },
     { id: 16, role: 'docente', instruccion: 'Regresa a «Clase regular en tiempo real».', revisionDefault: 'Regresa a «Clase regular en tiempo real».', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.returnedToRealtimeTab },
-    { id: 17, role: 'docente', instruccion: 'Revisa «Resumen de aprendizaje» de la etapa Repaso y anticipación y haz clic sobre el nombre de los estudiantes que respondieron correctamente a todos los ejercicios.', revisionDefault: 'Observa los resultados en la tabla: identifica quién respondió correctamente a todos los ejercicios.', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.garciaSelectedInResumen && m6IsolatedState.alvaradoSelectedInResumen },
+    { id: 17, role: 'docente', instruccion: 'Revisa «Resumen de aprendizaje» de la etapa Repaso y anticipación y haz clic sobre el nombre de los estudiantes que respondieron correctamente a todos los ejercicios.', revisionDefault: 'Observa los resultados en la tabla: identifica quién respondió correctamente a todos los ejercicios.', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.garciaSelectedInResumen && m6IsolatedState.alvaradoSelectedInResumen && m6IsolatedState.juarezSelectedInResumen },
     { id: 18, role: 'cierre', instruccion: 'Haz clic en «Finalizar práctica».', revisionDefault: 'Haz clic en el botón «Finalizar práctica» para registrar tu avance.', isDone: () => isPracticeAt100('M6') }
   ]
 };
@@ -63,7 +63,8 @@ function createInitialM6IsolatedState() {
     topTimeStudentClicked: false,
     returnedToRealtimeTab: false,
     garciaSelectedInResumen: false,
-    alvaradoSelectedInResumen: false
+    alvaradoSelectedInResumen: false,
+    juarezSelectedInResumen: false
   };
 }
 
@@ -98,7 +99,7 @@ function getM6ActiveStageIndex() {
   if (!st.lockOffAndDetailOpen) return 14;
   if (!st.topTimeStudentClicked) return 15;
   if (!st.returnedToRealtimeTab) return 16;
-  if (!(st.garciaSelectedInResumen && st.alvaradoSelectedInResumen)) return 17;
+  if (!(st.garciaSelectedInResumen && st.alvaradoSelectedInResumen && st.juarezSelectedInResumen)) return 17;
   return 18;
 }
 
@@ -137,20 +138,29 @@ function m6IsDualPaneNow() {
 }
 
 function renderM6MathMiniThumb(slNum) {
-  const titles = {
-    1: 'T1 · Comparemos recipientes',
-    2: 'T2 · El litro como unidad (L)',
-    3: 'T3 · Medimos líquidos',
-    4: 'T4 · Capacidad de botellas',
-    5: 'T5 · Problemas de capacidad',
-    6: 'T6 · Consolidación'
+  const cards = {
+    1: { q: 'Elige el objeto con mayor capacidad', left: '9 huacales', right: '11 huacales', cL: 'bg-blue-50 border-blue-200 text-blue-700', cR: 'bg-cyan-50 border-cyan-300 text-cyan-800', ans: 'B' },
+    2: { q: 'Elige el objeto con mayor capacidad', left: '14 vasos', right: '9 vasos', cL: 'bg-amber-50 border-amber-300 text-amber-800', cR: 'bg-slate-100 border-slate-300 text-slate-700', ans: 'A' },
+    3: { q: 'Escribe la capacidad en barriles', left: '24 barriles', right: '17 barriles', cL: 'bg-sky-50 border-sky-300 text-sky-800', cR: 'bg-teal-50 border-teal-300 text-teal-800', ans: 'A' },
+    4: { q: 'Compara las jarras graduadas', left: '3 litros', right: '5 litros', cL: 'bg-indigo-50 border-indigo-200 text-indigo-700', cR: 'bg-emerald-50 border-emerald-300 text-emerald-800', ans: 'B' },
+    5: { q: 'Suma las capacidades de botellas', left: '2 L + 1 L', right: '3 litros', cL: 'bg-purple-50 border-purple-200 text-purple-700', cR: 'bg-amber-50 border-amber-200 text-amber-800', ans: '3 L' },
+    6: { q: 'Consolidación de capacidad', left: '6 vasos', right: '8 vasos', cL: 'bg-rose-50 border-rose-200 text-rose-700', cR: 'bg-emerald-50 border-emerald-200 text-emerald-800', ans: 'B' }
   };
+  const c = cards[slNum] || cards[1];
   return `
     <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-      <div class="text-[5.5px] font-extrabold text-[#2563EB] truncate">${titles[slNum] || `Actividad ${slNum}`}</div>
-      <div class="flex items-center justify-around text-[7px] text-slate-700 font-bold">
-        <span>🫙 1 L</span><span>🥛 500 ml</span><span>🥤 250 ml</span>
+      <div class="text-[5.5px] font-bold text-slate-700 truncate">${c.q}</div>
+      <div class="grid grid-cols-2 gap-1 items-center">
+        <div class="rounded border ${c.cL} px-1 py-0.5 text-center">
+          <div class="text-[5px] font-extrabold truncate">${c.left}</div>
+          <span class="inline-block px-1 rounded bg-[#2639D8] text-white text-[4.5px] font-bold">A</span>
+        </div>
+        <div class="rounded border ${c.cR} px-1 py-0.5 text-center">
+          <div class="text-[5px] font-extrabold truncate">${c.right}</div>
+          <span class="inline-block px-1 rounded bg-[#2639D8] text-white text-[4.5px] font-bold">B</span>
+        </div>
       </div>
+      <div class="h-1.5 rounded bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[4.5px] font-bold text-emerald-700">Respuesta: ${c.ans}</div>
     </div>
   `;
 }
@@ -180,7 +190,7 @@ function renderM6ClassFlowSimulator(container) {
     st.lockOffAndDetailOpen,
     st.topTimeStudentClicked,
     st.returnedToRealtimeTab,
-    (st.garciaSelectedInResumen && st.alvaradoSelectedInResumen)
+    (st.garciaSelectedInResumen && st.alvaradoSelectedInResumen && st.juarezSelectedInResumen)
   ].filter(Boolean).length;
   const pct = isPracticeAt100('M6') ? 100 : Math.min(100, Math.round((completedCount / 17) * 100));
 
@@ -260,7 +270,7 @@ function renderM6ClassFlowSimulator(container) {
       { num: 6, stage: 'Comprensión', title: 'T6 · Consolidación', score: '4 / 10' }
     ];
     const curSlideMeta = slidesCatalog.find(x => x.num === sIdx) || slidesCatalog[0];
-    const slideContentHTML = renderMathCapacitySlideHTML(1, Math.min(4, sIdx), false, 'A', false, '');
+    const slideContentHTML = renderMathCapacitySlideHTML(1, Math.min(6, sIdx), false, 'A', false, '');
 
     const m6StudentRows = [
       { id: 'hernandez', n: 1, name: 'Hernández A...', fullName: 'Hernández Aguilar, Carlos', dot: 'bg-[#F97316]', status: 'En curso', time: '00:03:35' },
@@ -540,41 +550,20 @@ function renderM6ClassFlowSimulator(container) {
 // =================================================================================================
 function onM6SidebarNav(key) {
   const st = ensureM6IsolatedState();
-  if (!isPracticeAt100('M6')) {
-    const stg = getM6ActiveStageIndex();
-    if (key === 'lista_clases') {
-      clearSimMistakeToast();
-      if (stg === 4) st.visitedListaClases = true;
-      st.activeNav = 'lista_clases';
-      m2SimState.activeNav = 'lista_clases';
-      rerenderM6();
-      return;
-    }
-    if (key === 'hoy') {
-      clearSimMistakeToast();
-      st.activeNav = 'hoy';
-      m2SimState.activeNav = 'hoy';
-      rerenderM6();
-      return;
-    }
-    if (key === 'realtime') {
-      if (st.lesson1Public) {
-        clearSimMistakeToast();
-        if (stg === 6) st.enteredLesson1Realtime = true;
-        st.activeNav = 'realtime';
-        m2SimState.activeNav = 'realtime';
-        m2SimState.realtimeLessonNum = 1;
-        m2SimState.realtimeSlideIdx = 1;
-        rerenderM6();
-        return;
-      }
-      showSimMistakeToast('Cambia primero la visibilidad de la clase «(1) Comparemos la capacidad de recipientes» a «En público».');
-      return;
-    }
-    showSimMistakeToast(getM6WrongActionToast());
+  const stg = getM6ActiveStageIndex();
+  if (key === 'realtime' && !isPracticeAt100('M6') && !st.lesson1Public) {
+    showSimMistakeToast('Cambia primero la visibilidad de la clase «(1) Comparemos la capacidad de recipientes» a «En público».');
     return;
   }
   clearSimMistakeToast();
+  if (key === 'lista_clases' && stg === 4) {
+    st.visitedListaClases = true;
+  }
+  if (key === 'realtime') {
+    if (stg === 6) st.enteredLesson1Realtime = true;
+    m2SimState.realtimeLessonNum = 1;
+    m2SimState.realtimeSlideIdx = 1;
+  }
   st.activeNav = key;
   m2SimState.activeNav = key;
   rerenderM6();
@@ -582,22 +571,16 @@ function onM6SidebarNav(key) {
 
 function m6HandleOpenRollCallModal() {
   const st = ensureM6IsolatedState();
-  if (!isPracticeAt100('M6') && getM6ActiveStageIndex() < 7) {
-    showSimMistakeToast(getM6WrongActionToast());
-    return;
-  }
   clearSimMistakeToast();
-  st.rollCallOpened = true;
+  if (getM6ActiveStageIndex() === 7) {
+    st.rollCallOpened = true;
+  }
   m2SimState.rtRollCallModalOpen = true;
   rerenderM6();
 }
 
 function m6HandleOpenModeClassModal() {
   const st = ensureM6IsolatedState();
-  if (!isPracticeAt100('M6') && getM6ActiveStageIndex() < 11) {
-    showSimMistakeToast(getM6WrongActionToast());
-    return;
-  }
   clearSimMistakeToast();
   st.confirmModalOpen = true;
   rerenderM6();
@@ -618,22 +601,11 @@ function m6HandleConfirmOpenModeClass() {
 function m6HandleToggleSync() {
   const st = ensureM6IsolatedState();
   const stg = getM6ActiveStageIndex();
-  if (!isPracticeAt100('M6')) {
-    if (stg === 12 && !st.syncOn) {
-      clearSimMistakeToast();
-      st.syncOn = true;
-      rerenderM6();
-      return;
-    }
-    if (stg === 13 && st.syncOn) {
-      clearSimMistakeToast();
-      st.syncOn = false;
-      rerenderM6();
-      return;
-    }
+  if (!isPracticeAt100('M6') && stg === 13 && !st.syncOn) {
     showSimMistakeToast(getM6WrongActionToast());
     return;
   }
+  clearSimMistakeToast();
   st.syncOn = !st.syncOn;
   rerenderM6();
 }
@@ -641,28 +613,18 @@ function m6HandleToggleSync() {
 function m6HandleSelectSlide(slNum) {
   const st = ensureM6IsolatedState();
   const stg = getM6ActiveStageIndex();
-  if (!isPracticeAt100('M6')) {
-    if (stg === 12 && st.syncOn) {
-      st.selectedSlide = Number(slNum);
-      if (Number(slNum) === 2) {
-        clearSimMistakeToast();
-        st.slide2Synced = true;
-      } else {
-        showSimMistakeToast('Selecciona la Actividad 2 en el menú izquierdo.');
-      }
-      rerenderM6();
-      return;
-    }
-    if (stg > 12) {
+  st.selectedSlide = Number(slNum);
+  if (!isPracticeAt100('M6') && stg === 12 && st.syncOn) {
+    if (Number(slNum) === 2) {
       clearSimMistakeToast();
-      st.selectedSlide = Number(slNum);
-      rerenderM6();
-      return;
+      st.slide2Synced = true;
+    } else {
+      showSimMistakeToast('Selecciona la Actividad 2 en el menú izquierdo.');
     }
-    showSimMistakeToast(getM6WrongActionToast());
+    rerenderM6();
     return;
   }
-  st.selectedSlide = Number(slNum);
+  clearSimMistakeToast();
   rerenderM6();
 }
 
@@ -670,6 +632,10 @@ function m6HandleToggleLock() {
   const st = ensureM6IsolatedState();
   const stg = getM6ActiveStageIndex();
   if (!isPracticeAt100('M6')) {
+    if (stg === 13 && st.syncOn && !st.lockOn) {
+      showSimMistakeToast('Desactiva «Sincronización: OFF» antes de activar el bloqueo de pantalla.');
+      return;
+    }
     if (stg === 13 && !st.syncOn && !st.lockOn) {
       clearSimMistakeToast();
       st.lockOn = true;
@@ -683,9 +649,8 @@ function m6HandleToggleLock() {
       rerenderM6();
       return;
     }
-    showSimMistakeToast(getM6WrongActionToast());
-    return;
   }
+  clearSimMistakeToast();
   st.lockOn = !st.lockOn;
   rerenderM6();
 }
@@ -693,71 +658,49 @@ function m6HandleToggleLock() {
 function m6HandleToggleDetailPanel() {
   const st = ensureM6IsolatedState();
   const stg = getM6ActiveStageIndex();
-  if (!isPracticeAt100('M6')) {
-    if (stg === 14 && !st.lockOn && !st.detailPanelOpen) {
-      clearSimMistakeToast();
-      st.detailPanelOpen = true;
-      st.lockOffAndDetailOpen = true;
-      rerenderM6();
-      return;
-    }
-    showSimMistakeToast(getM6WrongActionToast());
+  if (!isPracticeAt100('M6') && stg === 14 && st.lockOn && !st.detailPanelOpen) {
+    showSimMistakeToast('Desactiva primero «Bloqueo de pantalla: OFF».');
     return;
   }
+  clearSimMistakeToast();
   st.detailPanelOpen = !st.detailPanelOpen;
+  if (stg === 14 && !st.lockOn && st.detailPanelOpen) {
+    st.lockOffAndDetailOpen = true;
+  }
   rerenderM6();
 }
 
 function m6HandleSelectDetailStudent(stuId) {
   const st = ensureM6IsolatedState();
-  if (!isPracticeAt100('M6')) {
-    if (getM6ActiveStageIndex() !== 15 || stuId !== 'hernandez') {
-      showSimMistakeToast(getM6WrongActionToast());
-      return;
-    }
-    clearSimMistakeToast();
-    st.selectedDetailStudentId = 'hernandez';
-    st.topTimeStudentClicked = true;
-    rerenderM6();
+  if (!isPracticeAt100('M6') && getM6ActiveStageIndex() === 15 && stuId !== 'hernandez') {
+    showSimMistakeToast(getM6WrongActionToast());
     return;
   }
+  clearSimMistakeToast();
   st.selectedDetailStudentId = stuId;
+  if (stuId === 'hernandez' && getM6ActiveStageIndex() === 15) {
+    st.topTimeStudentClicked = true;
+  }
   rerenderM6();
 }
 
 function m6HandleSwitchDocBrowserTab(tabKey) {
   const st = ensureM6IsolatedState();
-  if (!isPracticeAt100('M6')) {
-    const stg = getM6ActiveStageIndex();
-    if (tabKey === 'portal' && stg >= 16) {
-      clearSimMistakeToast();
-      st.docBrowserTab = 'portal';
-      st.inClassMode = false;
-      st.activeNav = 'realtime';
-      m2SimState.activeNav = 'realtime';
-      m2SimState.realtimeLessonNum = 1;
-      m2SimState.realtimeSlideIdx = 1;
-      m2SimState.rtStage1Open = true;
-      m2SimState.rtStage2Open = true;
-      st.returnedToRealtimeTab = true;
-      rerenderM6();
-      return;
-    }
-    if (tabKey === 'modo_clase' && stg >= 11) {
-      clearSimMistakeToast();
-      st.docBrowserTab = 'modo_clase';
-      st.inClassMode = true;
-      rerenderM6();
-      return;
-    }
-    showSimMistakeToast(getM6WrongActionToast());
-    return;
-  }
+  clearSimMistakeToast();
   st.docBrowserTab = tabKey;
   if (tabKey === 'portal') {
     st.inClassMode = false;
     st.activeNav = 'realtime';
     m2SimState.activeNav = 'realtime';
+    m2SimState.realtimeLessonNum = 1;
+    m2SimState.realtimeSlideIdx = 1;
+    m2SimState.rtStage1Open = true;
+    m2SimState.rtStage2Open = true;
+    if (getM6ActiveStageIndex() === 16) {
+      st.returnedToRealtimeTab = true;
+    }
+  } else if (tabKey === 'modo_clase') {
+    st.inClassMode = true;
   }
   rerenderM6();
 }
@@ -825,32 +768,29 @@ window.__aidtModuleHooks['M6'] = {
       if (stg === 8 && nextActive) {
         clearSimMistakeToast();
         st.rollCallTurnedOn = true;
-        // 7 asistencia, 2 comprobar (Flores, Iraheta), 1 ausente (Bonilla)
+        // 8 asistencia, 2 comprobar (Flores, Iraheta), 0 ausente
         const recs = getM2AttendanceRecords(m2SimState.attendanceDate || '2026-11-29');
         recs.forEach(r => {
-          if (M6_COMPROBAR_IDS.includes(r.id)) r.status = 'Comprobar';
-          else if (r.id === 'bonilla') r.status = 'Ausente';
-          else r.status = 'Asistencia';
+          r.status = M6_COMPROBAR_IDS.includes(r.id) ? 'Comprobar' : 'Asistencia';
         });
         return true;
       }
-      if (stg === 10 && !nextActive && st.comprobarMarkedAusente) {
+      if (!nextActive && st.comprobarMarkedAusente) {
         clearSimMistakeToast();
         st.rollCallTurnedOffAfterAusente = true;
         return true;
       }
-      showSimMistakeToast(getM6WrongActionToast());
-      return false;
+      if (stg < 8) {
+        showSimMistakeToast(getM6WrongActionToast());
+        return false;
+      }
     }
+    clearSimMistakeToast();
     return true;
   },
   onSetStudentAttendanceStatus: (studentId, newStatus) => {
     const st = ensureM6IsolatedState();
-    if (!isPracticeAt100('M6')) {
-      if (getM6ActiveStageIndex() !== 9) {
-        showSimMistakeToast(getM6WrongActionToast());
-        return false;
-      }
+    if (!isPracticeAt100('M6') && getM6ActiveStageIndex() === 9) {
       if (!M6_COMPROBAR_IDS.includes(studentId)) {
         showSimMistakeToast('Solo registra como «Ausente» a los estudiantes que aparecen como «Comprobar».');
         return false;
@@ -869,12 +809,13 @@ window.__aidtModuleHooks['M6'] = {
       clearSimMistakeToast();
       return true;
     }
+    clearSimMistakeToast();
     return true;
   },
   onCloseRollCallModal: () => {
     const st = ensureM6IsolatedState();
-    if (!isPracticeAt100('M6')) {
-      if (getM6ActiveStageIndex() === 10 && st.rollCallTurnedOffAfterAusente) {
+    if (!isPracticeAt100('M6') && getM6ActiveStageIndex() === 10) {
+      if (st.rollCallTurnedOffAfterAusente) {
         clearSimMistakeToast();
         st.rollCallOffAndClosed = true;
         return true;
@@ -882,29 +823,29 @@ window.__aidtModuleHooks['M6'] = {
       showSimMistakeToast(getM6WrongActionToast());
       return false;
     }
+    clearSimMistakeToast();
     return true;
   },
   onEnterClassMode: () => m6HandleOpenModeClassModal(),
   onResumenStudentClick: (stuId, stageKey) => {
     const st = ensureM6IsolatedState();
-    if (!isPracticeAt100('M6')) {
-      if (getM6ActiveStageIndex() !== 17) {
-        showSimMistakeToast(getM6WrongActionToast());
-        return false;
-      }
+    const validTop3 = ['garcia', 'alvarado', 'juarez'];
+    if (!isPracticeAt100('M6') && getM6ActiveStageIndex() === 17) {
       if (stageKey && stageKey !== 's1') {
         showSimMistakeToast('Abre «Resumen de aprendizaje» de la etapa Repaso y anticipación.');
         return false;
       }
-      if (stuId !== 'garcia' && stuId !== 'alvarado') {
+      if (!validTop3.includes(stuId)) {
         showSimMistakeToast('Observa los resultados en la tabla: identifica quién respondió correctamente a todos los ejercicios.');
         return false;
       }
       clearSimMistakeToast();
       if (stuId === 'garcia') st.garciaSelectedInResumen = true;
       if (stuId === 'alvarado') st.alvaradoSelectedInResumen = true;
+      if (stuId === 'juarez') st.juarezSelectedInResumen = true;
       return true;
     }
+    clearSimMistakeToast();
     return true;
   }
 };
