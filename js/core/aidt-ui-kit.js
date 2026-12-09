@@ -872,6 +872,9 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
         const alvaradoCells = currentSelectedModuleId === 'M6'
           ? ['ok','chk','ok','chk','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok']
           : ['ok','chk','ok','chk','err','ok','err','ok','err','ok','ok','ok','prog','empty','empty','empty','empty'];
+        const juarezCells = currentSelectedModuleId === 'M6'
+          ? ['ok','chk','ok','chk','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok']
+          : ['ok','chk','ok','chk','ok','ok','ok','ok','ok','err','ok','ok','ok','ok','err','ok','prog'];
         const stuList = [
           { id: 'hernandez', name: 'Hernández Aguilar, Carlos', cells: ['prog','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
           { id: 'alvarado',  name: 'Alvarado Guerrero, Jake Santiago', cells: alvaradoCells },
@@ -882,7 +885,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
           { id: 'garcia',    name: 'García López, Camila Andrea', cells: ['ok','chk','ok','chk','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok'] },
           { id: 'henriquez', name: 'Henríquez Portillo, Luis Fernando', cells: ['ok','chk','ok','chk','ok','err','err','ok','ok','ok','ok','err','err','err','ok','err','empty'] },
           { id: 'iraheta',   name: 'Iraheta Molina, Ana Gabriela', cells: ['empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
-          { id: 'juarez',    name: 'Juárez Rivas, Carlos Eduardo', cells: ['ok','chk','ok','chk','ok','ok','ok','ok','ok','err','ok','ok','ok','ok','err','ok','prog'] }
+          { id: 'juarez',    name: 'Juárez Rivas, Carlos Eduardo', cells: juarezCells }
         ];
 
         const colsByStage = {
@@ -5311,7 +5314,7 @@ function renderSharedStudentRightPaneHTML() {
       }
 
       // Phase A (or whenever student clicks "Ir a Lista de Aulas"): Student Lista de Aula with 2026 / 2025 year selector
-      if ((!isM2Dual && currentSelectedModuleId !== 'M4' && currentSelectedModuleId !== 'M5' && !m3SimState.attendanceHasStarted) || m3SimState.stuInListaAulas) {
+      if ((!isM2Dual && currentSelectedModuleId !== 'M4' && currentSelectedModuleId !== 'M5' && currentSelectedModuleId !== 'M6' && !m3SimState.attendanceHasStarted) || m3SimState.stuInListaAulas) {
         const stuClasses = stuYear === '2025' ? [
           { id: "5A-math", title: "5A Clase de Matemática", meta: "5 / - / - / A / Matemática / Clase", color: "bg-[#F43F5E]" },
           { id: "5A-lang", title: "5A Clase de Lenguaje", meta: "5 / - / - / A / Lenguaje / Clase", color: "bg-[#2563EB]" }
