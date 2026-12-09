@@ -967,11 +967,17 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                  ${stuList.map((st, sIdx) => `
-                    <tr class="hover:bg-slate-50/70">
-                      <td class="px-2.5 py-2 border-r border-slate-200 bg-white w-[178px]">
+                  ${stuList.map((st, sIdx) => {
+                    const selIds = Array.isArray(m2SimState.rtSelectedStudentIds) ? m2SimState.rtSelectedStudentIds : [];
+                    const isRowPicked = selIds.includes(st.id) || m2SimState.rtSelectedStudentId === st.id;
+                    return `
+                    <tr class="${isRowPicked ? 'bg-blue-50/75' : 'hover:bg-slate-50/70'}">
+                      <td class="px-2.5 py-2 border-r border-slate-200 ${isRowPicked ? 'bg-blue-50/90' : 'bg-white'} w-[178px]">
                         <div class="flex items-center justify-between gap-1.5">
-                          <button type="button" onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onResumenStudentClick){if(!window.__aidtModuleHooks[currentSelectedModuleId].onResumenStudentClick('${st.id}', '${stageObj.stageKey}')) return;} m2SimState.rtSelectedStudentId='${st.id}'; rerenderActiveClassroomSim()" class="text-left text-slate-900 hover:text-[#2563EB] hover:underline font-medium leading-tight cursor-pointer">${st.name}</button>
+                          <button type="button" onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onResumenStudentClick){if(!window.__aidtModuleHooks[currentSelectedModuleId].onResumenStudentClick('${st.id}', '${stageObj.stageKey}')) return;} m2SimState.rtSelectedStudentId='${st.id}'; m2SimState.rtSelectedStudentIds=Array.from(new Set([...(m2SimState.rtSelectedStudentIds||[]), '${st.id}'])); rerenderActiveClassroomSim()" class="text-left ${isRowPicked ? 'text-[#1D4ED8] font-bold' : 'text-slate-900 hover:text-[#2563EB] font-medium'} hover:underline leading-tight cursor-pointer flex items-center gap-1.5">
+                            <span>${st.name}</span>
+                            ${isRowPicked ? '<span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-[#2563EB] text-white text-[8px] shrink-0"><i class="fa-solid fa-check"></i></span>' : ''}
+                          </button>
                           <button type="button" onclick="openM2SummaryAiSenderModal('${st.id}', '${st.name}')"
                                   title="Enviar aprendizaje personalizado con IA a ${st.name}"
                                   class="w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-500 hover:text-[#2563EB] flex items-center justify-center shrink-0 transition cursor-pointer">
@@ -1005,7 +1011,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                         `;
                       }).join('')}
                     </tr>
-                  `).join('')}
+                  `; }).join('')}
                 </tbody>
               </table>
             </div>
