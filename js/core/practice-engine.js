@@ -378,11 +378,15 @@
         } else if (typeof createInitialM6IsolatedState === 'function') {
           m6IsolatedState = createInitialM6IsolatedState();
         }
-        m2SimState.activeClassId = '6A-lang';
+        m2SimState.activeClassId = '6A-math';
         m2SimState.activeNav = 'hoy';
-        m2SimState.lessonVisibility = { u1l1: 'Privado', u1l2: 'Privado', u2l1: 'Privado', u2l2: 'Privado' };
+        m2SimState.lessonVisibility = { u1l1: 'Privado', u1l2: 'Privado', u2l1: 'Privado', u2l2: 'Privado', u1l5: 'Privado' };
         m2SimState.realtimeLessonNum = 1;
         m2SimState.realtimeSlideIdx = 1;
+        m2SimState.rtStage1Open = true;
+        m2SimState.rtStage2Open = true;
+        m2SimState.rtStage3Open = false;
+        m2SimState.rtStage4Open = false;
         m2SimState.rtStudentDetailOpen = true;
         m2SimState.rtRefMaterialOpen = false;
         m2SimState.rtSelectedStudentId = null;
@@ -390,6 +394,19 @@
         m2SimState.rtRollCallActive = false;
         m2SimState.rtRollCallFilter = 'todo';
         m2SimState.rtRollCallNote = '';
+        m2SimState.attendanceDate = '2026-11-29';
+        m2SimState.attendanceByDate['2026-11-29'] = [
+          { id: 'hernandez', status: 'Comprobar', deviceIssue: false },
+          { id: 'alvarado', status: 'Comprobar', deviceIssue: false },
+          { id: 'bonilla', status: 'Comprobar', deviceIssue: false },
+          { id: 'cruz', status: 'Comprobar', deviceIssue: false },
+          { id: 'escobar', status: 'Comprobar', deviceIssue: false },
+          { id: 'flores', status: 'Comprobar', deviceIssue: false },
+          { id: 'garcia', status: 'Comprobar', deviceIssue: false },
+          { id: 'henriquez', status: 'Comprobar', deviceIssue: false },
+          { id: 'iraheta', status: 'Comprobar', deviceIssue: false },
+          { id: 'juarez', status: 'Comprobar', deviceIssue: false }
+        ];
       }
       if (modId === "M7") m7SimState = { step: 1, navTab: 'diaria', diariaSubTab: 'escuelas', visitedImpl: false, searchQuery: '', selectedSchool: null, classSearch: '', selectedGroup: null, inGroupPanel: false, panelStudent: 'Toda la clase', inspectedElena: false };
     }
@@ -1068,11 +1085,12 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-700 mb-1">Contraseña <span class="text-rose-500">*</span></label>
-                  <input type="password" name="aidt_sim_pass_entry" value="" readonly autocomplete="new-password"
-                         onfocus="this.removeAttribute('readonly'); const img=document.getElementById('aidtSimMascotsImg'); if(img) img.src=PLATFORM_MASCOTS_EYES_CLOSED_IMG;"
+                  <input type="text" name="aidt_sim_secret_field" value="" readonly onfocus="this.removeAttribute('readonly'); const img=document.getElementById('aidtSimMascotsImg'); if(img) img.src=PLATFORM_MASCOTS_EYES_CLOSED_IMG;"
                          onclick="this.removeAttribute('readonly'); const img=document.getElementById('aidtSimMascotsImg'); if(img) img.src=PLATFORM_MASCOTS_EYES_CLOSED_IMG;"
                          oninput="const img=document.getElementById('aidtSimMascotsImg'); if(img) img.src=PLATFORM_MASCOTS_EYES_CLOSED_IMG;"
                          onblur="const img=document.getElementById('aidtSimMascotsImg'); if(img) img.src=PLATFORM_MASCOTS_IMG;"
+                         autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other"
+                         style="-webkit-text-security: disc;"
                          placeholder="Ingresa tu contraseña"
                          class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-slate-900">
                 </div>
