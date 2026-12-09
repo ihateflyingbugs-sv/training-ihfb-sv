@@ -1410,6 +1410,7 @@ function renderM4ClassModeToolsSimulator(container) {
       clearSimMistakeToast();
       const newItem = {
         id: 'm4ref_' + Date.now(),
+        slideNum: m4SimState.selectedSlide || 3,
         title: m4SimState.refTitle.trim(),
         body: m4SimState.refBody || '',
         dataUrl: m4SimState.refImageDataUrl || PLATFORM_MASCOTS_IMG,
