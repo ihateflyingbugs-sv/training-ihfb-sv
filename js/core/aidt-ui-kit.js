@@ -749,7 +749,11 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
             { idx: 1, stage: "Repaso y anticipación", label: "Detectives de información", score: "6 / 10" },
             { idx: 101, isSummary: true, stageKey: "s1", stage: "Repaso y anticipación", label: "Resumen de aprendizaje", score: "" }
           ];
-      const stage2Items = [
+      const stage2Items = isMathClass ? [
+        { idx: 10, stage: "Comprensión", label: "Comparemos recipientes (1)", score: "6 / 10" },
+        { idx: 11, stage: "Comprensión", label: "Comparemos recipientes (2)", score: "6 / 10" },
+        { idx: 102, isSummary: true, stageKey: "s2", stage: "Comprensión", label: "Resumen de aprendizaje", score: "" }
+      ] : [
         { idx: 2, stage: "Comprensión", label: "¡Entendamos las tablas! (1)", score: "6 / 10" },
         { idx: 3, stage: "Comprensión", label: "¡Entendamos las tablas! (2)", score: "6 / 10" },
         { idx: 102, isSummary: true, stageKey: "s2", stage: "Comprensión", label: "Resumen de aprendizaje", score: "" }
@@ -1452,7 +1456,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
         : recordsToday.filter(r => r.status.toLowerCase() === m2SimState.rtRollCallFilter);
 
       const rollCallModalHTML = m2SimState.rtRollCallModalOpen ? `
-        <div onclick="m2SimState.rtRollCallModalOpen=false; m2SimState.rtRollCallOpenMenuId=null; rerenderActiveClassroomSim()"
+        <div onclick="if(event.target===event.currentTarget){if(window.__aidtModuleHooks[currentSelectedModuleId]?.onCloseRollCallModal && !window.__aidtModuleHooks[currentSelectedModuleId].onCloseRollCallModal()) return; m2SimState.rtRollCallModalOpen=false; m2SimState.rtRollCallOpenMenuId=null; rerenderActiveClassroomSim();}"
              class="absolute inset-0 bg-slate-950/50 z-50 flex items-center justify-center p-4">
           <div onclick="event.stopPropagation(); if(m2SimState.rtRollCallOpenMenuId){m2SimState.rtRollCallOpenMenuId=null; rerenderActiveClassroomSim();}" style="background-color:#FFFFFF;" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
             <div class="px-5 pt-4 pb-2 border-b border-slate-100 space-y-3 shrink-0">
@@ -1513,7 +1517,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
             </div>
 
             <div class="px-5 py-3 border-t border-slate-100 flex justify-end shrink-0">
-              <button type="button" onclick="m2SimState.rtRollCallModalOpen=false; m2SimState.rtRollCallOpenMenuId=null; rerenderActiveClassroomSim()"
+              <button type="button" onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onCloseRollCallModal && !window.__aidtModuleHooks[currentSelectedModuleId].onCloseRollCallModal()) return; m2SimState.rtRollCallModalOpen=false; m2SimState.rtRollCallOpenMenuId=null; rerenderActiveClassroomSim()"
                       class="px-4 py-1.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 cursor-pointer">
                 Cerrar
               </button>
@@ -1618,7 +1622,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
 
             <div id="m2RtLeftScroll" class="space-y-2 text-[11px] flex-1 overflow-y-auto custom-scroll pr-1">
               ${renderStageBox('Repaso y anticipación', 'rtStage1Open', stage1Items)}
-              ${isMathClass ? '' : renderStageBox('Comprensión', 'rtStage2Open', stage2Items)}
+              ${(isMathClass && currentSelectedModuleId !== 'M6') ? '' : renderStageBox('Comprensión', 'rtStage2Open', stage2Items)}
               ${isMathClass ? '' : renderStageBox('Ejercitación modelada y guiada', 'rtStage3Open', stage3Items)}
               ${isMathClass ? '' : renderStageBox('Refuerzo posterior', 'rtStage4Open', stage4Items)}
             </div>
@@ -2184,7 +2188,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       const excellentCount = isTarget100 ? 1 : (targetStu ? 0 : 5);
 
       return `
-        <div onclick="m2SimState.aiModalOpen=false; rerenderActiveClassroomSim()"
+        <div onclick="if(event.target===event.currentTarget){m2SimState.aiModalOpen=false; rerenderActiveClassroomSim();}"
              class="absolute inset-0 bg-slate-950/55 z-50 flex items-center justify-center p-4">
           <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="w-full max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -2270,10 +2274,10 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                     <div class="space-y-1.5">
                       <label class="block font-bold text-slate-900">Período</label>
                       <div class="flex items-center gap-3 flex-wrap">
-                        <input type="date" value="${m2SimState.aiTaskStartDate}" onchange="m2SimState.aiTaskStartDate=this.value; m2SimState.aiDateChangedByUser=true; rerenderActiveClassroomSim()" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-mono">
+                        <input type="date" value="${m2SimState.aiTaskStartDate}" onclick="event.stopPropagation()" oninput="m2SimState.aiTaskStartDate=this.value; m2SimState.aiDateChangedByUser=true;" onchange="m2SimState.aiTaskStartDate=this.value; m2SimState.aiDateChangedByUser=true;" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-mono">
                         ${!m2SimState.aiTaskNoEndDate ? `
                           <span class="text-slate-400">~</span>
-                          <input type="date" value="${m2SimState.aiTaskEndDate || ''}" onchange="m2SimState.aiTaskEndDate=this.value; m2SimState.aiDateChangedByUser=true; rerenderActiveClassroomSim()" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-mono">
+                          <input type="date" value="${m2SimState.aiTaskEndDate || ''}" onclick="event.stopPropagation()" oninput="m2SimState.aiTaskEndDate=this.value; m2SimState.aiDateChangedByUser=true;" onchange="m2SimState.aiTaskEndDate=this.value; m2SimState.aiDateChangedByUser=true;" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-mono">
                         ` : ''}
                         <label class="flex items-center gap-2 cursor-pointer text-slate-700 font-medium">
                           <input type="checkbox" ${m2SimState.aiTaskNoEndDate ? 'checked' : ''} onchange="m2SimState.aiTaskNoEndDate=this.checked; rerenderActiveClassroomSim()" class="accent-[#2563EB]">
@@ -4244,7 +4248,12 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       `;
     }
     function toggleM2RealtimeRollCallSwitch() {
-      m2SimState.rtRollCallActive = !m2SimState.rtRollCallActive;
+      const nextVal = !m2SimState.rtRollCallActive;
+      const hRc = window.__aidtModuleHooks[currentSelectedModuleId];
+      if (hRc && typeof hRc.onToggleRollCallSwitch === 'function') {
+        if (!hRc.onToggleRollCallSwitch(nextVal)) return;
+      }
+      m2SimState.rtRollCallActive = nextVal;
       rerenderActiveClassroomSim();
     }
 
@@ -4459,6 +4468,10 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
     }
 
     function setM2StudentAttendanceStatus(studentId, newStatus) {
+      const hAtt = window.__aidtModuleHooks[currentSelectedModuleId];
+      if (hAtt && typeof hAtt.onSetStudentAttendanceStatus === 'function') {
+        if (!hAtt.onSetStudentAttendanceStatus(studentId, newStatus)) return;
+      }
       const attDate = m2SimState.attendanceDate || '2026-11-29';
       const records = getM2AttendanceRecords(attDate);
       const row = records.find(r => r.id === studentId);
