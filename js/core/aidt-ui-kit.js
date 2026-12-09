@@ -526,12 +526,19 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       const vp = document.getElementById('practiceStudioViewport');
       if (!vp) return;
       const prevAiScroll = (document.getElementById('m2AiModalScroll') || {}).scrollTop || 0;
+      const prevRcScroll = (document.getElementById('m2RollCallStudentsScroll') || {}).scrollTop || 0;
       const fn = window.__aidtModuleRenderers[currentSelectedModuleId];
       if (typeof fn === 'function') fn(vp);
-      if (prevAiScroll > 0) {
+      if (prevAiScroll > 0 || prevRcScroll > 0) {
         requestAnimationFrame(() => {
-          const nextAiEl = document.getElementById('m2AiModalScroll');
-          if (nextAiEl) nextAiEl.scrollTop = prevAiScroll;
+          if (prevAiScroll > 0) {
+            const nextAiEl = document.getElementById('m2AiModalScroll');
+            if (nextAiEl) nextAiEl.scrollTop = prevAiScroll;
+          }
+          if (prevRcScroll > 0) {
+            const nextRcEl = document.getElementById('m2RollCallStudentsScroll');
+            if (nextRcEl) nextRcEl.scrollTop = prevRcScroll;
+          }
         });
       }
     }
@@ -862,15 +869,18 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
 
       // Builder for "Resumen de aprendizaje" Matrix (Exact screenshots 12–17 + AI Personalized Modal)
       const renderResumenAprendizajeMatrixHTML = (stageObj) => {
+        const alvaradoCells = currentSelectedModuleId === 'M6'
+          ? ['ok','chk','ok','chk','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok']
+          : ['ok','chk','ok','chk','err','ok','err','ok','err','ok','ok','ok','prog','empty','empty','empty','empty'];
         const stuList = [
           { id: 'hernandez', name: 'Hernández Aguilar, Carlos', cells: ['prog','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
-          { id: 'alvarado',  name: 'Alvarado Guerrero, Jake Santiago', cells: ['ok','chk','ok','chk','err','ok','err','ok','err','ok','ok','ok','prog','empty','empty','empty','empty'] },
+          { id: 'alvarado',  name: 'Alvarado Guerrero, Jake Santiago', cells: alvaradoCells },
           { id: 'bonilla',   name: 'Bonilla Castro, María Fernanda', cells: ['empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
           { id: 'cruz',      name: 'Cruz Hernández, Diego Alejandro', cells: ['ok','chk','err','chk','ok','ok','err','ok','ok','ok','ok','err','ok','prog','empty','empty','empty'] },
           { id: 'escobar',   name: 'Escobar Mejía, Valeria Sofía', cells: ['err','chk','err','chk','ok','ok','err','err','err','prog','ok','ok','ok','ok','ok','ok','ok'] },
           { id: 'flores',    name: 'Flores Ramírez, José Daniel', cells: ['empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
           { id: 'garcia',    name: 'García López, Camila Andrea', cells: ['ok','chk','ok','chk','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok','ok'] },
-          { id: 'henriquez', name: 'Alvarado Guerrero, Jake Santiago', cells: ['ok','chk','ok','chk','ok','err','err','ok','ok','ok','ok','err','err','err','ok','err','empty'] },
+          { id: 'henriquez', name: 'Henríquez Portillo, Luis Fernando', cells: ['ok','chk','ok','chk','ok','err','err','ok','ok','ok','ok','err','err','err','ok','err','empty'] },
           { id: 'iraheta',   name: 'Iraheta Molina, Ana Gabriela', cells: ['empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty','empty'] },
           { id: 'juarez',    name: 'Juárez Rivas, Carlos Eduardo', cells: ['ok','chk','ok','chk','ok','ok','ok','ok','ok','err','ok','ok','ok','ok','err','ok','prog'] }
         ];
@@ -1496,7 +1506,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                         <i class="fa-solid fa-chevron-down text-[9px]"></i>
                       </button>
                       ${isMenuOpen ? `
-                        <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute right-8 ${idx >= rcVisibleRecords.length - 2 ? 'bottom-8' : 'top-8'} z-50 w-36 bg-white rounded-xl border border-slate-200 shadow-xl py-1 text-xs">
+                        <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute right-8 ${(rcVisibleRecords.length > 3 && idx >= rcVisibleRecords.length - 2) ? 'bottom-8' : 'top-8'} z-50 w-36 bg-white rounded-xl border border-slate-200 shadow-xl py-1 text-xs">
                           <button type="button" onclick="event.stopPropagation(); setM2StudentAttendanceStatus('${rec.id}', 'Ausente'); m2SimState.rtRollCallOpenMenuId=null; rerenderActiveClassroomSim()" class="w-full px-3 py-1.5 text-left hover:bg-amber-50 text-amber-700 font-semibold flex items-center gap-2 cursor-pointer"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Ausente</button>
                           <button type="button" onclick="event.stopPropagation(); setM2StudentAttendanceStatus('${rec.id}', 'Asistencia'); m2SimState.rtRollCallOpenMenuId=null; rerenderActiveClassroomSim()" class="w-full px-3 py-1.5 text-left hover:bg-purple-50 text-purple-700 font-semibold flex items-center gap-2 cursor-pointer"><span class="w-2 h-2 rounded-full bg-purple-600"></span>Asistencia</button>
                           <button type="button" onclick="event.stopPropagation(); setM2StudentAttendanceStatus('${rec.id}', 'Comprobar'); m2SimState.rtRollCallOpenMenuId=null; rerenderActiveClassroomSim()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 cursor-pointer"><span class="w-2 h-2 rounded-full bg-slate-400"></span>Comprobar</button>
