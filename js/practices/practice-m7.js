@@ -27,6 +27,7 @@ function createInitialM7IsolatedState() {
     sidebarCollapsed: false,
     profileMenuOpen: false,
     datePickerOpen: false,
+    selectedMonth: 12, // 6=jun, 7=jul, 8=ago, 9=sep, 10=oct, 11=nov, 12=dic
     selectedDay: 9,
     catMenuOpen: false,
     selectedCategory: 'Todas',
@@ -43,6 +44,10 @@ function createInitialM7IsolatedState() {
     visitedImpl: false,
     searchQuery: '',
     selectedSchool: null,
+    schoolSubTab: 'escuelas',
+    schoolPage: 1,
+    schoolPageSize: 10,
+    schoolPageSizeOpen: false,
     classSearch: '',
     filterGrado: '',
     filterSeccion: '',
@@ -106,11 +111,27 @@ function getM7WrongActionToast() {
 
 function rerenderM7() {
   const vp = document.getElementById('practiceStudioViewport');
-  if (vp) renderM7SupervisorSimulator(vp);
+  if (!vp) return;
+  const activeEl = document.activeElement;
+  const activeId = activeEl ? activeEl.id : null;
+  const selStart = (activeEl && typeof activeEl.selectionStart === 'number') ? activeEl.selectionStart : null;
+  const selEnd = (activeEl && typeof activeEl.selectionEnd === 'number') ? activeEl.selectionEnd : null;
+
+  renderM7SupervisorSimulator(vp);
+
+  if (activeId) {
+    const nextEl = document.getElementById(activeId);
+    if (nextEl && typeof nextEl.focus === 'function') {
+      nextEl.focus();
+      if (selStart !== null && typeof nextEl.setSelectionRange === 'function') {
+        try { nextEl.setSelectionRange(selStart, selEnd); } catch (e) {}
+      }
+    }
+  }
 }
 
+// Catálogo exacto de las 42 escuelas reales
 const M7_SCHOOLS_CATALOG = [
-  // Página 1 (1–10)
   { code: '10002', name: 'CEIP Miguel de Cervantes', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Madrid', cat: 'B1', status: 'En implementación', classes: 23, teachers: 30, students: 241, att: '84%', attFrac: '202/241', usage: '39%', usageFrac: '94/241', dev: '18%', devFrac: '43/241', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
   { code: '10005', name: 'CEIP Federico García Lorca', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Granada', cat: 'C2', status: 'Automatizada', classes: 42, teachers: 54, students: 449, att: '85%', attFrac: '381/449', usage: '76%', usageFrac: '340/449', dev: '13%', devFrac: '57/449', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10009', name: 'IES Juan de la Cierva', since: '26.08.03 (4 m desde el inicio)', region: 'Murcia', cat: 'A1', status: 'Nueva', classes: 36, teachers: 51, students: 469, att: '82%', attFrac: '383/469', usage: '25%', usageFrac: '116/469', dev: '18%', devFrac: '84/469', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
@@ -121,7 +142,6 @@ const M7_SCHOOLS_CATALOG = [
   { code: '10022', name: 'CEIP Antonio Machado', since: '26.04.15 (7 m desde el inicio)', region: 'Sevilla', cat: 'C1', status: 'Nueva', classes: 45, teachers: 58, students: 379, att: '84%', attFrac: '320/379', usage: '26%', usageFrac: '99/379', dev: '17%', devFrac: '65/379', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10025', name: 'IES Isaac Albéniz', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Málaga', cat: 'A1', status: 'Nueva', classes: 57, teachers: 74, students: 630, att: '84%', attFrac: '527/630', usage: '26%', usageFrac: '162/630', dev: '20%', devFrac: '124/630', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10029', name: 'CEIP Joan Miró', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Barcelona', cat: 'A2', status: 'Nueva', classes: 46, teachers: 59, students: 487, att: '85%', attFrac: '414/487', usage: '25%', usageFrac: '122/487', dev: '21%', devFrac: '100/487', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  // Página 2 (11–20)
   { code: '10031', name: 'Colegio Nuestra Señora del Pilar', since: '26.04.15 (7 m desde el inicio)', region: 'Zaragoza', cat: 'B2', status: 'Nueva', classes: 23, teachers: 28, students: 217, att: '86%', attFrac: '186/217', usage: '24%', usageFrac: '53/217', dev: '19%', devFrac: '42/217', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
   { code: '10036', name: 'IES Clara Campoamor', since: '26.04.15 (7 m desde el inicio)', region: 'Madrid', cat: 'C1', status: 'Nueva', classes: 23, teachers: 30, students: 239, att: '88%', attFrac: '210/239', usage: '23%', usageFrac: '56/239', dev: '18%', devFrac: '44/239', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10039', name: 'CEIP Vicente Aleixandre', since: '26.04.15 (7 m desde el inicio)', region: 'Sevilla', cat: 'C1', status: 'Automatizada', classes: 19, teachers: 27, students: 258, att: '83%', attFrac: '213/258', usage: '74%', usageFrac: '192/258', dev: '14%', devFrac: '37/258', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
@@ -132,7 +152,6 @@ const M7_SCHOOLS_CATALOG = [
   { code: '10054', name: 'CEIP Benito Pérez Galdós', since: '26.05.26 (6 m desde el inicio)', region: 'Las Palmas', cat: 'C2', status: 'Automatizada', classes: 26, teachers: 34, students: 241, att: '84%', attFrac: '202/241', usage: '72%', usageFrac: '173/241', dev: '13%', devFrac: '31/241', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10056', name: 'Colegio La Salle', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Bizkaia', cat: 'B1', status: 'Automatizada', classes: 49, teachers: 65, students: 468, att: '84%', attFrac: '392/468', usage: '76%', usageFrac: '354/468', dev: '12%', devFrac: '58/468', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
   { code: '10058', name: 'CEIP Ramón y Cajal', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Huesca', cat: 'C1', status: 'Nueva', classes: 70, teachers: 89, students: 659, att: '82%', attFrac: '541/659', usage: '24%', usageFrac: '155/659', dev: '20%', devFrac: '133/659', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  // Página 3 (21–30)
   { code: '10062', name: 'IES Fray Luis de León', since: '26.04.15 (7 m desde el inicio)', region: 'Salamanca', cat: 'B2', status: 'Automatizada', classes: 20, teachers: 27, students: 231, att: '85%', attFrac: '197/231', usage: '76%', usageFrac: '175/231', dev: '16%', devFrac: '36/231', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10064', name: 'CEIP Concepción Arenal', since: '26.05.26 (6 m desde el inicio)', region: 'Pontevedra', cat: 'B2', status: 'Automatizada', classes: 23, teachers: 30, students: 214, att: '86%', attFrac: '183/214', usage: '76%', usageFrac: '162/214', dev: '14%', devFrac: '31/214', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10068', name: 'IES Gaspar Melchor de Jovellanos', since: '26.05.26 (6 m desde el inicio)', region: 'Asturias', cat: 'B1', status: 'En implementación', classes: 38, teachers: 51, students: 409, att: '81%', attFrac: '333/409', usage: '49%', usageFrac: '201/409', dev: '17%', devFrac: '69/409', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
@@ -143,7 +162,6 @@ const M7_SCHOOLS_CATALOG = [
   { code: '10084', name: 'Colegio Sagrado Corazón', since: '26.08.03 (4 m desde el inicio)', region: 'Valencia', cat: 'C2', status: 'Nueva', classes: 24, teachers: 32, students: 243, att: '84%', attFrac: '205/243', usage: '22%', usageFrac: '54/243', dev: '22%', devFrac: '53/243', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
   { code: '10086', name: 'CEIP Pablo Picasso', since: '26.04.15 (7 m desde el inicio)', region: 'Málaga', cat: 'C2', status: 'Automatizada', classes: 70, teachers: 88, students: 609, att: '86%', attFrac: '523/609', usage: '77%', usageFrac: '468/609', dev: '14%', devFrac: '87/609', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
   { code: '10089', name: 'IES Emilia Pardo Bazán', since: '26.08.03 (4 m desde el inicio)', region: 'A Coruña', cat: 'B1', status: 'En implementación', classes: 42, teachers: 50, students: 424, att: '86%', attFrac: '363/424', usage: '50%', usageFrac: '212/424', dev: '19%', devFrac: '79/424', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  // Página 4 (31–40)
   { code: '10091', name: 'CEIP La Paz', since: '26.08.03 (4 m desde el inicio)', region: 'Cádiz', cat: 'C1', status: 'Nueva', classes: 22, teachers: 29, students: 205, att: '84%', attFrac: '172/205', usage: '22%', usageFrac: '46/205', dev: '20%', devFrac: '40/205', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10096', name: 'IES Miguel de Unamuno', since: '26.04.15 (7 m desde el inicio)', region: 'Bizkaia', cat: 'B2', status: 'Automatizada', classes: 20, teachers: 26, students: 215, att: '87%', attFrac: '186/215', usage: '77%', usageFrac: '166/215', dev: '14%', devFrac: '31/215', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10097', name: 'CEIP Juan Ramón Jiménez', since: '26.08.03 (4 m desde el inicio)', region: 'Huelva', cat: 'C2', status: 'Automatizada', classes: 45, teachers: 60, students: 468, att: '82%', attFrac: '382/468', usage: '72%', usageFrac: '338/468', dev: '13%', devFrac: '61/468', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
@@ -154,10 +172,109 @@ const M7_SCHOOLS_CATALOG = [
   { code: '10114', name: 'IES Cardenal Cisneros', since: '26.08.03 (4 m desde el inicio)', region: 'Madrid', cat: 'B2', status: 'Automatizada', classes: 25, teachers: 33, students: 221, att: '82%', attFrac: '182/221', usage: '73%', usageFrac: '161/221', dev: '12%', devFrac: '26/221', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10115', name: 'CEIP Lope de Vega', since: '26.08.03 (4 m desde el inicio)', region: 'Cantabria', cat: 'A1', status: 'Nueva', classes: 44, teachers: 59, students: 446, att: '84%', attFrac: '375/446', usage: '26%', usageFrac: '117/446', dev: '21%', devFrac: '93/446', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10120', name: 'CEIP Sant Jordi', since: '26.05.04 (7 m desde el inicio)', region: 'Barcelona', cat: 'A2', status: 'Nueva', classes: 60, teachers: 79, students: 636, att: '85%', attFrac: '540/636', usage: '25%', usageFrac: '161/636', dev: '19%', devFrac: '118/636', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  // Página 5 (41–42)
   { code: '10121', name: 'IES Camilo José Cela', since: '26.05.26 (6 m desde el inicio)', region: 'Illes Balears', cat: 'B1', status: 'Nueva', classes: 22, teachers: 29, students: 212, att: '86%', attFrac: '182/212', usage: '25%', usageFrac: '54/212', dev: '16%', devFrac: '34/212', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10125', name: 'CEIP Atalaya', since: '26.04.15 (7 m desde el inicio)', region: 'Navarra', cat: 'C1', status: 'Automatizada', classes: 42, teachers: 56, students: 443, att: '84%', attFrac: '374/443', usage: '77%', usageFrac: '342/443', dev: '15%', devFrac: '68/443', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' }
 ];
+
+// Snapshots exactos por fecha (`12 jun 2026`, `23 jul 2026`, `21 ago 2026`, `9 oct 2026`, `9 dic 2026`)
+const M7_DATE_SNAPSHOTS = {
+  '6-12': {
+    usoBars: [
+      { name: 'CEIP Mare Nostrum', pct: '22%', frac: '39/177', w: '22%' },
+      { name: 'Colegio Nuestra Señora del Pilar', pct: '23%', frac: '50/217', w: '23%' },
+      { name: 'CEIP El Olivar', pct: '23%', frac: '110/477', w: '23%' }
+    ],
+    devBars: [
+      { name: 'IES Alfonso X el Sabio', pct: '24%', frac: '52/214', w: '24%' },
+      { name: 'CEIP El Olivar', pct: '22%', frac: '105/477', w: '22%' },
+      { name: 'CEIP Sant Jordi', pct: '22%', frac: '138/636', w: '22%' }
+    ],
+    rows: {
+      '10002': { since: '25.05.04 (1 a 1 m desde el inicio)', att: '87%', attFrac: '209/241', usage: '39%', usageFrac: '93/241', dev: '16%', devFrac: '38/241' },
+      '10005': { since: '25.05.04 (1 a 1 m desde el inicio)', att: '82%', attFrac: '369/449', usage: '73%', usageFrac: '326/449', dev: '14%', devFrac: '65/449' },
+      '10009': { since: '26.08.03 (0 d desde el inicio)', att: '-', attFrac: '', usage: '-', usageFrac: '', dev: '-', devFrac: '' },
+      '10011': { since: '26.05.26 (17 d desde el inicio)', att: '86%', attFrac: '544/633', usage: '25%', usageFrac: '157/633', dev: '21%', devFrac: '133/633' },
+      '10013': { since: '25.05.04 (1 a 1 m desde el inicio)', att: '83%', attFrac: '541/654', usage: '25%', usageFrac: '164/654', dev: '20%', devFrac: '131/654' },
+      '10018': { since: '26.05.04 (1 m desde el inicio)', att: '87%', attFrac: '406/469', usage: '78%', usageFrac: '367/469', dev: '15%', devFrac: '70/469' },
+      '10021': { since: '26.05.04 (1 m desde el inicio)', att: '84%', attFrac: '342/405', usage: '77%', usageFrac: '310/405', dev: '13%', devFrac: '53/405' },
+      '10022': { since: '26.04.15 (1 m desde el inicio)', att: '85%', attFrac: '322/379', usage: '25%', usageFrac: '94/379', dev: '19%', devFrac: '71/379' },
+      '10025': { since: '25.05.04 (1 a 1 m desde el inicio)', att: '86%', attFrac: '543/630', usage: '25%', usageFrac: '160/630', dev: '19%', devFrac: '121/630' },
+      '10029': { since: '25.05.04 (1 a 1 m desde el inicio)', att: '83%', attFrac: '402/487', usage: '26%', usageFrac: '127/487', dev: '17%', devFrac: '84/487' }
+    }
+  },
+  '7-23': {
+    usoBars: [
+      { name: 'IES Camilo José Cela', pct: '21%', frac: '44/212', w: '21%' },
+      { name: 'CEIP Las Acacias', pct: '22%', frac: '50/229', w: '22%' },
+      { name: 'IES Isaac Albéniz', pct: '22%', frac: '140/630', w: '22%' }
+    ],
+    devBars: [
+      { name: 'CEIP Antonio Machado', pct: '23%', frac: '89/379', w: '23%' },
+      { name: 'IES Luis Vives', pct: '23%', frac: '59/253', w: '23%' },
+      { name: 'IES Alfonso X el Sabio', pct: '21%', frac: '46/214', w: '21%' }
+    ],
+    rows: {
+      '10002': { since: '25.05.04 (1 a 2 m desde el inicio)', att: '87%', attFrac: '210/241', usage: '41%', usageFrac: '98/241', dev: '19%', devFrac: '45/241' },
+      '10005': { since: '25.05.04 (1 a 2 m desde el inicio)', att: '83%', attFrac: '373/449', usage: '73%', usageFrac: '329/449', dev: '14%', devFrac: '63/449' },
+      '10009': { since: '26.08.03 (0 d desde el inicio)', att: '-', attFrac: '', usage: '-', usageFrac: '', dev: '-', devFrac: '' },
+      '10011': { since: '26.05.26 (1 m desde el inicio)', att: '85%', attFrac: '538/633', usage: '26%', usageFrac: '163/633', dev: '18%', devFrac: '113/633' },
+      '10013': { since: '25.05.04 (1 a 2 m desde el inicio)', att: '85%', attFrac: '557/654', usage: '24%', usageFrac: '157/654', dev: '20%', devFrac: '130/654' },
+      '10018': { since: '26.05.04 (2 m desde el inicio)', att: '86%', attFrac: '404/469', usage: '73%', usageFrac: '344/469', dev: '14%', devFrac: '66/469' },
+      '10021': { since: '26.05.04 (2 m desde el inicio)', att: '84%', attFrac: '340/405', usage: '75%', usageFrac: '302/405', dev: '14%', devFrac: '58/405' },
+      '10022': { since: '26.04.15 (3 m desde el inicio)', att: '83%', attFrac: '316/379', usage: '26%', usageFrac: '97/379', dev: '23%', devFrac: '89/379' },
+      '10025': { since: '25.05.04 (1 a 2 m desde el inicio)', att: '86%', attFrac: '539/630', usage: '22%', usageFrac: '140/630', dev: '17%', devFrac: '110/630' },
+      '10029': { since: '25.05.04 (1 a 2 m desde el inicio)', att: '85%', attFrac: '413/487', usage: '24%', usageFrac: '118/487', dev: '19%', devFrac: '94/487' }
+    }
+  },
+  '8-21': {
+    usoBars: [
+      { name: 'CEIP Joan Miró', pct: '22%', frac: '108/487', w: '22%' },
+      { name: 'CEIP La Paz', pct: '22%', frac: '46/205', w: '22%' },
+      { name: 'CEIP Sant Jordi', pct: '23%', frac: '144/636', w: '23%' }
+    ],
+    devBars: [
+      { name: 'CEIP Antonio Machado', pct: '23%', frac: '86/379', w: '23%' },
+      { name: 'Colegio Nuestra Señora del Pilar', pct: '22%', frac: '48/217', w: '22%' },
+      { name: 'CEIP Las Acacias', pct: '22%', frac: '50/229', w: '22%' }
+    ],
+    rows: {
+      '10002': { since: '25.05.04 (1 a 3 m desde el inicio)', att: '85%', attFrac: '205/241', usage: '41%', usageFrac: '99/241', dev: '20%', devFrac: '47/241' },
+      '10005': { since: '25.05.04 (1 a 3 m desde el inicio)', att: '85%', attFrac: '382/449', usage: '75%', usageFrac: '337/449', dev: '13%', devFrac: '60/449' },
+      '10009': { since: '26.08.03 (18 d desde el inicio)', att: '82%', attFrac: '386/469', usage: '24%', usageFrac: '111/469', dev: '18%', devFrac: '83/469' },
+      '10011': { since: '26.05.26 (2 m desde el inicio)', att: '85%', attFrac: '537/633', usage: '25%', usageFrac: '156/633', dev: '19%', devFrac: '120/633' },
+      '10013': { since: '25.05.04 (1 a 3 m desde el inicio)', att: '86%', attFrac: '561/654', usage: '24%', usageFrac: '154/654', dev: '21%', devFrac: '135/654' },
+      '10018': { since: '26.05.04 (3 m desde el inicio)', att: '85%', attFrac: '397/469', usage: '75%', usageFrac: '351/469', dev: '15%', devFrac: '70/469' },
+      '10021': { since: '26.05.04 (3 m desde el inicio)', att: '86%', attFrac: '348/405', usage: '76%', usageFrac: '308/405', dev: '13%', devFrac: '52/405' },
+      '10022': { since: '26.04.15 (4 m desde el inicio)', att: '86%', attFrac: '327/379', usage: '23%', usageFrac: '89/379', dev: '23%', devFrac: '86/379' },
+      '10025': { since: '25.05.04 (1 a 3 m desde el inicio)', att: '85%', attFrac: '533/630', usage: '24%', usageFrac: '153/630', dev: '20%', devFrac: '124/630' },
+      '10029': { since: '25.05.04 (1 a 3 m desde el inicio)', att: '89%', attFrac: '434/487', usage: '22%', usageFrac: '108/487', dev: '18%', devFrac: '87/487' }
+    }
+  },
+  '10-9': {
+    usoBars: [
+      { name: 'IES Camilo José Cela', pct: '19%', frac: '41/212', w: '19%' },
+      { name: 'CEIP Lope de Vega', pct: '21%', frac: '94/446', w: '21%' },
+      { name: 'IES Luis Vives', pct: '22%', frac: '56/253', w: '22%' }
+    ],
+    devBars: [
+      { name: 'Colegio Sagrado Corazón', pct: '24%', frac: '58/243', w: '24%' },
+      { name: 'Colegio San José', pct: '21%', frac: '139/654', w: '21%' },
+      { name: 'CEIP La Paz', pct: '21%', frac: '43/205', w: '21%' }
+    ],
+    rows: {
+      '10002': { since: '25.05.04 (1 a 5 m desde el inicio)', att: '90%', attFrac: '216/241', usage: '39%', usageFrac: '93/241', dev: '16%', devFrac: '39/241' },
+      '10005': { since: '25.05.04 (1 a 5 m desde el inicio)', att: '86%', attFrac: '387/449', usage: '77%', usageFrac: '345/449', dev: '13%', devFrac: '57/449' },
+      '10009': { since: '26.08.03 (2 m desde el inicio)', att: '83%', attFrac: '387/469', usage: '23%', usageFrac: '110/469', dev: '20%', devFrac: '95/469' },
+      '10011': { since: '26.05.26 (4 m desde el inicio)', att: '86%', attFrac: '544/633', usage: '26%', usageFrac: '165/633', dev: '18%', devFrac: '111/633' },
+      '10013': { since: '25.05.04 (1 a 5 m desde el inicio)', att: '85%', attFrac: '556/654', usage: '24%', usageFrac: '157/654', dev: '21%', devFrac: '139/654' },
+      '10018': { since: '26.05.04 (5 m desde el inicio)', att: '82%', attFrac: '386/469', usage: '75%', usageFrac: '350/469', dev: '15%', devFrac: '71/469' },
+      '10021': { since: '26.05.04 (5 m desde el inicio)', att: '85%', attFrac: '344/405', usage: '76%', usageFrac: '307/405', dev: '15%', devFrac: '62/405' },
+      '10022': { since: '26.04.15 (5 m desde el inicio)', att: '85%', attFrac: '321/379', usage: '24%', usageFrac: '91/379', dev: '21%', devFrac: '78/379' },
+      '10025': { since: '25.05.04 (1 a 5 m desde el inicio)', att: '86%', attFrac: '540/630', usage: '25%', usageFrac: '159/630', dev: '20%', devFrac: '126/630' },
+      '10029': { since: '25.05.04 (1 a 5 m desde el inicio)', att: '86%', attFrac: '421/487', usage: '23%', usageFrac: '114/487', dev: '20%', devFrac: '99/487' }
+    }
+  }
+};
 
 function renderM7SupervisorSimulator(container) {
   const st = ensureM7IsolatedState();
@@ -182,7 +299,7 @@ function renderM7SupervisorSimulator(container) {
   else if (st.step >= 3) {
     if (st.inGroupPanel) activeUrl = 'https://supervisor.aidt.app/#/supervisor/s/10011/c/10011-3A-language/dashboard';
     else if (st.selectedGroup === '3A') activeUrl = 'https://supervisor.aidt.app/#/supervisor/s/10011/c/10011-3A-language';
-    else if (st.selectedSchool === '10011') activeUrl = 'https://supervisor.aidt.app/#/supervisor/s/10011';
+    else if (st.selectedSchool) activeUrl = `https://supervisor.aidt.app/#/supervisor/s/${st.selectedSchool}`;
     else activeUrl = 'https://supervisor.aidt.app/#/supervisor';
   }
 
@@ -237,10 +354,22 @@ function renderM7SupervisorSimulator(container) {
       </div>
     `;
   } else {
-    const resolvedSchools = M7_SCHOOLS_CATALOG.map(s => ({
-      ...s,
-      status: (st.rowStatusOverrides && st.rowStatusOverrides[s.code]) ? st.rowStatusOverrides[s.code] : s.status
-    }));
+    const curMonth = st.selectedMonth || 12;
+    const curDay = st.selectedDay || 9;
+    const snapKey = `${curMonth}-${curDay}`;
+    const activeSnap = M7_DATE_SNAPSHOTS[snapKey] || null;
+    const monthShortNames = { 6: 'jun', 7: 'jul', 8: 'ago', 9: 'sep', 10: 'oct', 11: 'nov', 12: 'dic' };
+    const monthFullNames = { 6: 'junio de 2026', 7: 'julio de 2026', 8: 'agosto de 2026', 9: 'septiembre de 2026', 10: 'octubre de 2026', 11: 'noviembre de 2026', 12: 'diciembre de 2026' };
+    const dateDisplayLabel = `${curDay} ${monthShortNames[curMonth] || 'dic'} 2026`;
+
+    const resolvedSchools = M7_SCHOOLS_CATALOG.map(s => {
+      const snapRow = (activeSnap && activeSnap.rows && activeSnap.rows[s.code]) ? activeSnap.rows[s.code] : {};
+      return {
+        ...s,
+        ...snapRow,
+        status: (st.rowStatusOverrides && st.rowStatusOverrides[s.code]) ? st.rowStatusOverrides[s.code] : s.status
+      };
+    });
 
     const catFilteredSchools = resolvedSchools.filter(s => {
       if (st.selectedCategory !== 'Todas' && !s.cat.startsWith(st.selectedCategory.replace('Categoría ', ''))) return false;
@@ -610,16 +739,32 @@ function renderM7SupervisorSimulator(container) {
           </div>
         </div>
       `;
-    } else if (st.selectedSchool === '10011') {
-      const allGroups = [
-        { id: '1B', grado: '1°', sec: 'B', asig: 'Lenguaje', turno: 'Mañana', name: '1B Clase de Lenguaje', meta: '1° / B / Lenguaje / Clase regular / Mañana / Moreno Torres, Carmen', students: 18, att: '94%', usage: '22%', dev: '33%', usoIcon: '○', attIcon: '○' },
-        { id: '1C', grado: '1°', sec: 'C', asig: 'Lenguaje', turno: 'Mañana', name: '1C Clase de Lenguaje', meta: '1° / C / Lenguaje / Clase regular / Mañana / Navarro Rodríguez, Valeria', students: 23, att: '65%', usage: '30%', dev: '13%', usoIcon: '○', attIcon: '○' },
-        { id: '2A', grado: '2°', sec: 'A', asig: 'Lenguaje', turno: 'Tarde', name: '2A Clase de Lenguaje', meta: '2° / A / Lenguaje / Clase regular / Tarde / Sánchez González, Lucía', students: 22, att: '82%', usage: '27%', dev: '18%', usoIcon: '×', attIcon: '○' },
-        { id: '3A', grado: '3°', sec: 'A', asig: 'Lenguaje', turno: 'Mañana', name: '3A Clase de Lenguaje', meta: '3° / A / Lenguaje / Clase regular / Mañana / López Vázquez, Paula', students: 19, att: '89%', usage: '32%', dev: '16%', usoIcon: '×', attIcon: '×' },
-        { id: '3A-M', grado: '3°', sec: 'A', asig: 'Matemática', turno: 'Mañana', name: '3A Clase de Matemática', meta: '3° / A / Matemática / Clase regular / Mañana / Gómez Díaz, Álvaro', students: 31, att: '87%', usage: '3.2%', dev: '32%', usoIcon: '○', attIcon: '○' },
-        { id: '4A', grado: '4°', sec: 'A', asig: 'Lenguaje', turno: 'Tarde', name: '4A Clase de Lenguaje', meta: '4° / A / Lenguaje / Clase regular / Tarde / Muñoz Jiménez, Mario', students: 33, att: '82%', usage: '12%', dev: '21%', usoIcon: '○', attIcon: '○' }
+    } else if (st.selectedSchool) {
+      // VISTA DETALLADA DE CENTRO EDUCATIVO (`CEIP Rosalía de Castro 10011` o `CEIP Miguel de Cervantes 10002`, etc.)
+      const schoolObj = resolvedSchools.find(x => x.code === st.selectedSchool) || resolvedSchools.find(x => x.code === '10011');
+      const isCervantes = schoolObj.code === '10002';
+
+      const schoolClassesCatalog = isCervantes ? [
+        { id: '1A-M', grado: '1°', sec: 'A', asig: 'Matemática', turno: 'Mañana', name: '1A Clase de Matemática', meta: '1° / A / Matemática / Clase regular / Mañana / Rodríguez Fernández, Irene', students: 22, att: '82%', attFrac: '18/22', usage: '23%', usageFrac: '5/22', dev: '14%', devFrac: '3/22', usoIcon: '×', attIcon: '○', activeStu: '23%', activeFrac: '5/22', completedActs: 30, avgAcc: '80%', avgTime: '30 min' },
+        { id: '2A-L', grado: '2°', sec: 'A', asig: 'Lenguaje', turno: 'Tarde', name: '2A Clase de Lenguaje', meta: '2° / A / Lenguaje / Clase regular / Tarde / Romero Domínguez, Mario', students: 19, att: '84%', attFrac: '16/19', usage: '42%', usageFrac: '8/19', dev: '21%', devFrac: '4/19', usoIcon: '×', attIcon: '○', activeStu: '42%', activeFrac: '8/19', completedActs: 64, avgAcc: '69%', avgTime: '31 min' },
+        { id: '2A-M', grado: '2°', sec: 'A', asig: 'Matemática', turno: 'Mañana', name: '2A Clase de Matemática', meta: '2° / A / Matemática / Clase regular / Mañana / Martínez Ramos, Diego', students: 28, att: '86%', attFrac: '24/28', usage: '29%', usageFrac: '8/28', dev: '11%', devFrac: '3/28', usoIcon: '○', attIcon: '○', activeStu: '29%', activeFrac: '8/28', completedActs: 48, avgAcc: '58%', avgTime: '34 min' },
+        { id: '3A', grado: '3°', sec: 'A', asig: 'Lenguaje', turno: 'Tarde', name: '3A Clase de Lenguaje', meta: '3° / A / Lenguaje / Clase regular / Tarde / Díaz García, Martina', students: 25, att: '96%', attFrac: '24/25', usage: '56%', usageFrac: '14/25', dev: '20%', devFrac: '5/25', usoIcon: '×', attIcon: '○', activeStu: '56%', activeFrac: '14/25', completedActs: 98, avgAcc: '91%', avgTime: '39 min' },
+        { id: '4A-C', grado: '4°', sec: 'A', asig: 'Ciencias', turno: 'Mañana', name: '4A Clase de Ciencias', meta: '4° / A / Ciencias / Clase regular / Mañana / Jiménez Rodríguez, Daniel', students: 18, att: '89%', attFrac: '16/18', usage: '44%', usageFrac: '8/18', dev: '22%', devFrac: '4/18', usoIcon: '×', attIcon: '×', activeStu: '44%', activeFrac: '8/18', completedActs: 48, avgAcc: '76%', avgTime: '15 min' },
+        { id: '4A-L', grado: '4°', sec: 'A', asig: 'Lenguaje', turno: 'Mañana', name: '4A Clase de Lenguaje', meta: '4° / A / Lenguaje / Clase regular / Mañana / Gómez Rodríguez, Sofía', students: 26, att: '88%', attFrac: '23/26', usage: '23%', usageFrac: '6/26', dev: '15%', devFrac: '4/26', usoIcon: '○', attIcon: '○', activeStu: '23%', activeFrac: '6/26', completedActs: 48, avgAcc: '89%', avgTime: '21 min' },
+        { id: '4A-M', grado: '4°', sec: 'A', asig: 'Matemática', turno: 'Tarde', name: '4A Clase de Matemática', meta: '4° / A / Matemática / Clase regular / Tarde / Moreno Romero, Adrián', students: 25, att: '96%', attFrac: '24/25', usage: '48%', usageFrac: '12/25', dev: '0%', devFrac: '0/25', usoIcon: '○', attIcon: '○', activeStu: '48%', activeFrac: '12/25', completedActs: 84, avgAcc: '66%', avgTime: '19 min' },
+        { id: '5A-E', grado: '5°', sec: 'A', asig: 'Estudios Sociales', turno: 'Mañana', name: '5A Clase de Estudios Sociales', meta: '5° / A / Estudios Sociales / Clase regular / Mañana / Domínguez Martín, Marta', students: 24, att: '83%', attFrac: '20/24', usage: '33%', usageFrac: '8/24', dev: '8.3%', devFrac: '2/24', usoIcon: '○', attIcon: '○', activeStu: '33%', activeFrac: '8/24', completedActs: 56, avgAcc: '64%', avgTime: '40 min' },
+        { id: '5A-L', grado: '5°', sec: 'A', asig: 'Lenguaje', turno: 'Mañana', name: '5A Clase de Lenguaje', meta: '5° / A / Lenguaje / Clase regular / Mañana / Vázquez Pérez, Julia', students: 32, att: '91%', attFrac: '29/32', usage: '41%', usageFrac: '13/32', dev: '16%', devFrac: '5/32', usoIcon: '×', attIcon: '×', activeStu: '41%', activeFrac: '13/32', completedActs: 52, avgAcc: '65%', avgTime: '28 min' },
+        { id: '5A-M', grado: '5°', sec: 'A', asig: 'Matemática', turno: 'Mañana', name: '5A Clase de Matemática', meta: '5° / A / Matemática / Clase regular / Mañana / Fernández Rodríguez, Valeria', students: 32, att: '84%', attFrac: '27/32', usage: '31%', usageFrac: '10/32', dev: '19%', devFrac: '6/32', usoIcon: '○', attIcon: '×', activeStu: '31%', activeFrac: '10/32', completedActs: 30, avgAcc: '84%', avgTime: '20 min' }
+      ] : [
+        { id: '1B', grado: '1°', sec: 'B', asig: 'Lenguaje', turno: 'Mañana', name: '1B Clase de Lenguaje', meta: '1° / B / Lenguaje / Clase regular / Mañana / Moreno Torres, Carmen', students: 18, att: '94%', attFrac: '17/18', usage: '22%', usageFrac: '4/18', dev: '33%', devFrac: '6/18', usoIcon: '○', attIcon: '○', activeStu: '22%', activeFrac: '4/18', completedActs: 34, avgAcc: '78%', avgTime: '26 min' },
+        { id: '1C', grado: '1°', sec: 'C', asig: 'Lenguaje', turno: 'Mañana', name: '1C Clase de Lenguaje', meta: '1° / C / Lenguaje / Clase regular / Mañana / Navarro Rodríguez, Valeria', students: 23, att: '65%', attFrac: '15/23', usage: '30%', usageFrac: '7/23', dev: '13%', devFrac: '3/23', usoIcon: '○', attIcon: '○', activeStu: '30%', activeFrac: '7/23', completedActs: 41, avgAcc: '72%', avgTime: '24 min' },
+        { id: '2A', grado: '2°', sec: 'A', asig: 'Lenguaje', turno: 'Tarde', name: '2A Clase de Lenguaje', meta: '2° / A / Lenguaje / Clase regular / Tarde / Sánchez González, Lucía', students: 22, att: '82%', attFrac: '18/22', usage: '27%', usageFrac: '6/22', dev: '18%', devFrac: '4/22', usoIcon: '×', attIcon: '○', activeStu: '27%', activeFrac: '6/22', completedActs: 52, avgAcc: '81%', avgTime: '29 min' },
+        { id: '3A', grado: '3°', sec: 'A', asig: 'Lenguaje', turno: 'Mañana', name: '3A Clase de Lenguaje', meta: '3° / A / Lenguaje / Clase regular / Mañana / López Vázquez, Paula', students: 19, att: '89%', attFrac: '17/19', usage: '32%', usageFrac: '6/19', dev: '16%', devFrac: '3/19', usoIcon: '×', attIcon: '×', activeStu: '32%', activeFrac: '6/19', completedActs: 68, avgAcc: '77%', avgTime: '32 min' },
+        { id: '3A-M', grado: '3°', sec: 'A', asig: 'Matemática', turno: 'Mañana', name: '3A Clase de Matemática', meta: '3° / A / Matemática / Clase regular / Mañana / Gómez Díaz, Álvaro', students: 31, att: '87%', attFrac: '27/31', usage: '3.2%', usageFrac: '1/31', dev: '32%', devFrac: '10/31', usoIcon: '○', attIcon: '○', activeStu: '32%', activeFrac: '10/31', completedActs: 59, avgAcc: '83%', avgTime: '27 min' },
+        { id: '4A', grado: '4°', sec: 'A', asig: 'Lenguaje', turno: 'Tarde', name: '4A Clase de Lenguaje', meta: '4° / A / Lenguaje / Clase regular / Tarde / Muñoz Jiménez, Mario', students: 33, att: '82%', attFrac: '27/33', usage: '12%', usageFrac: '4/33', dev: '21%', devFrac: '7/33', usoIcon: '○', attIcon: '○', activeStu: '24%', activeFrac: '8/33', completedActs: 45, avgAcc: '75%', avgTime: '22 min' }
       ];
-      const groups = allGroups.filter(g => {
+
+      const groups = schoolClassesCatalog.filter(g => {
         if (st.classSearch.trim() && !g.name.toLowerCase().includes(st.classSearch.toLowerCase())) return false;
         if (st.filterGrado && g.grado !== st.filterGrado) return false;
         if (st.filterSeccion && g.sec !== st.filterSeccion) return false;
@@ -627,12 +772,16 @@ function renderM7SupervisorSimulator(container) {
         if (st.filterTurno && g.turno !== st.filterTurno) return false;
         return true;
       });
-      const is3AFiltered = st.searchedGroup3A || groups.length <= 2;
+      const isFiltered = Boolean(st.classSearch.trim() || st.filterGrado || st.filterSeccion || st.filterAsignatura || st.filterTurno);
+      const totalClassesCount = isFiltered ? groups.length : schoolObj.classes;
+      const schPSize = st.schoolPageSize || 10;
+      const schTotalPages = Math.max(1, Math.ceil(totalClassesCount / schPSize));
+      const schCurPage = Math.min(schTotalPages, Math.max(1, st.schoolPage || 1));
 
       const renderFilterBtn = (key, label, options) => `
         <div class="relative inline-block">
           <button type="button" onclick="event.stopPropagation(); m7IsolatedState.openFilterMenu=(m7IsolatedState.openFilterMenu==='${key}' ? null : '${key}'); rerenderM7()"
-                  class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer">
+                  class="px-3 py-1.5 rounded-xl border ${st.openFilterMenu===key ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white hover:bg-slate-50'} text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer">
             <span>${label}</span>
             <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
           </button>
@@ -648,70 +797,207 @@ function renderM7SupervisorSimulator(container) {
       `;
 
       rightBodyHTML = `
-        <div onclick="if(m7IsolatedState.openFilterMenu){m7IsolatedState.openFilterMenu=null; rerenderM7();}" class="space-y-4 text-xs pb-10">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <button type="button" onclick="m7IsolatedState.selectedSchool=null; rerenderM7()" class="text-slate-500 hover:text-slate-900 font-bold cursor-pointer">‹ Volver a Gestión diaria</button>
-              <div class="flex items-center gap-2 mt-1">
-                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px]">Categoría A</span>
-                <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 font-bold text-[10px]">Nueva</span>
-                <span class="text-[11px] text-slate-400">26.05.26 (6 m desde el inicio) | A Coruña | 10011</span>
-              </div>
+        <div onclick="if(m7IsolatedState.openFilterMenu||m7IsolatedState.schoolPageSizeOpen){m7IsolatedState.openFilterMenu=null; m7IsolatedState.schoolPageSizeOpen=false; rerenderM7();}" class="space-y-4 text-xs pb-10">
+          <!-- Encabezado metadatos de la escuela (`image_08371d.png`) -->
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px]">Categoría ${schoolObj.cat.charAt(0)}</span>
+            <span class="px-2 py-0.5 rounded ${schoolObj.status==='Automatizada'?'bg-sky-100 text-[#0284C7]':(schoolObj.status==='Nueva'?'bg-rose-100 text-[#E11D48]':'bg-emerald-100 text-[#059669]')} font-bold text-[10px]">${schoolObj.status}</span>
+            <span class="text-[11px] text-slate-400">${schoolObj.since} | ${schoolObj.region} | ${schoolObj.code}</span>
+          </div>
+
+          <!-- Fecha + < Hoy > -->
+          <div class="flex items-center gap-3">
+            <span class="text-base font-extrabold text-slate-900">${isCervantes ? '7 oct 2026' : dateDisplayLabel}</span>
+            <div class="flex items-center gap-1.5 text-slate-500">
+              <span class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center"><i class="fa-solid fa-chevron-left text-[10px]"></i></span>
+              <span class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700">Hoy</span>
+              <span class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center"><i class="fa-solid fa-chevron-right text-[10px]"></i></span>
             </div>
           </div>
 
-          <div class="flex items-center gap-4 border-b border-slate-200 font-bold">
-            <span class="pb-2 border-b-2 border-slate-900 text-slate-900">Escuelas en operación</span>
-            <span class="pb-2 text-slate-400">Estado de aprendizaje</span>
+          <!-- Pestañas Escuelas en operación / Estado de aprendizaje (`image_08371d.png` vs `image_083a01.png`) -->
+          <div class="flex items-center gap-5 border-b border-slate-200 font-bold">
+            <button type="button" onclick="m7IsolatedState.schoolSubTab='escuelas'; rerenderM7()"
+                    class="pb-2.5 border-b-2 transition cursor-pointer ${st.schoolSubTab==='escuelas' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">
+              Escuelas en operación
+            </button>
+            <button type="button" onclick="m7IsolatedState.schoolSubTab='aprendizaje'; rerenderM7()"
+                    class="pb-2.5 border-b-2 transition cursor-pointer ${st.schoolSubTab==='aprendizaje' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">
+              Estado de aprendizaje
+            </button>
           </div>
 
+          <!-- Barra de 7 filtros (`image_083a42.png` - `image_083adc.png`) -->
           <div class="flex items-center gap-2 flex-wrap">
             ${renderFilterBtn('Grado', st.filterGrado || 'Grado', ['1°','2°','3°','4°','5°','6°','7°','8°','9°'])}
-            ${renderFilterBtn('Seccion', st.filterSeccion || 'Sección', ['A','B','C'])}
-            ${renderFilterBtn('Asignatura', st.filterAsignatura || 'Asignatura', ['Lenguaje','Matemática','Ciencias','Estudios Sociales','Inglés'])}
+            ${renderFilterBtn('Seccion', st.filterSeccion || 'Sección', ['A','B','C','Ingresar manualmente'])}
+            ${renderFilterBtn('Asignatura', st.filterAsignatura || 'Asignatura', ['Matemática','Lenguaje','Ciencias','Estudios Sociales','Inglés'])}
             ${renderFilterBtn('Tipo', st.filterTipo || 'Tipo', ['Clase regular','Tarea','Refuerzo'])}
             <span class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-400 font-semibold">Bachillera... ▾</span>
             <span class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-400 font-semibold">Opción ▾</span>
             ${renderFilterBtn('Turno', st.filterTurno || 'Turno', ['Mañana','Tarde'])}
           </div>
 
-          <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
-            <div class="font-extrabold text-slate-900">Estado de la escuela</div>
-            <div class="grid grid-cols-2 gap-3 pt-1">
-              <div class="p-3 rounded-xl bg-slate-50 flex items-center justify-between">
-                <div><div class="font-bold text-slate-800">Sin duplicados</div><div class="text-[10px] text-slate-400">Un usuario en varias clases se cuenta una sola vez.</div></div>
-                <div class="flex gap-4 font-mono"><span>Docentes: <strong>${is3AFiltered ? '3' : '86'}</strong></span><span>Estudiantes: <strong>${is3AFiltered ? '19' : '633'}</strong></span><span>Asistencia: <strong>${is3AFiltered ? '89%' : '83%'}</strong></span></div>
-              </div>
-              <div class="p-3 rounded-xl bg-slate-50 flex items-center justify-between">
-                <div><div class="font-bold text-slate-800">Con duplicados</div><div class="text-[10px] text-slate-400">Un usuario en varias clases se cuenta una vez por clase.</div></div>
-                <div class="flex gap-4 font-mono"><span>Docentes: <strong>${is3AFiltered ? '4' : '110'}</strong></span><span>Estudiantes: <strong>${is3AFiltered ? '50' : '1,614'}</strong></span><span>Asistencia: <strong>${is3AFiltered ? '88%' : '83%'}</strong></span></div>
-              </div>
+          ${st.schoolSubTab === 'escuelas' ? `
+            <!-- Tarjeta Estado de la escuela (Sin duplicados / Con duplicados) -->
+            <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-2 overflow-x-auto">
+              <div class="font-extrabold text-slate-900 text-sm">Estado de la escuela</div>
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[10.5px] font-semibold text-slate-500">
+                    <th class="py-2 pr-4"></th>
+                    <th class="py-2 px-2 text-center">Docentes</th>
+                    <th class="py-2 px-2 text-center">Uso de plataforma...</th>
+                    <th class="py-2 px-2 text-center">Asistencia tomada...</th>
+                    <th class="py-2 px-2 text-center">Estudiantes</th>
+                    <th class="py-2 px-2 text-center">Asistencia de estudiantes</th>
+                    <th class="py-2 px-2 text-center">Uso de plataforma...</th>
+                    <th class="py-2 px-2 text-center">Problemas de dispositivo...</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr>
+                    <td class="py-3 pr-4">
+                      <div class="font-bold text-slate-900">Sin duplicados</div>
+                      <div class="text-[10px] text-slate-400">Un usuario en varias clases se cuenta una sola vez.</div>
+                    </td>
+                    <td class="py-3 px-2 text-center font-mono font-bold text-slate-900">${isFiltered ? '3' : schoolObj.teachers}</td>
+                    <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${isCervantes ? '43%' : '33%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${isCervantes ? '13/30' : '1/3'}</div></td>
+                    <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${isCervantes ? '50%' : '67%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${isCervantes ? '15/30' : '2/3'}</div></td>
+                    <td class="py-3 px-2 text-center font-mono font-bold text-slate-900">${isFiltered ? '19' : schoolObj.students}</td>
+                    <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${isCervantes ? '85%' : '89%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${isCervantes ? '205/241' : '17/19'}</div></td>
+                    <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${isCervantes ? '35%' : '16%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${isCervantes ? '84/241' : '3/19'}</div></td>
+                    <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${isCervantes ? '15%' : '26%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${isCervantes ? '36/241' : '5/19'}</div></td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 pr-4">
+                      <div class="font-bold text-slate-900">Con duplicados</div>
+                      <div class="text-[10px] text-slate-400">Un usuario en varias clases se cuenta una vez por clase.</div>
+                    </td>
+                    <td class="py-3 px-2 text-center font-mono font-bold text-slate-900">${isFiltered ? '4' : (isCervantes ? '37' : '110')}</td>
+                    <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${isCervantes ? '43%' : '25%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${isCervantes ? '16/37' : '1/4'}</div></td>
+                    <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${isCervantes ? '51%' : '50%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${isCervantes ? '19/37' : '2/4'}</div></td>
+                    <td class="py-3 px-2 text-center font-mono font-bold text-slate-900">${isFiltered ? '50' : (isCervantes ? '624' : '1,614')}</td>
+                    <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${isCervantes ? '85%' : '88%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${isCervantes ? '532/624' : '44/50'}</div></td>
+                    <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${isCervantes ? '35%' : '14%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${isCervantes ? '218/624' : '7/50'}</div></td>
+                    <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${isCervantes ? '15%' : '26%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${isCervantes ? '93/624' : '13/50'}</div></td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-          </div>
+          ` : ''}
 
-          <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
+          <!-- Tabla Clases (`image_08371d.png` en Escuelas en operación / `image_083a01.png` en Estado de aprendizaje) -->
+          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
             <div class="flex items-center justify-between gap-3 flex-wrap">
-              <div class="font-extrabold text-slate-900">Clases <span class="text-slate-400 font-semibold ml-1">${is3AFiltered ? `${groups.length} clases` : '64 clases'}</span></div>
-              <input type="text" value="${st.classSearch}" oninput="m7HandleSearchClass(this.value)"
-                     placeholder="Buscar clase" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-64">
+              <div class="font-extrabold text-slate-900 text-sm">Clases <span class="text-slate-400 font-semibold ml-1 text-xs">${totalClassesCount} clases</span></div>
+              <div class="relative w-64">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="m7ClassSearchInput" type="text" value="${st.classSearch}" oninput="m7HandleSearchClass(this.value)"
+                       placeholder="Buscar clase" class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#2563EB]">
+              </div>
             </div>
-            <div class="divide-y divide-slate-100">
-              ${groups.map(g => `
-                <div onclick="m7HandleSelectGroup('${g.id}')"
-                     class="py-3 px-2 hover:bg-blue-50/60 flex items-center justify-between cursor-pointer transition">
-                  <div>
-                    <div class="font-extrabold text-slate-900">${g.name}</div>
-                    <div class="text-[10.5px] text-slate-400">${g.meta}</div>
-                  </div>
-                  <div class="flex items-center gap-5 font-mono">
-                    <span>Uso: <strong class="${g.usoIcon==='○'?'text-[#2563EB]':'text-rose-500'}">${g.usoIcon}</strong></span>
-                    <span>Asistencia: <strong class="${g.attIcon==='○'?'text-[#2563EB]':'text-rose-500'}">${g.attIcon}</strong></span>
-                    <span>Estudiantes: <strong>${g.students}</strong></span>
-                    <span>Asistencia: <strong>${g.att}</strong></span>
-                    <span>Uso: <strong>${g.usage}</strong></span>
-                  </div>
+
+            <div class="overflow-x-auto">
+              ${st.schoolSubTab === 'escuelas' ? `
+                <table class="w-full text-left border-collapse text-[11px]">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-[10.5px] font-semibold text-slate-500">
+                      <th class="py-2.5 px-2">Clase</th>
+                      <th class="py-2.5 px-2 text-center">Uso de plataforma...</th>
+                      <th class="py-2.5 px-2 text-center">Asistencia tomada...</th>
+                      <th class="py-2.5 px-2 text-center">Estudiantes</th>
+                      <th class="py-2.5 px-2 text-center">Asistencia de estudiantes</th>
+                      <th class="py-2.5 px-2 text-center">Uso de plataforma...</th>
+                      <th class="py-2.5 px-2 text-center">Problemas de dispositivo...</th>
+                      <th class="py-2.5 px-2 text-center">Panel</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${groups.map(g => `
+                      <tr onclick="m7HandleSelectGroup('${g.id}')" class="hover:bg-blue-50/60 cursor-pointer transition">
+                        <td class="py-3 px-2">
+                          <div class="font-bold text-slate-900">${g.name}</div>
+                          <div class="text-[10px] text-slate-400">${g.meta}</div>
+                        </td>
+                        <td class="py-3 px-2 text-center font-bold ${g.usoIcon==='○'?'text-[#2563EB]':'text-rose-500'}">${g.usoIcon}</td>
+                        <td class="py-3 px-2 text-center font-bold ${g.attIcon==='○'?'text-[#2563EB]':'text-rose-500'}">${g.attIcon}</td>
+                        <td class="py-3 px-2 text-center font-mono text-slate-800">${g.students}</td>
+                        <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${g.att}</div><div class="text-[9.5px] text-slate-400 font-mono">${g.attFrac}</div></td>
+                        <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${g.usage}</div><div class="text-[9.5px] text-slate-400 font-mono">${g.usageFrac}</div></td>
+                        <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${g.dev}</div><div class="text-[9.5px] text-slate-400 font-mono">${g.devFrac}</div></td>
+                        <td class="py-3 px-2 text-center text-slate-400"><i class="fa-solid fa-chart-line"></i></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              ` : `
+                <table class="w-full text-left border-collapse text-[11px]">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-[10.5px] font-semibold text-slate-500">
+                      <th class="py-2.5 px-2">Clase</th>
+                      <th class="py-2.5 px-2 text-center">Estudiantes</th>
+                      <th class="py-2.5 px-2 text-center">Estudiantes activos</th>
+                      <th class="py-2.5 px-2 text-center">Actividades completadas</th>
+                      <th class="py-2.5 px-2 text-center">Precisión promedio</th>
+                      <th class="py-2.5 px-2 text-center">Tiempo promedio</th>
+                      <th class="py-2.5 px-2 text-center">Panel</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${groups.map(g => `
+                      <tr onclick="m7HandleSelectGroup('${g.id}')" class="hover:bg-blue-50/60 cursor-pointer transition">
+                        <td class="py-3 px-2">
+                          <div class="font-bold text-slate-900">${g.name}</div>
+                          <div class="text-[10px] text-slate-400">${g.meta}</div>
+                        </td>
+                        <td class="py-3 px-2 text-center font-mono text-slate-800">${g.students}</td>
+                        <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${g.activeStu}</div><div class="text-[9.5px] text-slate-400 font-mono">${g.activeFrac}</div></td>
+                        <td class="py-3 px-2 text-center font-mono text-slate-800">${g.completedActs}</td>
+                        <td class="py-3 px-2 text-center font-mono font-bold text-slate-900">${g.avgAcc}</td>
+                        <td class="py-3 px-2 text-center font-mono text-slate-700">${g.avgTime}</td>
+                        <td class="py-3 px-2 text-center text-slate-400"><i class="fa-solid fa-chart-line"></i></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              `}
+            </div>
+
+            <!-- Paginador inferior de Clases (`< 1 2 3 > · 23 en total · 10 por página`) -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap text-[11px]">
+              <span class="w-24"></span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="m7IsolatedState.schoolPage=Math.max(1,${schCurPage}-1); rerenderM7()" class="w-7 h-7 rounded-lg text-slate-400 hover:bg-slate-100 flex items-center justify-center cursor-pointer">‹</button>
+                ${Array.from({ length: schTotalPages }, (_, idxP) => idxP + 1).map(pNum => `
+                  <button type="button" onclick="m7IsolatedState.schoolPage=${pNum}; rerenderM7()"
+                          class="w-7 h-7 rounded-lg font-bold flex items-center justify-center cursor-pointer ${pNum === schCurPage ? 'bg-slate-100 text-slate-900 border border-slate-200' : 'text-slate-500 hover:bg-slate-50'}">
+                    ${pNum}
+                  </button>
+                `).join('')}
+                <button type="button" onclick="m7IsolatedState.schoolPage=Math.min(${schTotalPages},${schCurPage}+1); rerenderM7()" class="w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer">›</button>
+              </div>
+              <div class="flex items-center gap-2.5 relative">
+                <span class="text-slate-500 font-medium">${totalClassesCount} en total</span>
+                <div class="relative">
+                  <button type="button" onclick="event.stopPropagation(); m7IsolatedState.schoolPageSizeOpen=!m7IsolatedState.schoolPageSizeOpen; rerenderM7()"
+                          class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 cursor-pointer">
+                    <span>${schPSize} por página</span>
+                    <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
+                  </button>
+                  ${st.schoolPageSizeOpen ? `
+                    <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute right-0 bottom-9 z-40 w-36 bg-white rounded-xl border border-slate-200 shadow-xl py-1 text-xs">
+                      ${[10, 20, 50].map(sz => `
+                        <button type="button" onclick="m7IsolatedState.schoolPageSize=${sz}; m7IsolatedState.schoolPage=1; m7IsolatedState.schoolPageSizeOpen=false; rerenderM7()"
+                                class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between cursor-pointer ${schPSize===sz ? 'text-[#059669] font-bold' : 'text-slate-700 font-medium'}">
+                          <span>${sz} por página</span>
+                          ${schPSize===sz ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
+                        </button>
+                      `).join('')}
+                    </div>
+                  ` : ''}
                 </div>
-              `).join('')}
+              </div>
             </div>
           </div>
         </div>
@@ -731,7 +1017,7 @@ function renderM7SupervisorSimulator(container) {
           <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
             <div class="font-extrabold text-slate-900">Implementación por escuela</div>
             <div class="divide-y divide-slate-100">
-              ${M7_SCHOOLS_CATALOG.slice(0, 8).map(sc => `
+              ${resolvedSchools.slice(0, 10).map(sc => `
                 <div class="py-2.5 flex items-center justify-between">
                   <div><span class="font-mono text-slate-400 mr-2">${sc.code}</span><strong class="text-slate-900">${sc.name}</strong></div>
                   <div class="font-mono text-slate-600">Clases: ${sc.classes} · Uso: ${sc.usage}</div>
@@ -742,6 +1028,7 @@ function renderM7SupervisorSimulator(container) {
         </div>
       `;
     } else {
+      // CLON 1:1 DE "Gestión diaria" con snapshots exactos por fecha (`12 jun`, `23 jul`, `21 ago`, `9 oct`, `9 dic`)
       const statusPillBadge = (scObj) => {
         const stName = scObj.status;
         if (stName === 'En implementación') {
@@ -769,48 +1056,85 @@ function renderM7SupervisorSimulator(container) {
         `;
       };
 
-      const calDaysGrid = [
-        [29, 30, 1, 2, 3, 4, 5],
-        [6, 7, 8, 9, 10, 11, 12],
-        [13, 14, 15, 16, 17, 18, 19],
-        [20, 21, 22, 23, 24, 25, 26],
-        [27, 28, 29, 30, 31, 1, 2],
-        [3, 4, 5, 6, 7, 8, 9]
+      const monthDaysCount = { 6: 30, 7: 31, 8: 31, 9: 30, 10: 31, 11: 30, 12: 31 };
+      const monthFirstWeekday = { 6: 1, 7: 3, 8: 6, 9: 2, 10: 4, 11: 0, 12: 2 };
+      const buildMonthGrid = (mNum) => {
+        const totalD = monthDaysCount[mNum] || 31;
+        const firstW = monthFirstWeekday[mNum] || 0;
+        const prevTotal = monthDaysCount[mNum === 6 ? 12 : mNum - 1] || 30;
+        const cells = [];
+        for (let k = firstW - 1; k >= 0; k--) cells.push({ d: prevTotal - k, muted: true });
+        for (let d = 1; d <= totalD; d++) cells.push({ d, muted: false });
+        let nxt = 1;
+        while (cells.length < 42) cells.push({ d: nxt++, muted: true });
+        const weeks = [];
+        for (let w = 0; w < 42; w += 7) weeks.push(cells.slice(w, w + 7));
+        return weeks;
+      };
+      const calWeeks = buildMonthGrid(curMonth);
+
+      const usoBarsList = (activeSnap && activeSnap.usoBars) || [
+        { name: 'CEIP Las Acacias', pct: '20%', frac: '45/229', w: '20%' },
+        { name: 'Colegio Sagrado Corazón', pct: '22%', frac: '54/243', w: '22%' },
+        { name: 'CEIP La Paz', pct: '22%', frac: '46/205', w: '22%' }
+      ];
+      const devBarsList = (activeSnap && activeSnap.devBars) || [
+        { name: 'IES Alfonso X el Sabio', pct: '22%', frac: '47/214', w: '22%' },
+        { name: 'Colegio Sagrado Corazón', pct: '22%', frac: '53/243', w: '22%' },
+        { name: 'CEIP Lope de Vega', pct: '21%', frac: '93/446', w: '21%' }
       ];
 
       rightBodyHTML = `
         <div onclick="if(m7IsolatedState.datePickerOpen||m7IsolatedState.catMenuOpen||m7IsolatedState.profileMenuOpen||m7IsolatedState.pageSizeMenuOpen||m7IsolatedState.openRowStatusCode){m7IsolatedState.datePickerOpen=false; m7IsolatedState.catMenuOpen=false; m7IsolatedState.profileMenuOpen=false; m7IsolatedState.pageSizeMenuOpen=false; m7IsolatedState.openRowStatusCode=null; rerenderM7();}"
              class="space-y-4 text-xs pb-10 relative">
+          <!-- Fecha + < Hoy > + Popover calendario multi-mes (`12 jun`, `23 jul`, `21 ago`, `9 oct`, `9 dic`) -->
           <div class="flex items-center gap-3 relative">
             <button type="button" onclick="event.stopPropagation(); m7IsolatedState.datePickerOpen=!m7IsolatedState.datePickerOpen; m7IsolatedState.catMenuOpen=false; rerenderM7()"
                     class="text-base font-extrabold text-slate-900 hover:text-[#2563EB] cursor-pointer">
-              ${st.selectedDay || 9} dic 2026
+              ${dateDisplayLabel}
             </button>
             <div class="flex items-center gap-1.5 text-slate-500">
               <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedDay=Math.max(1,(m7IsolatedState.selectedDay||9)-1); rerenderM7()" class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
-              <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedDay=9; rerenderM7()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">Hoy</button>
+              <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; rerenderM7()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">Hoy</button>
               <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedDay=Math.min(31,(m7IsolatedState.selectedDay||9)+1); rerenderM7()" class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+            </div>
+            <!-- Accesos directos a fechas clave de supervisión -->
+            <div class="flex items-center gap-1 ml-2 flex-wrap">
+              ${[
+                { m: 6, d: 12, lbl: '12 jun' },
+                { m: 7, d: 23, lbl: '23 jul' },
+                { m: 8, d: 21, lbl: '21 ago' },
+                { m: 10, d: 9, lbl: '9 oct' },
+                { m: 12, d: 9, lbl: '9 dic' }
+              ].map(dp => `
+                <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedMonth=${dp.m}; m7IsolatedState.selectedDay=${dp.d}; m7IsolatedState.datePickerOpen=false; rerenderM7()"
+                        class="px-2 py-0.5 rounded-md text-[10px] font-semibold border transition cursor-pointer ${(curMonth===dp.m && curDay===dp.d) ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}">
+                  ${dp.lbl}
+                </button>
+              `).join('')}
             </div>
 
             ${st.datePickerOpen ? `
-              <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-9 z-50 w-60 bg-white rounded-2xl border border-slate-200 shadow-2xl p-3.5 space-y-2.5 text-[11px]">
+              <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-9 z-50 w-64 bg-white rounded-2xl border border-slate-200 shadow-2xl p-3.5 space-y-2.5 text-[11px]">
                 <div class="flex items-center justify-between font-bold text-slate-800">
-                  <span>diciembre de 2026 ▾</span>
-                  <div class="flex items-center gap-2 text-slate-500"><span>↑</span><span>↓</span></div>
+                  <span>${monthFullNames[curMonth] || 'diciembre de 2026'}</span>
+                  <div class="flex items-center gap-2 text-slate-500">
+                    <button type="button" onclick="m7IsolatedState.selectedMonth=Math.max(6,${curMonth}-1); rerenderM7()" class="hover:text-slate-900 cursor-pointer px-1">↑</button>
+                    <button type="button" onclick="m7IsolatedState.selectedMonth=Math.min(12,${curMonth}+1); rerenderM7()" class="hover:text-slate-900 cursor-pointer px-1">↓</button>
+                  </div>
                 </div>
                 <div class="grid grid-cols-7 text-center text-[9.5px] font-bold text-slate-400">
                   <span>DO</span><span>LU</span><span>MA</span><span>MI</span><span>JU</span><span>VI</span><span>SA</span>
                 </div>
                 <div class="space-y-1">
-                  ${calDaysGrid.map((wk, wIdx) => `
+                  ${calWeeks.map(wk => `
                     <div class="grid grid-cols-7 text-center gap-0.5">
-                      ${wk.map(d => {
-                        const isMuted = (wIdx === 0 && d > 20) || (wIdx >= 4 && d < 15);
-                        const isSel = !isMuted && d === (st.selectedDay || 9);
+                      ${wk.map(c => {
+                        const isSel = !c.muted && c.d === curDay;
                         return `
-                          <button type="button" onclick="m7IsolatedState.selectedDay=${d}; m7IsolatedState.datePickerOpen=false; rerenderM7()"
-                                  class="py-1 rounded-md cursor-pointer ${isSel ? 'bg-[#2563EB] text-white font-extrabold' : (isMuted ? 'text-slate-300' : 'text-slate-700 hover:bg-slate-100 font-medium')}">
-                            ${d}
+                          <button type="button" onclick="if(!${c.muted}){m7IsolatedState.selectedDay=${c.d}; m7IsolatedState.datePickerOpen=false; rerenderM7();}"
+                                  class="py-1 rounded-md cursor-pointer ${isSel ? 'bg-[#2563EB] text-white font-extrabold' : (c.muted ? 'text-slate-300' : 'text-slate-700 hover:bg-slate-100 font-medium')}">
+                            ${c.d}
                           </button>
                         `;
                       }).join('')}
@@ -818,13 +1142,14 @@ function renderM7SupervisorSimulator(container) {
                   `).join('')}
                 </div>
                 <div class="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[10.5px] font-semibold text-[#2563EB]">
-                  <button type="button" onclick="m7IsolatedState.selectedDay=9; m7IsolatedState.datePickerOpen=false; rerenderM7()" class="cursor-pointer hover:underline">Borrar</button>
-                  <button type="button" onclick="m7IsolatedState.selectedDay=9; m7IsolatedState.datePickerOpen=false; rerenderM7()" class="cursor-pointer hover:underline">Hoy</button>
+                  <button type="button" onclick="m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; m7IsolatedState.datePickerOpen=false; rerenderM7()" class="cursor-pointer hover:underline">Borrar</button>
+                  <button type="button" onclick="m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; m7IsolatedState.datePickerOpen=false; rerenderM7()" class="cursor-pointer hover:underline">Hoy</button>
                 </div>
               </div>
             ` : ''}
           </div>
 
+          <!-- Pestañas Escuelas en operación / Estado de aprendizaje -->
           <div class="flex items-center gap-5 border-b border-slate-200 font-bold">
             <button type="button" onclick="m7IsolatedState.diariaSubTab='escuelas'; rerenderM7()"
                     class="pb-2.5 border-b-2 transition cursor-pointer ${st.diariaSubTab==='escuelas' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">
@@ -898,11 +1223,7 @@ function renderM7SupervisorSimulator(container) {
                       <button type="button" onclick="m7IsolatedState.cardListModal='uso'; rerenderM7()" class="text-[11px] font-semibold text-slate-500 hover:text-slate-900 cursor-pointer">Lista ›</button>
                     </div>
                     <div class="space-y-2.5 text-[11px]">
-                      ${[
-                        { name: 'CEIP Las Acacias', pct: '20%', frac: '45/229', w: '20%' },
-                        { name: 'Colegio Sagrado Corazón', pct: '22%', frac: '54/243', w: '22%' },
-                        { name: 'CEIP La Paz', pct: '22%', frac: '46/205', w: '22%' }
-                      ].map(bar => `
+                      ${usoBarsList.map(bar => `
                         <div class="space-y-1">
                           <div class="font-semibold text-slate-800">${bar.name}</div>
                           <div class="flex items-center gap-2">
@@ -921,11 +1242,7 @@ function renderM7SupervisorSimulator(container) {
                       <button type="button" onclick="m7IsolatedState.cardListModal='dispositivo'; rerenderM7()" class="text-[11px] font-semibold text-slate-500 hover:text-slate-900 cursor-pointer">Lista ›</button>
                     </div>
                     <div class="space-y-2.5 text-[11px]">
-                      ${[
-                        { name: 'IES Alfonso X el Sabio', pct: '22%', frac: '47/214', w: '22%' },
-                        { name: 'Colegio Sagrado Corazón', pct: '22%', frac: '53/243', w: '22%' },
-                        { name: 'CEIP Lope de Vega', pct: '21%', frac: '93/446', w: '21%' }
-                      ].map(bar => `
+                      ${devBarsList.map(bar => `
                         <div class="space-y-1">
                           <div class="font-semibold text-slate-800">${bar.name}</div>
                           <div class="flex items-center gap-2">
@@ -970,6 +1287,7 @@ function renderM7SupervisorSimulator(container) {
             </div>
           `}
 
+          <!-- Tabla Detalle por escuela + Paginación completa -->
           <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
             <div class="flex items-center gap-2">
               <span class="font-extrabold text-slate-900 text-sm">Detalle por escuela</span>
@@ -1015,7 +1333,7 @@ function renderM7SupervisorSimulator(container) {
 
               <div class="relative w-64">
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-3 top-1/2 -translate-y-1/2"></i>
-                <input type="text" value="${st.searchQuery}" oninput="m7IsolatedState.searchQuery=this.value; m7IsolatedState.currentPage=1; rerenderM7()"
+                <input id="m7SchoolSearchInput" type="text" value="${st.searchQuery}" oninput="m7IsolatedState.searchQuery=this.value; m7IsolatedState.currentPage=1; rerenderM7()"
                        placeholder="Buscar por código o nombre de esc..."
                        class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:border-[#2563EB]">
               </div>
@@ -1053,15 +1371,15 @@ function renderM7SupervisorSimulator(container) {
                         <td class="py-3 px-2.5 text-right font-mono text-slate-800">${sc.students}</td>
                         <td class="py-3 px-2.5 text-center">
                           <div class="font-bold text-slate-900">${sc.att}</div>
-                          <div class="text-[9.5px] text-slate-400 font-mono">${sc.attFrac}</div>
+                          ${sc.attFrac ? `<div class="text-[9.5px] text-slate-400 font-mono">${sc.attFrac}</div>` : ''}
                         </td>
                         <td class="py-3 px-2.5 text-center">
                           <div class="font-bold text-slate-900">${sc.usage}</div>
-                          <div class="text-[9.5px] text-slate-400 font-mono">${sc.usageFrac}</div>
+                          ${sc.usageFrac ? `<div class="text-[9.5px] text-slate-400 font-mono">${sc.usageFrac}</div>` : ''}
                         </td>
                         <td class="py-3 px-2.5 text-center">
                           <div class="font-bold text-slate-900">${sc.dev}</div>
-                          <div class="text-[9.5px] text-slate-400 font-mono">${sc.devFrac}</div>
+                          ${sc.devFrac ? `<div class="text-[9.5px] text-slate-400 font-mono">${sc.devFrac}</div>` : ''}
                         </td>
                       </tr>
                     `).join('')}
@@ -1102,7 +1420,7 @@ function renderM7SupervisorSimulator(container) {
               `}
             </div>
 
-            <!-- Barra inferior de paginación exacta (< 1 2 3 4 5 > · 42 en total · 10 por página ▾) -->
+            <!-- Paginador inferior de Detalle por escuela -->
             <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap text-[11px]">
               <span class="w-24"></span>
               <div class="flex items-center gap-1.5">
@@ -1143,8 +1461,9 @@ function renderM7SupervisorSimulator(container) {
     }
 
     let breadcrumbHTML = `<span class="font-bold text-slate-900">${st.navTab === 'implementacion' ? 'Gestión de implementación' : 'Gestión diaria'}</span>`;
-    if (st.selectedSchool === '10011') {
-      breadcrumbHTML = `Gestión diaria / Gestión de clases / <strong class="text-slate-900">CEIP Rosalía de Castro</strong>`;
+    if (st.selectedSchool) {
+      const bSchool = resolvedSchools.find(x => x.code === st.selectedSchool) || { name: 'CEIP Rosalía de Castro' };
+      breadcrumbHTML = `<button type="button" onclick="m7IsolatedState.selectedSchool=null; m7IsolatedState.selectedGroup=null; m7IsolatedState.inGroupPanel=false; rerenderM7()" class="hover:text-slate-900 cursor-pointer">Gestión diaria</button> / Gestión de clases / <strong class="text-slate-900">${bSchool.name}</strong>`;
       if (st.selectedGroup === '3A') {
         breadcrumbHTML += ` / <strong class="text-slate-900">3A Clase de Lenguaje</strong> <span class="ml-2 text-[#2563EB] font-semibold"><i class="fa-regular fa-user mr-1"></i>López Vázquez, Paula +1</span>`;
       }
@@ -1158,7 +1477,7 @@ function renderM7SupervisorSimulator(container) {
             <button type="button" onclick="m7IsolatedState.cardListModal=null; rerenderM7()" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
           </div>
           <div class="divide-y divide-slate-100">
-            ${M7_SCHOOLS_CATALOG.slice(0, 6).map((sc, i) => `
+            ${resolvedSchools.slice(0, 6).map((sc, i) => `
               <div class="py-2 flex items-center justify-between">
                 <span><strong class="font-mono text-slate-400 mr-2">${i + 1}</strong>${sc.name}</span>
                 <span class="font-mono font-bold text-[#0284C7]">${st.cardListModal === 'uso' ? sc.usage : sc.dev}</span>
@@ -1172,52 +1491,63 @@ function renderM7SupervisorSimulator(container) {
     viewportHTML = `
       <div class="flex flex-1 min-h-full bg-white relative">
         ${st.sidebarCollapsed ? `
-          <div class="w-12 bg-white border-r border-slate-200/90 py-3 flex flex-col items-center gap-3 shrink-0">
+          <div class="w-12 bg-white border-r border-slate-200/90 py-3 flex flex-col justify-between items-center shrink-0">
             <button type="button" onclick="m7IsolatedState.sidebarCollapsed=false; rerenderM7()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-angles-right text-xs"></i></button>
+            ${st.selectedSchool ? `<button type="button" onclick="m7IsolatedState.selectedSchool=null; m7IsolatedState.selectedGroup=null; m7IsolatedState.inGroupPanel=false; rerenderM7()" title="Gestión diaria" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-house text-xs"></i></button>` : '<span></span>'}
           </div>
         ` : `
-          <div class="w-56 bg-white border-r border-slate-200/90 p-3.5 space-y-3 shrink-0">
-            <div class="px-2 py-1 flex items-center justify-between">
-              <div class="flex items-center gap-2 font-extrabold text-slate-900 text-sm">
-                <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[9px] font-mono">SUP</span>
-                <span>supervisor</span>
+          <div class="w-56 bg-white border-r border-slate-200/90 p-3.5 flex flex-col justify-between shrink-0">
+            <div class="space-y-3">
+              <div class="px-2 py-1 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-extrabold text-slate-900 text-sm">
+                  <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[9px] font-mono">SUP</span>
+                  <span>supervisor</span>
+                </div>
+                <button type="button" onclick="m7IsolatedState.sidebarCollapsed=true; rerenderM7()" class="text-slate-400 hover:text-slate-700 text-xs cursor-pointer">×</button>
               </div>
-              <button type="button" onclick="m7IsolatedState.sidebarCollapsed=true; rerenderM7()" class="text-slate-400 hover:text-slate-700 text-xs cursor-pointer">×</button>
+              ${st.selectedSchool ? `
+                <div class="space-y-1">
+                  <button type="button" onclick="clearSimMistakeToast(); m7IsolatedState.inGroupPanel=false; rerenderM7()"
+                          class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 cursor-pointer ${!st.inGroupPanel ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
+                    <i class="fa-solid fa-chalkboard-user text-slate-700"></i>
+                    <span>Gestión de clases</span>
+                  </button>
+                  ${st.selectedGroup === '3A' ? `
+                    <button type="button" onclick="m7HandleOpenGroupPanel()"
+                            class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 cursor-pointer ${st.inGroupPanel ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
+                      <i class="fa-solid fa-chart-column text-slate-700"></i>
+                      <span>Panel</span>
+                    </button>
+                    <button type="button" onclick="clearSimMistakeToast()"
+                            class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 text-slate-600 hover:bg-slate-50 cursor-pointer">
+                      <i class="fa-solid fa-gear text-slate-400"></i>
+                      <span>Configuración</span>
+                    </button>
+                  ` : ''}
+                </div>
+              ` : `
+                <div class="space-y-1">
+                  <button type="button" onclick="clearSimMistakeToast(); m7IsolatedState.navTab='diaria'; rerenderM7()"
+                          class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 cursor-pointer ${st.navTab==='diaria' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
+                    <i class="fa-solid fa-graduation-cap text-slate-700"></i>
+                    <span>Gestión diaria</span>
+                  </button>
+                  <button type="button" onclick="m7HandleOpenImplementacion()"
+                          class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 cursor-pointer ${st.navTab==='implementacion' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
+                    <i class="fa-solid fa-chart-area text-slate-500"></i>
+                    <span>Gestión de implementación</span>
+                  </button>
+                </div>
+              `}
             </div>
+
             ${st.selectedSchool ? `
-              <div class="space-y-1">
-                <button type="button" onclick="clearSimMistakeToast(); m7IsolatedState.inGroupPanel=false; rerenderM7()"
-                        class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 cursor-pointer ${!st.inGroupPanel ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
-                  <i class="fa-solid fa-chalkboard-user text-slate-700"></i>
-                  <span>Gestión de clases</span>
-                </button>
-                ${st.selectedGroup === '3A' ? `
-                  <button type="button" onclick="m7HandleOpenGroupPanel()"
-                          class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 cursor-pointer ${st.inGroupPanel ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
-                    <i class="fa-solid fa-chart-column text-slate-700"></i>
-                    <span>Panel</span>
-                  </button>
-                  <button type="button" onclick="clearSimMistakeToast()"
-                          class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 text-slate-600 hover:bg-slate-50 cursor-pointer">
-                    <i class="fa-solid fa-gear text-slate-400"></i>
-                    <span>Configuración</span>
-                  </button>
-                ` : ''}
-              </div>
-            ` : `
-              <div class="space-y-1">
-                <button type="button" onclick="clearSimMistakeToast(); m7IsolatedState.navTab='diaria'; rerenderM7()"
-                        class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 cursor-pointer ${st.navTab==='diaria' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
-                  <i class="fa-solid fa-graduation-cap text-slate-700"></i>
-                  <span>Gestión diaria</span>
-                </button>
-                <button type="button" onclick="m7HandleOpenImplementacion()"
-                        class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 cursor-pointer ${st.navTab==='implementacion' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
-                  <i class="fa-solid fa-chart-area text-slate-500"></i>
-                  <span>Gestión de implementación</span>
-                </button>
-              </div>
-            `}
+              <button type="button" onclick="clearSimMistakeToast(); m7IsolatedState.selectedSchool=null; m7IsolatedState.selectedGroup=null; m7IsolatedState.inGroupPanel=false; rerenderM7()"
+                      class="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-house text-slate-500"></i>
+                <span>Gestión diaria</span>
+              </button>
+            ` : '<div></div>'}
           </div>
         `}
 
@@ -1287,6 +1617,14 @@ function m7HandleSelectSchool(code) {
   }
   clearSimMistakeToast();
   st.selectedSchool = code;
+  st.schoolSubTab = 'escuelas';
+  st.schoolPage = 1;
+  st.classSearch = '';
+  st.filterGrado = '';
+  st.filterSeccion = '';
+  st.filterAsignatura = '';
+  st.filterTipo = 'Clase regular';
+  st.filterTurno = '';
   rerenderM7();
 }
 
@@ -1294,7 +1632,7 @@ function m7HandleSetFilter(key, val) {
   const st = ensureM7IsolatedState();
   st.openFilterMenu = null;
   if (key === 'Grado') st.filterGrado = val;
-  if (key === 'Seccion') st.filterSeccion = val;
+  if (key === 'Seccion') st.filterSeccion = val === 'Ingresar manualmente' ? '' : val;
   if (key === 'Asignatura') st.filterAsignatura = val;
   if (key === 'Tipo') st.filterTipo = val;
   if (key === 'Turno') st.filterTurno = val;
@@ -1308,6 +1646,7 @@ function m7HandleSetFilter(key, val) {
 function m7HandleSearchClass(val) {
   const st = ensureM7IsolatedState();
   st.classSearch = val;
+  st.schoolPage = 1;
   if (val.toLowerCase().includes('3a')) {
     clearSimMistakeToast();
     st.searchedGroup3A = true;
