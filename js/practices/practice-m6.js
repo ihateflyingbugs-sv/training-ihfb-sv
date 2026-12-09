@@ -1,32 +1,36 @@
 // =================================================================================================
 // CONFIGURACIÓN EDITABLE DE ADMINISTRADOR — PRÁCTICA 6 (M6)
-// Plan (29) · Flujo de la clase · 100% Aislada (`m6Store`)
+// Plan (31) · Flujo de la clase · 100% Aislada (`m6Store`)
 // =================================================================================================
 window.__aidtPracticeConfigs = window.__aidtPracticeConfigs || {};
 window.__aidtPracticeConfigs.M6 = {
   id: 'M6',
   title: 'Flujo de la clase',
   steps: [
-    { id: 1, role: 'docente', instruccion: 'Inicia sesión en la plataforma.', revisionDefault: 'Haz clic en el botón «Iniciar sesión con Google».', isDone: () => m6IsolatedState.step > 1 },
-    { id: 2, role: 'docente', instruccion: 'En la ventana de selección, elige la cuenta institucional para acceder a la plataforma.', revisionDefault: 'Selecciona tu cuenta institucional registrada para acceder a la plataforma.', isDone: () => m6IsolatedState.step > 2 },
-    { id: 3, role: 'docente', instruccion: 'Ingresa al aula «6A Clase de Lenguaje».', revisionDefault: 'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Lenguaje».', isDone: () => m6IsolatedState.step > 3 },
+    { id: 1, role: 'docente', instruccion: 'Inicia sesión en la plataforma.', revisionDefault: 'Utiliza el método de inicio de sesión recomendado.', isDone: () => m6IsolatedState.step > 1 },
+    { id: 2, role: 'docente', instruccion: 'Elige la cuenta institucional.', revisionDefault: 'Selecciona tu cuenta institucional registrada para continuar.', isDone: () => m6IsolatedState.step > 2 },
+    { id: 3, role: 'docente', instruccion: 'Ingresa al aula «6A Clase de Matemática».', revisionDefault: 'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Matemática».', isDone: () => m6IsolatedState.step > 3 },
     { id: 4, role: 'docente', instruccion: 'Dirígete a «Lista de clases regulares».', revisionDefault: 'Dirígete primero a la sección «Lista de clases regulares» en el menú lateral.', isDone: () => m6IsolatedState.step >= 4 && m6IsolatedState.visitedListaClases },
-    { id: 5, role: 'docente', instruccion: 'Cambia la visibilidad de la clase «(1) Construcción - Producto: Un texto instructivo» a «En público».', revisionDefault: 'Cambia únicamente la visibilidad de la clase «(1) Construcción - Producto: Un texto instructivo» a «En público».', isDone: () => m6IsolatedState.step >= 4 && m6IsolatedState.lesson1Public },
-    { id: 6, role: 'docente', instruccion: 'Selecciona el nombre de la clase «(1) Construcción - Producto: Un texto instructivo» para ir a «Clase regular en tiempo real».', revisionDefault: 'Selecciona el nombre de la clase «(1) Construcción - Producto: Un texto instructivo».', isDone: () => m6IsolatedState.step >= 4 && m6IsolatedState.enteredLesson1Realtime },
+    { id: 5, role: 'docente', instruccion: 'Cambia la visibilidad de la clase «(1) Comparemos la capacidad de recipientes» a «En público».', revisionDefault: 'Cambia únicamente la visibilidad de la clase «(1) Comparemos la capacidad de recipientes» a «En público».', isDone: () => m6IsolatedState.step >= 4 && m6IsolatedState.lesson1Public },
+    { id: 6, role: 'docente', instruccion: 'Dirígete a «Clase regular en tiempo real».', revisionDefault: 'Selecciona la clase «(1) Comparemos la capacidad de recipientes».', isDone: () => m6IsolatedState.step >= 4 && m6IsolatedState.enteredLesson1Realtime },
     { id: 7, role: 'docente', instruccion: 'Abre la herramienta «Pasar lista».', revisionDefault: 'Haz clic en el botón superior «Pasar lista» para abrir el registro de asistencia.', isDone: () => m6IsolatedState.step >= 4 && m6IsolatedState.rollCallOpened },
-    { id: 8, role: 'docente', instruccion: 'Enciende el botón «Pasar lista: APAGADO» para registrar la asistencia de forma automática.', revisionDefault: 'Enciende el botón «Pasar lista: APAGADO» para registrar la asistencia de forma automática.', isDone: () => m6IsolatedState.step >= 4 && m6IsolatedState.rollCallTurnedOn },
-    { id: 9, role: 'docente', instruccion: 'Cierra la ventana «Lista de asistencia».', revisionDefault: 'Haz clic en el botón «Cerrar» para salir de la ventana de asistencia.', isDone: () => m6IsolatedState.step >= 4 && m6IsolatedState.rollCallClosedAfterOn },
-    { id: 10, role: 'docente', instruccion: 'Activa el «Modo Clase» y confirma su ingreso.', revisionDefault: 'Haz clic en el botón «Modo Clase» y confirma su activación.', isDone: () => m6IsolatedState.step >= 6 },
-    { id: 11, role: 'docente', instruccion: 'En el Modo Clase, activa «Sincronización: ON» y selecciona la Actividad 3.', revisionDefault: 'Activa «Sincronización: ON» y selecciona la Actividad 3.', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.slide3Synced },
-    { id: 12, role: 'docente', instruccion: 'Desactiva la sincronización y activa «Bloqueo de pantalla: ON».', revisionDefault: 'Desactiva «Sincronización: OFF» antes de activar el bloqueo de pantalla.', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.syncOffAndLockOn },
-    { id: 13, role: 'docente', instruccion: 'Desactiva el bloqueo de pantalla y abre «Detalle por estudiante».', revisionDefault: 'Desactiva primero «Bloqueo de pantalla: OFF».', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.lockOffAndDetailOpen },
-    { id: 14, role: 'docente', instruccion: 'En «Detalle por estudiante», haz clic sobre el nombre del estudiante con mayor «Tiempo de aprendizaje».', revisionDefault: 'Observa la columna «Tiempo de aprendizaje» y haz clic sobre el estudiante con mayor tiempo (Hernández Aguilar, Carlos).', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.topTimeStudentClicked },
-    { id: 15, role: 'docente', instruccion: 'Regresa a «Clase regular en tiempo real».', revisionDefault: 'Haz clic en la primera pestaña del navegador llamada «Global AIDT» para regresar a «Clase regular en tiempo real».', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.returnedToRealtimeTab },
-    { id: 16, role: 'docente', instruccion: 'Revisa «Resumen de aprendizaje» y haz clic sobre el nombre del estudiante que respondió correctamente a todos los ejercicios.', revisionDefault: 'Abre «Resumen de aprendizaje» en el menú izquierdo de la clase y haz clic sobre el nombre «García López, Camila Andrea».', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.camilaSelectedInResumen },
-    { id: 17, role: 'cierre', instruccion: 'Haz clic en «Finalizar práctica».', revisionDefault: 'Haz clic en el botón «Finalizar práctica» para registrar tu avance.', isDone: () => isPracticeAt100('M6') }
+    { id: 8, role: 'docente', instruccion: 'Registra la asistencia de forma automática.', revisionDefault: 'Enciende el botón para registrar la asistencia de forma automática.', isDone: () => m6IsolatedState.step >= 4 && m6IsolatedState.rollCallTurnedOn },
+    { id: 9, role: 'docente', instruccion: 'Registra como «Ausente» a los estudiantes que aparecen como «Comprobar».', revisionDefault: 'Registra como «Ausente» a los estudiantes que aparecen como «Comprobar» en la «Lista de asistencia».', isDone: () => m6IsolatedState.step >= 4 && m6IsolatedState.comprobarMarkedAusente },
+    { id: 10, role: 'docente', instruccion: 'Cierra la ventana «Lista de asistencia».', revisionDefault: 'Apaga el botón de pasar lista y cierra la ventana.', isDone: () => m6IsolatedState.step >= 4 && m6IsolatedState.rollCallOffAndClosed },
+    { id: 11, role: 'docente', instruccion: 'Activa «Modo Clase».', revisionDefault: 'Haz clic en el botón «Modo Clase» y confirma su activación.', isDone: () => m6IsolatedState.step >= 6 },
+    { id: 12, role: 'docente', instruccion: 'Activa «Sincronización: ON» y selecciona la Actividad 2.', revisionDefault: 'Activa «Sincronización: ON» y selecciona la Actividad 2.', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.slide2Synced },
+    { id: 13, role: 'docente', instruccion: 'Desactiva la sincronización y activa «Bloqueo de pantalla: ON».', revisionDefault: 'Desactiva «Sincronización: OFF» antes de activar el bloqueo de pantalla.', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.syncOffAndLockOn },
+    { id: 14, role: 'docente', instruccion: 'Desactiva el bloqueo de pantalla y abre «Detalle por estudiante».', revisionDefault: 'Desactiva primero «Bloqueo de pantalla: OFF».', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.lockOffAndDetailOpen },
+    { id: 15, role: 'docente', instruccion: 'En «Detalle por estudiante», haz clic sobre el nombre del estudiante con mayor «Tiempo de aprendizaje».', revisionDefault: 'Observa la columna «Tiempo de aprendizaje» y haz clic sobre el estudiante con mayor tiempo.', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.topTimeStudentClicked },
+    { id: 16, role: 'docente', instruccion: 'Regresa a «Clase regular en tiempo real».', revisionDefault: 'Regresa a «Clase regular en tiempo real».', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.returnedToRealtimeTab },
+    { id: 17, role: 'docente', instruccion: 'Revisa «Resumen de aprendizaje» de la etapa comprensión y haz clic sobre el nombre del estudiante que respondió correctamente a todos los ejercicios.', revisionDefault: 'Abre «Resumen de aprendizaje» en el menú izquierdo de la clase y haz clic sobre el estudiante que respondió correctamente a todos los ejercicios.', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.camilaSelectedInResumen },
+    { id: 18, role: 'cierre', instruccion: 'Haz clic en «Finalizar práctica».', revisionDefault: 'Haz clic en el botón «Finalizar práctica» para registrar tu avance.', isDone: () => isPracticeAt100('M6') }
   ]
 };
 
+// =================================================================================================
+// ALMACÉN AISLADO DE PROGRESIÓN DE M6 (`m6Store`)
+// =================================================================================================
 function createInitialM6IsolatedState() {
   return {
     step: 1,
@@ -44,13 +48,16 @@ function createInitialM6IsolatedState() {
     refDrawerOpen: false,
     fullscreenOn: false,
     zoomLevel: 100,
+    // Banderas secuenciales de Plan (31)
     visitedListaClases: false,
     lesson1Public: false,
     enteredLesson1Realtime: false,
     rollCallOpened: false,
     rollCallTurnedOn: false,
-    rollCallClosedAfterOn: false,
-    slide3Synced: false,
+    comprobarMarkedAusente: false,
+    rollCallTurnedOffAfterAusente: false,
+    rollCallOffAndClosed: false,
+    slide2Synced: false,
     syncOffAndLockOn: false,
     lockOffAndDetailOpen: false,
     topTimeStudentClicked: false,
@@ -70,6 +77,8 @@ function ensureM6IsolatedState() {
   return m6IsolatedState;
 }
 
+const M6_COMPROBAR_IDS = ['bonilla', 'flores', 'iraheta'];
+
 function getM6ActiveStageIndex() {
   const st = ensureM6IsolatedState();
   if (st.step === 1) return 1;
@@ -80,37 +89,39 @@ function getM6ActiveStageIndex() {
   if (!st.enteredLesson1Realtime) return 6;
   if (!st.rollCallOpened) return 7;
   if (!st.rollCallTurnedOn) return 8;
-  if (!st.rollCallClosedAfterOn) return 9;
-  if (st.step < 6) return 10;
-  if (!st.slide3Synced) return 11;
-  if (!st.syncOffAndLockOn) return 12;
-  if (!st.lockOffAndDetailOpen) return 13;
-  if (!st.topTimeStudentClicked) return 14;
-  if (!st.returnedToRealtimeTab) return 15;
-  if (!st.camilaSelectedInResumen) return 16;
-  return 17;
+  if (!st.comprobarMarkedAusente) return 9;
+  if (!st.rollCallOffAndClosed) return 10;
+  if (st.step < 6) return 11;
+  if (!st.slide2Synced) return 12;
+  if (!st.syncOffAndLockOn) return 13;
+  if (!st.lockOffAndDetailOpen) return 14;
+  if (!st.topTimeStudentClicked) return 15;
+  if (!st.returnedToRealtimeTab) return 16;
+  if (!st.camilaSelectedInResumen) return 17;
+  return 18;
 }
 
 function getM6WrongActionToast() {
   if (isPracticeAt100('M6')) return '';
   const st = ensureM6IsolatedState();
   const stg = getM6ActiveStageIndex();
-  if (stg === 1) return 'Haz clic en el botón «Iniciar sesión con Google».';
-  if (stg === 2) return 'Selecciona tu cuenta institucional registrada para acceder a la plataforma.';
-  if (stg === 3) return 'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Lenguaje».';
+  if (stg === 1) return 'Utiliza el método de inicio de sesión recomendado.';
+  if (stg === 2) return 'Selecciona tu cuenta institucional registrada para continuar.';
+  if (stg === 3) return 'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Matemática».';
   if (stg === 4) return 'Dirígete primero a la sección «Lista de clases regulares» en el menú lateral.';
-  if (stg === 5) return 'Cambia únicamente la visibilidad de la clase «(1) Construcción - Producto: Un texto instructivo» a «En público».';
-  if (stg === 6) return 'Selecciona el nombre de la clase «(1) Construcción - Producto: Un texto instructivo».';
+  if (stg === 5) return 'Cambia únicamente la visibilidad de la clase «(1) Comparemos la capacidad de recipientes» a «En público».';
+  if (stg === 6) return 'Selecciona la clase «(1) Comparemos la capacidad de recipientes».';
   if (stg === 7) return 'Haz clic en el botón superior «Pasar lista» para abrir el registro de asistencia.';
-  if (stg === 8) return 'Enciende el botón «Pasar lista: APAGADO» para registrar la asistencia de forma automática.';
-  if (stg === 9) return 'Haz clic en el botón «Cerrar» para salir de la ventana de asistencia.';
-  if (stg === 10) return 'Haz clic en el botón «Modo Clase» y confirma su activación.';
-  if (stg === 11) return st.syncOn ? 'Selecciona la Actividad 3 en el menú izquierdo.' : 'Activa «Sincronización: ON» y selecciona la Actividad 3.';
-  if (stg === 12) return st.syncOn ? 'Desactiva «Sincronización: OFF» antes de activar el bloqueo de pantalla.' : 'Activa «Bloqueo de pantalla: ON» para observar el cambio en la vista del estudiante.';
-  if (stg === 13) return st.lockOn ? 'Desactiva primero «Bloqueo de pantalla: OFF».' : 'Haz clic en el botón «Detalle por estudiante» (6/10) en la esquina superior derecha.';
-  if (stg === 14) return 'Observa la columna «Tiempo de aprendizaje» y haz clic sobre el estudiante con mayor tiempo (Hernández Aguilar, Carlos).';
-  if (stg === 15) return 'Haz clic en la primera pestaña del navegador llamada «Global AIDT» para regresar a «Clase regular en tiempo real».';
-  if (stg === 16) return 'Abre «Resumen de aprendizaje» en el menú izquierdo de la clase y haz clic sobre el nombre «García López, Camila Andrea».';
+  if (stg === 8) return 'Enciende el botón para registrar la asistencia de forma automática.';
+  if (stg === 9) return 'Registra como «Ausente» a los estudiantes que aparecen como «Comprobar» en la «Lista de asistencia».';
+  if (stg === 10) return 'Apaga el botón de pasar lista y cierra la ventana.';
+  if (stg === 11) return 'Haz clic en el botón «Modo Clase» y confirma su activación.';
+  if (stg === 12) return st.syncOn ? 'Selecciona la Actividad 2 en el menú izquierdo.' : 'Activa «Sincronización: ON» y selecciona la Actividad 2.';
+  if (stg === 13) return st.syncOn ? 'Desactiva «Sincronización: OFF» antes de activar el bloqueo de pantalla.' : 'Activa «Bloqueo de pantalla: ON» para observar el cambio en la vista del estudiante.';
+  if (stg === 14) return st.lockOn ? 'Desactiva primero «Bloqueo de pantalla: OFF».' : 'Haz clic en el botón «Detalle por estudiante» (6/10) en la esquina superior derecha.';
+  if (stg === 15) return 'Observa la columna «Tiempo de aprendizaje» y haz clic sobre el estudiante con mayor tiempo.';
+  if (stg === 16) return 'Regresa a «Clase regular en tiempo real».';
+  if (stg === 17) return 'Abre «Resumen de aprendizaje» en el menú izquierdo de la clase y haz clic sobre el estudiante que respondió correctamente a todos los ejercicios.';
   return 'Haz clic en el botón «Finalizar práctica» para registrar tu avance.';
 }
 
@@ -124,54 +135,31 @@ function m6IsDualPaneNow() {
   return Boolean(st.step >= 6 && st.inClassMode && st.docBrowserTab === 'modo_clase' && !st.fullscreenOn && (st.syncOn || st.lockOn));
 }
 
-function renderM6MiniThumb(slNum, isMathDoc) {
-  if (isMathDoc) {
-    return `
-      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-        <div class="text-[5.5px] font-extrabold text-[#2563EB] truncate">Actividad ${slNum} · Capacidad</div>
-        <div class="flex items-center justify-around text-[7px] text-slate-700 font-bold"><span>🫙 1 L</span><span>🥛 500 ml</span></div>
-      </div>
-    `;
-  }
-  if (slNum === 1) {
-    return `
-      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-        <div class="text-[5.5px] font-bold text-slate-700 truncate">Observemos las imágenes.</div>
-        <div class="grid grid-cols-3 gap-1 flex-1 pt-0.5">
-          <div class="rounded-xs bg-pink-50 border border-pink-200 flex items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">A</span></div>
-          <div class="rounded-xs bg-amber-100 border border-amber-300 flex items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">B</span></div>
-          <div class="rounded-xs bg-amber-50 border border-yellow-400 flex items-center justify-center"><span class="px-1 bg-[#2639D8] text-white text-[5px] font-bold">C</span></div>
-        </div>
-      </div>
-    `;
-  }
-  if (slNum === 2 || slNum === 3) {
-    return `
-      <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col items-center justify-center overflow-hidden">
-        <div class="w-4/5 rounded border-2 border-amber-500 bg-amber-50 p-1 text-center">
-          <div class="text-[5.5px] font-extrabold text-amber-700 leading-none">${slNum === 2 ? 'Horario de Actividades' : 'Horario de deportes'}</div>
-          <div class="grid grid-cols-3 gap-0.5 mt-0.5 text-[4.5px]">
-            <span class="bg-slate-200"></span><span class="bg-[#78B13F] text-white">Sáb</span><span class="bg-[#78B13F] text-white">Dom</span>
-          </div>
-        </div>
-      </div>
-    `;
-  }
+function renderM6MathMiniThumb(slNum) {
+  const titles = {
+    1: 'T1 · Comparemos recipientes',
+    2: 'T2 · El litro como unidad (L)',
+    3: 'T3 · Medimos líquidos',
+    4: 'T4 · Capacidad de botellas',
+    5: 'T5 · Problemas de capacidad',
+    6: 'T6 · Consolidación'
+  };
   return `
     <div class="h-14 rounded bg-white border border-slate-200 p-1.5 flex flex-col justify-between overflow-hidden">
-      <div class="text-[5.5px] font-extrabold text-[#2563EB] truncate">Actividad ${slNum}</div>
-      <div class="text-[5px] text-slate-500 truncate">Tabla de doble entrada</div>
+      <div class="text-[5.5px] font-extrabold text-[#2563EB] truncate">${titles[slNum] || `Actividad ${slNum}`}</div>
+      <div class="flex items-center justify-around text-[7px] text-slate-700 font-bold">
+        <span>🫙 1 L</span><span>🥛 500 ml</span><span>🥤 250 ml</span>
+      </div>
     </div>
   `;
 }
 
+// =================================================================================================
+// RENDERIZADOR PRINCIPAL DE M6 (6A CLASE DE MATEMÁTICA)
+// =================================================================================================
 function renderM6ClassFlowSimulator(container) {
   const st = ensureM6IsolatedState();
   const prevRightScroll = (document.getElementById('m2RightScrollArea') || {}).scrollTop || 0;
-
-  if (st.rollCallOpened && st.rollCallTurnedOn && typeof m2SimState !== 'undefined' && !m2SimState.rtRollCallModalOpen) {
-    st.rollCallClosedAfterOn = true;
-  }
 
   const mod = ALL_MODULES_MASTER.find(m => m.id === 'M6');
   const completedCount = [
@@ -183,18 +171,19 @@ function renderM6ClassFlowSimulator(container) {
     st.enteredLesson1Realtime,
     st.rollCallOpened,
     st.rollCallTurnedOn,
-    st.rollCallClosedAfterOn,
+    st.comprobarMarkedAusente,
+    st.rollCallOffAndClosed,
     st.step >= 6,
-    st.slide3Synced,
+    st.slide2Synced,
     st.syncOffAndLockOn,
     st.lockOffAndDetailOpen,
     st.topTimeStudentClicked,
     st.returnedToRealtimeTab,
     st.camilaSelectedInResumen
   ].filter(Boolean).length;
-  const pct = isPracticeAt100('M6') ? 100 : Math.min(100, Math.round((completedCount / 16) * 100));
+  const pct = isPracticeAt100('M6') ? 100 : Math.min(100, Math.round((completedCount / 17) * 100));
 
-  const curClassId = (typeof m2SimState !== 'undefined' && m2SimState.activeClassId) || '6A-lang';
+  const curClassId = (typeof m2SimState !== 'undefined' && m2SimState.activeClassId) || '6A-math';
   const isDualNow = m6IsDualPaneNow();
 
   const navUrlMap = {
@@ -228,9 +217,9 @@ function renderM6ClassFlowSimulator(container) {
           <span class="text-slate-400 text-[10px] ml-1">×</span>
         </button>
         <button type="button" onclick="m6HandleSwitchDocBrowserTab('modo_clase')"
-                class="px-3.5 py-1.5 rounded-t-lg flex items-center gap-2 max-w-[215px] transition cursor-pointer ${st.docBrowserTab === 'modo_clase' ? 'bg-[#E8EAED] text-slate-900 font-bold shadow-2xs' : 'bg-transparent hover:bg-white/40 text-slate-600 font-medium'}">
+                class="px-3.5 py-1.5 rounded-t-lg flex items-center gap-2 max-w-[235px] transition cursor-pointer ${st.docBrowserTab === 'modo_clase' ? 'bg-[#E8EAED] text-slate-900 font-bold shadow-2xs' : 'bg-transparent hover:bg-white/40 text-slate-600 font-medium'}">
           <span class="w-3.5 h-3.5 rounded bg-[#181C24] text-white flex items-center justify-center text-[8px] shrink-0"><i class="fa-solid fa-chalkboard"></i></span>
-          <span class="truncate">Modo Clase - (1) Construcción...</span>
+          <span class="truncate">Modo Clase - (1) Comparemos...</span>
           <span class="text-slate-400 text-[10px] ml-1">×</span>
         </button>
       `;
@@ -243,51 +232,46 @@ function renderM6ClassFlowSimulator(container) {
   if (st.step === 1) {
     viewportHTML = renderSharedAidtLoginScreen(
       'm6IsolatedState.step=2; clearSimMistakeToast(); rerenderM6()',
-      'Haz clic en el botón «Iniciar sesión con Google».'
+      'Utiliza el método de inicio de sesión recomendado.'
     );
   } else if (st.step === 2) {
     viewportHTML = renderSharedGoogleAccountChooser(
       'm6IsolatedState.step=3; clearSimMistakeToast(); rerenderM6()',
-      'Selecciona tu cuenta institucional registrada para acceder a la plataforma.'
+      'Selecciona tu cuenta institucional registrada para continuar.'
     );
   } else if (st.step === 3) {
-    const allowedTarget = isPracticeAt100('M6') ? 'ANY_6A' : '6A-lang';
+    const allowedTarget = isPracticeAt100('M6') ? 'ANY_6A' : '6A-math';
     viewportHTML = renderSharedListaDeAulas(
       allowedTarget,
-      "m2SimState.activeClassId=window.__lastPickedClassId||'6A-lang'; m2SimState.rtStudentDetailOpen=true; m6IsolatedState.step=4; m6IsolatedState.activeNav='hoy'; rerenderM6()",
-      'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Lenguaje».'
+      "m2SimState.activeClassId=window.__lastPickedClassId||'6A-math'; m2SimState.rtStudentDetailOpen=true; m6IsolatedState.step=4; m6IsolatedState.activeNav='hoy'; rerenderM6()",
+      'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Matemática».'
     );
   } else if (st.inClassMode && st.docBrowserTab === 'modo_clase') {
     const showSplitStudent = !st.fullscreenOn && (st.syncOn || st.lockOn);
     const sIdx = st.selectedSlide || 1;
-    const isMathDoc = curClassId.includes('math');
 
     const slidesCatalog = [
-      { num: 1, stage: 'Repaso y anticipación', title: 'Detectives de información', score: '6 / 10' },
-      { num: 2, stage: 'Comprensión', title: '¡Entendamos las tablas! (1)', score: '6 / 10' },
-      { num: 3, stage: 'Comprensión', title: '¡Entendamos las tablas! (2)', score: '6 / 10' },
-      { num: 4, stage: 'Ejercitación modelada y guiada', title: 'La tabla del recreo', score: '6 / 10' },
-      { num: 5, stage: 'Ejercitación modelada y guiada', title: 'P1', score: '6 / 10' },
-      { num: 6, stage: 'Ejercitación modelada y guiada', title: 'P2', score: '6 / 10' },
-      { num: 7, stage: 'Ejercitación modelada y guiada', title: 'P3', score: '6 / 10' },
-      { num: 8, stage: 'Refuerzo posterior', title: 'Descubre el mensaje', score: '5 / 10' }
+      { num: 1, stage: 'Repaso y anticipación', title: 'T1 · Comparemos recipientes', score: '6 / 10' },
+      { num: 2, stage: 'Repaso y anticipación', title: 'T2 · El litro como unidad', score: '6 / 10' },
+      { num: 3, stage: 'Repaso y anticipación', title: 'T3 · Medimos líquidos', score: '6 / 10' },
+      { num: 4, stage: 'Comprensión', title: 'T4 · Capacidad de botellas', score: '5 / 10' },
+      { num: 5, stage: 'Comprensión', title: 'T5 · Problemas de capacidad', score: '4 / 10' },
+      { num: 6, stage: 'Comprensión', title: 'T6 · Consolidación', score: '4 / 10' }
     ];
     const curSlideMeta = slidesCatalog.find(x => x.num === sIdx) || slidesCatalog[0];
-    const slideContentHTML = isMathDoc
-      ? renderMathCapacitySlideHTML(1, Math.min(4, sIdx), false, 'A', false, '')
-      : renderSharedLanguageSlideHTML(1, Math.min(3, sIdx), false, sIdx === 1 ? 'C' : '', false, '');
+    const slideContentHTML = renderMathCapacitySlideHTML(1, Math.min(4, sIdx), false, 'A', false, '');
 
     const m6StudentRows = [
       { id: 'hernandez', n: 1, name: 'Hernández A...', fullName: 'Hernández Aguilar, Carlos', dot: 'bg-[#F97316]', status: 'En curso', time: '00:03:35' },
-      { id: 'alvarado', n: 2, name: 'Alvarado Gu...', fullName: 'Alvarado Guerrero, Jake Santiago', dot: 'bg-emerald-500', status: '○ C', time: '00:01:45' },
+      { id: 'alvarado', n: 2, name: 'Alvarado Gu...', fullName: 'Alvarado Guerrero, Jake Santiago', dot: 'bg-emerald-500', status: '○ B', time: '00:01:45' },
       { id: 'bonilla', n: 3, name: 'Bonilla Castr...', fullName: 'Bonilla Castro, María Fernanda', dot: 'bg-slate-300', status: '', time: '00:00:00' },
-      { id: 'cruz', n: 4, name: 'Cruz Hernán...', fullName: 'Cruz Hernández, Diego Alejandro', dot: 'bg-emerald-500', status: '○ C', time: '00:01:15' },
-      { id: 'escobar', n: 5, name: 'Escobar Mejí...', fullName: 'Escobar Mejía, Valeria Sofía', dot: 'bg-rose-500', status: '× B', time: '00:01:16' },
+      { id: 'cruz', n: 4, name: 'Cruz Hernán...', fullName: 'Cruz Hernández, Diego Alejandro', dot: 'bg-emerald-500', status: '○ B', time: '00:01:15' },
+      { id: 'escobar', n: 5, name: 'Escobar Mejí...', fullName: 'Escobar Mejía, Valeria Sofía', dot: 'bg-rose-500', status: '× A', time: '00:01:16' },
       { id: 'flores', n: 6, name: 'Flores Ramír...', fullName: 'Flores Ramírez, José Daniel', dot: 'bg-slate-300', status: '', time: '00:00:00' },
-      { id: 'garcia', n: 7, name: 'García López...', fullName: 'García López, Camila Andrea', dot: 'bg-emerald-500', status: '○ C', time: '00:01:17' },
-      { id: 'henriquez', n: 8, name: 'Henríquez Po...', fullName: 'Henríquez Portillo, Luis Fernando', dot: 'bg-emerald-500', status: '○ C', time: '00:01:00' },
+      { id: 'garcia', n: 7, name: 'García López...', fullName: 'García López, Camila Andrea', dot: 'bg-emerald-500', status: '○ B', time: '00:01:17' },
+      { id: 'henriquez', n: 8, name: 'Henríquez Po...', fullName: 'Henríquez Portillo, Luis Fernando', dot: 'bg-emerald-500', status: '○ B', time: '00:01:00' },
       { id: 'iraheta', n: 9, name: 'Iraheta Molin...', fullName: 'Iraheta Molina, Ana Gabriela', dot: 'bg-slate-300', status: '', time: '00:00:00' },
-      { id: 'juarez', n: 10, name: 'Juárez Rivas,...', fullName: 'Juárez Rivas, Carlos Eduardo', dot: 'bg-emerald-500', status: '○ C', time: '00:01:10' }
+      { id: 'juarez', n: 10, name: 'Juárez Rivas,...', fullName: 'Juárez Rivas, Carlos Eduardo', dot: 'bg-emerald-500', status: '○ B', time: '00:01:10' }
     ];
 
     const teacherLiveWindowHTML = `
@@ -298,7 +282,7 @@ function renderM6ClassFlowSimulator(container) {
         ` : `
           <div class="px-3 py-2 bg-[#181C24] text-white flex flex-nowrap items-center justify-between gap-1.5 text-[11px] shrink-0 overflow-x-auto">
             <div class="flex items-center gap-2 min-w-0 shrink">
-              <span class="font-extrabold text-slate-100 truncate">${isMathDoc ? 'Clase de Matemática' : 'Clase de Lenguaje'}</span>
+              <span class="font-extrabold text-slate-100 truncate">Clase de Matemática</span>
             </div>
             <div class="flex flex-nowrap items-center gap-1.5 shrink-0">
               <button type="button" onclick="m6HandleToggleLock()" title="Bloqueo de pantalla:${st.lockOn ? 'ON' : 'OFF'}"
@@ -354,8 +338,8 @@ function renderM6ClassFlowSimulator(container) {
 
         <div class="flex-1 flex relative overflow-hidden" style="${showSplitStudent ? 'zoom: 0.78;' : ''}">
           <div class="w-[170px] shrink-0 bg-[#1E232D] text-white p-2 space-y-2 border-r border-slate-700 overflow-y-auto custom-scroll">
-            <div class="text-[9.5px] text-slate-400">Clase de Lenguaje 6° grado</div>
-            <div class="text-[10.5px] font-bold leading-snug">(1) Construcción - Producto: Un texto instructivo</div>
+            <div class="text-[9.5px] text-slate-400">Clase de Matemática 6° grado</div>
+            <div class="text-[10.5px] font-bold leading-snug">(1) Comparemos la capacidad de recipientes</div>
             <div class="space-y-1.5 pt-1">
               ${slidesCatalog.map((sl, idx) => {
                 const prevStage = idx > 0 ? slidesCatalog[idx - 1].stage : '';
@@ -368,7 +352,7 @@ function renderM6ClassFlowSimulator(container) {
                         <span>${sl.num}</span>
                         <span class="px-1 py-0.2 rounded bg-blue-50 text-[#2563EB] font-mono">👥 ${sl.score}</span>
                       </div>
-                      ${renderM6MiniThumb(sl.num, isMathDoc)}
+                      ${renderM6MathMiniThumb(sl.num)}
                       <div class="text-[9px] font-extrabold mt-1 truncate">${sl.title}</div>
                     </div>
                   </div>
@@ -386,7 +370,7 @@ function renderM6ClassFlowSimulator(container) {
                 ${slideContentHTML}
               </div>
               <div class="pt-4 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
-                <span>🏷️ (1) Construcción - Producto: Un texto instructivo</span>
+                <span>🏷️ (1) Comparemos la capacidad de recipientes</span>
                 <span class="px-4 py-1.5 rounded-xl bg-slate-200 text-slate-500 font-bold">Ver resultados</span>
               </div>
             </div>
@@ -542,6 +526,9 @@ function renderM6ClassFlowSimulator(container) {
   if (nRight && prevRightScroll > 0) nRight.scrollTop = prevRightScroll;
 }
 
+// =================================================================================================
+// MANEJADORES Y HOOKS EXCLUSIVOS DE LA PRÁCTICA 6 (M6)
+// =================================================================================================
 function onM6SidebarNav(key) {
   const st = ensureM6IsolatedState();
   if (!isPracticeAt100('M6')) {
@@ -587,7 +574,7 @@ function m6HandleOpenRollCallModal() {
 
 function m6HandleOpenModeClassModal() {
   const st = ensureM6IsolatedState();
-  if (!isPracticeAt100('M6') && getM6ActiveStageIndex() !== 10) {
+  if (!isPracticeAt100('M6') && getM6ActiveStageIndex() !== 11) {
     showSimMistakeToast(getM6WrongActionToast());
     return;
   }
@@ -612,13 +599,13 @@ function m6HandleToggleSync() {
   const st = ensureM6IsolatedState();
   const stg = getM6ActiveStageIndex();
   if (!isPracticeAt100('M6')) {
-    if (stg === 11 && !st.syncOn) {
+    if (stg === 12 && !st.syncOn) {
       clearSimMistakeToast();
       st.syncOn = true;
       rerenderM6();
       return;
     }
-    if (stg === 12 && st.syncOn) {
+    if (stg === 13 && st.syncOn) {
       clearSimMistakeToast();
       st.syncOn = false;
       rerenderM6();
@@ -635,10 +622,10 @@ function m6HandleSelectSlide(slNum) {
   const st = ensureM6IsolatedState();
   const stg = getM6ActiveStageIndex();
   if (!isPracticeAt100('M6')) {
-    if (stg === 11 && st.syncOn && Number(slNum) === 3) {
+    if (stg === 12 && st.syncOn && Number(slNum) === 2) {
       clearSimMistakeToast();
-      st.selectedSlide = 3;
-      st.slide3Synced = true;
+      st.selectedSlide = 2;
+      st.slide2Synced = true;
       rerenderM6();
       return;
     }
@@ -653,14 +640,14 @@ function m6HandleToggleLock() {
   const st = ensureM6IsolatedState();
   const stg = getM6ActiveStageIndex();
   if (!isPracticeAt100('M6')) {
-    if (stg === 12 && !st.syncOn && !st.lockOn) {
+    if (stg === 13 && !st.syncOn && !st.lockOn) {
       clearSimMistakeToast();
       st.lockOn = true;
       st.syncOffAndLockOn = true;
       rerenderM6();
       return;
     }
-    if (stg === 13 && st.lockOn) {
+    if (stg === 14 && st.lockOn) {
       clearSimMistakeToast();
       st.lockOn = false;
       rerenderM6();
@@ -677,7 +664,7 @@ function m6HandleToggleDetailPanel() {
   const st = ensureM6IsolatedState();
   const stg = getM6ActiveStageIndex();
   if (!isPracticeAt100('M6')) {
-    if (stg === 13 && !st.lockOn && !st.detailPanelOpen) {
+    if (stg === 14 && !st.lockOn && !st.detailPanelOpen) {
       clearSimMistakeToast();
       st.detailPanelOpen = true;
       st.lockOffAndDetailOpen = true;
@@ -694,7 +681,7 @@ function m6HandleToggleDetailPanel() {
 function m6HandleSelectDetailStudent(stuId) {
   const st = ensureM6IsolatedState();
   if (!isPracticeAt100('M6')) {
-    if (getM6ActiveStageIndex() !== 14 || stuId !== 'hernandez') {
+    if (getM6ActiveStageIndex() !== 15 || stuId !== 'hernandez') {
       showSimMistakeToast(getM6WrongActionToast());
       return;
     }
@@ -711,7 +698,7 @@ function m6HandleSelectDetailStudent(stuId) {
 function m6HandleSwitchDocBrowserTab(tabKey) {
   const st = ensureM6IsolatedState();
   if (!isPracticeAt100('M6')) {
-    if (tabKey === 'portal' && getM6ActiveStageIndex() === 15) {
+    if (tabKey === 'portal' && getM6ActiveStageIndex() === 16) {
       clearSimMistakeToast();
       st.docBrowserTab = 'portal';
       st.inClassMode = false;
@@ -719,6 +706,7 @@ function m6HandleSwitchDocBrowserTab(tabKey) {
       m2SimState.activeNav = 'realtime';
       m2SimState.realtimeLessonNum = 1;
       m2SimState.realtimeSlideIdx = 1;
+      m2SimState.rtStage2Open = true;
       st.returnedToRealtimeTab = true;
       rerenderM6();
       return;
@@ -791,25 +779,84 @@ window.__aidtModuleHooks['M6'] = {
     }
     return true;
   },
-  onToggleRollCallSwitch: () => {
+  onToggleRollCallSwitch: (nextActive) => {
+    const st = ensureM6IsolatedState();
+    const stg = getM6ActiveStageIndex();
+    if (!isPracticeAt100('M6')) {
+      if (stg === 8 && nextActive) {
+        clearSimMistakeToast();
+        st.rollCallTurnedOn = true;
+        // 7 asistencia, 3 comprobar (Bonilla, Flores, Iraheta)
+        const recs = getM2AttendanceRecords(m2SimState.attendanceDate || '2026-11-29');
+        recs.forEach(r => {
+          r.status = M6_COMPROBAR_IDS.includes(r.id) ? 'Comprobar' : 'Asistencia';
+        });
+        return true;
+      }
+      if (stg === 10 && !nextActive && st.comprobarMarkedAusente) {
+        clearSimMistakeToast();
+        st.rollCallTurnedOffAfterAusente = true;
+        return true;
+      }
+      showSimMistakeToast(getM6WrongActionToast());
+      return false;
+    }
+    return true;
+  },
+  onSetStudentAttendanceStatus: (studentId, newStatus) => {
     const st = ensureM6IsolatedState();
     if (!isPracticeAt100('M6')) {
-      if (getM6ActiveStageIndex() !== 8) {
+      if (getM6ActiveStageIndex() !== 9) {
         showSimMistakeToast(getM6WrongActionToast());
         return false;
       }
+      if (!M6_COMPROBAR_IDS.includes(studentId)) {
+        showSimMistakeToast('Solo registra como «Ausente» a los estudiantes que aparecen como «Comprobar».');
+        return false;
+      }
+      if (newStatus !== 'Ausente') {
+        showSimMistakeToast('Registra como «Ausente» a los estudiantes que aparecen como «Comprobar» en la «Lista de asistencia».');
+        return false;
+      }
+      const recs = getM2AttendanceRecords(m2SimState.attendanceDate || '2026-11-29');
+      const row = recs.find(r => r.id === studentId);
+      if (row) row.status = 'Ausente';
+      const remainingComprobar = recs.filter(r => r.status === 'Comprobar').length;
+      if (remainingComprobar === 0) {
+        st.comprobarMarkedAusente = true;
+      }
       clearSimMistakeToast();
-      st.rollCallTurnedOn = true;
       return true;
     }
     return true;
   },
-  onEnterClassMode: () => m6HandleOpenModeClassModal(),
-  onResumenStudentClick: (stuId) => {
+  onCloseRollCallModal: () => {
     const st = ensureM6IsolatedState();
     if (!isPracticeAt100('M6')) {
-      if (getM6ActiveStageIndex() !== 16 || stuId !== 'garcia') {
+      if (getM6ActiveStageIndex() === 10 && st.rollCallTurnedOffAfterAusente) {
+        clearSimMistakeToast();
+        st.rollCallOffAndClosed = true;
+        return true;
+      }
+      showSimMistakeToast(getM6WrongActionToast());
+      return false;
+    }
+    return true;
+  },
+  onEnterClassMode: () => m6HandleOpenModeClassModal(),
+  onResumenStudentClick: (stuId, stageKey) => {
+    const st = ensureM6IsolatedState();
+    if (!isPracticeAt100('M6')) {
+      if (getM6ActiveStageIndex() !== 17) {
         showSimMistakeToast(getM6WrongActionToast());
+        return false;
+      }
+      if (stageKey && stageKey !== 's2') {
+        showSimMistakeToast('Abre «Resumen de aprendizaje» de la etapa comprensión.');
+        return false;
+      }
+      if (stuId !== 'garcia') {
+        showSimMistakeToast('Observa los resultados en la tabla: identifica quién respondió correctamente a todos los ejercicios.');
         return false;
       }
       clearSimMistakeToast();
