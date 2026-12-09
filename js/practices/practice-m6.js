@@ -256,7 +256,7 @@ function renderM6ClassFlowSimulator(container) {
       'Selecciona tu cuenta institucional registrada para continuar.'
     );
   } else if (st.step === 3) {
-    const allowedTarget = (isPracticeAt100('M6') || st.maxStepReached >= 4) ? 'ANY_6A' : '6A-math';
+    const allowedTarget = isPracticeAt100('M6') ? 'ANY_6A' : '6A-math';
     viewportHTML = renderSharedListaDeAulas(
       allowedTarget,
       "m2SimState.activeClassId=window.__lastPickedClassId||'6A-math'; m2SimState.rtStudentDetailOpen=true; m6IsolatedState.loggedOutMidSession=false; m6IsolatedState.step=Math.max(4, m6IsolatedState.maxStepReached||4); m6IsolatedState.maxStepReached=Math.max(m6IsolatedState.maxStepReached||4, 4); m6IsolatedState.activeNav='hoy'; rerenderM6()",
@@ -1004,7 +1004,12 @@ window.__aidtModuleHooks['M6'] = {
   onResumenStudentClick: (stuId, stageKey) => {
     const st = ensureM6IsolatedState();
     const validTop3 = ['garcia', 'alvarado', 'juarez'];
-    if (!isPracticeAt100('M6') && getM6ActiveStageIndex() === 17) {
+    if (!isPracticeAt100('M6')) {
+      const stg = getM6ActiveStageIndex();
+      if (stg < 17) {
+        showSimMistakeToast(getM6WrongActionToast());
+        return false;
+      }
       if (stageKey && stageKey !== 's1') {
         showSimMistakeToast('Abre «Resumen de aprendizaje» de la etapa Repaso y anticipación.');
         return false;
