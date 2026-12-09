@@ -120,6 +120,10 @@
       if (!m) return;
       window.__aidtSession[m] = { completedStepIds: new Set(), maxPct: 0, reached100: false };
       simMaxPctByModule[m] = 0;
+      if (typeof m2SimState !== 'undefined' && m2SimState) {
+        m2SimState.rtSelectedStudentId = null;
+        m2SimState.rtSelectedStudentIds = [];
+      }
     }
 
     function isPracticeAt100(modId) {
