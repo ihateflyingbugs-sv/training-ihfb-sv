@@ -7,15 +7,15 @@ window.__aidtPracticeConfigs.M7 = {
   id: 'M7',
   title: 'Supervisión y seguimiento',
   steps: [
-    { id: 1, role: 'docente', instruccion: 'Inicia sesión en el portal de supervisor.', revisionDefault: 'Utiliza el método de inicio de sesión recomendado.', isDone: () => m7IsolatedState.step > 1 || m7IsolatedState.maxStepReached > 1 },
-    { id: 2, role: 'docente', instruccion: 'Elige la cuenta institucional.', revisionDefault: 'Selecciona tu cuenta institucional registrada para continuar.', isDone: () => m7IsolatedState.step > 2 || m7IsolatedState.maxStepReached > 2 },
-    { id: 3, role: 'docente', instruccion: 'En «Gestión diaria», revisa los indicadores generales de la fecha en las pestañas «Escuelas en operación» y «Estado de aprendizaje».', revisionDefault: 'En «Gestión diaria», revisa primero las pestañas «Escuelas en operación» y «Estado de aprendizaje».', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.visitedAprendizajeTab },
-    { id: 4, role: 'docente', instruccion: 'Selecciona «Gestión de implementación» en el menú lateral izquierdo para consultar las estadísticas acumuladas.', revisionDefault: 'Selecciona «Gestión de implementación» en el menú lateral izquierdo.', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.visitedImpl },
-    { id: 5, role: 'docente', instruccion: 'Regresa a «Gestión diaria», busca el centro educativo «CEIP Rosalía de Castro» (código «10011») en «Detalle por escuela» e ingresa.', revisionDefault: 'Busca y selecciona únicamente el centro educativo «CEIP Rosalía de Castro» (código «10011»).', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.selectedSchool === '10011' },
-    { id: 6, role: 'docente', instruccion: 'Revisa el estado de la escuela y busca el grupo «3A Clase de Lenguaje» en el buscador.', revisionDefault: 'En el buscador «Buscar clase», escribe «3A Clase de Lenguaje».', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.searchedGroup3A },
-    { id: 7, role: 'docente', instruccion: 'Ingresa al grupo «3A Clase de Lenguaje» para verificar los datos de docentes y estudiantes y haz clic sobre el nombre «Gil Torres, Elena».', revisionDefault: 'Ingresa únicamente al grupo «3A Clase de Lenguaje» y haz clic sobre «Gil Torres, Elena».', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.selectedGroup === '3A' && m7IsolatedState.clickedElenaInList },
-    { id: 8, role: 'docente', instruccion: 'Ingresa al tablero del grupo.', revisionDefault: 'Haz clic en «Panel» en el menú lateral izquierdo para ingresar al tablero del grupo.', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.inGroupPanel },
-    { id: 9, role: 'docente', instruccion: 'Abre el Panel del grupo y selecciona a «Alvarado Guerrero, Jake Santiago» en el menú desplegable para visualizar su desempeño individual.', revisionDefault: 'Despliega el menú «Toda la clase» y selecciona a «Alvarado Guerrero, Jake Santiago».', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.inspectedJake },
+    { id: 1, role: 'supervisor', instruccion: 'Inicia sesión en el portal de supervisor.', revisionDefault: 'Utiliza el método de inicio de sesión recomendado.', isDone: () => m7IsolatedState.step > 1 || m7IsolatedState.maxStepReached > 1 },
+    { id: 2, role: 'supervisor', instruccion: 'Elige la cuenta institucional.', revisionDefault: 'Selecciona tu cuenta institucional registrada para continuar.', isDone: () => m7IsolatedState.step > 2 || m7IsolatedState.maxStepReached > 2 },
+    { id: 3, role: 'supervisor', instruccion: 'En «Gestión diaria», revisa los indicadores generales de la fecha en las pestañas «Escuelas en operación» y «Estado de aprendizaje».', revisionDefault: 'En «Gestión diaria», revisa primero las pestañas «Escuelas en operación» y «Estado de aprendizaje».', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.visitedAprendizajeTab },
+    { id: 4, role: 'supervisor', instruccion: 'Selecciona «Gestión de implementación» en el menú lateral izquierdo para consultar las estadísticas acumuladas.', revisionDefault: 'Selecciona «Gestión de implementación» en el menú lateral izquierdo.', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.visitedImpl },
+    { id: 5, role: 'supervisor', instruccion: 'Regresa a «Gestión diaria», busca el centro educativo «CEIP Rosalía de Castro» (código «10011») en «Detalle por escuela» e ingresa.', revisionDefault: 'Busca y selecciona únicamente el centro educativo «CEIP Rosalía de Castro» (código «10011»).', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.selectedSchool === '10011' },
+    { id: 6, role: 'supervisor', instruccion: 'Revisa el estado de la escuela y busca el grupo «3A Clase de Lenguaje» en el buscador.', revisionDefault: 'En el buscador «Buscar clase», escribe «3A Clase de Lenguaje».', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.searchedGroup3A },
+    { id: 7, role: 'supervisor', instruccion: 'Ingresa al grupo «3A Clase de Lenguaje» para verificar los datos de docentes y estudiantes y haz clic sobre el nombre «Gil Torres, Elena».', revisionDefault: 'Ingresa únicamente al grupo «3A Clase de Lenguaje» y haz clic sobre «Gil Torres, Elena».', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.selectedGroup === '3A' && m7IsolatedState.clickedElenaInList },
+    { id: 8, role: 'supervisor', instruccion: 'Ingresa al tablero del grupo.', revisionDefault: 'Haz clic en «Panel» en el menú lateral izquierdo para ingresar al tablero del grupo.', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.inGroupPanel },
+    { id: 9, role: 'supervisor', instruccion: 'Abre el Panel del grupo y selecciona a «Alvarado Guerrero, Jake Santiago» en el menú desplegable para visualizar su desempeño individual.', revisionDefault: 'Despliega el menú «Toda la clase» y selecciona a «Alvarado Guerrero, Jake Santiago».', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.inspectedJake },
     { id: 10, role: 'cierre', instruccion: 'Haz clic en «Finalizar práctica».', revisionDefault: 'Haz clic en el botón «Finalizar práctica» para registrar tu avance.', isDone: () => isPracticeAt100('M7') }
   ]
 };
@@ -31,9 +31,6 @@ function createInitialM7IsolatedState() {
     catMenuOpen: false,
     selectedCategory: 'Todas',
     statusPillFilter: 'Todas',
-    pageSize: 10,
-    pageSizeMenuOpen: false,
-    currentPage: 1,
     cardListModal: null,
     navTab: 'diaria',
     diariaSubTab: 'escuelas',
@@ -107,7 +104,6 @@ function rerenderM7() {
   if (vp) renderM7SupervisorSimulator(vp);
 }
 
-// Catálogo exacto de escuelas según las capturas (42 escuelas: 19 Nueva, 7 En implementación, 16 Automatizada)
 const M7_SCHOOLS_CATALOG = [
   { code: '10002', name: 'CEIP Miguel de Cervantes', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Madrid', cat: 'B1', status: 'En implementación', classes: 23, teachers: 30, students: 241, att: '84%', attFrac: '202/241', usage: '39%', usageFrac: '94/241', dev: '18%', devFrac: '43/241', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
   { code: '10005', name: 'CEIP Federico García Lorca', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Granada', cat: 'C2', status: 'Automatizada', classes: 42, teachers: 54, students: 449, att: '85%', attFrac: '381/449', usage: '76%', usageFrac: '340/449', dev: '13%', devFrac: '57/449', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
@@ -124,21 +120,13 @@ const M7_SCHOOLS_CATALOG = [
   { code: '10049', name: 'IES Jorge Juan', since: '26.05.26 (6 m desde el inicio)', region: 'Alicante', cat: 'B2', status: 'En implementación', classes: 21, teachers: 28, students: 213, att: '84%', attFrac: '179/213', usage: '52%', usageFrac: '111/213', dev: '16%', devFrac: '34/213', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10054', name: 'CEIP Benito Pérez Galdós', since: '26.05.26 (6 m desde el inicio)', region: 'Las Palmas', cat: 'C2', status: 'Automatizada', classes: 26, teachers: 34, students: 241, att: '84%', attFrac: '202/241', usage: '72%', usageFrac: '173/241', dev: '13%', devFrac: '31/241', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10056', name: 'Colegio La Salle', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Bizkaia', cat: 'B1', status: 'Automatizada', classes: 49, teachers: 65, students: 468, att: '84%', attFrac: '392/468', usage: '76%', usageFrac: '354/468', dev: '12%', devFrac: '58/468', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10062', name: 'IES Fray Luis de León', since: '26.04.15 (7 m desde el inicio)', region: 'Salamanca', cat: 'B2', status: 'Automatizada', classes: 20, teachers: 27, students: 231, att: '85%', attFrac: '197/231', usage: '76%', usageFrac: '175/231', dev: '16%', devFrac: '36/231', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10064', name: 'CEIP Concepción Arenal', since: '26.05.26 (6 m desde el inicio)', region: 'Pontevedra', cat: 'B2', status: 'Automatizada', classes: 23, teachers: 30, students: 214, att: '86%', attFrac: '183/214', usage: '76%', usageFrac: '162/214', dev: '14%', devFrac: '31/214', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10062', name: 'IES Fray Luis de León', since: '26.04.15 (7 m desde el inicio)', region: 'Salamanca', cat: 'B2', status: 'Automatizada', classes: 20, teachers: 27, students: 224, att: '85%', attFrac: '190/224', usage: '73%', usageFrac: '163/224', dev: '14%', devFrac: '31/224', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10064', name: 'CEIP Concepción Arenal', since: '26.05.26 (6 m desde el inicio)', region: 'Pontevedra', cat: 'B2', status: 'Automatizada', classes: 23, teachers: 31, students: 268, att: '84%', attFrac: '225/268', usage: '74%', usageFrac: '198/268', dev: '13%', devFrac: '35/268', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10068', name: 'IES Gaspar Melchor de Jovellanos', since: '26.05.26 (6 m desde el inicio)', region: 'Asturias', cat: 'B1', status: 'En implementación', classes: 38, teachers: 51, students: 409, att: '81%', attFrac: '333/409', usage: '49%', usageFrac: '201/409', dev: '17%', devFrac: '69/409', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10080', name: 'CEIP Virgen del Rocío', since: '26.04.15 (7 m desde el inicio)', region: 'Huelva', cat: 'B1', status: 'Automatizada', classes: 41, teachers: 54, students: 449, att: '86%', attFrac: '387/449', usage: '75%', usageFrac: '337/449', dev: '13%', devFrac: '60/449', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10086', name: 'CEIP Pablo Picasso', since: '26.04.15 (7 m desde el inicio)', region: 'Málaga', cat: 'C2', status: 'Automatizada', classes: 70, teachers: 88, students: 609, att: '86%', attFrac: '523/609', usage: '77%', usageFrac: '468/609', dev: '14%', devFrac: '87/609', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
+  { code: '10080', name: 'CEIP Virgen del Rocío', since: '26.04.15 (7 m desde el inicio)', region: 'Huelva', cat: 'B1', status: 'Automatizada', classes: 41, teachers: 53, students: 420, att: '85%', attFrac: '357/420', usage: '75%', usageFrac: '315/420', dev: '14%', devFrac: '59/420', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10086', name: 'CEIP Pablo Picasso', since: '26.04.15 (7 m desde el inicio)', region: 'Málaga', cat: 'C2', status: 'Automatizada', classes: 70, teachers: 90, students: 680, att: '86%', attFrac: '585/680', usage: '77%', usageFrac: '524/680', dev: '12%', devFrac: '82/680', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
   { code: '10089', name: 'IES Emilia Pardo Bazán', since: '26.08.03 (4 m desde el inicio)', region: 'A Coruña', cat: 'B1', status: 'En implementación', classes: 42, teachers: 50, students: 424, att: '86%', attFrac: '363/424', usage: '50%', usageFrac: '212/424', dev: '19%', devFrac: '79/424', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10102', name: 'CEIP Mariana Pineda', since: '26.04.15 (7 m desde el inicio)', region: 'Granada', cat: 'B2', status: 'En implementación', classes: 45, teachers: 60, students: 468, att: '84%', attFrac: '395/468', usage: '42%', usageFrac: '197/468', dev: '19%', devFrac: '87/468', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10110', name: 'CEIP Lope de Vega', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Madrid', cat: 'A1', status: 'Automatizada', classes: 39, teachers: 52, students: 446, att: '85%', attFrac: '379/446', usage: '74%', usageFrac: '330/446', dev: '21%', devFrac: '93/446', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10115', name: 'CEIP Las Acacias', since: '26.05.26 (6 m desde el inicio)', region: 'Valencia', cat: 'A2', status: 'Nueva', classes: 24, teachers: 31, students: 229, att: '83%', attFrac: '190/229', usage: '20%', usageFrac: '45/229', dev: '16%', devFrac: '37/229', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10120', name: 'Colegio Sagrado Corazón', since: '26.05.26 (6 m desde el inicio)', region: 'Toledo', cat: 'B1', status: 'En implementación', classes: 26, teachers: 35, students: 243, att: '86%', attFrac: '209/243', usage: '22%', usageFrac: '54/243', dev: '22%', devFrac: '53/243', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
-  { code: '10128', name: 'IES Alfonso X el Sabio', since: '26.08.03 (4 m desde el inicio)', region: 'Murcia', cat: 'C1', status: 'Automatizada', classes: 22, teachers: 29, students: 214, att: '84%', attFrac: '180/214', usage: '73%', usageFrac: '156/214', dev: '22%', devFrac: '47/214', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10134', name: 'CEIP Ramón y Cajal', since: '26.04.15 (7 m desde el inicio)', region: 'Zaragoza', cat: 'A1', status: 'Automatizada', classes: 34, teachers: 44, students: 362, att: '86%', attFrac: '311/362', usage: '76%', usageFrac: '275/362', dev: '13%', devFrac: '47/362', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10141', name: 'CEIP Miguel Hernández', since: '26.05.26 (6 m desde el inicio)', region: 'Alicante', cat: 'B2', status: 'Automatizada', classes: 31, teachers: 40, students: 325, att: '85%', attFrac: '276/325', usage: '75%', usageFrac: '244/325', dev: '14%', devFrac: '46/325', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10148', name: 'IES Francisco Giner de los Ríos', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Madrid', cat: 'C2', status: 'Automatizada', classes: 48, teachers: 62, students: 510, att: '86%', attFrac: '439/510', usage: '78%', usageFrac: '398/510', dev: '12%', devFrac: '61/510', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10155', name: 'CEIP Gustavo Adolfo Bécquer', since: '26.04.15 (7 m desde el inicio)', region: 'Sevilla', cat: 'A2', status: 'Automatizada', classes: 29, teachers: 38, students: 312, att: '84%', attFrac: '262/312', usage: '74%', usageFrac: '231/312', dev: '15%', devFrac: '47/312', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' }
+  { code: '10102', name: 'CEIP Mariana Pineda', since: '26.04.15 (7 m desde el inicio)', region: 'Granada', cat: 'B2', status: 'En implementación', classes: 45, teachers: 60, students: 468, att: '84%', attFrac: '395/468', usage: '42%', usageFrac: '197/468', dev: '19%', devFrac: '87/468', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' }
 ];
 
 function renderM7SupervisorSimulator(container) {
@@ -228,16 +216,6 @@ function renderM7SupervisorSimulator(container) {
       }
       return true;
     });
-
-    const totalBadgeMap = { 'Todas': 42, 'Nueva': 19, 'En implementación': 7, 'Automatizada': 16 };
-    const effectiveTotalCount = (st.selectedCategory === 'Todas' && !st.searchQuery.trim())
-      ? (totalBadgeMap[st.statusPillFilter] || filteredSchools.length)
-      : filteredSchools.length;
-
-    const pSize = st.pageSize || 10;
-    const totalPages = Math.max(1, Math.ceil(effectiveTotalCount / pSize));
-    const curPage = Math.min(totalPages, Math.max(1, st.currentPage || 1));
-    const pageRows = filteredSchools.slice((curPage - 1) * pSize, curPage * pSize);
 
     const all10GroupStudents = [
       { id: 'hernandez', name: 'Hernández Aguilar, Carlos', fin: '47.2%', acc: '61.5%', x: 47.2, y: 38.5 },
@@ -714,7 +692,6 @@ function renderM7SupervisorSimulator(container) {
         </div>
       `;
     } else {
-      // CLON 1:1 DE "Gestión diaria" (image_fcd617.png – image_fcdcda.png)
       const statusPillBadge = (stName) => {
         if (stName === 'Automatizada') {
           return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-sky-100/90 text-[#0284C7] text-[10px] font-bold">Automatizada <i class="fa-solid fa-caret-down text-[8px]"></i></span>`;
@@ -735,9 +712,8 @@ function renderM7SupervisorSimulator(container) {
       ];
 
       rightBodyHTML = `
-        <div onclick="if(m7IsolatedState.datePickerOpen||m7IsolatedState.catMenuOpen||m7IsolatedState.profileMenuOpen||m7IsolatedState.pageSizeMenuOpen){m7IsolatedState.datePickerOpen=false; m7IsolatedState.catMenuOpen=false; m7IsolatedState.profileMenuOpen=false; m7IsolatedState.pageSizeMenuOpen=false; rerenderM7();}"
+        <div onclick="if(m7IsolatedState.datePickerOpen||m7IsolatedState.catMenuOpen||m7IsolatedState.profileMenuOpen){m7IsolatedState.datePickerOpen=false; m7IsolatedState.catMenuOpen=false; m7IsolatedState.profileMenuOpen=false; rerenderM7();}"
              class="space-y-4 text-xs pb-10 relative">
-          <!-- Fecha + < Hoy > + Popover calendario diciembre de 2026 -->
           <div class="flex items-center gap-3 relative">
             <button type="button" onclick="event.stopPropagation(); m7IsolatedState.datePickerOpen=!m7IsolatedState.datePickerOpen; m7IsolatedState.catMenuOpen=false; rerenderM7()"
                     class="text-base font-extrabold text-slate-900 hover:text-[#2563EB] cursor-pointer">
@@ -782,7 +758,6 @@ function renderM7SupervisorSimulator(container) {
             ` : ''}
           </div>
 
-          <!-- Pestañas Escuelas en operación / Estado de aprendizaje -->
           <div class="flex items-center gap-5 border-b border-slate-200 font-bold">
             <button type="button" onclick="m7IsolatedState.diariaSubTab='escuelas'; rerenderM7()"
                     class="pb-2.5 border-b-2 transition cursor-pointer ${st.diariaSubTab==='escuelas' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">
@@ -928,7 +903,6 @@ function renderM7SupervisorSimulator(container) {
             </div>
           `}
 
-          <!-- Tabla Detalle por escuela + Paginación completa -->
           <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
             <div class="flex items-center gap-2">
               <span class="font-extrabold text-slate-900 text-sm">Detalle por escuela</span>
@@ -946,7 +920,7 @@ function renderM7SupervisorSimulator(container) {
                   ${st.catMenuOpen ? `
                     <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-9 z-40 w-40 bg-white rounded-xl border border-slate-200 shadow-xl py-1 text-xs">
                       ${['Todas', 'Categoría A', 'Categoría B', 'Categoría C'].map(catOpt => `
-                        <button type="button" onclick="m7IsolatedState.selectedCategory='${catOpt}'; m7IsolatedState.catMenuOpen=false; m7IsolatedState.currentPage=1; rerenderM7()"
+                        <button type="button" onclick="m7IsolatedState.selectedCategory='${catOpt}'; m7IsolatedState.catMenuOpen=false; rerenderM7()"
                                 class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between cursor-pointer ${st.selectedCategory===catOpt ? 'text-[#059669] font-bold' : 'text-slate-700 font-medium'}">
                           <span>${catOpt}</span>
                           ${st.selectedCategory===catOpt ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
@@ -963,7 +937,7 @@ function renderM7SupervisorSimulator(container) {
                     { k: 'En implementación', count: 7, badgeCls: 'bg-emerald-500 text-white' },
                     { k: 'Automatizada', count: 16, badgeCls: 'bg-[#0284C7] text-white' }
                   ].map(pill => `
-                    <button type="button" onclick="m7IsolatedState.statusPillFilter='${pill.k}'; m7IsolatedState.currentPage=1; rerenderM7()"
+                    <button type="button" onclick="m7IsolatedState.statusPillFilter='${pill.k}'; rerenderM7()"
                             class="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${st.statusPillFilter===pill.k ? 'bg-white text-slate-900 shadow-2xs border border-slate-200/80' : 'text-slate-600 hover:text-slate-900'}">
                       <span>${pill.k}</span>
                       <span class="px-1.5 py-0.2 rounded-full text-[9.5px] font-extrabold ${pill.badgeCls}">${pill.count}</span>
@@ -974,7 +948,7 @@ function renderM7SupervisorSimulator(container) {
 
               <div class="relative w-64">
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-3 top-1/2 -translate-y-1/2"></i>
-                <input type="text" value="${st.searchQuery}" oninput="m7IsolatedState.searchQuery=this.value; m7IsolatedState.currentPage=1; rerenderM7()"
+                <input type="text" value="${st.searchQuery}" oninput="m7IsolatedState.searchQuery=this.value; rerenderM7()"
                        placeholder="Buscar por código o nombre de esc..."
                        class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:border-[#2563EB]">
               </div>
@@ -998,7 +972,7 @@ function renderM7SupervisorSimulator(container) {
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100 text-[11px]">
-                    ${pageRows.map(sc => `
+                    ${filteredSchools.map(sc => `
                       <tr onclick="m7HandleSelectSchool('${sc.code}')" class="hover:bg-blue-50/70 cursor-pointer transition">
                         <td class="py-3 px-2.5">${statusPillBadge(sc.status)}</td>
                         <td class="py-3 px-2.5 text-slate-700">${sc.region}</td>
@@ -1041,7 +1015,7 @@ function renderM7SupervisorSimulator(container) {
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100 text-[11px]">
-                    ${pageRows.map(sc => `
+                    ${filteredSchools.map(sc => `
                       <tr onclick="m7HandleSelectSchool('${sc.code}')" class="hover:bg-blue-50/70 cursor-pointer transition">
                         <td class="py-3 px-2.5 font-semibold text-slate-700">${sc.cat}</td>
                         <td class="py-3 px-2.5">${statusPillBadge(sc.status)}</td>
@@ -1059,42 +1033,6 @@ function renderM7SupervisorSimulator(container) {
                   </tbody>
                 </table>
               `}
-            </div>
-
-            <!-- Barra inferior de paginación exacta (image_fcdca3.png & image_fcdcda.png) -->
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap text-[11px]">
-              <span class="w-24"></span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="m7IsolatedState.currentPage=Math.max(1,${curPage}-1); rerenderM7()" class="w-7 h-7 rounded-lg text-slate-400 hover:bg-slate-100 flex items-center justify-center cursor-pointer">‹</button>
-                ${Array.from({ length: totalPages }, (_, idxP) => idxP + 1).map(pNum => `
-                  <button type="button" onclick="m7IsolatedState.currentPage=${pNum}; rerenderM7()"
-                          class="w-7 h-7 rounded-lg font-bold flex items-center justify-center cursor-pointer ${pNum === curPage ? 'bg-slate-100 text-slate-900 border border-slate-200' : 'text-slate-500 hover:bg-slate-50'}">
-                    ${pNum}
-                  </button>
-                `).join('')}
-                <button type="button" onclick="m7IsolatedState.currentPage=Math.min(${totalPages},${curPage}+1); rerenderM7()" class="w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer">›</button>
-              </div>
-              <div class="flex items-center gap-2.5 relative">
-                <span class="text-slate-500 font-medium">${effectiveTotalCount} en total</span>
-                <div class="relative">
-                  <button type="button" onclick="event.stopPropagation(); m7IsolatedState.pageSizeMenuOpen=!m7IsolatedState.pageSizeMenuOpen; rerenderM7()"
-                          class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 cursor-pointer">
-                    <span>${pSize} por página</span>
-                    <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
-                  </button>
-                  ${st.pageSizeMenuOpen ? `
-                    <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute right-0 bottom-9 z-40 w-36 bg-white rounded-xl border border-slate-200 shadow-xl py-1 text-xs">
-                      ${[10, 20, 50].map(sz => `
-                        <button type="button" onclick="m7IsolatedState.pageSize=${sz}; m7IsolatedState.currentPage=1; m7IsolatedState.pageSizeMenuOpen=false; rerenderM7()"
-                                class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between cursor-pointer ${pSize===sz ? 'text-[#059669] font-bold' : 'text-slate-700 font-medium'}">
-                          <span>${sz} por página</span>
-                          ${pSize===sz ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
-                        </button>
-                      `).join('')}
-                    </div>
-                  ` : ''}
-                </div>
-              </div>
             </div>
           </div>
         </div>
