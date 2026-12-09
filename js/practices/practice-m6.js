@@ -378,7 +378,7 @@ function renderM6ClassFlowSimulator(container) {
           </div>
 
           ${!st.fullscreenOn && st.detailPanelOpen ? `
-            <div class="w-[240px] shrink-0 bg-white border-l border-slate-200 p-3 flex flex-col overflow-hidden">
+            <div class="w-[245px] shrink-0 bg-white border-l border-slate-200 p-3 flex flex-col overflow-hidden">
               <div class="space-y-2 shrink-0">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-extrabold text-slate-900">Detalle por estudiante <span class="text-[#10B981]">10</span></span>
@@ -393,6 +393,11 @@ function renderM6ClassFlowSimulator(container) {
                     <div class="text-[9.5px] font-bold text-slate-600 leading-tight">Respuestas correctas</div>
                     <div class="text-base font-extrabold text-slate-900 mt-0.5">83<span class="text-[10px] font-bold">%</span></div>
                   </div>
+                </div>
+                <div class="grid grid-cols-12 items-center px-1.5 pt-1 text-[9.5px] font-bold text-slate-500 border-t border-slate-100">
+                  <div class="col-span-6 pl-4">Nombre</div>
+                  <div class="col-span-3 text-center">Estado</div>
+                  <div class="col-span-3 text-right leading-tight">Tiempo de aprendizaje</div>
                 </div>
                 <div onclick="m6IsolatedState.selectedDetailStudentId=null; rerenderM6()"
                      class="px-2.5 py-1.5 rounded-xl border transition cursor-pointer flex items-center justify-between text-[11px] font-bold ${!st.selectedDetailStudentId ? 'bg-[#ECFDF5] border-[#A7F3D0] text-slate-900' : 'bg-slate-50 border-slate-200/70 text-slate-600'}">
@@ -413,7 +418,7 @@ function renderM6ClassFlowSimulator(container) {
                       <span class="truncate text-slate-800">${sr.name}</span>
                     </div>
                     <div class="col-span-3 text-center font-mono text-[9px] font-bold truncate ${sr.status.includes('×') ? 'text-rose-500' : 'text-[#2563EB]'}">${sr.status}</div>
-                    <div class="col-span-3 text-right font-mono text-[9px] ${sr.id === 'hernandez' ? 'font-extrabold text-slate-900' : 'text-slate-500'}">${sr.time}</div>
+                    <div class="col-span-3 text-right font-mono text-[9px] text-slate-500">${sr.time}</div>
                   </div>
                 `).join('')}
               </div>
@@ -427,10 +432,13 @@ function renderM6ClassFlowSimulator(container) {
       m3SimState.stuLoggedOut = false;
       m3SimState.stuAuthStep = 0;
       m3SimState.stuInListaAulas = false;
-      m3SimState.stuClassId = curClassId;
+      m3SimState.stuYear = '2026';
+      m3SimState.stuClassId = '6A-math';
       m3SimState.stuLessonNum = 1;
       m3SimState.stuView = 'aprender';
       m3SimState.stuSlideIdx = sIdx;
+      m3SimState.stuActiveAutoId = null;
+      m3SimState.stuActiveFalloId = null;
 
       viewportHTML = `
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5 bg-slate-200/80 p-2 flex-1 h-full overflow-hidden">
@@ -447,14 +455,14 @@ function renderM6ClassFlowSimulator(container) {
               <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
               <span class="text-emerald-200 font-mono">Carlos Hernández (CH)</span>
             </div>
-            ${renderDualPaneBrowserAddressBarHTML(`https://aidt.app/student/${curClassId}/learn`, true)}
+            ${renderDualPaneBrowserAddressBarHTML(`https://aidt.app/student/6A-math/learn`, true)}
             ${st.syncOn ? `
               <div class="py-1 px-3 bg-[#16A34A] text-white text-[10.5px] font-bold text-center flex items-center justify-center gap-1.5 shrink-0">
                 <i class="fa-solid fa-rotate text-[9px]"></i>
                 <span>Modo de clase sincronizada</span>
               </div>
             ` : ''}
-            <div class="flex-1 flex flex-col overflow-hidden" style="zoom: 0.80;">
+            <div class="flex-1 flex flex-col overflow-hidden">
               ${renderSharedStudentRightPaneHTML()}
             </div>
             ${st.lockOn ? `
@@ -574,7 +582,7 @@ function onM6SidebarNav(key) {
 
 function m6HandleOpenRollCallModal() {
   const st = ensureM6IsolatedState();
-  if (!isPracticeAt100('M6') && getM6ActiveStageIndex() !== 7) {
+  if (!isPracticeAt100('M6') && getM6ActiveStageIndex() < 7) {
     showSimMistakeToast(getM6WrongActionToast());
     return;
   }
@@ -586,7 +594,7 @@ function m6HandleOpenRollCallModal() {
 
 function m6HandleOpenModeClassModal() {
   const st = ensureM6IsolatedState();
-  if (!isPracticeAt100('M6') && getM6ActiveStageIndex() !== 11) {
+  if (!isPracticeAt100('M6') && getM6ActiveStageIndex() < 11) {
     showSimMistakeToast(getM6WrongActionToast());
     return;
   }
@@ -634,17 +642,27 @@ function m6HandleSelectSlide(slNum) {
   const st = ensureM6IsolatedState();
   const stg = getM6ActiveStageIndex();
   if (!isPracticeAt100('M6')) {
-    if (stg === 12 && st.syncOn && Number(slNum) === 2) {
+    if (stg === 12 && st.syncOn) {
+      st.selectedSlide = Number(slNum);
+      if (Number(slNum) === 2) {
+        clearSimMistakeToast();
+        st.slide2Synced = true;
+      } else {
+        showSimMistakeToast('Selecciona la Actividad 2 en el menú izquierdo.');
+      }
+      rerenderM6();
+      return;
+    }
+    if (stg > 12) {
       clearSimMistakeToast();
-      st.selectedSlide = 2;
-      st.slide2Synced = true;
+      st.selectedSlide = Number(slNum);
       rerenderM6();
       return;
     }
     showSimMistakeToast(getM6WrongActionToast());
     return;
   }
-  st.selectedSlide = slNum;
+  st.selectedSlide = Number(slNum);
   rerenderM6();
 }
 
@@ -710,7 +728,8 @@ function m6HandleSelectDetailStudent(stuId) {
 function m6HandleSwitchDocBrowserTab(tabKey) {
   const st = ensureM6IsolatedState();
   if (!isPracticeAt100('M6')) {
-    if (tabKey === 'portal' && getM6ActiveStageIndex() === 16) {
+    const stg = getM6ActiveStageIndex();
+    if (tabKey === 'portal' && stg >= 16) {
       clearSimMistakeToast();
       st.docBrowserTab = 'portal';
       st.inClassMode = false;
@@ -718,8 +737,16 @@ function m6HandleSwitchDocBrowserTab(tabKey) {
       m2SimState.activeNav = 'realtime';
       m2SimState.realtimeLessonNum = 1;
       m2SimState.realtimeSlideIdx = 1;
+      m2SimState.rtStage1Open = true;
       m2SimState.rtStage2Open = true;
       st.returnedToRealtimeTab = true;
+      rerenderM6();
+      return;
+    }
+    if (tabKey === 'modo_clase' && stg >= 11) {
+      clearSimMistakeToast();
+      st.docBrowserTab = 'modo_clase';
+      st.inClassMode = true;
       rerenderM6();
       return;
     }
@@ -798,10 +825,12 @@ window.__aidtModuleHooks['M6'] = {
       if (stg === 8 && nextActive) {
         clearSimMistakeToast();
         st.rollCallTurnedOn = true;
-        // 7 asistencia, 3 comprobar (Bonilla, Flores, Iraheta)
+        // 7 asistencia, 2 comprobar (Flores, Iraheta), 1 ausente (Bonilla)
         const recs = getM2AttendanceRecords(m2SimState.attendanceDate || '2026-11-29');
         recs.forEach(r => {
-          r.status = M6_COMPROBAR_IDS.includes(r.id) ? 'Comprobar' : 'Asistencia';
+          if (M6_COMPROBAR_IDS.includes(r.id)) r.status = 'Comprobar';
+          else if (r.id === 'bonilla') r.status = 'Ausente';
+          else r.status = 'Asistencia';
         });
         return true;
       }
