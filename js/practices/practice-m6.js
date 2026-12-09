@@ -23,7 +23,7 @@ window.__aidtPracticeConfigs.M6 = {
     { id: 14, role: 'docente', instruccion: 'Desactiva el bloqueo de pantalla y abre «Detalle por estudiante».', revisionDefault: 'Desactiva primero «Bloqueo de pantalla: OFF».', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.lockOffAndDetailOpen },
     { id: 15, role: 'docente', instruccion: 'En «Detalle por estudiante», haz clic sobre el nombre del estudiante con mayor «Tiempo de aprendizaje».', revisionDefault: 'Observa la columna «Tiempo de aprendizaje» y haz clic sobre el estudiante con mayor tiempo.', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.topTimeStudentClicked },
     { id: 16, role: 'docente', instruccion: 'Regresa a «Clase regular en tiempo real».', revisionDefault: 'Regresa a «Clase regular en tiempo real».', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.returnedToRealtimeTab },
-    { id: 17, role: 'docente', instruccion: 'Revisa «Resumen de aprendizaje» de la etapa comprensión y haz clic sobre el nombre del estudiante que respondió correctamente a todos los ejercicios.', revisionDefault: 'Abre «Resumen de aprendizaje» en el menú izquierdo de la clase y haz clic sobre el estudiante que respondió correctamente a todos los ejercicios.', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.camilaSelectedInResumen },
+    { id: 17, role: 'docente', instruccion: 'Revisa «Resumen de aprendizaje» de la etapa Repaso y anticipación y haz clic sobre el nombre de los estudiantes que respondieron correctamente a todos los ejercicios.', revisionDefault: 'Observa los resultados en la tabla: identifica quién respondió correctamente a todos los ejercicios.', isDone: () => m6IsolatedState.step >= 6 && m6IsolatedState.garciaSelectedInResumen && m6IsolatedState.alvaradoSelectedInResumen },
     { id: 18, role: 'cierre', instruccion: 'Haz clic en «Finalizar práctica».', revisionDefault: 'Haz clic en el botón «Finalizar práctica» para registrar tu avance.', isDone: () => isPracticeAt100('M6') }
   ]
 };
@@ -62,7 +62,8 @@ function createInitialM6IsolatedState() {
     lockOffAndDetailOpen: false,
     topTimeStudentClicked: false,
     returnedToRealtimeTab: false,
-    camilaSelectedInResumen: false
+    garciaSelectedInResumen: false,
+    alvaradoSelectedInResumen: false
   };
 }
 
@@ -77,7 +78,7 @@ function ensureM6IsolatedState() {
   return m6IsolatedState;
 }
 
-const M6_COMPROBAR_IDS = ['bonilla', 'flores', 'iraheta'];
+const M6_COMPROBAR_IDS = ['flores', 'iraheta'];
 
 function getM6ActiveStageIndex() {
   const st = ensureM6IsolatedState();
@@ -97,7 +98,7 @@ function getM6ActiveStageIndex() {
   if (!st.lockOffAndDetailOpen) return 14;
   if (!st.topTimeStudentClicked) return 15;
   if (!st.returnedToRealtimeTab) return 16;
-  if (!st.camilaSelectedInResumen) return 17;
+  if (!(st.garciaSelectedInResumen && st.alvaradoSelectedInResumen)) return 17;
   return 18;
 }
 
@@ -121,7 +122,7 @@ function getM6WrongActionToast() {
   if (stg === 14) return st.lockOn ? 'Desactiva primero «Bloqueo de pantalla: OFF».' : 'Haz clic en el botón «Detalle por estudiante» (6/10) en la esquina superior derecha.';
   if (stg === 15) return 'Observa la columna «Tiempo de aprendizaje» y haz clic sobre el estudiante con mayor tiempo.';
   if (stg === 16) return 'Regresa a «Clase regular en tiempo real».';
-  if (stg === 17) return 'Abre «Resumen de aprendizaje» en el menú izquierdo de la clase y haz clic sobre el estudiante que respondió correctamente a todos los ejercicios.';
+  if (stg === 17) return 'Observa los resultados en la tabla: identifica quién respondió correctamente a todos los ejercicios.';
   return 'Haz clic en el botón «Finalizar práctica» para registrar tu avance.';
 }
 
@@ -179,7 +180,7 @@ function renderM6ClassFlowSimulator(container) {
     st.lockOffAndDetailOpen,
     st.topTimeStudentClicked,
     st.returnedToRealtimeTab,
-    st.camilaSelectedInResumen
+    (st.garciaSelectedInResumen && st.alvaradoSelectedInResumen)
   ].filter(Boolean).length;
   const pct = isPracticeAt100('M6') ? 100 : Math.min(100, Math.round((completedCount / 17) * 100));
 
@@ -533,22 +534,33 @@ function onM6SidebarNav(key) {
   const st = ensureM6IsolatedState();
   if (!isPracticeAt100('M6')) {
     const stg = getM6ActiveStageIndex();
-    if (stg === 4 && key === 'lista_clases') {
+    if (key === 'lista_clases') {
       clearSimMistakeToast();
-      st.visitedListaClases = true;
+      if (stg === 4) st.visitedListaClases = true;
       st.activeNav = 'lista_clases';
       m2SimState.activeNav = 'lista_clases';
       rerenderM6();
       return;
     }
-    if (stg === 6 && key === 'realtime' && st.lesson1Public) {
+    if (key === 'hoy') {
       clearSimMistakeToast();
-      st.enteredLesson1Realtime = true;
-      st.activeNav = 'realtime';
-      m2SimState.activeNav = 'realtime';
-      m2SimState.realtimeLessonNum = 1;
-      m2SimState.realtimeSlideIdx = 1;
+      st.activeNav = 'hoy';
+      m2SimState.activeNav = 'hoy';
       rerenderM6();
+      return;
+    }
+    if (key === 'realtime') {
+      if (st.lesson1Public) {
+        clearSimMistakeToast();
+        if (stg === 6) st.enteredLesson1Realtime = true;
+        st.activeNav = 'realtime';
+        m2SimState.activeNav = 'realtime';
+        m2SimState.realtimeLessonNum = 1;
+        m2SimState.realtimeSlideIdx = 1;
+        rerenderM6();
+        return;
+      }
+      showSimMistakeToast('Cambia primero la visibilidad de la clase «(1) Comparemos la capacidad de recipientes» a «En público».');
       return;
     }
     showSimMistakeToast(getM6WrongActionToast());
@@ -851,16 +863,17 @@ window.__aidtModuleHooks['M6'] = {
         showSimMistakeToast(getM6WrongActionToast());
         return false;
       }
-      if (stageKey && stageKey !== 's2') {
-        showSimMistakeToast('Abre «Resumen de aprendizaje» de la etapa comprensión.');
+      if (stageKey && stageKey !== 's1') {
+        showSimMistakeToast('Abre «Resumen de aprendizaje» de la etapa Repaso y anticipación.');
         return false;
       }
-      if (stuId !== 'garcia') {
+      if (stuId !== 'garcia' && stuId !== 'alvarado') {
         showSimMistakeToast('Observa los resultados en la tabla: identifica quién respondió correctamente a todos los ejercicios.');
         return false;
       }
       clearSimMistakeToast();
-      st.camilaSelectedInResumen = true;
+      if (stuId === 'garcia') st.garciaSelectedInResumen = true;
+      if (stuId === 'alvarado') st.alvaradoSelectedInResumen = true;
       return true;
     }
     return true;
