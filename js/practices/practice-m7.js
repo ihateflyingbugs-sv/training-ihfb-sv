@@ -24,6 +24,14 @@ function createInitialM7IsolatedState() {
   return {
     step: 1,
     maxStepReached: 1,
+    sidebarCollapsed: false,
+    profileMenuOpen: false,
+    datePickerOpen: false,
+    selectedDay: 9,
+    catMenuOpen: false,
+    selectedCategory: 'Todas',
+    statusPillFilter: 'Todas',
+    cardListModal: null,
     navTab: 'diaria',
     diariaSubTab: 'escuelas',
     visitedAprendizajeTab: false,
@@ -96,6 +104,31 @@ function rerenderM7() {
   if (vp) renderM7SupervisorSimulator(vp);
 }
 
+const M7_SCHOOLS_CATALOG = [
+  { code: '10002', name: 'CEIP Miguel de Cervantes', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Madrid', cat: 'B1', status: 'En implementación', classes: 23, teachers: 30, students: 241, att: '84%', attFrac: '202/241', usage: '39%', usageFrac: '94/241', dev: '18%', devFrac: '43/241', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
+  { code: '10005', name: 'CEIP Federico García Lorca', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Granada', cat: 'C2', status: 'Automatizada', classes: 42, teachers: 54, students: 449, att: '85%', attFrac: '381/449', usage: '76%', usageFrac: '340/449', dev: '13%', devFrac: '57/449', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10009', name: 'IES Juan de la Cierva', since: '26.08.03 (4 m desde el inicio)', region: 'Murcia', cat: 'A1', status: 'Nueva', classes: 36, teachers: 51, students: 469, att: '82%', attFrac: '383/469', usage: '25%', usageFrac: '116/469', dev: '18%', devFrac: '84/469', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10011', name: 'CEIP Rosalía de Castro', since: '26.05.26 (6 m desde el inicio)', region: 'A Coruña', cat: 'A1', status: 'Nueva', classes: 64, teachers: 86, students: 633, att: '84%', attFrac: '532/633', usage: '25%', usageFrac: '160/633', dev: '20%', devFrac: '126/633', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10013', name: 'Colegio San José', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Valladolid', cat: 'C1', status: 'Nueva', classes: 73, teachers: 93, students: 654, att: '86%', attFrac: '563/654', usage: '25%', usageFrac: '163/654', dev: '19%', devFrac: '125/654', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
+  { code: '10018', name: 'IES Severo Ochoa', since: '26.05.04 (7 m desde el inicio)', region: 'Madrid', cat: 'A2', status: 'Automatizada', classes: 42, teachers: 57, students: 469, att: '85%', attFrac: '400/469', usage: '78%', usageFrac: '365/469', dev: '13%', devFrac: '62/469', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10021', name: 'CEIP Gloria Fuertes', since: '26.05.04 (6 m desde el inicio)', region: 'Zaragoza', cat: 'C2', status: 'Automatizada', classes: 42, teachers: 54, students: 405, att: '86%', attFrac: '347/405', usage: '75%', usageFrac: '303/405', dev: '15%', devFrac: '62/405', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10022', name: 'CEIP Antonio Machado', since: '26.04.15 (7 m desde el inicio)', region: 'Sevilla', cat: 'C1', status: 'Nueva', classes: 45, teachers: 58, students: 379, att: '84%', attFrac: '320/379', usage: '26%', usageFrac: '99/379', dev: '17%', devFrac: '65/379', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10025', name: 'IES Isaac Albéniz', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Málaga', cat: 'A1', status: 'Nueva', classes: 57, teachers: 74, students: 630, att: '84%', attFrac: '527/630', usage: '26%', usageFrac: '162/630', dev: '20%', devFrac: '124/630', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10029', name: 'CEIP Joan Miró', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Barcelona', cat: 'A2', status: 'Nueva', classes: 46, teachers: 59, students: 487, att: '85%', attFrac: '414/487', usage: '25%', usageFrac: '122/487', dev: '21%', devFrac: '100/487', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10039', name: 'CEIP Vicente Aleixandre', since: '26.04.15 (7 m desde el inicio)', region: 'Sevilla', cat: 'C1', status: 'Automatizada', classes: 19, teachers: 27, students: 258, att: '83%', attFrac: '213/258', usage: '74%', usageFrac: '192/258', dev: '14%', devFrac: '37/258', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10040', name: 'CEIP Santa Teresa', since: '26.08.03 (4 m desde el inicio)', region: 'Ávila', cat: 'B1', status: 'En implementación', classes: 42, teachers: 56, students: 411, att: '87%', attFrac: '356/411', usage: '70%', usageFrac: '286/411', dev: '17%', devFrac: '68/411', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10049', name: 'IES Jorge Juan', since: '26.05.26 (6 m desde el inicio)', region: 'Alicante', cat: 'B2', status: 'En implementación', classes: 21, teachers: 28, students: 213, att: '84%', attFrac: '179/213', usage: '52%', usageFrac: '111/213', dev: '16%', devFrac: '34/213', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10054', name: 'CEIP Benito Pérez Galdós', since: '26.05.26 (6 m desde el inicio)', region: 'Las Palmas', cat: 'C2', status: 'Automatizada', classes: 26, teachers: 34, students: 241, att: '84%', attFrac: '202/241', usage: '72%', usageFrac: '173/241', dev: '13%', devFrac: '31/241', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10056', name: 'Colegio La Salle', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Bizkaia', cat: 'B1', status: 'Automatizada', classes: 49, teachers: 65, students: 468, att: '84%', attFrac: '392/468', usage: '76%', usageFrac: '354/468', dev: '12%', devFrac: '58/468', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10062', name: 'IES Fray Luis de León', since: '26.04.15 (7 m desde el inicio)', region: 'Salamanca', cat: 'B2', status: 'Automatizada', classes: 20, teachers: 27, students: 224, att: '85%', attFrac: '190/224', usage: '73%', usageFrac: '163/224', dev: '14%', devFrac: '31/224', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10064', name: 'CEIP Concepción Arenal', since: '26.05.26 (6 m desde el inicio)', region: 'Pontevedra', cat: 'B2', status: 'Automatizada', classes: 23, teachers: 31, students: 268, att: '84%', attFrac: '225/268', usage: '74%', usageFrac: '198/268', dev: '13%', devFrac: '35/268', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10068', name: 'IES Gaspar Melchor de Jovellanos', since: '26.05.26 (6 m desde el inicio)', region: 'Asturias', cat: 'B1', status: 'En implementación', classes: 38, teachers: 51, students: 409, att: '81%', attFrac: '333/409', usage: '49%', usageFrac: '201/409', dev: '17%', devFrac: '69/409', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10080', name: 'CEIP Virgen del Rocío', since: '26.04.15 (7 m desde el inicio)', region: 'Huelva', cat: 'B1', status: 'Automatizada', classes: 41, teachers: 53, students: 420, att: '85%', attFrac: '357/420', usage: '75%', usageFrac: '315/420', dev: '14%', devFrac: '59/420', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10086', name: 'CEIP Pablo Picasso', since: '26.04.15 (7 m desde el inicio)', region: 'Málaga', cat: 'C2', status: 'Automatizada', classes: 70, teachers: 90, students: 680, att: '86%', attFrac: '585/680', usage: '77%', usageFrac: '524/680', dev: '12%', devFrac: '82/680', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
+  { code: '10089', name: 'IES Emilia Pardo Bazán', since: '26.08.03 (4 m desde el inicio)', region: 'A Coruña', cat: 'B1', status: 'En implementación', classes: 42, teachers: 50, students: 424, att: '86%', attFrac: '363/424', usage: '50%', usageFrac: '212/424', dev: '19%', devFrac: '79/424', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10102', name: 'CEIP Mariana Pineda', since: '26.04.15 (7 m desde el inicio)', region: 'Granada', cat: 'B2', status: 'En implementación', classes: 45, teachers: 60, students: 468, att: '84%', attFrac: '395/468', usage: '42%', usageFrac: '197/468', dev: '19%', devFrac: '87/468', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' }
+];
+
 function renderM7SupervisorSimulator(container) {
   const st = ensureM7IsolatedState();
   const mod = ALL_MODULES_MASTER.find(m => m.id === 'M7');
@@ -122,14 +155,6 @@ function renderM7SupervisorSimulator(container) {
     else if (st.selectedSchool === '10011') activeUrl = 'https://global-aidt-base.vercel.app/#/supervisor/s/10011';
     else activeUrl = 'https://global-aidt-base.vercel.app/#/supervisor';
   }
-
-  const schoolsList = [
-    { code: '10002', name: 'CEIP Miguel de Cervantes', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Madrid', cat: 'B1', status: 'En implementación', classes: 23, teachers: 30, students: 241, att: '84%', attFrac: '202/241', usage: '39%', usageFrac: '94/241', dev: '18%', devFrac: '43/241' },
-    { code: '10005', name: 'CEIP Federico García Lorca', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Granada', cat: 'C2', status: 'Automatizada', classes: 42, teachers: 54, students: 449, att: '85%', attFrac: '381/449', usage: '76%', usageFrac: '340/449', dev: '13%', devFrac: '57/449' },
-    { code: '10009', name: 'IES Juan de la Cierva', since: '26.08.03 (4 m desde el inicio)', region: 'Murcia', cat: 'A1', status: 'Nueva', classes: 36, teachers: 51, students: 469, att: '82%', attFrac: '383/469', usage: '25%', usageFrac: '116/469', dev: '18%', devFrac: '84/469' },
-    { code: '10011', name: 'CEIP Rosalía de Castro', since: '26.05.26 (6 m desde el inicio)', region: 'A Coruña', cat: 'A1', status: 'Nueva', classes: 64, teachers: 86, students: 633, att: '83%', attFrac: '526/633', usage: '23%', usageFrac: '148/633', dev: '19%', devFrac: '122/633' },
-    { code: '10013', name: 'Colegio San José', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Valladolid', cat: 'C1', status: 'Nueva', classes: 73, teachers: 93, students: 654, att: '86%', attFrac: '560/654', usage: '25%', usageFrac: '160/654', dev: '19%', devFrac: '126/654' }
-  ];
 
   let viewportHTML = '';
   if (st.step === 1) {
@@ -182,11 +207,15 @@ function renderM7SupervisorSimulator(container) {
       </div>
     `;
   } else {
-    const filteredSchools = schoolsList.filter(s =>
-      !st.searchQuery.trim()
-      || s.name.toLowerCase().includes(st.searchQuery.toLowerCase())
-      || s.code.includes(st.searchQuery.trim())
-    );
+    const filteredSchools = M7_SCHOOLS_CATALOG.filter(s => {
+      if (st.selectedCategory !== 'Todas' && !s.cat.startsWith(st.selectedCategory.replace('Categoría ', ''))) return false;
+      if (st.statusPillFilter !== 'Todas' && s.status !== st.statusPillFilter) return false;
+      if (st.searchQuery.trim()) {
+        const q = st.searchQuery.toLowerCase().trim();
+        if (!s.name.toLowerCase().includes(q) && !s.code.includes(q)) return false;
+      }
+      return true;
+    });
 
     const all10GroupStudents = [
       { id: 'hernandez', name: 'Hernández Aguilar, Carlos', fin: '47.2%', acc: '61.5%', x: 47.2, y: 38.5 },
@@ -652,7 +681,7 @@ function renderM7SupervisorSimulator(container) {
           <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
             <div class="font-extrabold text-slate-900">Implementación por escuela</div>
             <div class="divide-y divide-slate-100">
-              ${schoolsList.map(sc => `
+              ${M7_SCHOOLS_CATALOG.slice(0, 8).map(sc => `
                 <div class="py-2.5 flex items-center justify-between">
                   <div><span class="font-mono text-slate-400 mr-2">${sc.code}</span><strong class="text-slate-900">${sc.name}</strong></div>
                   <div class="font-mono text-slate-600">Clases: ${sc.classes} · Uso: ${sc.usage}</div>
@@ -663,72 +692,354 @@ function renderM7SupervisorSimulator(container) {
         </div>
       `;
     } else {
+      const statusPillBadge = (stName) => {
+        if (stName === 'Automatizada') {
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-sky-100/90 text-[#0284C7] text-[10px] font-bold">Automatizada <i class="fa-solid fa-caret-down text-[8px]"></i></span>`;
+        }
+        if (stName === 'Nueva') {
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-rose-100/90 text-[#E11D48] text-[10px] font-bold">Nueva <i class="fa-solid fa-caret-down text-[8px]"></i></span>`;
+        }
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-100/90 text-[#059669] text-[10px] font-bold">En implementación</span>`;
+      };
+
+      const calDaysGrid = [
+        [29, 30, 1, 2, 3, 4, 5],
+        [6, 7, 8, 9, 10, 11, 12],
+        [13, 14, 15, 16, 17, 18, 19],
+        [20, 21, 22, 23, 24, 25, 26],
+        [27, 28, 29, 30, 31, 1, 2],
+        [3, 4, 5, 6, 7, 8, 9]
+      ];
+
       rightBodyHTML = `
-        <div class="space-y-4 text-xs pb-10">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <div class="flex items-center gap-4 border-b border-slate-200 font-bold">
-              <button type="button" onclick="m7IsolatedState.diariaSubTab='escuelas'; rerenderM7()"
-                      class="pb-2 border-b-2 cursor-pointer ${st.diariaSubTab==='escuelas' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">Escuelas en operación</button>
-              <button type="button" onclick="m7HandleClickAprendizajeTab()"
-                      class="pb-2 border-b-2 cursor-pointer ${st.diariaSubTab==='aprendizaje' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">Estado de aprendizaje</button>
+        <div onclick="if(m7IsolatedState.datePickerOpen||m7IsolatedState.catMenuOpen||m7IsolatedState.profileMenuOpen){m7IsolatedState.datePickerOpen=false; m7IsolatedState.catMenuOpen=false; m7IsolatedState.profileMenuOpen=false; rerenderM7();}"
+             class="space-y-4 text-xs pb-10 relative">
+          <div class="flex items-center gap-3 relative">
+            <button type="button" onclick="event.stopPropagation(); m7IsolatedState.datePickerOpen=!m7IsolatedState.datePickerOpen; m7IsolatedState.catMenuOpen=false; rerenderM7()"
+                    class="text-base font-extrabold text-slate-900 hover:text-[#2563EB] cursor-pointer">
+              ${st.selectedDay || 9} dic 2026
+            </button>
+            <div class="flex items-center gap-1.5 text-slate-500">
+              <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedDay=Math.max(1,(m7IsolatedState.selectedDay||9)-1); rerenderM7()" class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
+              <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedDay=9; rerenderM7()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">Hoy</button>
+              <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedDay=Math.min(31,(m7IsolatedState.selectedDay||9)+1); rerenderM7()" class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-right text-[10px]"></i></button>
             </div>
-            <span class="font-mono text-slate-500">9 dic 2026</span>
-          </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="p-3.5 rounded-2xl bg-white border border-slate-200"><div class="text-slate-400 text-[10.5px]">Total de escuelas</div><div class="text-xl font-extrabold mt-0.5">42</div></div>
-            <div class="p-3.5 rounded-2xl bg-white border border-slate-200"><div class="text-slate-400 text-[10.5px]">Total de clases</div><div class="text-xl font-extrabold mt-0.5">1,608</div></div>
-            <div class="p-3.5 rounded-2xl bg-white border border-slate-200"><div class="text-slate-400 text-[10.5px]">Total de docentes</div><div class="text-xl font-extrabold mt-0.5">2,104 <span class="text-[10px] font-normal text-slate-400">2,707</span></div></div>
-            <div class="p-3.5 rounded-2xl bg-white border border-slate-200"><div class="text-slate-400 text-[10.5px]">Total de estudiantes</div><div class="text-xl font-extrabold mt-0.5">16,406 <span class="text-[10px] font-normal text-slate-400">41,985</span></div></div>
-          </div>
-
-          <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
-            <div class="flex items-center justify-between gap-3 flex-wrap">
-              <div class="font-extrabold text-slate-900">Detalle por escuela</div>
-              <input type="text" value="${st.searchQuery}" oninput="m7IsolatedState.searchQuery=this.value; rerenderM7()"
-                     placeholder="Buscar por código o nombre de esc..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-64">
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left">
-                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 text-[11px]">
-                  <tr>
-                    <th class="px-3 py-2">Estado</th>
-                    <th class="px-3 py-2">Región</th>
-                    <th class="px-3 py-2">Código</th>
-                    <th class="px-3 py-2">Escuela</th>
-                    <th class="px-3 py-2">Clases</th>
-                    <th class="px-3 py-2">Docentes</th>
-                    <th class="px-3 py-2">Estudiantes</th>
-                    <th class="px-3 py-2">Asistencia</th>
-                    <th class="px-3 py-2">Uso plataforma</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${filteredSchools.map(sc => `
-                    <tr onclick="m7HandleSelectSchool('${sc.code}')" class="hover:bg-blue-50/70 cursor-pointer transition">
-                      <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${sc.status==='Automatizada'?'bg-sky-50 text-sky-700':(sc.status==='Nueva'?'bg-rose-50 text-rose-600':'bg-emerald-50 text-emerald-700')}">${sc.status}</span></td>
-                      <td class="px-3 py-2.5 text-slate-600">${sc.region}</td>
-                      <td class="px-3 py-2.5 font-mono font-bold text-[#1A64FF]">${sc.code}</td>
-                      <td class="px-3 py-2.5">
-                        <div class="font-extrabold text-slate-900">${sc.name}</div>
-                        <div class="text-[10px] text-slate-400">${sc.since}</div>
-                      </td>
-                      <td class="px-3 py-2.5 font-mono">${sc.classes}</td>
-                      <td class="px-3 py-2.5 font-mono">${sc.teachers}</td>
-                      <td class="px-3 py-2.5 font-mono">${sc.students}</td>
-                      <td class="px-3 py-2.5 font-mono">${sc.att}</td>
-                      <td class="px-3 py-2.5 font-mono">${sc.usage}</td>
-                    </tr>
+            ${st.datePickerOpen ? `
+              <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-9 z-50 w-60 bg-white rounded-2xl border border-slate-200 shadow-2xl p-3.5 space-y-2.5 text-[11px]">
+                <div class="flex items-center justify-between font-bold text-slate-800">
+                  <span>diciembre de 2026 ▾</span>
+                  <div class="flex items-center gap-2 text-slate-500"><span>↑</span><span>↓</span></div>
+                </div>
+                <div class="grid grid-cols-7 text-center text-[9.5px] font-bold text-slate-400">
+                  <span>DO</span><span>LU</span><span>MA</span><span>MI</span><span>JU</span><span>VI</span><span>SA</span>
+                </div>
+                <div class="space-y-1">
+                  ${calDaysGrid.map((wk, wIdx) => `
+                    <div class="grid grid-cols-7 text-center gap-0.5">
+                      ${wk.map(d => {
+                        const isMuted = (wIdx === 0 && d > 20) || (wIdx >= 4 && d < 15);
+                        const isSel = !isMuted && d === (st.selectedDay || 9);
+                        return `
+                          <button type="button" onclick="m7IsolatedState.selectedDay=${d}; m7IsolatedState.datePickerOpen=false; rerenderM7()"
+                                  class="py-1 rounded-md cursor-pointer ${isSel ? 'bg-[#2563EB] text-white font-extrabold' : (isMuted ? 'text-slate-300' : 'text-slate-700 hover:bg-slate-100 font-medium')}">
+                            ${d}
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
                   `).join('')}
-                </tbody>
-              </table>
+                </div>
+                <div class="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[10.5px] font-semibold text-[#2563EB]">
+                  <button type="button" onclick="m7IsolatedState.selectedDay=9; m7IsolatedState.datePickerOpen=false; rerenderM7()" class="cursor-pointer hover:underline">Borrar</button>
+                  <button type="button" onclick="m7IsolatedState.selectedDay=9; m7IsolatedState.datePickerOpen=false; rerenderM7()" class="cursor-pointer hover:underline">Hoy</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="flex items-center gap-5 border-b border-slate-200 font-bold">
+            <button type="button" onclick="m7IsolatedState.diariaSubTab='escuelas'; rerenderM7()"
+                    class="pb-2.5 border-b-2 transition cursor-pointer ${st.diariaSubTab==='escuelas' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">
+              Escuelas en operación
+            </button>
+            <button type="button" onclick="m7HandleClickAprendizajeTab()"
+                    class="pb-2.5 border-b-2 transition cursor-pointer ${st.diariaSubTab==='aprendizaje' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">
+              Estado de aprendizaje
+            </button>
+          </div>
+
+          ${st.diariaSubTab === 'escuelas' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+              <div class="lg:col-span-3 p-4 rounded-2xl bg-white border border-slate-200/90 flex flex-col justify-between space-y-3">
+                <div>
+                  <div class="text-[11px] font-semibold text-slate-500">Total de escuelas</div>
+                  <div class="text-2xl font-extrabold text-slate-900 mt-0.5">42</div>
+                </div>
+                <div class="flex items-center justify-center py-1">
+                  <svg viewBox="0 0 120 120" class="w-28 h-28 -rotate-90">
+                    <circle cx="60" cy="60" r="42" fill="none" stroke="#FCA5A5" stroke-width="14" stroke-dasharray="119 264" stroke-dashoffset="0"></circle>
+                    <circle cx="60" cy="60" r="42" fill="none" stroke="#6EE7B7" stroke-width="14" stroke-dasharray="44 264" stroke-dashoffset="-119"></circle>
+                    <circle cx="60" cy="60" r="42" fill="none" stroke="#93C5FD" stroke-width="14" stroke-dasharray="101 264" stroke-dashoffset="-163"></circle>
+                  </svg>
+                </div>
+                <div class="space-y-1.5 text-[11px]">
+                  <div class="flex items-center justify-between text-slate-600">
+                    <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-xs border border-rose-400 bg-rose-100"></span>Escuelas nuevas</span>
+                    <strong class="text-slate-900">19</strong>
+                  </div>
+                  <div class="flex items-center justify-between text-slate-600">
+                    <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-xs border border-emerald-400 bg-emerald-100"></span>Escuelas en implementación</span>
+                    <strong class="text-slate-900">7</strong>
+                  </div>
+                  <div class="flex items-center justify-between text-slate-600">
+                    <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-xs border border-sky-400 bg-sky-100"></span>Escuelas automatizadas</span>
+                    <strong class="text-slate-900">16</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-9 flex flex-col justify-between gap-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200/90 flex items-start justify-between">
+                    <div>
+                      <div class="text-[11px] font-semibold text-slate-500">Total de clases</div>
+                      <div class="text-2xl font-extrabold text-slate-900 mt-1">1,608</div>
+                    </div>
+                    <span class="w-7 h-7 rounded-lg bg-sky-50 text-[#0284C7] flex items-center justify-center text-xs"><i class="fa-solid fa-chart-simple"></i></span>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200/90 flex items-start justify-between">
+                    <div>
+                      <div class="text-[11px] font-semibold text-slate-500">Total de docentes</div>
+                      <div class="text-2xl font-extrabold text-slate-900 mt-1">2,104 <span class="text-xs font-normal text-slate-400">2,707</span></div>
+                    </div>
+                    <span class="w-7 h-7 rounded-lg bg-sky-50 text-[#0284C7] flex items-center justify-center text-xs"><i class="fa-solid fa-chart-simple"></i></span>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200/90 flex items-start justify-between">
+                    <div>
+                      <div class="text-[11px] font-semibold text-slate-500">Total de estudiantes</div>
+                      <div class="text-2xl font-extrabold text-slate-900 mt-1">16,406 <span class="text-xs font-normal text-slate-400">41,985</span></div>
+                    </div>
+                    <span class="w-7 h-7 rounded-lg bg-sky-50 text-[#0284C7] flex items-center justify-center text-xs"><i class="fa-solid fa-chart-simple"></i></span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 flex-1">
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span class="font-bold text-slate-800">Uso de la plataforma <i class="fa-regular fa-circle-question text-slate-400 ml-1"></i></span>
+                      <button type="button" onclick="m7IsolatedState.cardListModal='uso'; rerenderM7()" class="text-[11px] font-semibold text-slate-500 hover:text-slate-900 cursor-pointer">Lista ›</button>
+                    </div>
+                    <div class="space-y-2.5 text-[11px]">
+                      ${[
+                        { name: 'CEIP Las Acacias', pct: '20%', frac: '45/229', w: '20%' },
+                        { name: 'Colegio Sagrado Corazón', pct: '22%', frac: '54/243', w: '22%' },
+                        { name: 'CEIP La Paz', pct: '22%', frac: '46/205', w: '22%' }
+                      ].map(bar => `
+                        <div class="space-y-1">
+                          <div class="font-semibold text-slate-800">${bar.name}</div>
+                          <div class="flex items-center gap-2">
+                            <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-[#38BDF8] rounded-full" style="width:${bar.w};"></div></div>
+                            <span class="font-mono font-bold text-slate-700">${bar.pct}</span>
+                            <span class="font-mono text-[10px] text-slate-400">${bar.frac}</span>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+
+                  <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span class="font-bold text-slate-800">Problemas de dispositivo <i class="fa-regular fa-circle-question text-slate-400 ml-1"></i></span>
+                      <button type="button" onclick="m7IsolatedState.cardListModal='dispositivo'; rerenderM7()" class="text-[11px] font-semibold text-slate-500 hover:text-slate-900 cursor-pointer">Lista ›</button>
+                    </div>
+                    <div class="space-y-2.5 text-[11px]">
+                      ${[
+                        { name: 'IES Alfonso X el Sabio', pct: '22%', frac: '47/214', w: '22%' },
+                        { name: 'Colegio Sagrado Corazón', pct: '22%', frac: '53/243', w: '22%' },
+                        { name: 'CEIP Lope de Vega', pct: '21%', frac: '93/446', w: '21%' }
+                      ].map(bar => `
+                        <div class="space-y-1">
+                          <div class="font-semibold text-slate-800">${bar.name}</div>
+                          <div class="flex items-center gap-2">
+                            <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-[#38BDF8] rounded-full" style="width:${bar.w};"></div></div>
+                            <span class="font-mono font-bold text-slate-700">${bar.pct}</span>
+                            <span class="font-mono text-[10px] text-slate-400">${bar.frac}</span>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+              <div class="p-4 rounded-2xl bg-white border border-slate-200/90">
+                <div class="text-[11px] font-semibold text-slate-500">Total de escuelas</div>
+                <div class="text-2xl font-extrabold text-slate-900 mt-1">42</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-white border border-slate-200/90 flex items-start justify-between">
+                <div>
+                  <div class="text-[11px] font-semibold text-slate-500">Total de clases</div>
+                  <div class="text-2xl font-extrabold text-slate-900 mt-1">1,608</div>
+                </div>
+                <span class="w-7 h-7 rounded-lg bg-sky-50 text-[#0284C7] flex items-center justify-center text-xs"><i class="fa-solid fa-chart-simple"></i></span>
+              </div>
+              <div class="p-4 rounded-2xl bg-white border border-slate-200/90 flex items-start justify-between">
+                <div>
+                  <div class="text-[11px] font-semibold text-slate-500">Total de docentes</div>
+                  <div class="text-2xl font-extrabold text-slate-900 mt-1">2,104 <span class="text-xs font-normal text-slate-400">2,707</span></div>
+                </div>
+                <span class="w-7 h-7 rounded-lg bg-sky-50 text-[#0284C7] flex items-center justify-center text-xs"><i class="fa-solid fa-chart-simple"></i></span>
+              </div>
+              <div class="p-4 rounded-2xl bg-white border border-slate-200/90 flex items-start justify-between">
+                <div>
+                  <div class="text-[11px] font-semibold text-slate-500">Total de estudiantes</div>
+                  <div class="text-2xl font-extrabold text-slate-900 mt-1">16,406 <span class="text-xs font-normal text-slate-400">41,985</span></div>
+                </div>
+                <span class="w-7 h-7 rounded-lg bg-sky-50 text-[#0284C7] flex items-center justify-center text-xs"><i class="fa-solid fa-chart-simple"></i></span>
+              </div>
+            </div>
+          `}
+
+          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-slate-900 text-sm">Detalle por escuela</span>
+              <span class="text-[11px] text-slate-400">Las estadísticas solo cuentan las clases regulares de cada escuela.</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <div class="flex items-center gap-2 flex-wrap relative">
+                <div class="relative">
+                  <button type="button" onclick="event.stopPropagation(); m7IsolatedState.catMenuOpen=!m7IsolatedState.catMenuOpen; m7IsolatedState.datePickerOpen=false; rerenderM7()"
+                          class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-2 cursor-pointer">
+                    <span>${st.selectedCategory}</span>
+                    <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
+                  </button>
+                  ${st.catMenuOpen ? `
+                    <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-9 z-40 w-40 bg-white rounded-xl border border-slate-200 shadow-xl py-1 text-xs">
+                      ${['Todas', 'Categoría A', 'Categoría B', 'Categoría C'].map(catOpt => `
+                        <button type="button" onclick="m7IsolatedState.selectedCategory='${catOpt}'; m7IsolatedState.catMenuOpen=false; rerenderM7()"
+                                class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between cursor-pointer ${st.selectedCategory===catOpt ? 'text-[#059669] font-bold' : 'text-slate-700 font-medium'}">
+                          <span>${catOpt}</span>
+                          ${st.selectedCategory===catOpt ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
+                        </button>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="inline-flex items-center p-1 rounded-xl bg-[#F8F9FA] border border-slate-200/80 gap-1">
+                  ${[
+                    { k: 'Todas', count: 42, badgeCls: 'bg-slate-200 text-slate-700' },
+                    { k: 'Nueva', count: 19, badgeCls: 'bg-rose-500 text-white' },
+                    { k: 'En implementación', count: 7, badgeCls: 'bg-emerald-500 text-white' },
+                    { k: 'Automatizada', count: 16, badgeCls: 'bg-[#0284C7] text-white' }
+                  ].map(pill => `
+                    <button type="button" onclick="m7IsolatedState.statusPillFilter='${pill.k}'; rerenderM7()"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${st.statusPillFilter===pill.k ? 'bg-white text-slate-900 shadow-2xs border border-slate-200/80' : 'text-slate-600 hover:text-slate-900'}">
+                      <span>${pill.k}</span>
+                      <span class="px-1.5 py-0.2 rounded-full text-[9.5px] font-extrabold ${pill.badgeCls}">${pill.count}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="relative w-64">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" value="${st.searchQuery}" oninput="m7IsolatedState.searchQuery=this.value; rerenderM7()"
+                       placeholder="Buscar por código o nombre de esc..."
+                       class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:border-[#2563EB]">
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              ${st.diariaSubTab === 'escuelas' ? `
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-[10.5px] font-semibold text-slate-500">
+                      <th class="py-2.5 px-2.5">Estado</th>
+                      <th class="py-2.5 px-2.5">Región</th>
+                      <th class="py-2.5 px-2.5">Código</th>
+                      <th class="py-2.5 px-2.5">Escuela</th>
+                      <th class="py-2.5 px-2.5 text-right">Clases</th>
+                      <th class="py-2.5 px-2.5 text-right">Docentes</th>
+                      <th class="py-2.5 px-2.5 text-right">Estudiantes</th>
+                      <th class="py-2.5 px-2.5 text-center">Asistencia de...</th>
+                      <th class="py-2.5 px-2.5 text-center">Uso de plataforma...</th>
+                      <th class="py-2.5 px-2.5 text-center">Problemas de dispositivo...</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-[11px]">
+                    ${filteredSchools.map(sc => `
+                      <tr onclick="m7HandleSelectSchool('${sc.code}')" class="hover:bg-blue-50/70 cursor-pointer transition">
+                        <td class="py-3 px-2.5">${statusPillBadge(sc.status)}</td>
+                        <td class="py-3 px-2.5 text-slate-700">${sc.region}</td>
+                        <td class="py-3 px-2.5 font-mono text-slate-800">${sc.code}</td>
+                        <td class="py-3 px-2.5">
+                          <div class="font-bold text-slate-900">${sc.name}</div>
+                          <div class="text-[10px] text-slate-400">${sc.since}</div>
+                        </td>
+                        <td class="py-3 px-2.5 text-right font-mono text-slate-800">${sc.classes}</td>
+                        <td class="py-3 px-2.5 text-right font-mono text-slate-800">${sc.teachers}</td>
+                        <td class="py-3 px-2.5 text-right font-mono text-slate-800">${sc.students}</td>
+                        <td class="py-3 px-2.5 text-center">
+                          <div class="font-bold text-slate-900">${sc.att}</div>
+                          <div class="text-[9.5px] text-slate-400 font-mono">${sc.attFrac}</div>
+                        </td>
+                        <td class="py-3 px-2.5 text-center">
+                          <div class="font-bold text-slate-900">${sc.usage}</div>
+                          <div class="text-[9.5px] text-slate-400 font-mono">${sc.usageFrac}</div>
+                        </td>
+                        <td class="py-3 px-2.5 text-center">
+                          <div class="font-bold text-slate-900">${sc.dev}</div>
+                          <div class="text-[9.5px] text-slate-400 font-mono">${sc.devFrac}</div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              ` : `
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-[10.5px] font-semibold text-slate-500">
+                      <th class="py-2.5 px-2.5">Categoría</th>
+                      <th class="py-2.5 px-2.5">Estado</th>
+                      <th class="py-2.5 px-2.5">Región</th>
+                      <th class="py-2.5 px-2.5">Código</th>
+                      <th class="py-2.5 px-2.5">Escuela</th>
+                      <th class="py-2.5 px-2.5 text-right">Clases</th>
+                      <th class="py-2.5 px-2.5">Calendario académico</th>
+                      <th class="py-2.5 px-2.5 text-right">Inicio de operación</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-[11px]">
+                    ${filteredSchools.map(sc => `
+                      <tr onclick="m7HandleSelectSchool('${sc.code}')" class="hover:bg-blue-50/70 cursor-pointer transition">
+                        <td class="py-3 px-2.5 font-semibold text-slate-700">${sc.cat}</td>
+                        <td class="py-3 px-2.5">${statusPillBadge(sc.status)}</td>
+                        <td class="py-3 px-2.5 text-slate-700">${sc.region}</td>
+                        <td class="py-3 px-2.5 font-mono text-slate-800">${sc.code}</td>
+                        <td class="py-3 px-2.5">
+                          <div class="font-bold text-slate-900">${sc.name}</div>
+                          <div class="text-[10px] text-slate-400">${sc.since}</div>
+                        </td>
+                        <td class="py-3 px-2.5 text-right font-mono text-slate-800">${sc.classes}</td>
+                        <td class="py-3 px-2.5 text-slate-700">${sc.cal}</td>
+                        <td class="py-3 px-2.5 text-right font-mono text-slate-700">${sc.startDate}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              `}
             </div>
           </div>
         </div>
       `;
     }
 
-    let breadcrumbHTML = `<span class="font-extrabold text-slate-900">${st.navTab === 'implementacion' ? 'Gestión de implementación' : 'Gestión diaria'}</span>`;
+    let breadcrumbHTML = `<span class="font-bold text-slate-900">${st.navTab === 'implementacion' ? 'Gestión de implementación' : 'Gestión diaria'}</span>`;
     if (st.selectedSchool === '10011') {
       breadcrumbHTML = `Gestión diaria / Gestión de clases / <strong class="text-slate-900">CEIP Rosalía de Castro</strong>`;
       if (st.selectedGroup === '3A') {
@@ -736,54 +1047,106 @@ function renderM7SupervisorSimulator(container) {
       }
     }
 
-    viewportHTML = `
-      <div class="flex flex-1 min-h-full bg-white">
-        <div class="w-56 bg-[#F8F9FA] border-r border-slate-200 p-3.5 space-y-2 shrink-0">
-          <div class="px-2 py-1 text-xs font-extrabold text-slate-900 flex items-center gap-2">
-            <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[9px]">SUP</span>
-            <span>supervisor</span>
+    const cardListModalHTML = st.cardListModal ? `
+      <div onclick="m7IsolatedState.cardListModal=null; rerenderM7()" class="absolute inset-0 bg-slate-950/45 z-50 flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-3 text-xs">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="font-extrabold text-slate-900">${st.cardListModal === 'uso' ? 'Uso de la plataforma — Ranking' : 'Problemas de dispositivo — Ranking'}</span>
+            <button type="button" onclick="m7IsolatedState.cardListModal=null; rerenderM7()" class="text-slate-400 hover:text-slate-800 cursor-pointer">×</button>
           </div>
-          ${st.selectedSchool ? `
-            <button type="button" onclick="clearSimMistakeToast(); m7IsolatedState.inGroupPanel=false; rerenderM7()"
-                    class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2 cursor-pointer ${!st.inGroupPanel ? 'bg-slate-200/80 text-slate-900' : 'text-slate-600 hover:bg-slate-200/40'}">
-              <i class="fa-solid fa-chalkboard-user text-[#1A64FF]"></i>
-              <span>Gestión de clases</span>
-            </button>
-            ${st.selectedGroup === '3A' ? `
-              <button type="button" onclick="m7HandleOpenGroupPanel()"
-                      class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2 cursor-pointer ${st.inGroupPanel ? 'bg-slate-200/80 text-slate-900' : 'text-slate-600 hover:bg-slate-200/40'}">
-                <i class="fa-solid fa-chart-column text-[#10B981]"></i>
-                <span>Panel</span>
-              </button>
-              <button type="button" onclick="clearSimMistakeToast()"
-                      class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2 text-slate-600 hover:bg-slate-200/40 cursor-pointer">
-                <i class="fa-solid fa-gear text-slate-400"></i>
-                <span>Configuración</span>
-              </button>
-            ` : ''}
-          ` : `
-            <button type="button" onclick="clearSimMistakeToast(); m7IsolatedState.navTab='diaria'; rerenderM7()"
-                    class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2 cursor-pointer ${st.navTab==='diaria' ? 'bg-slate-200/80 text-slate-900' : 'text-slate-600 hover:bg-slate-200/40'}">
-              <i class="fa-solid fa-graduation-cap text-[#1A64FF]"></i>
-              <span>Gestión diaria</span>
-            </button>
-            <button type="button" onclick="m7HandleOpenImplementacion()"
-                    class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2 cursor-pointer ${st.navTab==='implementacion' ? 'bg-slate-200/80 text-slate-900' : 'text-slate-600 hover:bg-slate-200/40'}">
-              <i class="fa-solid fa-chart-area text-[#10B981]"></i>
-              <span>Gestión de implementación</span>
-            </button>
-          `}
+          <div class="divide-y divide-slate-100">
+            ${M7_SCHOOLS_CATALOG.slice(0, 6).map((sc, i) => `
+              <div class="py-2 flex items-center justify-between">
+                <span><strong class="font-mono text-slate-400 mr-2">${i + 1}</strong>${sc.name}</span>
+                <span class="font-mono font-bold text-[#0284C7]">${st.cardListModal === 'uso' ? sc.usage : sc.dev}</span>
+              </div>
+            `).join('')}
+          </div>
         </div>
+      </div>
+    ` : '';
+
+    viewportHTML = `
+      <div class="flex flex-1 min-h-full bg-white relative">
+        ${st.sidebarCollapsed ? `
+          <div class="w-12 bg-white border-r border-slate-200/90 py-3 flex flex-col items-center gap-3 shrink-0">
+            <button type="button" onclick="m7IsolatedState.sidebarCollapsed=false; rerenderM7()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-angles-right text-xs"></i></button>
+          </div>
+        ` : `
+          <div class="w-56 bg-white border-r border-slate-200/90 p-3.5 space-y-3 shrink-0">
+            <div class="px-2 py-1 flex items-center justify-between">
+              <div class="flex items-center gap-2 font-extrabold text-slate-900 text-sm">
+                <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[9px] font-mono">SUP</span>
+                <span>supervisor</span>
+              </div>
+              <button type="button" onclick="m7IsolatedState.sidebarCollapsed=true; rerenderM7()" class="text-slate-400 hover:text-slate-700 text-xs cursor-pointer">×</button>
+            </div>
+            ${st.selectedSchool ? `
+              <div class="space-y-1">
+                <button type="button" onclick="clearSimMistakeToast(); m7IsolatedState.inGroupPanel=false; rerenderM7()"
+                        class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 cursor-pointer ${!st.inGroupPanel ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
+                  <i class="fa-solid fa-chalkboard-user text-slate-700"></i>
+                  <span>Gestión de clases</span>
+                </button>
+                ${st.selectedGroup === '3A' ? `
+                  <button type="button" onclick="m7HandleOpenGroupPanel()"
+                          class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 cursor-pointer ${st.inGroupPanel ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
+                    <i class="fa-solid fa-chart-column text-slate-700"></i>
+                    <span>Panel</span>
+                  </button>
+                  <button type="button" onclick="clearSimMistakeToast()"
+                          class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 text-slate-600 hover:bg-slate-50 cursor-pointer">
+                    <i class="fa-solid fa-gear text-slate-400"></i>
+                    <span>Configuración</span>
+                  </button>
+                ` : ''}
+              </div>
+            ` : `
+              <div class="space-y-1">
+                <button type="button" onclick="clearSimMistakeToast(); m7IsolatedState.navTab='diaria'; rerenderM7()"
+                        class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 cursor-pointer ${st.navTab==='diaria' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
+                  <i class="fa-solid fa-graduation-cap text-slate-700"></i>
+                  <span>Gestión diaria</span>
+                </button>
+                <button type="button" onclick="m7HandleOpenImplementacion()"
+                        class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center gap-2.5 cursor-pointer ${st.navTab==='implementacion' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'}">
+                  <i class="fa-solid fa-chart-area text-slate-500"></i>
+                  <span>Gestión de implementación</span>
+                </button>
+              </div>
+            `}
+          </div>
+        `}
 
         <div class="flex-1 flex flex-col bg-[#FBFBFD] overflow-hidden">
-          <div class="px-5 py-2.5 bg-white border-b border-slate-200/80 flex items-center justify-between text-xs shrink-0">
+          <div class="px-5 py-2.5 bg-white border-b border-slate-200/80 flex items-center justify-between text-xs shrink-0 relative">
             <div class="text-slate-500 truncate">${breadcrumbHTML}</div>
-            <span class="w-7 h-7 rounded-full bg-[#2563EB] text-white font-extrabold text-[10.5px] flex items-center justify-center shrink-0">AM</span>
+            <div class="relative">
+              <button type="button" onclick="event.stopPropagation(); m7IsolatedState.profileMenuOpen=!m7IsolatedState.profileMenuOpen; rerenderM7()"
+                      class="flex items-center gap-1 cursor-pointer">
+                <span class="w-7 h-7 rounded-full bg-[#0284C7] text-white font-extrabold text-[10.5px] flex items-center justify-center">AM</span>
+                <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
+              </button>
+              ${st.profileMenuOpen ? `
+                <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute right-0 top-9 z-50 w-48 bg-white rounded-xl border border-slate-200 shadow-xl py-2 text-xs">
+                  <div class="px-3.5 py-2 border-b border-slate-100">
+                    <div class="font-extrabold text-slate-900">Ana Martínez</div>
+                    <div class="text-[10.5px] text-slate-500">Administrador ·</div>
+                    <div class="text-[10.5px] text-slate-400">admin@demo.aidt</div>
+                  </div>
+                  <button type="button" onclick="m7IsolatedState.profileMenuOpen=false; m7IsolatedState.step=1; rerenderM7()"
+                          class="w-full px-3.5 py-2 text-left hover:bg-slate-50 font-semibold text-slate-700 cursor-pointer">
+                    Cerrar sesión
+                  </button>
+                </div>
+              ` : ''}
+            </div>
           </div>
           <div class="flex-1 p-5 sm:p-6 overflow-y-auto custom-scroll">
             ${rightBodyHTML}
           </div>
         </div>
+        ${cardListModalHTML}
       </div>
     `;
   }
