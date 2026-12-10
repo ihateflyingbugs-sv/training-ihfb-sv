@@ -74,11 +74,43 @@ html, body {
       visibility: visible !important;
       transform: translateX(0) !important;
     }
-    /* Hover flyout sub-tab for Modules list */
-    .modules-hover-wrap:hover .modules-flyout-menu {
-      opacity: 1 !important;
-      visibility: visible !important;
-      transform: translateX(0) !important;
+    /* Smooth floating upward-anchored flyout for Modules list on desktop + soft accordion on small screens */
+    .modules-flyout-menu {
+      transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                  visibility 240ms ease;
+    }
+    @media (min-width: 1024px) {
+      .modules-hover-wrap:hover .modules-flyout-menu,
+      .modules-hover-wrap:focus-within .modules-flyout-menu {
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: translate3d(0, 0, 0) scale(1) !important;
+      }
+    }
+    @media (max-width: 1023px) {
+      .modules-flyout-menu {
+        position: static !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        width: 100% !important;
+        margin-left: 0 !important;
+        margin-top: 0.375rem !important;
+        max-height: 0;
+        overflow: hidden;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        border-width: 0 !important;
+        transition: max-height 280ms cubic-bezier(0.16, 1, 0.3, 1), padding 220ms ease;
+      }
+      .modules-hover-wrap:hover .modules-flyout-menu,
+      .modules-hover-wrap:focus-within .modules-flyout-menu {
+        max-height: 45vh;
+        padding-top: 0.5rem !important;
+        padding-bottom: 0.5rem !important;
+        border-width: 1px !important;
+      }
     }
 
     @keyframes simErrorShake {
