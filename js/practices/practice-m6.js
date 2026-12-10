@@ -7,9 +7,9 @@ window.__aidtPracticeConfigs.M6 = {
   id: 'M6',
   title: 'Flujo de la clase',
   steps: [
-    { id: 1, role: 'docente', instruccion: 'Inicia sesión en la plataforma.', revisionDefault: 'Utiliza el método de inicio de sesión recomendado.', isDone: () => m6IsolatedState.step > 1 || m6IsolatedState.maxStepReached > 1 },
-    { id: 2, role: 'docente', instruccion: 'Elige la cuenta institucional.', revisionDefault: 'Selecciona tu cuenta institucional registrada para continuar.', isDone: () => m6IsolatedState.step > 2 || m6IsolatedState.maxStepReached > 2 },
-    { id: 3, role: 'docente', instruccion: 'Ingresa al aula «6A Clase de Matemática».', revisionDefault: 'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Matemática».', isDone: () => m6IsolatedState.step > 3 || m6IsolatedState.maxStepReached > 3 },
+    { id: 1, role: 'docente', instruccion: 'Inicia sesión en la plataforma.', revisionDefault: 'Utiliza el método de inicio de sesión recomendado.', isDone: () => m6IsolatedState.step > 1 },
+    { id: 2, role: 'docente', instruccion: 'Elige la cuenta institucional.', revisionDefault: 'Selecciona tu cuenta institucional registrada para continuar.', isDone: () => m6IsolatedState.step > 2 },
+    { id: 3, role: 'docente', instruccion: 'Ingresa al aula «6A Clase de Matemática».', revisionDefault: 'Asegúrate de tener seleccionado el año 2026 e ingresa únicamente al aula «6A Clase de Matemática».', isDone: () => m6IsolatedState.step > 3 },
     { id: 4, role: 'docente', instruccion: 'Dirígete a «Lista de clases regulares».', revisionDefault: 'Dirígete primero a la sección «Lista de clases regulares» en el menú lateral.', isDone: () => (m6IsolatedState.step >= 4 || m6IsolatedState.maxStepReached >= 4) && m6IsolatedState.visitedListaClases },
     { id: 5, role: 'docente', instruccion: 'Cambia la visibilidad de la clase «(1) Comparemos la capacidad de recipientes» a «En público».', revisionDefault: 'Cambia únicamente la visibilidad de la clase «(1) Comparemos la capacidad de recipientes» a «En público».', isDone: () => (m6IsolatedState.step >= 4 || m6IsolatedState.maxStepReached >= 4) && m6IsolatedState.lesson1Public },
     { id: 6, role: 'docente', instruccion: 'Dirígete a «Clase regular en tiempo real».', revisionDefault: 'Selecciona la clase «(1) Comparemos la capacidad de recipientes».', isDone: () => (m6IsolatedState.step >= 4 || m6IsolatedState.maxStepReached >= 4) && m6IsolatedState.enteredLesson1Realtime },
