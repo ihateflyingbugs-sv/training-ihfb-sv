@@ -1443,15 +1443,19 @@
 
     function renderProgressTable() {
       const roleMods = getRoleModulesList(currentUser.role);
+      const th = getRoleThresholds(currentUser.role);
       const reinfIds = new Set(getReinforcementModulesForUser().map(m => m.id));
       document.getElementById('progressTableBody').innerHTML = roleMods.map(mod => {
         const unlocked = isModuleUnlockedForRole(mod.id, roleMods);
         const p = ensureProgressEntry(mod.id);
         const inReinf = reinfIds.has(mod.id);
-        const modPct = (p.quizCompleted && !inReinf) ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
+        const isApproved = isModuleApprovedForRole(mod.id, currentUser.role);
+        const hasScore = p.score !== null && p.score !== undefined;
+        const modPct = isApproved ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
         let statusTag = '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 font-semibold text-xs">Pendiente</span>';
         if (inReinf) statusTag = `<button type="button" onclick="openReinforcementStudio('${mod.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-xs cursor-pointer transition">En Refuerzo →</button>`;
-        else if (p.quizCompleted) statusTag = '<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">Aprobado ✓</span>';
+        else if (isApproved) statusTag = '<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">Aprobado ✓</span>';
+        else if (hasScore && Number(p.score) < th.minModulePass) statusTag = `<span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">No Aprobado (< ${th.minModulePass}%)</span>`;
         else if (modPct > 0) statusTag = '<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs">En Curso</span>';
 
         return `
@@ -1485,8 +1489,8 @@
       document.getElementById('progresoBarraGeneral').style.width = `${pct}%`;
 
       const reinfMods = getReinforcementModulesForUser();
-      const reinfIds = new Set(reinfMods.map(m => m.id));
-      const completedCount = roleMods.filter(m => ensureProgressEntry(m.id).quizCompleted && !reinfIds.has(m.id)).length;
+      const th = getRoleThresholds(currentUser.role);
+      const completedCount = roleMods.filter(m => isModuleApprovedForRole(m.id, currentUser.role)).length;
       const ratioEl = document.getElementById('progCompletedRatioKpi');
       if (ratioEl) ratioEl.textContent = `${completedCount} / ${roleMods.length}`;
 
@@ -2029,11 +2033,12 @@
         if (isOk) correctCount++;
       });
 
+      const th = getRoleThresholds(currentUser.role);
       const recoveryPct = Math.round((correctCount / reinfQuizQuestionsCache.length) * 100);
-      const passedRecovery = recoveryPct >= 60;
+      const passedRecovery = recoveryPct >= th.minReinforcementPass;
 
       if (passedRecovery) {
-        const finalScore = Math.max(80, recoveryPct);
+        const finalScore = Math.max(th.minReinforcementPass, recoveryPct);
         reinfMods.forEach(m => {
           const p = ensureProgressEntry(m.id);
           p.score = finalScore;
@@ -2060,7 +2065,7 @@
         saveProgressMap();
         refreshAllWorkspaceUI();
         renderReinforcementStudioView();
-        showProAlert('Repaso Requerido Nuevamente', `Obtuviste ${recoveryPct}% (menor al 60%). Vuelve a repasar los videos, manuales y prácticas para presentar nuevamente el Quiz de Refuerzo.`, false);
+        showProAlert('Repaso Requerido Nuevamente', `Obtuviste ${recoveryPct}% (mínimo requerido: ${th.minReinforcementPass}%). Vuelve a repasar los videos, manuales y prácticas para presentar nuevamente el Quiz de Refuerzo.`, false);
       }
     }
 
