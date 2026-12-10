@@ -544,7 +544,7 @@ function renderM6ClassFlowSimulator(container) {
       onNavFn: 'onM6SidebarNav',
       onToggleCollapseJs: "m6IsolatedState.sidebarCollapsed=!m6IsolatedState.sidebarCollapsed; rerenderM6()",
       onBackToClassesJs: "m6IsolatedState.loggedOutMidSession=true; m6IsolatedState.step=3; rerenderM6()",
-      onLogoutJs: "m2SimState.profileMenuOpen=false; m6IsolatedState.loggedOutMidSession=true; m6IsolatedState.step=1; rerenderM6()",
+      onLogoutJs: "m2SimState.profileMenuOpen=false; m6IsolatedState.loggedOutMidSession=true; m6IsolatedState.step=1; clearSimMistakeToast(); rerenderM6()",
       topRightExtraHTML: curNav === 'realtime' ? `<button type="button" onclick="m6HandleOpenRollCallModal()" style="background:linear-gradient(90deg,#A855F7 0%,#3B82F6 100%);" class="px-3.5 py-1.5 rounded-full text-white text-xs font-bold shadow-2xs cursor-pointer">Pasar lista</button>` : '',
       bodyHTML,
       overlayHTML: confirmModalHTML
