@@ -1234,7 +1234,7 @@
       quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
 
       if (score < 60) {
-        p.quizCompleted = false;
+        p.quizCompleted = true;
         p.needsReinforcement = true;
         p.reinforcementCompleted = false;
       } else {
@@ -1829,18 +1829,18 @@
     }
 
     // =====================================================================================
-    // MÓDULO DE REFUERZO AUTOMÁTICO (< 60%) + QUIZ DE RECUPERACIÓN CONSOLIDADO
+    // MÓDULO DE REFUERZO AUTOMÁTICO (PROMEDIO GLOBAL < 60%) — INTERFAZ OPTIMIZADA EN 4 PASOS
     // =====================================================================================
     let activeReinforcementModId = null;
     let reinfVideoIdx = 0;
     let reinfManualIdx = 0;
-    let reinfQuizMode = false;
+    let reinfActiveStage = 1; // 1: Manuales y Videos | 2: Prácticas (Cuadrícula adaptativa) | 3: Quiz de Refuerzo | 4: Acreditación Final
     let reinfQuizQuestionsCache = [];
 
     function openReinforcementStudio(preferredModId) {
       const reinfMods = getReinforcementModulesForUser();
       if (!reinfMods.length) {
-        showProAlert('Sin módulos en refuerzo', 'Actualmente no tienes módulos pendientes con calificación menor al 60%.', true);
+        showProAlert('Sin módulos en refuerzo', 'Tu promedio general es igual o superior al 60%. No requieres módulo de refuerzo.', true);
         return;
       }
       if (preferredModId && reinfMods.some(m => m.id === preferredModId)) {
@@ -1854,7 +1854,7 @@
       }
       reinfVideoIdx = 0;
       reinfManualIdx = 0;
-      reinfQuizMode = false;
+      reinfActiveStage = 1;
       switchTab('refuerzo');
       renderReinforcementStudioView();
     }
@@ -1863,7 +1863,6 @@
       activeReinforcementModId = modId;
       reinfVideoIdx = 0;
       reinfManualIdx = 0;
-      reinfQuizMode = false;
       renderReinforcementStudioView();
     }
 
@@ -1876,13 +1875,51 @@
       renderReinforcementStudioView();
     }
 
+    function goToReinforcementPracticesGrid() {
+      const reinfMods = getReinforcementModulesForUser();
+      if (!reinfMods.length) return;
+      const allStudied = reinfMods.every(m => {
+        const p = ensureProgressEntry(m.id);
+        return p.reinfVideoSeen && p.reinfManualRead;
+      });
+      if (!allStudied) {
+        showProAlert('Completa los Manuales y Videos', 'Marca «Video visto» y «Manual leído» en cada módulo listado antes de avanzar a las prácticas de refuerzo.', false);
+        return;
+      }
+      reinfActiveStage = 2;
+      renderReinforcementStudioView();
+    }
+
+    function launchReinforcementPracticeForModule(modId) {
+      const p = ensureProgressEntry(modId);
+      p.reinfPracticeStarted = true;
+      saveProgressMap();
+      currentSelectedModuleId = modId;
+      openPracticeStudioModal(modId, true);
+    }
+
+    function markReinforcementPracticeVerified(modId) {
+      const p = ensureProgressEntry(modId);
+      p.reinfPracticeDone = true;
+      saveProgressMap();
+      renderReinforcementStudioView();
+    }
+
     function collectIncorrectQuestionsForReinforcement(reinfMods) {
       const collected = [];
       reinfMods.forEach(mod => {
         const p = ensureProgressEntry(mod.id);
         const qCfg = quizzesBank[mod.id] || { questions: [] };
         const allQs = qCfg.questions || [];
-        const attemptAnswers = (p.quizAttempt && Array.isArray(p.quizAttempt.answers)) ? p.quizAttempt.answers : [];
+        let attemptAnswers = (p.quizAttempt && Array.isArray(p.quizAttempt.answers)) ? p.quizAttempt.answers : [];
+        if (!attemptAnswers.length && currentUser && currentUser.email) {
+          try {
+            const savedAtt = JSON.parse(localStorage.getItem(`ihfb_quiz_attempts_v1_${currentUser.email.toLowerCase()}`) || '{}');
+            if (savedAtt[mod.id] && Array.isArray(savedAtt[mod.id].answers)) {
+              attemptAnswers = savedAtt[mod.id].answers;
+            }
+          } catch (e) {}
+        }
 
         if (attemptAnswers.length > 0) {
           attemptAnswers.forEach((ans, idx) => {
@@ -1911,16 +1948,16 @@
     function startRecoveryQuizInStudio() {
       const reinfMods = getReinforcementModulesForUser();
       if (!reinfMods.length) return;
-      const doneCount = reinfMods.filter(m => {
+      const allPracticesDone = reinfMods.every(m => {
         const p = ensureProgressEntry(m.id);
-        return p.reinfVideoSeen && p.reinfManualRead;
-      }).length;
-      if (doneCount < reinfMods.length) {
-        showProAlert('Completa el repaso primero', 'Marca «Video visto» y «Manual leído» en todos los módulos pendientes de refuerzo antes de iniciar el Quiz de Recuperación.', false);
+        return p.reinfPracticeDone || (isPracticeAt100(m.id) && p.reinfPracticeStarted);
+      });
+      if (!allPracticesDone) {
+        showProAlert('Completa las prácticas de refuerzo', 'Realiza y confirma todas las prácticas mostradas en la cuadrícula antes de presentar el Quiz de Refuerzo.', false);
         return;
       }
       reinfQuizQuestionsCache = collectIncorrectQuestionsForReinforcement(reinfMods);
-      reinfQuizMode = true;
+      reinfActiveStage = 3;
       renderReinforcementStudioView();
     }
 
@@ -1966,25 +2003,26 @@
           p.needsReinforcement = false;
           p.reinforcementCompleted = true;
         });
-        reinfQuizMode = false;
+        reinfActiveStage = 4;
         saveProgressMap();
         refreshAllWorkspaceUI();
-        syncToGoogleSheetsWebhook(currentUser, `Quiz de Recuperación Aprobado: ${finalScore}%`);
-        showProAlert('¡Quiz de Recuperación Aprobado!', `Obtuviste ${recoveryPct}% (${correctCount} de ${reinfQuizQuestionsCache.length} respuestas correctas). Tus módulos han sido nivelados y acreditados.`, true);
-        switchTab('progreso');
+        syncToGoogleSheetsWebhook(currentUser, `Quiz de Refuerzo Aprobado: ${finalScore}%`);
+        renderReinforcementStudioView();
       } else {
         reinfMods.forEach(m => {
           const p = ensureProgressEntry(m.id);
           p.reinfVideoSeen = false;
           p.reinfManualRead = false;
+          p.reinfPracticeStarted = false;
+          p.reinfPracticeDone = false;
           p.needsReinforcement = true;
           p.reinforcementCompleted = false;
         });
-        reinfQuizMode = false;
+        reinfActiveStage = 1;
         saveProgressMap();
         refreshAllWorkspaceUI();
         renderReinforcementStudioView();
-        showProAlert('Repaso Requerido Nuevamente', `Obtuviste ${recoveryPct}% (menor al 60%). Se han reactivado el video y el manual para que vuelvas a repasar antes de presentar el Quiz de Recuperación.`, false);
+        showProAlert('Repaso Requerido Nuevamente', `Obtuviste ${recoveryPct}% (menor al 60%). Vuelve a repasar los videos, manuales y prácticas para presentar nuevamente el Quiz de Refuerzo.`, false);
       }
     }
 
@@ -1992,6 +2030,28 @@
       const host = document.getElementById('reinforcementStudioContainer');
       if (!host) return;
       const reinfMods = getReinforcementModulesForUser();
+
+      if (reinfActiveStage === 4 && reinfMods.length === 0) {
+        host.innerHTML = `
+          <div class="pro-card p-8 sm:p-10 text-center space-y-5 bg-white border-emerald-200 shadow-lg">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-[#10B981] mx-auto flex items-center justify-center text-3xl border border-emerald-200">
+              <i class="fa-solid fa-award"></i>
+            </div>
+            <div class="space-y-1.5">
+              <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold uppercase tracking-wider">Acreditación Final Completada</span>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">¡Módulo de Refuerzo Aprobado!</h3>
+              <p class="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">Has superado el repaso, las prácticas y el Quiz de Refuerzo. Tu promedio ha sido nivelado y tu diploma oficial ya está disponible.</p>
+            </div>
+            <div class="pt-2">
+              <button type="button" onclick="reinfActiveStage=1; switchTab('progreso')" class="px-6 py-3 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs sm:text-sm font-extrabold shadow-md cursor-pointer">
+                Ver Progreso y Diploma Oficial →
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       if (!reinfMods.length) {
         host.innerHTML = `
           <div class="pro-card p-8 text-center space-y-3 bg-white">
@@ -1999,7 +2059,7 @@
               <i class="fa-solid fa-circle-check"></i>
             </div>
             <h3 class="text-base font-extrabold text-slate-900">¡Sin módulos pendientes de refuerzo!</h3>
-            <p class="text-xs text-slate-500 max-w-md mx-auto">No tienes evaluaciones por debajo del 60%. Puedes continuar con tu ruta principal de aprendizaje.</p>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">Tu promedio general es igual o superior al 60%. Puedes continuar con tu ruta principal de aprendizaje.</p>
             <button type="button" onclick="switchTab('modulos')" class="px-5 py-2.5 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs font-bold cursor-pointer">Ir a Módulos</button>
           </div>
         `;
@@ -2012,65 +2072,141 @@
       const curMod = reinfMods.find(m => m.id === activeReinforcementModId) || reinfMods[0];
       const curProg = ensureProgressEntry(curMod.id);
 
-      const completedReinfCount = reinfMods.filter(m => {
+      const studiedCount = reinfMods.filter(m => {
         const p = ensureProgressEntry(m.id);
         return p.reinfVideoSeen && p.reinfManualRead;
       }).length;
-      const reinfPct = Math.round((completedReinfCount / reinfMods.length) * 100);
-      const canStartRecoveryQuiz = completedReinfCount === reinfMods.length;
+      const practicesDoneCount = reinfMods.filter(m => {
+        const p = ensureProgressEntry(m.id);
+        return p.reinfPracticeDone || (isPracticeAt100(m.id) && p.reinfPracticeStarted);
+      }).length;
 
-      const topPanelHTML = `
-        <div class="pro-card p-4 sm:p-5 bg-white border-slate-200 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-          <div class="flex-1 min-w-0 space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-display text-[10px] font-extrabold uppercase tracking-wider">Módulo de Refuerzo (< 60%)</span>
-              <span class="text-[11px] font-semibold text-slate-500">${completedReinfCount} de ${reinfMods.length} repasados</span>
-            </div>
-            <div class="relative max-w-xl">
-              <select onchange="selectReinforcementModule(this.value)"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/70 hover:bg-white text-xs sm:text-sm font-extrabold text-slate-900 cursor-pointer focus:outline-none focus:border-[#1A64FF]">
-                ${reinfMods.map(m => {
-                  const mp = ensureProgressEntry(m.id);
-                  const doneBadge = (mp.reinfVideoSeen && mp.reinfManualRead) ? ' ✓ Repasado' : ' (Reprobado)';
-                  return `<option value="${m.id}" ${m.id === curMod.id ? 'selected' : ''}>Módulo de Refuerzo: ${m.code} • ${m.title}${doneBadge}</option>`;
-                }).join('')}
-              </select>
-            </div>
-          </div>
+      const s1Done = studiedCount === reinfMods.length;
+      const s2Done = s1Done && practicesDoneCount === reinfMods.length;
+      const s3Done = false;
+      const s4Done = false;
 
-          <div class="flex flex-wrap items-center gap-4 shrink-0">
-            <div class="min-w-[170px] space-y-1.5">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-slate-700">Progreso de Refuerzo</span>
-                <span class="font-mono font-extrabold text-[#1A64FF]">${reinfPct}%</span>
+      const stepperSteps = [
+        { num: 1, label: 'Manuales y Videos', sub: `${studiedCount}/${reinfMods.length} módulos`, done: s1Done, active: reinfActiveStage === 1, onClick: `reinfActiveStage=1; renderReinforcementStudioView()` },
+        { num: 2, label: 'Prácticas en Vivo', sub: `${practicesDoneCount}/${reinfMods.length} listas`, done: s2Done, active: reinfActiveStage === 2, onClick: `goToReinforcementPracticesGrid()` },
+        { num: 3, label: 'Quiz de Refuerzo', sub: 'Preguntas falladas', done: s3Done, active: reinfActiveStage === 3, onClick: `startRecoveryQuizInStudio()` },
+        { num: 4, label: 'Acreditación Final', sub: 'Diploma oficial', done: s4Done, active: reinfActiveStage === 4, onClick: `showProAlert('Completa el Quiz de Refuerzo', 'Aprueba primero el Quiz de Refuerzo para obtener la acreditación final.', false)` }
+      ];
+      const fillPct = reinfActiveStage === 4 ? 100 : (reinfActiveStage === 3 ? 67 : (reinfActiveStage === 2 ? 33 : 0));
+
+      const stepperBarHTML = `
+        <div class="pro-card p-4 sm:p-5 bg-white border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center text-sm shadow-xs"><i class="fa-solid fa-rotate-left"></i></span>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-[11px] font-extrabold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">PLAN DE REFUERZO</span>
+                  <span class="text-xs font-bold text-slate-500">${reinfMods.length} módulo(s) a nivelar</span>
+                </div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Ruta de Nivelación Personalizada</h3>
               </div>
-              <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
-                <div class="h-full bg-[#1A64FF] rounded-full transition-all duration-300" style="width:${reinfPct}%"></div>
-              </div>
             </div>
 
-            <button type="button" onclick="startRecoveryQuizInStudio()"
-                    class="px-5 py-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-2 transition shadow-md cursor-pointer ${canStartRecoveryQuiz ? 'bg-[#10B981] hover:bg-emerald-600 text-white ring-2 ring-emerald-300' : 'bg-emerald-600/80 hover:bg-emerald-600 text-white opacity-85'}">
-              <i class="fa-solid fa-file-circle-check"></i>
-              <span>Iniciar Quiz de Recuperación</span>
-            </button>
+            <div class="relative flex-1 max-w-2xl mx-auto w-full py-1">
+              <div class="absolute top-4 left-[12%] right-[12%] h-0.5 bg-slate-200 rounded-full">
+                <div class="h-full bg-[#10B981] rounded-full transition-all duration-500" style="width:${fillPct}%"></div>
+              </div>
+              <div class="relative z-10 grid grid-cols-4 gap-1 text-center">
+                ${stepperSteps.map(st => `
+                  <div onclick="${st.onClick}" class="cursor-pointer flex flex-col items-center">
+                    <div class="w-7 h-7 rounded-full mx-auto flex items-center justify-center text-[11px] font-extrabold transition ${st.done ? 'bg-[#10B981] text-white' : (st.active ? 'bg-[#0B0F17] text-white ring-3 ring-slate-300' : 'bg-white border-2 border-slate-300 text-slate-500')}">
+                      ${st.done ? '<i class="fa-solid fa-check"></i>' : st.num}
+                    </div>
+                    <div class="text-[10.5px] font-extrabold mt-1 ${st.active || st.done ? 'text-slate-900' : 'text-slate-500'} truncate max-w-full">${st.label}</div>
+                    <div class="text-[9.5px] font-semibold ${st.done ? 'text-[#10B981]' : 'text-slate-400'}">${st.sub}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
           </div>
         </div>
       `;
 
-      if (reinfQuizMode) {
+      // STAGE 2: ADAPTIVE GRID OF PRACTICES (NO PREVIOUS GRADE SHOWN!)
+      if (reinfActiveStage === 2) {
+        const gridColsClass = reinfMods.length === 1
+          ? 'grid-cols-1 max-w-xl mx-auto'
+          : (reinfMods.length === 2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3');
+
         host.innerHTML = `
-          ${topPanelHTML}
+          ${stepperBarHTML}
+          <div class="pro-card p-6 sm:p-7 bg-white border-slate-200 shadow-lg space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h4 class="text-base sm:text-lg font-extrabold text-slate-900">Prácticas Interactivas de Refuerzo</h4>
+                <p class="text-xs text-slate-500">Completa la práctica en vivo de cada módulo listado a continuación para habilitar el Quiz de Refuerzo.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="reinfActiveStage=1; renderReinforcementStudioView()"
+                        class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
+                  ← Manuales y Videos
+                </button>
+                <button type="button" onclick="startRecoveryQuizInStudio()"
+                        class="px-5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 transition shadow-sm cursor-pointer ${s2Done ? 'bg-[#10B981] hover:bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500'}">
+                  <span>Ir a Quiz de Refuerzo (Paso 3) →</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid ${gridColsClass} gap-4">
+              ${reinfMods.map(m => {
+                const mp = ensureProgressEntry(m.id);
+                const isDone = Boolean(mp.reinfPracticeDone || (isPracticeAt100(m.id) && mp.reinfPracticeStarted));
+                return `
+                  <div class="p-5 rounded-2xl border ${isDone ? 'border-emerald-300 bg-emerald-50/35' : 'border-slate-200 bg-slate-50/60'} flex flex-col justify-between gap-4 transition hover:shadow-md">
+                    <div class="space-y-2.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-1 rounded-lg bg-[#0B0F17] text-white font-mono text-xs font-extrabold">${m.code}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                          ${isDone ? 'Práctica Completada ✓' : 'Pendiente de práctica'}
+                        </span>
+                      </div>
+                      <h5 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${m.title}</h5>
+                      <p class="text-xs text-slate-600 line-clamp-2">${m.desc || 'Simulación operativa guiada.'}</p>
+                    </div>
+
+                    <div class="space-y-2 pt-2 border-t border-slate-200/80">
+                      <button type="button" onclick="launchReinforcementPracticeForModule('${m.id}')"
+                              class="w-full py-2.5 px-4 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs font-extrabold flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-play text-[10px]"></i>
+                        <span>${isDone ? 'Repetir Práctica en Vivo' : 'Iniciar Práctica en Vivo'}</span>
+                      </button>
+                      ${!isDone ? `
+                        <button type="button" onclick="markReinforcementPracticeVerified('${m.id}')"
+                                class="w-full py-1.5 px-3 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 text-[11px] font-semibold text-slate-600 hover:text-emerald-700 transition cursor-pointer">
+                          Confirmar práctica completada
+                        </button>
+                      ` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // STAGE 3: CONSOLIDATED RECOVERY QUIZ (ONLY FAILED QUESTIONS FROM < 60% MODULES)
+      if (reinfActiveStage === 3) {
+        host.innerHTML = `
+          ${stepperBarHTML}
           <div class="pro-card p-6 sm:p-8 bg-white border-slate-200 shadow-lg space-y-6">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <span class="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px] font-extrabold uppercase">Evaluación Consolidada de Recuperación</span>
-                <h3 class="text-lg font-extrabold text-slate-900 mt-1">Quiz de Recuperación (${reinfQuizQuestionsCache.length} preguntas falladas)</h3>
-                <p class="text-xs text-slate-500">Responde correctamente las preguntas en las que fallaste en los módulos con calificación menor al 60 %.</p>
+                <span class="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px] font-extrabold uppercase">Evaluación Consolidada de Refuerzo</span>
+                <h3 class="text-lg font-extrabold text-slate-900 mt-1">Quiz de Refuerzo (${reinfQuizQuestionsCache.length} preguntas)</h3>
+                <p class="text-xs text-slate-500">Responde correctamente las preguntas falladas de los módulos nivelados.</p>
               </div>
-              <button type="button" onclick="reinfQuizMode=false; renderReinforcementStudioView()"
+              <button type="button" onclick="reinfActiveStage=2; renderReinforcementStudioView()"
                       class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
-                ← Volver a Video y Manual
+                ← Volver a Prácticas
               </button>
             </div>
 
@@ -2150,7 +2286,7 @@
               <div class="flex justify-end pt-2">
                 <button type="submit" class="px-6 py-3 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-extrabold shadow-md flex items-center gap-2 cursor-pointer">
                   <i class="fa-solid fa-check-double"></i>
-                  <span>Enviar Quiz de Recuperación</span>
+                  <span>Enviar Quiz de Refuerzo</span>
                 </button>
               </div>
             </form>
@@ -2159,21 +2295,47 @@
         return;
       }
 
-      const cards = curMod.cards && curMod.cards.length ? curMod.cards : [{ title: curMod.title, videoUrl: '', manuals: [{ title: 'Manual Operativo', url: '' }], points: [] }];
-      const activeCard = cards[0];
-      const videos = getCardVideosList(activeCard);
+      // STAGE 1: CLEAN DUAL STUDIO (VIDEOS & MANUALS FILTERED ONLY FOR < 60% MODULES)
+      const preloadedAssets = getPreloadedReinforcementAssetsForModule(curMod);
+      const videos = preloadedAssets.videos;
       if (reinfVideoIdx >= videos.length) reinfVideoIdx = 0;
       const activeVid = videos[reinfVideoIdx] || { title: curMod.title, url: '' };
 
-      const manuals = getCardManualsList(activeCard);
+      const manuals = preloadedAssets.manuals;
       if (reinfManualIdx >= manuals.length) reinfManualIdx = 0;
       const activeMan = manuals[reinfManualIdx] || { title: 'Manual Operativo', url: '' };
+      const pdfEmbedUrl = formatManualPdfEmbedUrl(activeMan.url);
 
       const vSeen = Boolean(curProg.reinfVideoSeen);
       const mRead = Boolean(curProg.reinfManualRead);
 
       host.innerHTML = `
-        ${topPanelHTML}
+        ${stepperBarHTML}
+
+        <!-- Clean Pill Tabs ONLY for the failed (< 60%) modules -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-2">
+            ${reinfMods.map(m => {
+              const mp = ensureProgressEntry(m.id);
+              const done = mp.reinfVideoSeen && mp.reinfManualRead;
+              const isAct = m.id === curMod.id;
+              return `
+                <button type="button" onclick="selectReinforcementModule('${m.id}')"
+                        class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${isAct ? 'bg-[#0B0F17] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-400'}">
+                  <span class="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-mono ${done ? 'bg-[#10B981] text-white' : (isAct ? 'bg-[#1A64FF] text-white' : 'bg-slate-100 text-slate-600')}">
+                    ${done ? '✓' : m.code}
+                  </span>
+                  <span>${m.title}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <button type="button" onclick="goToReinforcementPracticesGrid()"
+                  class="px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition shadow-sm cursor-pointer ${s1Done ? 'bg-[#10B981] hover:bg-emerald-600 text-white' : 'bg-emerald-600/80 hover:bg-emerald-600 text-white'}">
+            <span>Ir a Práctica (Paso 2) →</span>
+          </button>
+        </div>
 
         <div class="pro-card overflow-hidden border-slate-200 shadow-lg bg-white">
           <div class="px-4 sm:px-5 py-3 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-3 flex-wrap">
@@ -2209,7 +2371,7 @@
                     <button type="button" onclick="reinfVideoIdx=${idx}; renderReinforcementStudioView()"
                             class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer ${idx === reinfVideoIdx ? 'bg-[#1A64FF] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
                       <i class="fa-solid fa-circle-play"></i>
-                      <span>Video ${idx + 1}: ${vd.title}</span>
+                      <span>${vd.title || `Video ${idx + 1}`}</span>
                     </button>
                   `).join('')}
                 </div>
@@ -2218,7 +2380,7 @@
                 <iframe class="w-full h-full" src="${formatVideoEmbedUrl(activeVid.url)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
               </div>
               <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-                <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Lección de Repaso</div>
+                <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Material Audiovisual</div>
                 <div class="text-xs font-extrabold text-slate-900">${activeVid.title}</div>
                 <p class="text-xs text-slate-600 leading-relaxed">${curMod.desc || ''}</p>
               </div>
@@ -2231,7 +2393,7 @@
                     <i class="fa-solid fa-file-pdf"></i>
                   </span>
                   <div class="min-w-0">
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Manual PDF Interactivo</div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Manual PDF</div>
                     <div class="text-xs font-extrabold text-slate-900 truncate">${activeMan.title}</div>
                   </div>
                 </div>
@@ -2239,28 +2401,31 @@
                   ${manuals.length > 1 ? manuals.map((mn, mIdx) => `
                     <button type="button" onclick="reinfManualIdx=${mIdx}; renderReinforcementStudioView()"
                             class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${mIdx === reinfManualIdx ? 'bg-[#0B0F17] text-white' : 'bg-white border border-slate-200 text-slate-700'}">
-                      Manual ${mIdx + 1}
+                      ${mn.title || `Manual ${mIdx + 1}`}
                     </button>
                   `).join('') : ''}
                   ${activeMan.url ? `
                     <a href="${activeMan.url}" target="_blank" rel="noopener noreferrer"
                        class="px-3 py-1.5 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[11px] font-bold flex items-center gap-1.5 transition">
-                      <i class="fa-solid fa-download text-[10px]"></i>
-                      <span>Abrir / Descargar</span>
+                      <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                      <span>Abrir PDF</span>
                     </a>
                   ` : ''}
                 </div>
               </div>
 
-              ${activeMan.url ? `
-                <div class="w-full h-[360px] rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-inner">
-                  <iframe class="w-full h-full" src="${formatManualEmbedUrl(activeMan.url)}" frameborder="0"></iframe>
+              ${pdfEmbedUrl ? `
+                <div class="relative w-full h-[400px] rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-inner">
+                  <div id="reinfPdfLoader" class="absolute inset-0 bg-slate-50 flex flex-col items-center justify-center gap-2 text-slate-500 z-10 pointer-events-none">
+                    <span class="w-7 h-7 rounded-full border-3 border-slate-200 border-t-[#1A64FF] animate-spin"></span>
+                    <span class="text-xs font-bold text-slate-700">Cargando manual...</span>
+                  </div>
+                  <iframe class="relative z-20 w-full h-full bg-transparent" src="${pdfEmbedUrl}" onload="const el=document.getElementById('reinfPdfLoader'); if(el) el.classList.add('hidden');" frameborder="0"></iframe>
                 </div>
               ` : `
                 <div class="flex-1 min-h-[280px] rounded-2xl border border-dashed border-slate-300 bg-white p-6 flex flex-col items-center justify-center text-center space-y-2">
-                  <i class="fa-solid fa-book-open text-2xl text-slate-300"></i>
-                  <div class="text-xs font-bold text-slate-700">${activeMan.title}</div>
-                  <p class="text-[11px] text-slate-500 max-w-xs">Revisa los puntos clave del módulo y marca la casilla «Manual leído» arriba a la derecha.</p>
+                  <i class="fa-solid fa-book-open text-2xl text-slate-400"></i>
+                  <div class="text-xs font-bold text-slate-700">Guía de Repaso — ${curMod.code}</div>
                 </div>
               `}
             </div>
