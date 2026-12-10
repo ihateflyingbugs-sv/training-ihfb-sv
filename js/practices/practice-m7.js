@@ -27,7 +27,8 @@ function createInitialM7IsolatedState() {
     sidebarCollapsed: false,
     profileMenuOpen: false,
     datePickerOpen: false,
-    selectedMonth: 12, // 6=jun, 7=jul, 8=ago, 9=sep, 10=oct, 11=nov, 12=dic
+    selectedYear: 2026,
+    selectedMonth: 12,
     selectedDay: 9,
     catMenuOpen: false,
     selectedCategory: 'Todas',
@@ -112,12 +113,18 @@ function getM7WrongActionToast() {
 function rerenderM7() {
   const vp = document.getElementById('practiceStudioViewport');
   if (!vp) return;
+  const prevMainScroll = (document.getElementById('m7MainScrollArea') || {}).scrollTop || 0;
   const activeEl = document.activeElement;
   const activeId = activeEl ? activeEl.id : null;
   const selStart = (activeEl && typeof activeEl.selectionStart === 'number') ? activeEl.selectionStart : null;
   const selEnd = (activeEl && typeof activeEl.selectionEnd === 'number') ? activeEl.selectionEnd : null;
 
   renderM7SupervisorSimulator(vp);
+
+  const nextMainScrollEl = document.getElementById('m7MainScrollArea');
+  if (nextMainScrollEl && prevMainScroll > 0) {
+    nextMainScrollEl.scrollTop = prevMainScroll;
+  }
 
   if (activeId) {
     const nextEl = document.getElementById(activeId);
@@ -310,57 +317,19 @@ function renderM7SupervisorSimulator(container) {
       'Utiliza el método de inicio de sesión recomendado.'
     );
   } else if (st.step === 2) {
-    viewportHTML = `
-      <div class="bg-[#F0F4F9] p-6 sm:p-10 flex-1 min-h-full flex items-center justify-center">
-        <div class="max-w-2xl w-full space-y-3">
-          <div class="bg-white rounded-[28px] border border-slate-200/90 shadow-sm p-8 sm:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-            <div class="md:col-span-5 space-y-3">
-              <div class="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
-                <span>Acceder con Google</span>
-              </div>
-              <h4 class="text-2xl font-normal text-slate-900">Elige una cuenta</h4>
-              <p class="text-xs text-slate-600">Ir a <span class="text-[#1A64FF] font-semibold">schoolpt.info</span></p>
-            </div>
-            <div class="md:col-span-7 divide-y divide-slate-200 border-y border-slate-200">
-              <button type="button" onclick="clearSimMistakeToast(); m7IsolatedState.step=Math.max(3, m7IsolatedState.maxStepReached||3); m7IsolatedState.maxStepReached=Math.max(m7IsolatedState.maxStepReached||3, 3); rerenderM7()"
-                      class="w-full py-3.5 px-2 hover:bg-blue-50/70 flex items-center gap-3 text-left transition cursor-pointer">
-                <span class="w-8 h-8 rounded-full bg-[#7E22CE] text-white font-bold text-xs flex items-center justify-center shrink-0">S</span>
-                <div class="min-w-0">
-                  <div class="text-xs font-semibold text-slate-900 truncate">Supervisor Oficial</div>
-                  <div class="text-[11px] text-slate-500 truncate">supervisor_oficial@gmail.com</div>
-                </div>
-              </button>
-              <button type="button" onclick="showSimMistakeToast('Selecciona tu cuenta institucional registrada para continuar.')"
-                      class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left transition cursor-pointer">
-                <span class="w-8 h-8 rounded-full bg-[#9333EA] text-white font-bold text-xs flex items-center justify-center shrink-0">C</span>
-                <div class="min-w-0">
-                  <div class="text-xs font-semibold text-slate-900 truncate">Cuenta personal 1</div>
-                  <div class="text-[11px] text-slate-500 truncate">personal_1@gmail.com</div>
-                </div>
-              </button>
-              <button type="button" onclick="showSimMistakeToast('Selecciona tu cuenta institucional registrada para continuar.')"
-                      class="w-full py-3.5 px-2 hover:bg-slate-50 flex items-center gap-3 text-left text-xs font-semibold text-slate-700 cursor-pointer">
-                <span class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0"><i class="fa-regular fa-circle-user"></i></span>
-                <span>Usar otra cuenta</span>
-              </button>
-            </div>
-          </div>
-          <div class="flex items-center justify-between text-[11px] text-slate-500 px-2">
-            <span>Español (Latinoamérica) ▾</span>
-            <div class="flex gap-4"><span>Ayuda</span><span>Privacidad</span><span>Condiciones</span></div>
-          </div>
-        </div>
-      </div>
-    `;
+    viewportHTML = renderSharedGoogleAccountChooser(
+      'm7IsolatedState.step=Math.max(3, m7IsolatedState.maxStepReached||3); m7IsolatedState.maxStepReached=Math.max(m7IsolatedState.maxStepReached||3, 3); clearSimMistakeToast(); rerenderM7()',
+      'Selecciona tu cuenta institucional registrada para continuar.'
+    );
   } else {
+    const curYear = st.selectedYear || 2026;
     const curMonth = st.selectedMonth || 12;
     const curDay = st.selectedDay || 9;
-    const snapKey = `${curMonth}-${curDay}`;
+    const snapKey = curYear === 2026 ? `${curMonth}-${curDay}` : '';
     const activeSnap = M7_DATE_SNAPSHOTS[snapKey] || null;
-    const monthShortNames = { 6: 'jun', 7: 'jul', 8: 'ago', 9: 'sep', 10: 'oct', 11: 'nov', 12: 'dic' };
-    const monthFullNames = { 6: 'junio de 2026', 7: 'julio de 2026', 8: 'agosto de 2026', 9: 'septiembre de 2026', 10: 'octubre de 2026', 11: 'noviembre de 2026', 12: 'diciembre de 2026' };
-    const dateDisplayLabel = `${curDay} ${monthShortNames[curMonth] || 'dic'} 2026`;
+    const monthShortNames = { 1: 'ene', 2: 'feb', 3: 'mar', 4: 'abr', 5: 'may', 6: 'jun', 7: 'jul', 8: 'ago', 9: 'sep', 10: 'oct', 11: 'nov', 12: 'dic' };
+    const monthNamesOnly = { 1: 'enero', 2: 'febrero', 3: 'marzo', 4: 'abril', 5: 'mayo', 6: 'junio', 7: 'julio', 8: 'agosto', 9: 'septiembre', 10: 'octubre', 11: 'noviembre', 12: 'diciembre' };
+    const dateDisplayLabel = `${curDay} ${monthShortNames[curMonth] || 'dic'} ${curYear}`;
 
     const resolvedSchools = M7_SCHOOLS_CATALOG.map(s => {
       const snapRow = (activeSnap && activeSnap.rows && activeSnap.rows[s.code]) ? activeSnap.rows[s.code] : {};
@@ -756,12 +725,77 @@ function renderM7SupervisorSimulator(container) {
         { id: '5A-L', grado: '5°', sec: 'A', asig: 'Lenguaje', turno: 'Mañana', name: '5A Clase de Lenguaje', meta: '5° / A / Lenguaje / Clase regular / Mañana / Vázquez Pérez, Julia', students: 32, att: '91%', attFrac: '29/32', usage: '41%', usageFrac: '13/32', dev: '16%', devFrac: '5/32', usoIcon: '×', attIcon: '×', activeStu: '41%', activeFrac: '13/32', completedActs: 52, avgAcc: '65%', avgTime: '28 min' },
         { id: '5A-M', grado: '5°', sec: 'A', asig: 'Matemática', turno: 'Mañana', name: '5A Clase de Matemática', meta: '5° / A / Matemática / Clase regular / Mañana / Fernández Rodríguez, Valeria', students: 32, att: '84%', attFrac: '27/32', usage: '31%', usageFrac: '10/32', dev: '19%', devFrac: '6/32', usoIcon: '○', attIcon: '×', activeStu: '31%', activeFrac: '10/32', completedActs: 30, avgAcc: '84%', avgTime: '20 min' }
       ] : [
-        { id: '1B', grado: '1°', sec: 'B', asig: 'Lenguaje', turno: 'Mañana', name: '1B Clase de Lenguaje', meta: '1° / B / Lenguaje / Clase regular / Mañana / Moreno Torres, Carmen', students: 18, att: '94%', attFrac: '17/18', usage: '22%', usageFrac: '4/18', dev: '33%', devFrac: '6/18', usoIcon: '○', attIcon: '○', activeStu: '22%', activeFrac: '4/18', completedActs: 34, avgAcc: '78%', avgTime: '26 min' },
-        { id: '1C', grado: '1°', sec: 'C', asig: 'Lenguaje', turno: 'Mañana', name: '1C Clase de Lenguaje', meta: '1° / C / Lenguaje / Clase regular / Mañana / Navarro Rodríguez, Valeria', students: 23, att: '65%', attFrac: '15/23', usage: '30%', usageFrac: '7/23', dev: '13%', devFrac: '3/23', usoIcon: '○', attIcon: '○', activeStu: '30%', activeFrac: '7/23', completedActs: 41, avgAcc: '72%', avgTime: '24 min' },
-        { id: '2A', grado: '2°', sec: 'A', asig: 'Lenguaje', turno: 'Tarde', name: '2A Clase de Lenguaje', meta: '2° / A / Lenguaje / Clase regular / Tarde / Sánchez González, Lucía', students: 22, att: '82%', attFrac: '18/22', usage: '27%', usageFrac: '6/22', dev: '18%', devFrac: '4/22', usoIcon: '×', attIcon: '○', activeStu: '27%', activeFrac: '6/22', completedActs: 52, avgAcc: '81%', avgTime: '29 min' },
+        // Página 1 (1–10)
+        { id: '1B-L', grado: '1°', sec: 'B', asig: 'Lenguaje', turno: 'Mañana', name: '1B Clase de Lenguaje', meta: '1° / B / Lenguaje / Clase regular / Mañana / Moreno Torres, Carmen', students: 18, att: '94%', attFrac: '17/18', usage: '22%', usageFrac: '4/18', dev: '33%', devFrac: '6/18', usoIcon: '○', attIcon: '○', activeStu: '22%', activeFrac: '4/18', completedActs: 34, avgAcc: '78%', avgTime: '26 min' },
+        { id: '1C-L', grado: '1°', sec: 'C', asig: 'Lenguaje', turno: 'Mañana', name: '1C Clase de Lenguaje', meta: '1° / C / Lenguaje / Clase regular / Mañana / Navarro Rodríguez, Valeria', students: 23, att: '65%', attFrac: '15/23', usage: '30%', usageFrac: '7/23', dev: '13%', devFrac: '3/23', usoIcon: '○', attIcon: '○', activeStu: '30%', activeFrac: '7/23', completedActs: 41, avgAcc: '72%', avgTime: '24 min' },
+        { id: '2A-L', grado: '2°', sec: 'A', asig: 'Lenguaje', turno: 'Tarde', name: '2A Clase de Lenguaje', meta: '2° / A / Lenguaje / Clase regular / Tarde / Sánchez González, Lucía', students: 22, att: '82%', attFrac: '18/22', usage: '27%', usageFrac: '6/22', dev: '18%', devFrac: '4/22', usoIcon: '×', attIcon: '○', activeStu: '27%', activeFrac: '6/22', completedActs: 52, avgAcc: '81%', avgTime: '29 min' },
         { id: '3A', grado: '3°', sec: 'A', asig: 'Lenguaje', turno: 'Mañana', name: '3A Clase de Lenguaje', meta: '3° / A / Lenguaje / Clase regular / Mañana / López Vázquez, Paula', students: 19, att: '89%', attFrac: '17/19', usage: '32%', usageFrac: '6/19', dev: '16%', devFrac: '3/19', usoIcon: '×', attIcon: '×', activeStu: '32%', activeFrac: '6/19', completedActs: 68, avgAcc: '77%', avgTime: '32 min' },
         { id: '3A-M', grado: '3°', sec: 'A', asig: 'Matemática', turno: 'Mañana', name: '3A Clase de Matemática', meta: '3° / A / Matemática / Clase regular / Mañana / Gómez Díaz, Álvaro', students: 31, att: '87%', attFrac: '27/31', usage: '3.2%', usageFrac: '1/31', dev: '32%', devFrac: '10/31', usoIcon: '○', attIcon: '○', activeStu: '32%', activeFrac: '10/31', completedActs: 59, avgAcc: '83%', avgTime: '27 min' },
-        { id: '4A', grado: '4°', sec: 'A', asig: 'Lenguaje', turno: 'Tarde', name: '4A Clase de Lenguaje', meta: '4° / A / Lenguaje / Clase regular / Tarde / Muñoz Jiménez, Mario', students: 33, att: '82%', attFrac: '27/33', usage: '12%', usageFrac: '4/33', dev: '21%', devFrac: '7/33', usoIcon: '○', attIcon: '○', activeStu: '24%', activeFrac: '8/33', completedActs: 45, avgAcc: '75%', avgTime: '22 min' }
+        { id: '4A-L', grado: '4°', sec: 'A', asig: 'Lenguaje', turno: 'Tarde', name: '4A Clase de Lenguaje', meta: '4° / A / Lenguaje / Clase regular / Tarde / Muñoz Jiménez, Mario', students: 33, att: '82%', attFrac: '27/33', usage: '12%', usageFrac: '4/33', dev: '21%', devFrac: '7/33', usoIcon: '○', attIcon: '○', activeStu: '24%', activeFrac: '8/33', completedActs: 45, avgAcc: '75%', avgTime: '22 min' },
+        { id: '1A-C', grado: '1°', sec: 'A', asig: 'Ciencias', turno: 'Mañana', name: '1A Clase de Ciencias', meta: '1° / A / Ciencias / Clase regular / Mañana / Ortega Ruiz, Elena', students: 22, att: '86%', attFrac: '19/22', usage: '23%', usageFrac: '5/22', dev: '32%', devFrac: '7/22', usoIcon: '×', attIcon: '○', activeStu: '23%', activeFrac: '5/22', completedActs: 38, avgAcc: '79%', avgTime: '25 min' },
+        { id: '1A-M', grado: '1°', sec: 'A', asig: 'Matemática', turno: 'Mañana', name: '1A Clase de Matemática', meta: '1° / A / Matemática / Clase regular / Mañana / Castro Méndez, Javier', students: 19, att: '84%', attFrac: '16/19', usage: '16%', usageFrac: '3/19', dev: '26%', devFrac: '5/19', usoIcon: '×', attIcon: '×', activeStu: '16%', activeFrac: '3/19', completedActs: 31, avgAcc: '74%', avgTime: '21 min' },
+        { id: '2B-L', grado: '2°', sec: 'B', asig: 'Lenguaje', turno: 'Mañana', name: '2B Clase de Lenguaje', meta: '2° / B / Lenguaje / Clase regular / Mañana / Ramos Delgado, Sofía', students: 28, att: '89%', attFrac: '25/28', usage: '25%', usageFrac: '7/28', dev: '11%', devFrac: '3/28', usoIcon: '○', attIcon: '×', activeStu: '25%', activeFrac: '7/28', completedActs: 47, avgAcc: '82%', avgTime: '28 min' },
+        { id: '2C-M', grado: '2°', sec: 'C', asig: 'Matemática', turno: 'Tarde', name: '2C Clase de Matemática', meta: '2° / C / Matemática / Clase regular / Tarde / Molina Pérez, Carlos', students: 25, att: '72%', attFrac: '18/25', usage: '36%', usageFrac: '9/25', dev: '8.0%', devFrac: '2/25', usoIcon: '×', attIcon: '○', activeStu: '36%', activeFrac: '9/25', completedActs: 54, avgAcc: '80%', avgTime: '30 min' },
+        // Página 2 (11–20)
+        { id: '4A-L2', grado: '4°', sec: 'A', asig: 'Lenguaje', turno: 'Tarde', name: '4A Clase de Lenguaje', meta: '4° / A / Lenguaje / Clase regular / Tarde / Muñoz Jiménez, Mario', students: 33, att: '100%', attFrac: '33/33', usage: '18%', usageFrac: '6/33', dev: '9.1%', devFrac: '3/33', usoIcon: '×', attIcon: '×', activeStu: '18%', activeFrac: '6/33', completedActs: 49, avgAcc: '81%', avgTime: '25 min' },
+        { id: '4B-C', grado: '4°', sec: 'B', asig: 'Ciencias', turno: 'Mañana', name: '4B Clase de Ciencias', meta: '4° / B / Ciencias / Clase regular / Mañana / López Ruiz, Irene', students: 32, att: '78%', attFrac: '25/32', usage: '16%', usageFrac: '5/32', dev: '28%', devFrac: '9/32', usoIcon: '○', attIcon: '○', activeStu: '16%', activeFrac: '5/32', completedActs: 42, avgAcc: '76%', avgTime: '23 min' },
+        { id: '4B-L', grado: '4°', sec: 'B', asig: 'Lenguaje', turno: 'Tarde', name: '4B Clase de Lenguaje', meta: '4° / B / Lenguaje / Clase regular / Tarde / Álvarez Navarro, Martina', students: 20, att: '95%', attFrac: '19/20', usage: '35%', usageFrac: '7/20', dev: '10%', devFrac: '2/20', usoIcon: '○', attIcon: '○', activeStu: '35%', activeFrac: '7/20', completedActs: 61, avgAcc: '85%', avgTime: '31 min' },
+        { id: '4C-C', grado: '4°', sec: 'C', asig: 'Ciencias', turno: 'Tarde', name: '4C Clase de Ciencias', meta: '4° / C / Ciencias / Clase regular / Tarde / Domínguez Ramos, Sergio', students: 21, att: '76%', attFrac: '16/21', usage: '14%', usageFrac: '3/21', dev: '9.5%', devFrac: '2/21', usoIcon: '×', attIcon: '○', activeStu: '14%', activeFrac: '3/21', completedActs: 37, avgAcc: '73%', avgTime: '20 min' },
+        { id: '4C-E', grado: '4°', sec: 'C', asig: 'Estudios Sociales', turno: 'Tarde', name: '4C Clase de Estudios Sociales', meta: '4° / C / Estudios Sociales / Clase regular / Tarde / Romero López, Manuel', students: 33, att: '91%', attFrac: '30/33', usage: '27%', usageFrac: '9/33', dev: '12%', devFrac: '4/33', usoIcon: '○', attIcon: '○', activeStu: '27%', activeFrac: '9/33', completedActs: 55, avgAcc: '82%', avgTime: '28 min' },
+        { id: '4C-L', grado: '4°', sec: 'C', asig: 'Lenguaje', turno: 'Tarde', name: '4C Clase de Lenguaje', meta: '4° / C / Lenguaje / Clase regular / Tarde / Ruiz Ramos, Sara', students: 23, att: '91%', attFrac: '21/23', usage: '43%', usageFrac: '10/23', dev: '0%', devFrac: '0/23', usoIcon: '○', attIcon: '○', activeStu: '43%', activeFrac: '10/23', completedActs: 72, avgAcc: '88%', avgTime: '34 min' },
+        { id: '4C-M', grado: '4°', sec: 'C', asig: 'Matemática', turno: 'Mañana', name: '4C Clase de Matemática', meta: '4° / C / Matemática / Clase regular / Mañana / Jiménez Ramos, Lucía', students: 26, att: '96%', attFrac: '25/26', usage: '35%', usageFrac: '9/26', dev: '35%', devFrac: '9/26', usoIcon: '○', attIcon: '×', activeStu: '35%', activeFrac: '9/26', completedActs: 63, avgAcc: '84%', avgTime: '29 min' },
+        { id: '5A-C', grado: '5°', sec: 'A', asig: 'Ciencias', turno: 'Tarde', name: '5A Clase de Ciencias', meta: '5° / A / Ciencias / Clase regular / Tarde / Jiménez Ramos, Manuel', students: 20, att: '60%', attFrac: '12/20', usage: '25%', usageFrac: '5/20', dev: '30%', devFrac: '6/20', usoIcon: '○', attIcon: '○', activeStu: '25%', activeFrac: '5/20', completedActs: 40, avgAcc: '71%', avgTime: '22 min' },
+        { id: '5A-E', grado: '5°', sec: 'A', asig: 'Estudios Sociales', turno: 'Mañana', name: '5A Clase de Estudios Sociales', meta: '5° / A / Estudios Sociales / Clase regular / Mañana / Torres Domínguez, Pablo', students: 27, att: '85%', attFrac: '23/27', usage: '48%', usageFrac: '13/27', dev: '30%', devFrac: '8/27', usoIcon: '○', attIcon: '○', activeStu: '48%', activeFrac: '13/27', completedActs: 76, avgAcc: '86%', avgTime: '35 min' },
+        { id: '5A-L', grado: '5°', sec: 'A', asig: 'Lenguaje', turno: 'Mañana', name: '5A Clase de Lenguaje', meta: '5° / A / Lenguaje / Clase regular / Mañana / Martínez González, Paula', students: 33, att: '79%', attFrac: '26/33', usage: '30%', usageFrac: '10/33', dev: '45%', devFrac: '15/33', usoIcon: '×', attIcon: '○', activeStu: '30%', activeFrac: '10/33', completedActs: 58, avgAcc: '79%', avgTime: '27 min' },
+        // Página 3 (21–30)
+        { id: '5A-M', grado: '5°', sec: 'A', asig: 'Matemática', turno: 'Mañana', name: '5A Clase de Matemática', meta: '5° / A / Matemática / Clase regular / Mañana / Martín Gil, Marta', students: 31, att: '90%', attFrac: '28/31', usage: '39%', usageFrac: '12/31', dev: '32%', devFrac: '10/31', usoIcon: '○', attIcon: '○', activeStu: '39%', activeFrac: '12/31', completedActs: 67, avgAcc: '83%', avgTime: '30 min' },
+        { id: '5B-C', grado: '5°', sec: 'B', asig: 'Ciencias', turno: 'Tarde', name: '5B Clase de Ciencias', meta: '5° / B / Ciencias / Clase regular / Tarde / Gómez Ramos, Julia', students: 30, att: '97%', attFrac: '29/30', usage: '30%', usageFrac: '9/30', dev: '17%', devFrac: '5/30', usoIcon: '×', attIcon: '○', activeStu: '30%', activeFrac: '9/30', completedActs: 56, avgAcc: '81%', avgTime: '26 min' },
+        { id: '5B-E', grado: '5°', sec: 'B', asig: 'Estudios Sociales', turno: 'Mañana', name: '5B Clase de Estudios Sociales', meta: '5° / B / Estudios Sociales / Clase regular / Mañana / Vázquez Moreno, Sara', students: 20, att: '80%', attFrac: '16/20', usage: '30%', usageFrac: '6/20', dev: '10%', devFrac: '2/20', usoIcon: '×', attIcon: '○', activeStu: '30%', activeFrac: '6/20', completedActs: 51, avgAcc: '78%', avgTime: '24 min' },
+        { id: '5B-M', grado: '5°', sec: 'B', asig: 'Matemática', turno: 'Mañana', name: '5B Clase de Matemática', meta: '5° / B / Matemática / Clase regular / Mañana / Jiménez González, Hugo', students: 23, att: '65%', attFrac: '15/23', usage: '8.7%', usageFrac: '2/23', dev: '8.7%', devFrac: '2/23', usoIcon: '×', attIcon: '×', activeStu: '8.7%', activeFrac: '2/23', completedActs: 28, avgAcc: '69%', avgTime: '18 min' },
+        { id: '5C-C', grado: '5°', sec: 'C', asig: 'Ciencias', turno: 'Tarde', name: '5C Clase de Ciencias', meta: '5° / C / Ciencias / Clase regular / Tarde / Díaz Vázquez, Valeria', students: 26, att: '100%', attFrac: '26/26', usage: '27%', usageFrac: '7/26', dev: '42%', devFrac: '11/26', usoIcon: '○', attIcon: '○', activeStu: '27%', activeFrac: '7/26', completedActs: 53, avgAcc: '80%', avgTime: '25 min' },
+        { id: '5C-L', grado: '5°', sec: 'C', asig: 'Lenguaje', turno: 'Tarde', name: '5C Clase de Lenguaje', meta: '5° / C / Lenguaje / Clase regular / Tarde / Pérez Martínez, Sergio', students: 18, att: '89%', attFrac: '16/18', usage: '5.6%', usageFrac: '1/18', dev: '17%', devFrac: '3/18', usoIcon: '○', attIcon: '○', activeStu: '5.6%', activeFrac: '1/18', completedActs: 24, avgAcc: '72%', avgTime: '17 min' },
+        { id: '5C-M', grado: '5°', sec: 'C', asig: 'Matemática', turno: 'Mañana', name: '5C Clase de Matemática', meta: '5° / C / Matemática / Clase regular / Mañana / Ruiz Hernández, Marta', students: 29, att: '93%', attFrac: '27/29', usage: '10%', usageFrac: '3/29', dev: '34%', devFrac: '10/29', usoIcon: '×', attIcon: '×', activeStu: '10%', activeFrac: '3/29', completedActs: 33, avgAcc: '74%', avgTime: '19 min' },
+        { id: '6A-C', grado: '6°', sec: 'A', asig: 'Ciencias', turno: 'Mañana', name: '6A Clase de Ciencias', meta: '6° / A / Ciencias / Clase regular / Mañana / Moreno Romero, Elena', students: 18, att: '83%', attFrac: '15/18', usage: '28%', usageFrac: '5/18', dev: '11%', devFrac: '2/18', usoIcon: '○', attIcon: '×', activeStu: '28%', activeFrac: '5/18', completedActs: 48, avgAcc: '79%', avgTime: '24 min' },
+        { id: '6A-E', grado: '6°', sec: 'A', asig: 'Estudios Sociales', turno: 'Mañana', name: '6A Clase de Estudios Sociales', meta: '6° / A / Estudios Sociales / Clase regular / Mañana / Romero Jiménez, Sofía', students: 27, att: '89%', attFrac: '24/27', usage: '7.4%', usageFrac: '2/27', dev: '30%', devFrac: '8/27', usoIcon: '○', attIcon: '×', activeStu: '7.4%', activeFrac: '2/27', completedActs: 29, avgAcc: '73%', avgTime: '18 min' },
+        { id: '6A-M', grado: '6°', sec: 'A', asig: 'Matemática', turno: 'Mañana', name: '6A Clase de Matemática', meta: '6° / A / Matemática / Clase regular / Mañana / Muñoz Díaz, Pablo', students: 24, att: '96%', attFrac: '23/24', usage: '25%', usageFrac: '6/24', dev: '13%', devFrac: '3/24', usoIcon: '○', attIcon: '○', activeStu: '25%', activeFrac: '6/24', completedActs: 50, avgAcc: '82%', avgTime: '26 min' },
+        // Página 4 (31–40)
+        { id: '6B-E', grado: '6°', sec: 'B', asig: 'Estudios Sociales', turno: 'Mañana', name: '6B Clase de Estudios Sociales', meta: '6° / B / Estudios Sociales / Clase regular / Mañana / Vázquez Rodríguez, Javier', students: 24, att: '58%', attFrac: '14/24', usage: '25%', usageFrac: '6/24', dev: '33%', devFrac: '8/24', usoIcon: '×', attIcon: '×', activeStu: '25%', activeFrac: '6/24', completedActs: 44, avgAcc: '75%', avgTime: '22 min' },
+        { id: '6C-C', grado: '6°', sec: 'C', asig: 'Ciencias', turno: 'Mañana', name: '6C Clase de Ciencias', meta: '6° / C / Ciencias / Clase regular / Mañana / Jiménez Gómez, Laura', students: 28, att: '93%', attFrac: '26/28', usage: '36%', usageFrac: '10/28', dev: '11%', devFrac: '3/28', usoIcon: '○', attIcon: '○', activeStu: '36%', activeFrac: '10/28', completedActs: 64, avgAcc: '84%', avgTime: '29 min' },
+        { id: '6C-E', grado: '6°', sec: 'C', asig: 'Estudios Sociales', turno: 'Mañana', name: '6C Clase de Estudios Sociales', meta: '6° / C / Estudios Sociales / Clase regular / Mañana / Torres García, Mateo', students: 30, att: '97%', attFrac: '29/30', usage: '10%', usageFrac: '3/30', dev: '43%', devFrac: '13/30', usoIcon: '○', attIcon: '○', activeStu: '10%', activeFrac: '3/30', completedActs: 35, avgAcc: '76%', avgTime: '20 min' },
+        { id: '6C-L', grado: '6°', sec: 'C', asig: 'Lenguaje', turno: 'Tarde', name: '6C Clase de Lenguaje', meta: '6° / C / Lenguaje / Clase regular / Tarde / Navarro Romero, Álvaro', students: 33, att: '97%', attFrac: '32/33', usage: '33%', usageFrac: '11/33', dev: '15%', devFrac: '5/33', usoIcon: '○', attIcon: '○', activeStu: '33%', activeFrac: '11/33', completedActs: 62, avgAcc: '85%', avgTime: '30 min' },
+        { id: '6C-M', grado: '6°', sec: 'C', asig: 'Matemática', turno: 'Tarde', name: '6C Clase de Matemática', meta: '6° / C / Matemática / Clase regular / Tarde / Gómez García, Irene', students: 19, att: '95%', attFrac: '18/19', usage: '16%', usageFrac: '3/19', dev: '16%', devFrac: '3/19', usoIcon: '○', attIcon: '○', activeStu: '16%', activeFrac: '3/19', completedActs: 39, avgAcc: '78%', avgTime: '21 min' },
+        { id: '7A-C', grado: '7°', sec: 'A', asig: 'Ciencias', turno: 'Mañana', name: '7A Clase de Ciencias', meta: '7° / A / Ciencias / Clase regular / Mañana / Muñoz González, Daniel', students: 24, att: '92%', attFrac: '22/24', usage: '21%', usageFrac: '5/24', dev: '17%', devFrac: '4/24', usoIcon: '○', attIcon: '○', activeStu: '21%', activeFrac: '5/24', completedActs: 46, avgAcc: '80%', avgTime: '25 min' },
+        { id: '7A-I', grado: '7°', sec: 'A', asig: 'Inglés', turno: 'Tarde', name: '7A Clase de Inglés', meta: '7° / A / Inglés / Clase regular / Tarde / Gil Fernández, Sara', students: 26, att: '92%', attFrac: '24/26', usage: '12%', usageFrac: '3/26', dev: '38%', devFrac: '10/26', usoIcon: '×', attIcon: '×', activeStu: '12%', activeFrac: '3/26', completedActs: 36, avgAcc: '74%', avgTime: '20 min' },
+        { id: '7A-L', grado: '7°', sec: 'A', asig: 'Lenguaje', turno: 'Mañana', name: '7A Clase de Lenguaje', meta: '7° / A / Lenguaje / Clase regular / Mañana / Ramos Gil, Hugo', students: 21, att: '95%', attFrac: '20/21', usage: '9.5%', usageFrac: '2/21', dev: '14%', devFrac: '3/21', usoIcon: '○', attIcon: '○', activeStu: '9.5%', activeFrac: '2/21', completedActs: 32, avgAcc: '77%', avgTime: '19 min' },
+        { id: '7B-C', grado: '7°', sec: 'B', asig: 'Ciencias', turno: 'Tarde', name: '7B Clase de Ciencias', meta: '7° / B / Ciencias / Clase regular / Tarde / Muñoz Vázquez, Elena', students: 31, att: '77%', attFrac: '24/31', usage: '6.5%', usageFrac: '2/31', dev: '3.2%', devFrac: '1/31', usoIcon: '○', attIcon: '○', activeStu: '6.5%', activeFrac: '2/31', completedActs: 27, avgAcc: '71%', avgTime: '18 min' },
+        { id: '7B-E', grado: '7°', sec: 'B', asig: 'Estudios Sociales', turno: 'Mañana', name: '7B Clase de Estudios Sociales', meta: '7° / B / Estudios Sociales / Clase regular / Mañana / Hernández Fernández, Mateo', students: 20, att: '95%', attFrac: '19/20', usage: '40%', usageFrac: '8/20', dev: '25%', devFrac: '5/20', usoIcon: '×', attIcon: '×', activeStu: '40%', activeFrac: '8/20', completedActs: 68, avgAcc: '86%', avgTime: '32 min' },
+        // Página 5 (41–50)
+        { id: '7B-I', grado: '7°', sec: 'B', asig: 'Inglés', turno: 'Mañana', name: '7B Clase de Inglés', meta: '7° / B / Inglés / Clase regular / Mañana / Martínez Díaz, Carmen', students: 29, att: '97%', attFrac: '28/29', usage: '14%', usageFrac: '4/29', dev: '17%', devFrac: '5/29', usoIcon: '○', attIcon: '×', activeStu: '14%', activeFrac: '4/29', completedActs: 38, avgAcc: '76%', avgTime: '21 min' },
+        { id: '7B-L', grado: '7°', sec: 'B', asig: 'Lenguaje', turno: 'Mañana', name: '7B Clase de Lenguaje', meta: '7° / B / Lenguaje / Clase regular / Mañana / Sánchez López, Martina', students: 29, att: '100%', attFrac: '29/29', usage: '31%', usageFrac: '9/29', dev: '14%', devFrac: '4/29', usoIcon: '×', attIcon: '○', activeStu: '31%', activeFrac: '9/29', completedActs: 59, avgAcc: '83%', avgTime: '28 min' },
+        { id: '7B-M', grado: '7°', sec: 'B', asig: 'Matemática', turno: 'Tarde', name: '7B Clase de Matemática', meta: '7° / B / Matemática / Clase regular / Tarde / Torres Domínguez, Martina', students: 22, att: '68%', attFrac: '15/22', usage: '23%', usageFrac: '5/22', dev: '45%', devFrac: '10/22', usoIcon: '○', attIcon: '○', activeStu: '23%', activeFrac: '5/22', completedActs: 45, avgAcc: '75%', avgTime: '23 min' },
+        { id: '7C-E', grado: '7°', sec: 'C', asig: 'Estudios Sociales', turno: 'Tarde', name: '7C Clase de Estudios Sociales', meta: '7° / C / Estudios Sociales / Clase regular / Tarde / Gómez Pérez, Laura', students: 33, att: '76%', attFrac: '25/33', usage: '30%', usageFrac: '10/33', dev: '0%', devFrac: '0/33', usoIcon: '○', attIcon: '×', activeStu: '30%', activeFrac: '10/33', completedActs: 57, avgAcc: '82%', avgTime: '27 min' },
+        { id: '7C-L', grado: '7°', sec: 'C', asig: 'Lenguaje', turno: 'Tarde', name: '7C Clase de Lenguaje', meta: '7° / C / Lenguaje / Clase regular / Tarde / Fernández Muñoz, Mario', students: 34, att: '85%', attFrac: '29/34', usage: '24%', usageFrac: '8/34', dev: '2.9%', devFrac: '1/34', usoIcon: '×', attIcon: '○', activeStu: '24%', activeFrac: '8/34', completedActs: 49, avgAcc: '79%', avgTime: '24 min' },
+        { id: '7C-M', grado: '7°', sec: 'C', asig: 'Matemática', turno: 'Tarde', name: '7C Clase de Matemática', meta: '7° / C / Matemática / Clase regular / Tarde / Sánchez Gil, Leo', students: 30, att: '93%', attFrac: '28/30', usage: '50%', usageFrac: '15/30', dev: '27%', devFrac: '8/30', usoIcon: '○', attIcon: '○', activeStu: '50%', activeFrac: '15/30', completedActs: 79, avgAcc: '87%', avgTime: '36 min' },
+        { id: '8A-C', grado: '8°', sec: 'A', asig: 'Ciencias', turno: 'Mañana', name: '8A Clase de Ciencias', meta: '8° / A / Ciencias / Clase regular / Mañana / Ruiz Martín, Elena', students: 20, att: '85%', attFrac: '17/20', usage: '45%', usageFrac: '9/20', dev: '5.0%', devFrac: '1/20', usoIcon: '○', attIcon: '○', activeStu: '45%', activeFrac: '9/20', completedActs: 74, avgAcc: '86%', avgTime: '33 min' },
+        { id: '8A-L', grado: '8°', sec: 'A', asig: 'Lenguaje', turno: 'Tarde', name: '8A Clase de Lenguaje', meta: '8° / A / Lenguaje / Clase regular / Tarde / García Jiménez, Lucía', students: 24, att: '75%', attFrac: '18/24', usage: '8.3%', usageFrac: '2/24', dev: '13%', devFrac: '3/24', usoIcon: '×', attIcon: '×', activeStu: '8.3%', activeFrac: '2/24', completedActs: 30, avgAcc: '72%', avgTime: '18 min' },
+        { id: '8B-C', grado: '8°', sec: 'B', asig: 'Ciencias', turno: 'Tarde', name: '8B Clase de Ciencias', meta: '8° / B / Ciencias / Clase regular / Tarde / García Gómez, Pablo', students: 24, att: '100%', attFrac: '24/24', usage: '8.3%', usageFrac: '2/24', dev: '8.3%', devFrac: '2/24', usoIcon: '○', attIcon: '○', activeStu: '8.3%', activeFrac: '2/24', completedActs: 31, avgAcc: '74%', avgTime: '19 min' },
+        { id: '8B-L', grado: '8°', sec: 'B', asig: 'Lenguaje', turno: 'Tarde', name: '8B Clase de Lenguaje', meta: '8° / B / Lenguaje / Clase regular / Tarde / González López, Mario', students: 22, att: '64%', attFrac: '14/22', usage: '27%', usageFrac: '6/22', dev: '14%', devFrac: '3/22', usoIcon: '○', attIcon: '○', activeStu: '27%', activeFrac: '6/22', completedActs: 52, avgAcc: '80%', avgTime: '25 min' },
+        // Página 6 (51–60)
+        { id: '8B-M', grado: '8°', sec: 'B', asig: 'Matemática', turno: 'Mañana', name: '8B Clase de Matemática', meta: '8° / B / Matemática / Clase regular / Mañana / Díaz Rodríguez, Sara', students: 18, att: '78%', attFrac: '14/18', usage: '39%', usageFrac: '7/18', dev: '5.6%', devFrac: '1/18', usoIcon: '×', attIcon: '×', activeStu: '39%', activeFrac: '7/18', completedActs: 65, avgAcc: '84%', avgTime: '30 min' },
+        { id: '8C-C', grado: '8°', sec: 'C', asig: 'Ciencias', turno: 'Tarde', name: '8C Clase de Ciencias', meta: '8° / C / Ciencias / Clase regular / Tarde / García Martín, Carmen', students: 20, att: '90%', attFrac: '18/20', usage: '35%', usageFrac: '7/20', dev: '5.0%', devFrac: '1/20', usoIcon: '○', attIcon: '○', activeStu: '35%', activeFrac: '7/20', completedActs: 60, avgAcc: '83%', avgTime: '28 min' },
+        { id: '8C-I', grado: '8°', sec: 'C', asig: 'Inglés', turno: 'Mañana', name: '8C Clase de Inglés', meta: '8° / C / Inglés / Clase regular / Mañana / González Gil, Leo', students: 27, att: '81%', attFrac: '22/27', usage: '19%', usageFrac: '5/27', dev: '11%', devFrac: '3/27', usoIcon: '○', attIcon: '○', activeStu: '19%', activeFrac: '5/27', completedActs: 43, avgAcc: '77%', avgTime: '22 min' },
+        { id: '8C-L', grado: '8°', sec: 'C', asig: 'Lenguaje', turno: 'Tarde', name: '8C Clase de Lenguaje', meta: '8° / C / Lenguaje / Clase regular / Tarde / Martínez Rodríguez, Sara', students: 30, att: '83%', attFrac: '25/30', usage: '30%', usageFrac: '9/30', dev: '37%', devFrac: '11/30', usoIcon: '○', attIcon: '○', activeStu: '30%', activeFrac: '9/30', completedActs: 58, avgAcc: '81%', avgTime: '27 min' },
+        { id: '9A-I', grado: '9°', sec: 'A', asig: 'Inglés', turno: 'Tarde', name: '9A Clase de Inglés', meta: '9° / A / Inglés / Clase regular / Tarde / Martínez Díaz, Adrián', students: 20, att: '85%', attFrac: '17/20', usage: '30%', usageFrac: '6/20', dev: '20%', devFrac: '4/20', usoIcon: '○', attIcon: '○', activeStu: '30%', activeFrac: '6/20', completedActs: 55, avgAcc: '80%', avgTime: '26 min' },
+        { id: '9A-M', grado: '9°', sec: 'A', asig: 'Matemática', turno: 'Tarde', name: '9A Clase de Matemática', meta: '9° / A / Matemática / Clase regular / Tarde / Jiménez Rodríguez, Lucía', students: 33, att: '70%', attFrac: '23/33', usage: '15%', usageFrac: '5/33', dev: '39%', devFrac: '13/33', usoIcon: '○', attIcon: '○', activeStu: '15%', activeFrac: '5/33', completedActs: 39, avgAcc: '75%', avgTime: '21 min' },
+        { id: '9B-C', grado: '9°', sec: 'B', asig: 'Ciencias', turno: 'Tarde', name: '9B Clase de Ciencias', meta: '9° / B / Ciencias / Clase regular / Tarde / Ruiz Navarro, Sofía', students: 20, att: '100%', attFrac: '20/20', usage: '35%', usageFrac: '7/20', dev: '5.0%', devFrac: '1/20', usoIcon: '○', attIcon: '○', activeStu: '35%', activeFrac: '7/20', completedActs: 62, avgAcc: '85%', avgTime: '29 min' },
+        { id: '9B-E', grado: '9°', sec: 'B', asig: 'Estudios Sociales', turno: 'Mañana', name: '9B Clase de Estudios Sociales', meta: '9° / B / Estudios Sociales / Clase regular / Mañana / Martín Domínguez, Adrián', students: 25, att: '88%', attFrac: '22/25', usage: '20%', usageFrac: '5/25', dev: '12%', devFrac: '3/25', usoIcon: '○', attIcon: '○', activeStu: '20%', activeFrac: '5/25', completedActs: 45, avgAcc: '78%', avgTime: '23 min' },
+        { id: '9B-I', grado: '9°', sec: 'B', asig: 'Inglés', turno: 'Tarde', name: '9B Clase de Inglés', meta: '9° / B / Inglés / Clase regular / Tarde / Pérez Gómez, Sofía', students: 27, att: '70%', attFrac: '19/27', usage: '22%', usageFrac: '6/27', dev: '15%', devFrac: '4/27', usoIcon: '○', attIcon: '○', activeStu: '22%', activeFrac: '6/27', completedActs: 47, avgAcc: '77%', avgTime: '24 min' },
+        { id: '9B-L', grado: '9°', sec: 'B', asig: 'Lenguaje', turno: 'Mañana', name: '9B Clase de Lenguaje', meta: '9° / B / Lenguaje / Clase regular / Mañana / Díaz Jiménez, Sergio', students: 22, att: '100%', attFrac: '22/22', usage: '32%', usageFrac: '7/22', dev: '14%', devFrac: '3/22', usoIcon: '×', attIcon: '×', activeStu: '32%', activeFrac: '7/22', completedActs: 60, avgAcc: '83%', avgTime: '28 min' },
+        // Página 7 (61–64)
+        { id: '9B-M', grado: '9°', sec: 'B', asig: 'Matemática', turno: 'Mañana', name: '9B Clase de Matemática', meta: '9° / B / Matemática / Clase regular / Mañana / Álvarez Romero, Javier', students: 27, att: '89%', attFrac: '24/27', usage: '11%', usageFrac: '3/27', dev: '48%', devFrac: '13/27', usoIcon: '○', attIcon: '○', activeStu: '11%', activeFrac: '3/27', completedActs: 34, avgAcc: '74%', avgTime: '19 min' },
+        { id: '9C-C', grado: '9°', sec: 'C', asig: 'Ciencias', turno: 'Mañana', name: '9C Clase de Ciencias', meta: '9° / C / Ciencias / Clase regular / Mañana / Martín García, Elena', students: 26, att: '81%', attFrac: '21/26', usage: '19%', usageFrac: '5/26', dev: '19%', devFrac: '5/26', usoIcon: '○', attIcon: '○', activeStu: '19%', activeFrac: '5/26', completedActs: 42, avgAcc: '78%', avgTime: '22 min' },
+        { id: '9C-E', grado: '9°', sec: 'C', asig: 'Estudios Sociales', turno: 'Mañana', name: '9C Clase de Estudios Sociales', meta: '9° / C / Estudios Sociales / Clase regular / Mañana / Hernández González, Sofía', students: 18, att: '83%', attFrac: '15/18', usage: '28%', usageFrac: '5/18', dev: '17%', devFrac: '3/18', usoIcon: '○', attIcon: '○', activeStu: '28%', activeFrac: '5/18', completedActs: 53, avgAcc: '81%', avgTime: '25 min' },
+        { id: '9C-M', grado: '9°', sec: 'C', asig: 'Matemática', turno: 'Tarde', name: '9C Clase de Matemática', meta: '9° / C / Matemática / Clase regular / Tarde / Martín Moreno, Lucía', students: 30, att: '100%', attFrac: '30/30', usage: '17%', usageFrac: '5/30', dev: '40%', devFrac: '12/30', usoIcon: '×', attIcon: '×', activeStu: '17%', activeFrac: '5/30', completedActs: 40, avgAcc: '76%', avgTime: '21 min' }
       ];
 
       const groups = schoolClassesCatalog.filter(g => {
@@ -772,11 +806,12 @@ function renderM7SupervisorSimulator(container) {
         if (st.filterTurno && g.turno !== st.filterTurno) return false;
         return true;
       });
-      const isFiltered = Boolean(st.classSearch.trim() || st.filterGrado || st.filterSeccion || st.filterAsignatura || st.filterTurno);
-      const totalClassesCount = isFiltered ? groups.length : schoolObj.classes;
+      const isFiltered = Boolean(st.classSearch.trim() || st.filterGrado || st.filterSeccion || st.filterAsignatura || (st.filterTipo && st.filterTipo !== 'Clase regular') || st.filterTurno);
+      const totalClassesCount = groups.length;
       const schPSize = st.schoolPageSize || 10;
       const schTotalPages = Math.max(1, Math.ceil(totalClassesCount / schPSize));
       const schCurPage = Math.min(schTotalPages, Math.max(1, st.schoolPage || 1));
+      const schoolPageRows = groups.slice((schCurPage - 1) * schPSize, schCurPage * schPSize);
 
       const renderFilterBtn = (key, label, options) => `
         <div class="relative inline-block">
@@ -836,6 +871,13 @@ function renderM7SupervisorSimulator(container) {
             <span class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-400 font-semibold">Bachillera... ▾</span>
             <span class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-400 font-semibold">Opción ▾</span>
             ${renderFilterBtn('Turno', st.filterTurno || 'Turno', ['Mañana','Tarde'])}
+            ${isFiltered ? `
+              <button type="button" onclick="m7IsolatedState.filterGrado=''; m7IsolatedState.filterSeccion=''; m7IsolatedState.filterAsignatura=''; m7IsolatedState.filterTipo='Clase regular'; m7IsolatedState.filterTurno=''; m7IsolatedState.classSearch=''; m7IsolatedState.schoolPage=1; rerenderM7()"
+                      class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition">
+                <i class="fa-solid fa-rotate-left text-[10px]"></i>
+                <span>Limpiar filtros</span>
+              </button>
+            ` : ''}
           </div>
 
           ${st.schoolSubTab === 'escuelas' ? `
@@ -914,14 +956,14 @@ function renderM7SupervisorSimulator(container) {
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
-                    ${groups.map(g => `
+                    ${schoolPageRows.map(g => `
                       <tr onclick="m7HandleSelectGroup('${g.id}')" class="hover:bg-blue-50/60 cursor-pointer transition">
                         <td class="py-3 px-2">
                           <div class="font-bold text-slate-900">${g.name}</div>
                           <div class="text-[10px] text-slate-400">${g.meta}</div>
                         </td>
-                        <td class="py-3 px-2 text-center font-bold ${g.usoIcon==='○'?'text-[#2563EB]':'text-rose-500'}">${g.usoIcon}</td>
-                        <td class="py-3 px-2 text-center font-bold ${g.attIcon==='○'?'text-[#2563EB]':'text-rose-500'}">${g.attIcon}</td>
+                        <td class="py-3 px-2 text-center font-extrabold text-base leading-none ${g.usoIcon==='○'?'text-[#2563EB]':'text-rose-500'}">${g.usoIcon}</td>
+                        <td class="py-3 px-2 text-center font-extrabold text-base leading-none ${g.attIcon==='○'?'text-[#2563EB]':'text-rose-500'}">${g.attIcon}</td>
                         <td class="py-3 px-2 text-center font-mono text-slate-800">${g.students}</td>
                         <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${g.att}</div><div class="text-[9.5px] text-slate-400 font-mono">${g.attFrac}</div></td>
                         <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${g.usage}</div><div class="text-[9.5px] text-slate-400 font-mono">${g.usageFrac}</div></td>
@@ -945,7 +987,7 @@ function renderM7SupervisorSimulator(container) {
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
-                    ${groups.map(g => `
+                    ${schoolPageRows.map(g => `
                       <tr onclick="m7HandleSelectGroup('${g.id}')" class="hover:bg-blue-50/60 cursor-pointer transition">
                         <td class="py-3 px-2">
                           <div class="font-bold text-slate-900">${g.name}</div>
@@ -1056,12 +1098,10 @@ function renderM7SupervisorSimulator(container) {
         `;
       };
 
-      const monthDaysCount = { 6: 30, 7: 31, 8: 31, 9: 30, 10: 31, 11: 30, 12: 31 };
-      const monthFirstWeekday = { 6: 1, 7: 3, 8: 6, 9: 2, 10: 4, 11: 0, 12: 2 };
-      const buildMonthGrid = (mNum) => {
-        const totalD = monthDaysCount[mNum] || 31;
-        const firstW = monthFirstWeekday[mNum] || 0;
-        const prevTotal = monthDaysCount[mNum === 6 ? 12 : mNum - 1] || 30;
+      const buildMonthGrid = (yNum, mNum) => {
+        const totalD = new Date(yNum, mNum, 0).getDate();
+        const firstW = new Date(yNum, mNum - 1, 1).getDay();
+        const prevTotal = new Date(yNum, mNum - 1, 0).getDate();
         const cells = [];
         for (let k = firstW - 1; k >= 0; k--) cells.push({ d: prevTotal - k, muted: true });
         for (let d = 1; d <= totalD; d++) cells.push({ d, muted: false });
@@ -1071,7 +1111,7 @@ function renderM7SupervisorSimulator(container) {
         for (let w = 0; w < 42; w += 7) weeks.push(cells.slice(w, w + 7));
         return weeks;
       };
-      const calWeeks = buildMonthGrid(curMonth);
+      const calWeeks = buildMonthGrid(curYear, curMonth);
 
       const usoBarsList = (activeSnap && activeSnap.usoBars) || [
         { name: 'CEIP Las Acacias', pct: '20%', frac: '45/229', w: '20%' },
@@ -1087,40 +1127,32 @@ function renderM7SupervisorSimulator(container) {
       rightBodyHTML = `
         <div onclick="if(m7IsolatedState.datePickerOpen||m7IsolatedState.catMenuOpen||m7IsolatedState.profileMenuOpen||m7IsolatedState.pageSizeMenuOpen||m7IsolatedState.openRowStatusCode){m7IsolatedState.datePickerOpen=false; m7IsolatedState.catMenuOpen=false; m7IsolatedState.profileMenuOpen=false; m7IsolatedState.pageSizeMenuOpen=false; m7IsolatedState.openRowStatusCode=null; rerenderM7();}"
              class="space-y-4 text-xs pb-10 relative">
-          <!-- Fecha + < Hoy > + Popover calendario multi-mes (12 jun, 23 jul, 21 ago, 9 oct, 9 dic) -->
+          <!-- Fecha + < Hoy > + Popover calendario con selector libre de cualquier mes y año -->
           <div class="flex items-center gap-3 relative">
             <button type="button" onclick="event.stopPropagation(); m7IsolatedState.datePickerOpen=!m7IsolatedState.datePickerOpen; m7IsolatedState.catMenuOpen=false; rerenderM7()"
                     class="text-base font-extrabold text-slate-900 hover:text-[#2563EB] cursor-pointer">
               ${dateDisplayLabel}
             </button>
             <div class="flex items-center gap-1.5 text-slate-500">
-              <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedDay=Math.max(1,(m7IsolatedState.selectedDay||9)-1); rerenderM7()" class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
-              <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; rerenderM7()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">Hoy</button>
-              <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedDay=Math.min(31,(m7IsolatedState.selectedDay||9)+1); rerenderM7()" class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-right text-[10px]"></i></button>
-            </div>
-            <!-- Accesos directos a fechas clave de supervisión -->
-            <div class="flex items-center gap-1 ml-2 flex-wrap">
-              ${[
-                { m: 6, d: 12, lbl: '12 jun' },
-                { m: 7, d: 23, lbl: '23 jul' },
-                { m: 8, d: 21, lbl: '21 ago' },
-                { m: 10, d: 9, lbl: '9 oct' },
-                { m: 12, d: 9, lbl: '9 dic' }
-              ].map(dp => `
-                <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedMonth=${dp.m}; m7IsolatedState.selectedDay=${dp.d}; m7IsolatedState.datePickerOpen=false; rerenderM7()"
-                        class="px-2 py-0.5 rounded-md text-[10px] font-semibold border transition cursor-pointer ${(curMonth===dp.m && curDay===dp.d) ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}">
-                  ${dp.lbl}
-                </button>
-              `).join('')}
+              <button type="button" onclick="event.stopPropagation(); m7ShiftDay(-1)" class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
+              <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedYear=2026; m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; rerenderM7()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">Hoy</button>
+              <button type="button" onclick="event.stopPropagation(); m7ShiftDay(1)" class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-right text-[10px]"></i></button>
             </div>
 
             ${st.datePickerOpen ? `
-              <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-9 z-50 w-64 bg-white rounded-2xl border border-slate-200 shadow-2xl p-3.5 space-y-2.5 text-[11px]">
-                <div class="flex items-center justify-between font-bold text-slate-800">
-                  <span>${monthFullNames[curMonth] || 'diciembre de 2026'}</span>
-                  <div class="flex items-center gap-2 text-slate-500">
-                    <button type="button" onclick="m7IsolatedState.selectedMonth=Math.max(6,${curMonth}-1); rerenderM7()" class="hover:text-slate-900 cursor-pointer px-1">↑</button>
-                    <button type="button" onclick="m7IsolatedState.selectedMonth=Math.min(12,${curMonth}+1); rerenderM7()" class="hover:text-slate-900 cursor-pointer px-1">↓</button>
+              <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-9 z-50 w-68 bg-white rounded-2xl border border-slate-200 shadow-2xl p-3.5 space-y-2.5 text-[11px]">
+                <div class="flex items-center justify-between gap-1.5 font-bold text-slate-800">
+                  <div class="flex items-center gap-1">
+                    <select onchange="m7IsolatedState.selectedMonth=Number(this.value); rerenderM7()" class="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[11px] font-bold text-slate-800 cursor-pointer">
+                      ${Object.entries(monthNamesOnly).map(([mVal, mLbl]) => `<option value="${mVal}" ${Number(mVal)===curMonth?'selected':''}>${mLbl}</option>`).join('')}
+                    </select>
+                    <select onchange="m7IsolatedState.selectedYear=Number(this.value); rerenderM7()" class="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[11px] font-bold text-slate-800 cursor-pointer">
+                      ${[2024, 2025, 2026, 2027, 2028].map(yVal => `<option value="${yVal}" ${yVal===curYear?'selected':''}>${yVal}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="flex items-center gap-1 text-slate-500">
+                    <button type="button" onclick="m7ShiftMonth(-1)" class="hover:text-slate-900 cursor-pointer px-1">↑</button>
+                    <button type="button" onclick="m7ShiftMonth(1)" class="hover:text-slate-900 cursor-pointer px-1">↓</button>
                   </div>
                 </div>
                 <div class="grid grid-cols-7 text-center text-[9.5px] font-bold text-slate-400">
@@ -1142,8 +1174,8 @@ function renderM7SupervisorSimulator(container) {
                   `).join('')}
                 </div>
                 <div class="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[10.5px] font-semibold text-[#2563EB]">
-                  <button type="button" onclick="m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; m7IsolatedState.datePickerOpen=false; rerenderM7()" class="cursor-pointer hover:underline">Borrar</button>
-                  <button type="button" onclick="m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; m7IsolatedState.datePickerOpen=false; rerenderM7()" class="cursor-pointer hover:underline">Hoy</button>
+                  <button type="button" onclick="m7IsolatedState.selectedYear=2026; m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; m7IsolatedState.datePickerOpen=false; rerenderM7()" class="cursor-pointer hover:underline">Borrar</button>
+                  <button type="button" onclick="m7IsolatedState.selectedYear=2026; m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; m7IsolatedState.datePickerOpen=false; rerenderM7()" class="cursor-pointer hover:underline">Hoy</button>
                 </div>
               </div>
             ` : ''}
@@ -1575,7 +1607,7 @@ function renderM7SupervisorSimulator(container) {
               ` : ''}
             </div>
           </div>
-          <div class="flex-1 p-5 sm:p-6 overflow-y-auto custom-scroll">
+          <div id="m7MainScrollArea" class="flex-1 p-5 sm:p-6 overflow-y-auto custom-scroll">
             ${rightBodyHTML}
           </div>
         </div>
@@ -1631,6 +1663,7 @@ function m7HandleSelectSchool(code) {
 function m7HandleSetFilter(key, val) {
   const st = ensureM7IsolatedState();
   st.openFilterMenu = null;
+  st.schoolPage = 1;
   if (key === 'Grado') st.filterGrado = val;
   if (key === 'Seccion') st.filterSeccion = val === 'Ingresar manualmente' ? '' : val;
   if (key === 'Asignatura') st.filterAsignatura = val;
@@ -1704,6 +1737,25 @@ function m7HandleSelectPanelStudent(val) {
   }
   clearSimMistakeToast();
   if (val === 'Alvarado Guerrero, Jake Santiago') st.inspectedJake = true;
+  rerenderM7();
+}
+
+function m7ShiftMonth(delta) {
+  const st = ensureM7IsolatedState();
+  const d = new Date(st.selectedYear || 2026, (st.selectedMonth || 12) - 1 + delta, 1);
+  st.selectedYear = d.getFullYear();
+  st.selectedMonth = d.getMonth() + 1;
+  const maxD = new Date(st.selectedYear, st.selectedMonth, 0).getDate();
+  if ((st.selectedDay || 9) > maxD) st.selectedDay = maxD;
+  rerenderM7();
+}
+
+function m7ShiftDay(delta) {
+  const st = ensureM7IsolatedState();
+  const d = new Date(st.selectedYear || 2026, (st.selectedMonth || 12) - 1, (st.selectedDay || 9) + delta);
+  st.selectedYear = d.getFullYear();
+  st.selectedMonth = d.getMonth() + 1;
+  st.selectedDay = d.getDate();
   rerenderM7();
 }
 
