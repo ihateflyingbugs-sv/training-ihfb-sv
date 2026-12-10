@@ -56,7 +56,8 @@
     html[data-adm-tab="modulos"] #viewAdm-modulos,
     html[data-adm-tab="evaluaciones"] #viewAdm-evaluaciones,
     html[data-adm-tab="dashboard"] #viewAdm-dashboard,
-    html[data-adm-tab="informacion"] #viewAdm-informacion {
+    html[data-adm-tab="informacion"] #viewAdm-informacion,
+    html[data-adm-tab="reglas"] #viewAdm-reglas {
       display: block !important;
     }
     html[data-adm-tab="accesos"] #navAdm-accesos,
@@ -614,6 +615,16 @@
                 </div>
               </div>
 
+              <div class="nav-item-wrap relative">
+                <button type="button" onclick="switchAdminTab('reglas')" id="navAdm-reglas" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer">
+                  <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-sliders text-xs"></i></span>
+                  <span class="sb-hide truncate">7. Porcentajes y Refuerzo</span>
+                </button>
+                <div class="sb-balloon pointer-events-none opacity-0 invisible -translate-x-1 transition-all duration-150 fixed left-[5.25rem] -mt-9 z-50 px-3 py-1.5 rounded-xl bg-[#090D16] text-white text-xs font-bold shadow-xl border border-slate-700 whitespace-nowrap">
+                  7. Porcentajes y Refuerzo
+                </div>
+              </div>
+
             </nav>
           </div>
 
@@ -1158,7 +1169,26 @@
           <div id="infoAudienceTablesContainer" class="space-y-6"></div>
         </section>
 
-      </main>
+  
+      <!-- ==================== TAB 7: PORCENTAJES DE APROBACIÓN Y REFUERZO POR ROL ==================== -->
+      <section id="viewAdm-reglas" class="adm-section hidden space-y-5">
+        <div class="exec-card p-6 bg-white flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span class="px-2.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-display text-[10.5px] font-extrabold uppercase tracking-wider">Reglas Académicas por Audiencia</span>
+            <h3 class="text-lg font-extrabold text-slate-900 mt-1">Porcentajes de Aprobación y Módulo de Refuerzo</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Define por cada rol la nota mínima para aprobar cada módulo, el umbral que activa el Módulo de Refuerzo, la nota mínima del Quiz de Refuerzo y la meta para el Diploma.</p>
+          </div>
+          <button type="button" onclick="saveRoleThresholdRules()"
+                  class="px-5 py-2.5 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-md flex items-center gap-2 transition cursor-pointer shrink-0">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Guardar Reglas por Rol</span>
+          </button>
+        </div>
+
+        <div id="admRoleRulesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+    </main>
     </div>
   </div>
 
@@ -1716,6 +1746,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       }
       renderRealtimeDashboardCharts();
       renderGeneralInformationTables();
+      if (typeof renderAdminRoleRulesEditor === 'function') renderAdminRoleRulesEditor();
     }
 
     async function hydrateCmsFromSupabase(seedIfEmpty = false) {
@@ -1749,6 +1780,72 @@ const DEFAULT_AUDIENCE_CATALOG = [
         }
       } catch (e) {}
       return false;
+    }
+
+
+    function getNormalizedRoleThresholds(aud) {
+      return {
+        minModulePass: (aud && aud.minModulePass !== undefined && aud.minModulePass !== null) ? Number(aud.minModulePass) : 60,
+        minGlobalPass: (aud && aud.minGlobalPass !== undefined && aud.minGlobalPass !== null) ? Number(aud.minGlobalPass) : 60,
+        minReinforcementPass: (aud && aud.minReinforcementPass !== undefined && aud.minReinforcementPass !== null) ? Number(aud.minReinforcementPass) : 80,
+        minDiplomaPass: (aud && aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 80
+      };
+    }
+
+    function renderAdminRoleRulesEditor() {
+      const box = document.getElementById('admRoleRulesGrid');
+      if (!box) return;
+      box.innerHTML = AUDIENCE_CATALOG.map((aud, idx) => {
+        const th = getNormalizedRoleThresholds(aud);
+        return `
+          <div class="exec-card p-5 bg-white space-y-4 border border-slate-200">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-[#090D16] text-white flex items-center justify-center text-xs"><i class="fa-solid ${escapeHtml(aud.icon || 'fa-user-graduate')}"></i></span>
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">${escapeHtml(aud.role)}</h4>
+                  <div class="text-[11px] text-slate-500">${escapeHtml(aud.title || aud.role)}</div>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">${(aud.modules || []).length} módulos</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Aprobar Módulo (%)</label>
+                <input type="number" min="0" max="100" data-ridx="${idx}" data-rfield="minModulePass" value="${th.minModulePass}"
+                       class="adm-role-rule-inp exec-input w-full px-3 py-1.5 font-mono font-bold text-slate-900">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Umbral Refuerzo (%)</label>
+                <input type="number" min="0" max="100" data-ridx="${idx}" data-rfield="minGlobalPass" value="${th.minGlobalPass}"
+                       class="adm-role-rule-inp exec-input w-full px-3 py-1.5 font-mono font-bold text-amber-700">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Aprobar Quiz Refuerzo (%)</label>
+                <input type="number" min="0" max="100" data-ridx="${idx}" data-rfield="minReinforcementPass" value="${th.minReinforcementPass}"
+                       class="adm-role-rule-inp exec-input w-full px-3 py-1.5 font-mono font-bold text-[#1A64FF]">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Meta Diploma (%)</label>
+                <input type="number" min="0" max="100" data-ridx="${idx}" data-rfield="minDiplomaPass" value="${th.minDiplomaPass}"
+                       class="adm-role-rule-inp exec-input w-full px-3 py-1.5 font-mono font-bold text-emerald-700">
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveRoleThresholdRules() {
+      document.querySelectorAll('.adm-role-rule-inp').forEach(el => {
+        const idx = Number(el.dataset.ridx);
+        const field = el.dataset.rfield;
+        if (!AUDIENCE_CATALOG[idx] || !field) return;
+        const val = Math.max(0, Math.min(100, Number(el.value) || 0));
+        AUDIENCE_CATALOG[idx][field] = val;
+      });
+      saveCmsState(true, true);
     }
 
     async function saveCmsState(notify = false, skipQuizRerender = false) {
@@ -2077,7 +2174,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         sessionStorage.setItem('ihfb_adm_active_tab_v1', tab);
         localStorage.setItem('ihfb_adm_active_tab_v1', tab);
       } catch (e) {}
-      const tabs = ['accesos', 'asignaciones', 'modulos', 'evaluaciones', 'dashboard', 'informacion'];
+      const tabs = ['accesos', 'asignaciones', 'modulos', 'evaluaciones', 'dashboard', 'informacion', 'reglas'];
       tabs.forEach(k => {
         const sec = document.getElementById(`viewAdm-${k}`);
         if (sec) sec.classList.toggle('hidden', k !== tab);
@@ -2095,6 +2192,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (tab === 'evaluaciones') renderAdminQuizEditor();
       if (tab === 'dashboard') renderRealtimeDashboardCharts();
       if (tab === 'informacion') renderGeneralInformationTables();
+      if (tab === 'reglas') renderAdminRoleRulesEditor();
       requestDynamicUiTranslation();
     }
 
