@@ -854,7 +854,13 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     window.addEventListener('DOMContentLoaded', async () => {
       enforceNoTranslateBanner();
       try {
-        const obs = new MutationObserver(() => enforceNoTranslateBanner());
+        let _gtGuard = false;
+        const obs = new MutationObserver(() => {
+          if (_gtGuard) return;
+          _gtGuard = true;
+          enforceNoTranslateBanner();
+          setTimeout(() => { _gtGuard = false; }, 150);
+        });
         obs.observe(document.body, { attributes: true, attributeFilter: ['style'] });
       } catch (e) {}
       const heroMascotEl = document.getElementById('heroMonitorMascotsImg');
@@ -1451,30 +1457,42 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
     function refreshAllWorkspaceUI() {
       const roleMods = getRoleModulesList(currentUser.role);
-      const completedCount = roleMods.filter(m => ensureProgressEntry(m.id).quizCompleted).length;
+      const reinfMods = getReinforcementModulesForUser();
+      const reinfIds = new Set(reinfMods.map(m => m.id));
+      const completedCount = roleMods.filter(m => ensureProgressEntry(m.id).quizCompleted && !reinfIds.has(m.id)).length;
       const pct = roleMods.length ? Math.round((completedCount / roleMods.length) * 100) : 0;
+
+      const scoredMods = roleMods.filter(m => ensureProgressEntry(m.id).score !== null);
+      const avgScore = scoredMods.length
+        ? Math.round(scoredMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0) / scoredMods.length)
+        : null;
 
       document.getElementById('dashMetricProgress').textContent = `${pct}%`;
       document.getElementById('dashMetricModules').textContent = `${completedCount} de ${roleMods.length}`;
       document.getElementById('modulesCompletedCount').textContent = `${completedCount} / ${roleMods.length} aprobados`;
       document.getElementById('progRoleModulesCount').textContent = `${roleMods.length} módulos asignados`;
 
-      const nextMod = roleMods.find(m => !ensureProgressEntry(m.id).quizCompleted) || roleMods[roleMods.length - 1];
-      const nextProg = ensureProgressEntry(nextMod.id);
-      let stepLabel = `${nextMod.code}: Videos y Manuales`;
-      if (nextProg.quizCompleted) stepLabel = "¡Ruta 100% Completada!";
-      else if (nextProg.needsReinforcement && !nextProg.reinforcementCompleted) stepLabel = `${nextMod.code}: Módulo de Refuerzo`;
-      else if (nextProg.practiceCompleted) stepLabel = `${nextMod.code}: Evaluación (Quiz)`;
-      else if (nextProg.materialConfirmed) stepLabel = `${nextMod.code}: Práctica Interactiva`;
+      if (reinfMods.length > 0 && scoredMods.length === roleMods.length) {
+        document.getElementById('dashNextStepLabel').textContent = `Módulo de Refuerzo Obligatorio (${reinfMods.length} módulos < 60%)`;
+        document.getElementById('btnContinueStepLabel').textContent = "Ir al Módulo de Refuerzo →";
+      } else {
+        const nextMod = roleMods.find(m => !ensureProgressEntry(m.id).quizCompleted) || roleMods[roleMods.length - 1];
+        const nextProg = ensureProgressEntry(nextMod.id);
+        let stepLabel = `${nextMod.code}: Videos y Manuales`;
+        if (nextProg.quizCompleted && reinfMods.length === 0) stepLabel = "¡Ruta 100% Completada!";
+        else if (nextProg.practiceCompleted) stepLabel = `${nextMod.code}: Evaluación (Quiz)`;
+        else if (nextProg.materialConfirmed) stepLabel = `${nextMod.code}: Práctica Interactiva`;
 
-      document.getElementById('dashNextStepLabel').textContent = stepLabel;
-      document.getElementById('btnContinueStepLabel').textContent = nextProg.quizCompleted ? "Ver Mi Diploma" : `Ir a ${stepLabel}`;
+        document.getElementById('dashNextStepLabel').textContent = stepLabel;
+        document.getElementById('btnContinueStepLabel').textContent = (nextProg.quizCompleted && reinfMods.length === 0) ? "Ver Mi Diploma" : `Ir a ${stepLabel}`;
+      }
 
       populateRoleModuleSelectors();
       renderModuleSquareCards();
       renderActiveModuleView(currentSelectedModuleId);
       renderProgressTable();
-      updateCertificateState(pct >= 80, pct, roleMods);
+      const canUnlockCert = (pct >= 80) && (reinfMods.length === 0) && (avgScore === null || avgScore >= 60);
+      updateCertificateState(canUnlockCert, pct, roleMods);
     }
 
     function continueWhereLeftOff() {
