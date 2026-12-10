@@ -180,44 +180,6 @@
       if (errBanner) errBanner.classList.add('hidden');
     }
 
-    // Universal fallback guard: if user clicks any interactive control inside the simulator
-    // that does NOT advance the active step and did NOT already emit a specific toast,
-    // show the active step's official "Revisión de acción" message automatically!
-    function installUniversalOutOfOrderGuard() {
-      if (window.__aidtOutOfOrderGuardInstalled) return;
-      window.__aidtOutOfOrderGuardInstalled = true;
-      document.addEventListener('click', function(ev) {
-        const vp = document.getElementById('practiceStudioViewport');
-        if (!vp || !vp.contains(ev.target)) return;
-        const modId = currentSelectedModuleId;
-        if (!modId || isPracticeAt100(modId)) return;
-        const interactive = ev.target.closest('button, a, [role="button"], select, [onclick]');
-        if (!interactive) return;
-        const beforeRule = getActiveStepRule(modId);
-        const beforeStepId = beforeRule ? beforeRule.id : null;
-        const clickStart = Date.now();
-        setTimeout(() => {
-          if (isPracticeAt100(modId)) { clearSimMistakeToast(); return; }
-          if ((window.__aidtLastToastTick || 0) >= clickStart || (window.__aidtClearToastTick || 0) >= clickStart) return;
-          const afterRule = getActiveStepRule(modId);
-          const afterStepId = afterRule ? afterRule.id : null;
-          if (beforeStepId !== null && beforeStepId === afterStepId) {
-            const banner = document.getElementById('simMistakeBanner');
-            const isHidden = !banner || banner.classList.contains('hidden');
-            if (isHidden && interactive.matches('button, a, [role="button"], [onclick]')) {
-              const fallbackMsg = getActiveStepDefaultToast(modId);
-              if (fallbackMsg) showSimMistakeToast(fallbackMsg);
-            }
-          }
-        }, 40);
-      }, false);
-    }
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', installUniversalOutOfOrderGuard);
-    } else {
-      installUniversalOutOfOrderGuard();
-    }
-
     function resetAllPracticeStatesForModule(modId) {
       if (window.__aidtAiToastTimer) { clearTimeout(window.__aidtAiToastTimer); window.__aidtAiToastTimer = null; }
       m2SimState.aiToastVisible = false;
