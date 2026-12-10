@@ -676,7 +676,6 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     function isModuleApprovedForRole(modId, roleName) {
       const p = ensureProgressEntry(modId);
       const th = getRoleThresholds(roleName);
-      if (p.reinforcementCompleted) return true;
       if (p.score !== null && p.score !== undefined) {
         return Number(p.score) >= th.minModulePass;
       }
@@ -1661,17 +1660,18 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     function getReinforcementModulesForUser() {
       if (!currentUser) return [];
       const roleMods = getRoleModulesList(currentUser.role);
+      if (!roleMods.length) return [];
       const th = getRoleThresholds(currentUser.role);
       const scoredMods = roleMods.filter(m => {
         const p = ensureProgressEntry(m.id);
         return p.score !== null && p.score !== undefined;
       });
-      if (!scoredMods.length) return [];
+      if (scoredMods.length < roleMods.length) return [];
       const avgGlobal = scoredMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0) / scoredMods.length;
       if (avgGlobal >= th.minGlobalPass) return [];
       return scoredMods.filter(m => {
         const p = ensureProgressEntry(m.id);
-        return Number(p.score) < th.minModulePass && !p.reinforcementCompleted;
+        return Number(p.score) < th.minModulePass;
       });
     }
 
