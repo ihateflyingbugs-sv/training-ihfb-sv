@@ -1180,11 +1180,6 @@
       const qConfig = quizzesBank[modId] || { minPass: 80, maxScore: 100, questions: [] };
       const questions = qConfig.questions || [];
 
-      let earnedPts = 0;
-      let totalAutoPts = 0;
-      let hasManualReviewItems = false;
-      const attemptAnswers = [];
-
       const evalRes = evaluateQuizAnswersFromDOM(questions);
       if (!evalRes) return;
       const { earnedPts, totalAutoPts, hasManualReviewItems, attemptAnswers } = evalRes;
