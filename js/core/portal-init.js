@@ -1323,8 +1323,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         const unlocked = isModuleUnlockedForRole(mod.id, roleMods);
         const p = ensureProgressEntry(mod.id);
         const isApproved = isModuleApprovedForRole(mod.id, currentUser.role);
+        const hasSubmittedQuiz = (p.score !== null && p.score !== undefined) || p.quizCompleted;
         const isFailedUnderThreshold = (p.score !== null && p.score !== undefined && Number(p.score) < th.minModulePass && !p.reinforcementCompleted);
-        const modPct = isApproved ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
+        const modPct = hasSubmittedQuiz ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
         const fallbackKeys = ["M1", "M2", "M3", "M4", "M5", "M6", "M7"];
         const mascotSrc = mod.characterImg || MODULE_MASCOT_ART_MAP[mod.id] || MODULE_MASCOT_ART_MAP[fallbackKeys[mIndex % fallbackKeys.length]];
 
@@ -1366,21 +1367,27 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         </div>
       `;}).join('');
 
+      const admReinfMod = getAdminReinforcementConfigModule();
+      const reinfCode = (admReinfMod && admReinfMod.code) || 'M8';
+      const reinfTitle = (admReinfMod && admReinfMod.title) || 'Refuerzo';
+      const reinfMascot = (admReinfMod && admReinfMod.characterImg) || MODULE_MASCOT_ART_MAP['M4'] || '';
       const reinfCardHtml = reinfMods.length > 0 ? `
         <div onclick="currentUser.audienceConfirmed=true; localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser)); enterWorkspaceShell(); openReinforcementStudio();"
-             class="relative p-4 rounded-2xl bg-amber-50/90 text-slate-900 border-2 border-amber-300 hover:border-amber-500 shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between min-h-[215px]">
+             class="relative p-4 rounded-2xl bg-white text-slate-900 border-2 border-amber-400 hover:border-amber-500 shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between min-h-[215px]">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-extrabold text-amber-800 tracking-wide">REFUERZO</span>
-            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>Obligatorio (${reinfMods.length})</span>
+            <span class="text-[11px] font-bold text-slate-400 tracking-wide">${reinfCode}</span>
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Refuerzo (${reinfMods.length})</span>
           </div>
           <div class="my-2 flex items-center justify-center relative">
-            <div class="w-20 h-20 rounded-2xl bg-amber-500/15 border border-amber-300 text-amber-600 flex items-center justify-center text-3xl group-hover:scale-105 transition-transform">
-              <i class="fa-solid fa-rotate-left"></i>
-            </div>
+            ${reinfMascot
+              ? `<img src="${reinfMascot}" alt="${reinfTitle}" class="w-24 h-24 sm:w-28 sm:h-28 object-contain group-hover:scale-105 transition-transform">`
+              : `<div class="w-20 h-20 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center text-3xl group-hover:scale-105 transition-transform"><i class="fa-solid fa-rotate-left"></i></div>`}
           </div>
-          <div class="space-y-2 pt-1 text-center">
-            <h4 class="text-xs sm:text-[13px] font-extrabold text-slate-900 leading-snug">Módulo de Refuerzo</h4>
-            <p class="text-[10.5px] font-semibold text-amber-800">Nivela ${reinfMods.map(m => m.code).join(', ')} para obtener tu diploma</p>
+          <div class="space-y-2.5 pt-1">
+            <h4 class="text-xs sm:text-[13px] font-bold text-slate-800 text-center line-clamp-2 leading-snug">${reinfTitle}</h4>
+            <div class="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width:0%"></div>
+            </div>
           </div>
         </div>
       ` : '';
@@ -1677,21 +1684,29 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
     function getPreloadedReinforcementAssetsForModule(mod) {
       const admReinf = getAdminReinforcementConfigModule();
-      const targetCode = String(mod.id || mod.code || '').trim().toUpperCase();
+      const targetId = String(mod.id || '').trim().toUpperCase();
+      const targetCode = String(mod.code || '').trim().toUpperCase();
+      let generalThumbUrl = '';
       let matchedVideos = [];
       let matchedManuals = [];
       if (admReinf && Array.isArray(admReinf.cards)) {
+        const cardWithThumb = admReinf.cards.find(c => c && c.thumbnailUrl);
+        if (cardWithThumb) generalThumbUrl = cardWithThumb.thumbnailUrl;
         admReinf.cards.forEach(c => {
           const cardTag = String(c.targetModId || '').trim().toUpperCase();
           getCardVideosList(c).forEach(v => {
             const vTag = String(v.targetModId || cardTag || '').trim().toUpperCase();
-            if (vTag === targetCode || String(v.title || '').toUpperCase().includes(targetCode)) {
+            if (vTag && (vTag === targetId || vTag === targetCode)) {
+              matchedVideos.push(v);
+            } else if (!vTag && new RegExp(`\\b${targetCode}\\b`, 'i').test(String(v.title || ''))) {
               matchedVideos.push(v);
             }
           });
           getCardManualsList(c).forEach(mn => {
             const mTag = String(mn.targetModId || cardTag || '').trim().toUpperCase();
-            if (mTag === targetCode || String(mn.title || '').toUpperCase().includes(targetCode)) {
+            if (mTag && (mTag === targetId || mTag === targetCode)) {
+              matchedManuals.push(mn);
+            } else if (!mTag && new RegExp(`\\b${targetCode}\\b`, 'i').test(String(mn.title || ''))) {
               matchedManuals.push(mn);
             }
           });
@@ -1700,7 +1715,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const fallbackCard = (mod.cards && mod.cards[0]) || { title: mod.title, videoUrl: '', manuals: [], points: [] };
       if (!matchedVideos.length) matchedVideos = getCardVideosList(fallbackCard);
       if (!matchedManuals.length) matchedManuals = getCardManualsList(fallbackCard);
-      return { videos: matchedVideos, manuals: matchedManuals };
+      return { videos: matchedVideos, manuals: matchedManuals, generalThumbUrl: generalThumbUrl };
     }
 
     function renderModuleSquareCards() {
