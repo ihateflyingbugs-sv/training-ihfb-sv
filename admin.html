@@ -2735,19 +2735,29 @@ const DEFAULT_AUDIENCE_CATALOG = [
                           <button type="button" onclick="addVideoToLesson('${mod.id}', ${idx})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#090D16] text-slate-800 hover:text-white text-[10.5px] font-bold transition cursor-pointer">+ Agregar Video</button>
                         </div>
                         <div class="space-y-1.5">
-                          ${videos.map((vd, vIdx) => `
+                          ${videos.map((vd, vIdx) => {
+                            const isReinfMod = String(mod.id || '').toUpperCase() === 'M8' || String(mod.title || '').toLowerCase().includes('refuerzo');
+                            return `
                             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2 rounded-lg bg-slate-50 border border-slate-200/80">
-                              <div class="md:col-span-5">
+                              ${isReinfMod ? `
+                                <div class="md:col-span-2">
+                                  <select data-cidx="${idx}" data-vidx="${vIdx}" data-vfield="targetModId" class="ed-video-inp exec-input w-full px-2 py-1 text-xs font-bold text-[#1A64FF]">
+                                    <option value="">Módulo...</option>
+                                    ${ALL_MODULES_MASTER.filter(x => x.id !== mod.id).map(x => `<option value="${x.id}" ${(vd.targetModId||'')===x.id?'selected':''}>${x.code}</option>`).join('')}
+                                  </select>
+                                </div>
+                              ` : ''}
+                              <div class="${isReinfMod ? 'md:col-span-4' : 'md:col-span-5'}">
                                 <input type="text" data-cidx="${idx}" data-vidx="${vIdx}" data-vfield="title" value="${escapeHtml(vd.title)}" placeholder="Título del Video #${vIdx + 1}" class="ed-video-inp exec-input w-full px-2.5 py-1 text-xs font-semibold">
                               </div>
-                              <div class="md:col-span-6">
+                              <div class="${isReinfMod ? 'md:col-span-5' : 'md:col-span-6'}">
                                 <input type="url" data-cidx="${idx}" data-vidx="${vIdx}" data-vfield="url" value="${escapeHtml(vd.url || '')}" placeholder="https://www.youtube.com/watch?v=... o Google Drive" class="ed-video-inp exec-input w-full px-2.5 py-1 text-xs">
                               </div>
                               <div class="md:col-span-1 text-right">
                                 ${videos.length > 1 ? `<button type="button" onclick="removeVideoFromLesson('${mod.id}', ${idx}, ${vIdx})" title="Quitar video" class="w-6 h-6 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white text-xs font-bold cursor-pointer">✕</button>` : ''}
                               </div>
                             </div>
-                          `).join('')}
+                          `; }).join('')}
                         </div>
                       </div>
 
@@ -2761,19 +2771,29 @@ const DEFAULT_AUDIENCE_CATALOG = [
                           <button type="button" onclick="addManualToLesson('${mod.id}', ${idx})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#090D16] text-slate-800 hover:text-white text-[10.5px] font-bold transition cursor-pointer">+ Agregar Manual</button>
                         </div>
                         <div class="space-y-1.5">
-                          ${manuals.map((mn, mIdx) => `
+                          ${manuals.map((mn, mIdx) => {
+                            const isReinfMod = String(mod.id || '').toUpperCase() === 'M8' || String(mod.title || '').toLowerCase().includes('refuerzo');
+                            return `
                             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2 rounded-lg bg-slate-50 border border-slate-200/80">
-                              <div class="md:col-span-5">
+                              ${isReinfMod ? `
+                                <div class="md:col-span-2">
+                                  <select data-cidx="${idx}" data-midx="${mIdx}" data-mfield="targetModId" class="ed-manual-inp exec-input w-full px-2 py-1 text-xs font-bold text-[#1A64FF]">
+                                    <option value="">Módulo...</option>
+                                    ${ALL_MODULES_MASTER.filter(x => x.id !== mod.id).map(x => `<option value="${x.id}" ${(mn.targetModId||'')===x.id?'selected':''}>${x.code}</option>`).join('')}
+                                  </select>
+                                </div>
+                              ` : ''}
+                              <div class="${isReinfMod ? 'md:col-span-4' : 'md:col-span-5'}">
                                 <input type="text" data-cidx="${idx}" data-midx="${mIdx}" data-mfield="title" value="${escapeHtml(mn.title)}" placeholder="Título del Manual #${mIdx + 1}" class="ed-manual-inp exec-input w-full px-2.5 py-1 text-xs font-semibold">
                               </div>
-                              <div class="md:col-span-6">
+                              <div class="${isReinfMod ? 'md:col-span-5' : 'md:col-span-6'}">
                                 <input type="url" data-cidx="${idx}" data-midx="${mIdx}" data-mfield="url" value="${escapeHtml(mn.url || '')}" placeholder="https://drive.google.com/file/d/.../view" class="ed-manual-inp exec-input w-full px-2.5 py-1 text-xs">
                               </div>
                               <div class="md:col-span-1 text-right">
                                 ${manuals.length > 1 ? `<button type="button" onclick="removeManualFromLesson('${mod.id}', ${idx}, ${mIdx})" title="Quitar manual" class="w-6 h-6 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white text-xs font-bold cursor-pointer">✕</button>` : ''}
                               </div>
                             </div>
-                          `).join('')}
+                          `; }).join('')}
                         </div>
                       </div>
                     </div>
