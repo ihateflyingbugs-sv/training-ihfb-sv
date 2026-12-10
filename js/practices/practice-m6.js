@@ -23,7 +23,7 @@ window.__aidtPracticeConfigs.M6 = {
     { id: 14, role: 'docente', instruccion: 'Desactiva el bloqueo de pantalla y abre «Detalle por estudiante».', revisionDefault: 'Desactiva primero «Bloqueo de pantalla: OFF».', isDone: () => (m6IsolatedState.step >= 6 || m6IsolatedState.maxStepReached >= 6) && m6IsolatedState.lockOffAndDetailOpen },
     { id: 15, role: 'docente', instruccion: 'En «Detalle por estudiante», haz clic sobre el nombre del estudiante con mayor «Tiempo de aprendizaje».', revisionDefault: 'Observa la columna «Tiempo de aprendizaje» y haz clic sobre el estudiante con mayor tiempo.', isDone: () => (m6IsolatedState.step >= 6 || m6IsolatedState.maxStepReached >= 6) && m6IsolatedState.topTimeStudentClicked },
     { id: 16, role: 'docente', instruccion: 'Regresa a «Clase regular en tiempo real».', revisionDefault: 'Regresa a «Clase regular en tiempo real».', isDone: () => (m6IsolatedState.step >= 6 || m6IsolatedState.maxStepReached >= 6) && m6IsolatedState.returnedToRealtimeTab },
-    { id: 17, role: 'docente', instruccion: 'Revisa «Resumen de aprendizaje» de la etapa Repaso y anticipación y haz clic sobre el nombre de los estudiantes que respondieron correctamente a todos los ejercicios.', revisionDefault: 'Observa los resultados en la tabla: identifica quién respondió correctamente a todos los ejercicios.', isDone: () => (m6IsolatedState.step >= 6 || m6IsolatedState.maxStepReached >= 6) && m6IsolatedState.garciaSelectedInResumen && m6IsolatedState.alvaradoSelectedInResumen && m6IsolatedState.juarezSelectedInResumen },
+    { id: 17, role: 'docente', instruccion: 'Revisa «Resumen de aprendizaje» de la etapa Repaso y anticipación y haz clic sobre el nombre de los estudiantes que respondieron correctamente a todos los ejercicios.', revisionDefault: 'Observa los resultados en la tabla: identifica quién respondió correctamente a todos los ejercicios.', isDone: () => !!(m6IsolatedState.garciaSelectedInResumen && m6IsolatedState.alvaradoSelectedInResumen && m6IsolatedState.juarezSelectedInResumen) },
     { id: 18, role: 'cierre', instruccion: 'Haz clic en «Finalizar práctica».', revisionDefault: 'Haz clic en el botón «Finalizar práctica» para registrar tu avance.', isDone: () => isPracticeAt100('M6') }
   ]
 };
@@ -177,27 +177,14 @@ function renderM6ClassFlowSimulator(container) {
   const prevRightScroll = (document.getElementById('m2RightScrollArea') || {}).scrollTop || 0;
 
   const mod = ALL_MODULES_MASTER.find(m => m.id === 'M6');
-  const effStep = Math.max(st.step, st.maxStepReached || 1);
-  const completedCount = [
-    effStep > 1,
-    effStep > 2,
-    effStep > 3,
-    st.visitedListaClases,
-    st.lesson1Public,
-    st.enteredLesson1Realtime,
-    st.rollCallOpened,
-    st.rollCallTurnedOn,
-    st.comprobarMarkedAusente,
-    st.rollCallOffAndClosed,
-    effStep >= 6,
-    st.slide2Synced,
-    st.syncOffAndLockOn,
-    st.lockOffAndDetailOpen,
-    st.topTimeStudentClicked,
-    st.returnedToRealtimeTab,
-    (st.garciaSelectedInResumen && st.alvaradoSelectedInResumen && st.juarezSelectedInResumen)
-  ].filter(Boolean).length;
-  const pct = isPracticeAt100('M6') ? 100 : Math.min(100, Math.round((completedCount / 17) * 100));
+  const m6CfgSteps = (window.__aidtPracticeConfigs && window.__aidtPracticeConfigs.M6 && Array.isArray(window.__aidtPracticeConfigs.M6.steps))
+    ? window.__aidtPracticeConfigs.M6.steps.filter(s => !/finalizar pr[aá]ctica/i.test(s.instruccion))
+    : [];
+  const completedCount = m6CfgSteps.filter(s => {
+    try { return !!s.isDone(); } catch (e) { return false; }
+  }).length;
+  const totalActionSteps = m6CfgSteps.length || 17;
+  const pct = isPracticeAt100('M6') ? 100 : Math.min(100, Math.round((completedCount / totalActionSteps) * 100));
 
   const curClassId = (typeof m2SimState !== 'undefined' && m2SimState.activeClassId) || '6A-math';
   const isDualNow = m6IsDualPaneNow();
@@ -1006,7 +993,7 @@ window.__aidtModuleHooks['M6'] = {
     const validTop3 = ['garcia', 'alvarado', 'juarez'];
     if (!isPracticeAt100('M6')) {
       const stg = getM6ActiveStageIndex();
-      if (stg < 17) {
+      if (stg !== 17) {
         showSimMistakeToast(getM6WrongActionToast());
         return false;
       }
