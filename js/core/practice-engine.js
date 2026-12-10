@@ -174,6 +174,7 @@
     }
 
     function clearSimMistakeToast() {
+      window.__aidtClearToastTick = Date.now();
       window.__aidtLastToastTick = Date.now();
       const errBanner = document.getElementById('simMistakeBanner');
       if (errBanner) errBanner.classList.add('hidden');
@@ -197,7 +198,7 @@
         const clickStart = Date.now();
         setTimeout(() => {
           if (isPracticeAt100(modId)) { clearSimMistakeToast(); return; }
-          if (window.__aidtLastToastTick >= clickStart) return;
+          if ((window.__aidtLastToastTick || 0) >= clickStart || (window.__aidtClearToastTick || 0) >= clickStart) return;
           const afterRule = getActiveStepRule(modId);
           const afterStepId = afterRule ? afterRule.id : null;
           if (beforeStepId !== null && beforeStepId === afterStepId) {
