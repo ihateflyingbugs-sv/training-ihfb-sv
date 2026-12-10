@@ -1177,7 +1177,7 @@
   <!-- ======================================================================== -->
   <!-- FULL-SCREEN PRACTICE STUDIO MODAL: LEFT BRIEFING/FEEDBACK + RIGHT AIDT   -->
   <!-- ======================================================================== -->
-  <div id="practiceFullStudioModal" class="fixed inset-0 bg-slate-950/85 modal-glass z-50 hidden flex-col p-2 sm:p-3.5">
+  <div id="practiceFullStudioModal" translate="no" class="notranslate fixed inset-0 bg-slate-950/85 modal-glass z-50 hidden flex-col p-2 sm:p-3.5">
     <div class="bg-white rounded-2xl overflow-hidden w-full h-full shadow-2xl border border-slate-700/60 flex flex-col lg:flex-row">
       <!-- LEFT EXECUTIVE GUIDE & LIVE ERROR/PROGRESS RAIL (~295px) -->
       <div id="studioLeftRailScroll" class="lg:w-[295px] xl:w-[315px] bg-[#0B0F17] text-white p-4 sm:p-5 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-800 shrink-0 overflow-y-auto custom-scroll">
@@ -1479,19 +1479,19 @@
   <!-- ======================================================================== -->
   <!-- JAVASCRIPT ENGINE                                                        -->
   <!-- ======================================================================== -->
-  <script src="js/core/portal-init.js?v=163"></script>
-  <script src="js/core/aidt-ui-kit.js?v=163"></script>
-  <script src="js/core/aidt-scene-builder.js?v=163"></script>
-  <script src="js/core/practice-engine.js?v=163"></script>
-  <script src="js/practices/practice-m1.js?v=163"></script>
-  <script src="js/practices/practice-m2.js?v=163"></script>
-  <script src="js/practices/practice-m3.js?v=163"></script>
-  <script src="js/practices/practice-m4.js?v=163"></script>
-  <script src="js/practices/practice-m5.js?v=163"></script>
-  <script src="js/practices/practice-m6.js?v=163"></script>
-  <script src="js/practices/practice-m7.js?v=163"></script>
-  <script src="js/practices/practices-m5-m8.js?v=163"></script>
-  <script src="js/core/quizzes-progress.js?v=163"></script>
+  <script src="js/core/portal-init.js?v=164"></script>
+  <script src="js/core/aidt-ui-kit.js?v=164"></script>
+  <script src="js/core/aidt-scene-builder.js?v=164"></script>
+  <script src="js/core/practice-engine.js?v=164"></script>
+  <script src="js/practices/practice-m1.js?v=164"></script>
+  <script src="js/practices/practice-m2.js?v=164"></script>
+  <script src="js/practices/practice-m3.js?v=164"></script>
+  <script src="js/practices/practice-m4.js?v=164"></script>
+  <script src="js/practices/practice-m5.js?v=164"></script>
+  <script src="js/practices/practice-m6.js?v=164"></script>
+  <script src="js/practices/practice-m7.js?v=164"></script>
+  <script src="js/practices/practices-m5-m8.js?v=164"></script>
+  <script src="js/core/quizzes-progress.js?v=164"></script>
 
 
   <!-- Discreet QA / Reviewer Access Modal (triggered via Ctrl+Alt+R or subtle footer gear) -->
@@ -1508,14 +1508,20 @@
       <div class="space-y-3 text-xs">
         <div>
           <label class="block font-bold text-slate-700 mb-1">Correo electrónico</label>
-          <input type="email" id="reviewerEmailInput" placeholder="revisor@ihateflyingbugs.com" autocomplete="off"
+          <input type="email" id="reviewerEmailInput" placeholder="correo@dominio.com" autocomplete="off"
                  class="pro-input w-full px-3 py-2 font-medium text-slate-800">
         </div>
         <div>
           <label class="block font-bold text-slate-700 mb-1">Contraseña</label>
-          <input type="password" id="reviewerPassInput" placeholder="••••••••" autocomplete="off"
-                 onkeydown="if(event.key==='Enter') submitReviewerAccessLogin()"
-                 class="pro-input w-full px-3 py-2 font-medium text-slate-800">
+          <div class="relative">
+            <input type="password" id="reviewerPassInput" placeholder="••••••••" autocomplete="off"
+                   onkeydown="if(event.key==='Enter') submitReviewerAccessLogin()"
+                   class="pro-input w-full pl-3 pr-9 py-2 font-medium text-slate-800">
+            <button type="button" onclick="toggleReviewerPassVisibility()" title="Mostrar / ocultar contraseña"
+                    class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer">
+              <i id="reviewerPassEyeIcon" class="fa-regular fa-eye text-xs"></i>
+            </button>
+          </div>
         </div>
         <div id="reviewerLoginError" class="hidden text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
           Credenciales de revisión incorrectas.
