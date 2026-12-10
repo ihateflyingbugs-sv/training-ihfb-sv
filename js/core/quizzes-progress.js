@@ -1835,8 +1835,71 @@
     let activeReinforcementModId = null;
     let reinfVideoIdx = 0;
     let reinfManualIdx = 0;
+    let reinfManualExpanded = false;
     let reinfActiveStage = 1; // 1: Manuales y Videos | 2: Prácticas (Cuadrícula adaptativa) | 3: Quiz de Refuerzo | 4: Acreditación Final
     let reinfQuizQuestionsCache = [];
+
+    function openReinfManual(mIdx) {
+      reinfManualIdx = mIdx;
+      reinfManualExpanded = true;
+      if (activeReinforcementModId) {
+        const p = ensureProgressEntry(activeReinforcementModId);
+        if (!p.reinfManualRead) {
+          p.reinfManualRead = true;
+          saveProgressMap();
+        }
+      }
+      renderReinforcementStudioView();
+    }
+
+    function closeReinfManualList() {
+      reinfManualExpanded = false;
+      renderReinforcementStudioView();
+    }
+
+    function stepReinfManual(delta) {
+      const reinfMods = getReinforcementModulesForUser();
+      const curMod = reinfMods.find(m => m.id === activeReinforcementModId) || reinfMods[0];
+      if (!curMod) return;
+      const manuals = getPreloadedReinforcementAssetsForModule(curMod).manuals;
+      const next = reinfManualIdx + delta;
+      if (next >= 0 && next < manuals.length) {
+        reinfManualIdx = next;
+        renderReinforcementStudioView();
+      }
+    }
+
+    function playReinfVideoAndMarkWatched(embedUrl) {
+      const c = document.getElementById('reinfLessonThumbCover');
+      if (c) c.classList.add('hidden');
+      const f = document.getElementById('reinfLessonVideoFrame');
+      if (f && embedUrl) {
+        f.src = embedUrl + (embedUrl.includes('?') ? '&' : '?') + 'autoplay=1';
+      }
+      if (activeReinforcementModId) {
+        const p = ensureProgressEntry(activeReinforcementModId);
+        if (!p.reinfVideoSeen) {
+          p.reinfVideoSeen = true;
+          saveProgressMap();
+          // Update header status badges without reloading the playing video iframe
+          const vBadge = document.getElementById('reinfStepVideoBadge');
+          if (vBadge) {
+            vBadge.className = 'px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-extrabold flex items-center gap-2 cursor-pointer transition';
+            vBadge.innerHTML = '<span class="w-4 h-4 rounded-full bg-[#10B981] text-white flex items-center justify-center text-[9px]"><i class="fa-solid fa-check"></i></span><span>Video revisado ✓</span>';
+          }
+          const nextBtn = document.getElementById('btnReinfNextToPractices');
+          if (nextBtn) {
+            const allDone = getReinforcementModulesForUser().every(m => {
+              const mp = ensureProgressEntry(m.id);
+              return mp.reinfVideoSeen && mp.reinfManualRead;
+            });
+            if (allDone) {
+              nextBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition shadow-sm cursor-pointer bg-[#10B981] hover:bg-emerald-600 text-white';
+            }
+          }
+        }
+      }
+    }
 
     function openReinforcementStudio(preferredModId) {
       const reinfMods = getReinforcementModulesForUser();
@@ -1855,6 +1918,7 @@
       }
       reinfVideoIdx = 0;
       reinfManualIdx = 0;
+      reinfManualExpanded = false;
       reinfActiveStage = 1;
       switchTab('refuerzo');
       renderReinforcementStudioView();
@@ -1864,6 +1928,7 @@
       activeReinforcementModId = modId;
       reinfVideoIdx = 0;
       reinfManualIdx = 0;
+      reinfManualExpanded = false;
       renderReinforcementStudioView();
     }
 
@@ -2178,30 +2243,37 @@
         return;
       }
 
-      // STAGE 3: CONSOLIDATED RECOVERY QUIZ (ONLY FAILED QUESTIONS FROM < 60% MODULES)
+      // STAGE 3: CONSOLIDATED RECOVERY QUIZ (CENTERED MAX-W-3XL MATCHING REGULAR MODULES)
       if (reinfActiveStage === 3) {
+        const thBadge = getRoleThresholds(currentUser.role).minReinforcementPass;
         host.innerHTML = `
           ${stepperBarHTML}
-          <div class="pro-card p-6 sm:p-8 bg-white border-slate-200 shadow-lg space-y-6">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div class="pro-card p-6 sm:p-8 max-w-3xl mx-auto bg-white border-slate-200 shadow-lg space-y-6">
+            <div class="border-b border-slate-100 pb-4 flex items-center justify-between flex-wrap gap-2">
               <div>
-                <span class="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10.5px] font-extrabold uppercase">Evaluación Consolidada de Refuerzo</span>
-                <h3 class="text-lg font-extrabold text-slate-900 mt-1">Quiz de Refuerzo (${reinfQuizQuestionsCache.length} preguntas)</h3>
-                <p class="text-xs text-slate-500">Responde correctamente las preguntas falladas de los módulos nivelados.</p>
+                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">Evaluación Consolidada: ${escapeQuizHtml(reinfModCode)}</span>
+                <h3 class="text-lg font-extrabold text-slate-900 mt-2">Quiz de Refuerzo (${reinfQuizQuestionsCache.length} preguntas)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Responde las preguntas de nivelación para acreditar tus módulos.</p>
               </div>
-              <button type="button" onclick="reinfActiveStage=2; renderReinforcementStudioView()"
-                      class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
-                ← Volver a Prácticas
-              </button>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">Mínimo ${thBadge}%</span>
+                <button type="button" onclick="reinfActiveStage=2; renderReinforcementStudioView()"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
+                  ← Prácticas
+                </button>
+              </div>
             </div>
 
-            <form onsubmit="submitRecoveryQuizInStudio(event)" class="space-y-5">
-              ${buildQuizQuestionsListHTML(reinfQuizQuestionsCache)}
+            <form onsubmit="submitRecoveryQuizInStudio(event)" class="space-y-6">
+              <div class="space-y-5">
+                ${buildQuizQuestionsListHTML(reinfQuizQuestionsCache)}
+              </div>
 
-              <div class="flex justify-end pt-2">
-                <button type="submit" class="px-6 py-3 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-extrabold shadow-md flex items-center gap-2 cursor-pointer">
-                  <i class="fa-solid fa-check-double"></i>
-                  <span>Enviar Quiz de Refuerzo</span>
+              <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+                <span class="text-xs text-slate-500 font-medium">Revisa todas tus respuestas antes de calificar.</span>
+                <button type="submit" class="px-6 py-2.5 bg-[#0B0F17] hover:bg-[#1A64FF] text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-check-circle"></i>
+                  <span>Calificar y Finalizar Refuerzo</span>
                 </button>
               </div>
             </form>
@@ -2210,7 +2282,7 @@
         return;
       }
 
-      // STAGE 1: CLEAN DUAL STUDIO (VIDEOS & MANUALS FILTERED ONLY FOR < 60% MODULES)
+      // STAGE 1: CLEAN DUAL STUDIO (COLLAPSIBLE MANUALS LIKE REGULAR MODULES + INTUITIVE REVIEW PILLS)
       const preloadedAssets = getPreloadedReinforcementAssetsForModule(curMod);
       const videos = preloadedAssets.videos;
       if (reinfVideoIdx >= videos.length) reinfVideoIdx = 0;
@@ -2220,9 +2292,73 @@
       if (reinfManualIdx >= manuals.length) reinfManualIdx = 0;
       const activeMan = manuals[reinfManualIdx] || { title: 'Manual Operativo', url: '' };
       const pdfEmbedUrl = formatManualPdfEmbedUrl(activeMan.url);
+      const hasRealPdf = pdfEmbedUrl && pdfEmbedUrl !== 'https://drive.google.com';
 
       const vSeen = Boolean(curProg.reinfVideoSeen);
       const mRead = Boolean(curProg.reinfManualRead);
+
+      const rightManualColumnHTML = !reinfManualExpanded ? `
+        <div class="space-y-3.5">
+          <div class="text-[11px] font-extrabold uppercase tracking-widest text-slate-700 border-b border-slate-200 pb-2.5 flex items-center justify-between">
+            <span><i class="fa-solid fa-book-open text-[#1A64FF] mr-1.5"></i>MANUALES RELACIONADOS (${manuals.length})</span>
+            <span class="font-mono text-[10px] text-slate-400">${escapeQuizHtml(curMod.code)}</span>
+          </div>
+          <div class="space-y-2.5">
+            ${manuals.map((mn, mIdx) => `
+              <div onclick="openReinfManual(${mIdx})" class="p-4 rounded-xl bg-white border border-slate-200 hover:border-[#1A64FF] hover:shadow-md transition cursor-pointer flex items-center justify-between gap-3 group">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-8 h-8 rounded-lg bg-slate-100 group-hover:bg-blue-50 text-slate-700 group-hover:text-[#1A64FF] font-mono text-xs font-extrabold flex items-center justify-center shrink-0 transition">${escapeQuizHtml(curMod.code)}.${mIdx + 1}</span>
+                  <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-[#1A64FF] truncate">${escapeQuizHtml(mn.title)}</div>
+                    <div class="text-[11px] text-slate-400">Clic para desplegar manual PDF sin detener el video</div>
+                  </div>
+                </div>
+                <span class="w-8 h-8 rounded-lg bg-slate-50 group-hover:bg-[#1A64FF] text-slate-500 group-hover:text-white flex items-center justify-center shrink-0 transition">
+                  <i class="fa-solid fa-arrow-down text-xs"></i>
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : `
+        <div class="flex flex-col h-full space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <button type="button" onclick="closeReinfManualList()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer shadow-2xs">
+              ← Volver a manuales (${manuals.length})
+            </button>
+            ${activeMan.url ? `<a href="${activeMan.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-[#1A64FF] shadow-2xs"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Abrir PDF</a>` : ''}
+          </div>
+
+          <div class="flex items-center justify-between gap-2 bg-white px-3.5 py-2 rounded-xl border border-slate-200">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-mono text-[11px] font-extrabold px-2 py-0.5 rounded bg-slate-100 text-slate-800 shrink-0">${escapeQuizHtml(curMod.code)}.${reinfManualIdx + 1}</span>
+              <span class="text-xs sm:text-[13px] font-extrabold text-slate-900 truncate">${escapeQuizHtml(activeMan.title)}</span>
+            </div>
+            ${manuals.length > 1 ? `
+              <div class="flex items-center gap-1.5 shrink-0 text-xs">
+                <button type="button" onclick="stepReinfManual(-1)" ${reinfManualIdx <= 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg border border-slate-200 font-semibold disabled:opacity-40 cursor-pointer hover:bg-slate-50">‹</button>
+                <span class="font-mono font-bold text-slate-600 px-1">${reinfManualIdx + 1}/${manuals.length}</span>
+                <button type="button" onclick="stepReinfManual(1)" ${reinfManualIdx >= manuals.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg border border-slate-200 font-semibold disabled:opacity-40 cursor-pointer hover:bg-slate-50">›</button>
+              </div>
+            ` : ''}
+          </div>
+
+          ${hasRealPdf ? `
+            <div class="relative flex-1 min-h-[62vh] bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+              <div id="reinfPdfLoader" class="absolute inset-0 bg-slate-50 flex flex-col items-center justify-center gap-2.5 text-slate-500 z-10 pointer-events-none">
+                <span class="w-8 h-8 rounded-full border-3 border-slate-200 border-t-[#1A64FF] animate-spin"></span>
+                <span class="text-xs font-bold text-slate-700">Cargando documento PDF...</span>
+              </div>
+              <iframe src="${pdfEmbedUrl}" onload="const ld=document.getElementById('reinfPdfLoader'); if(ld) ld.classList.add('hidden');" class="relative z-20 w-full h-[62vh] bg-transparent" frameborder="0"></iframe>
+            </div>
+          ` : `
+            <div class="flex-1 min-h-[260px] rounded-xl border border-dashed border-slate-300 bg-white p-6 flex flex-col items-center justify-center text-center space-y-2">
+              <i class="fa-solid fa-book-open text-2xl text-slate-400"></i>
+              <div class="text-xs font-bold text-slate-700">Guía de Repaso — ${escapeQuizHtml(curMod.code)}</div>
+            </div>
+          `}
+        </div>
+      `;
 
       host.innerHTML = `
         ${stepperBarHTML}
@@ -2246,8 +2382,8 @@
             }).join('')}
           </div>
 
-          <button type="button" onclick="goToReinforcementPracticesGrid()"
-                  class="px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition shadow-sm cursor-pointer ${s1Done ? 'bg-[#10B981] hover:bg-emerald-600 text-white' : 'bg-emerald-600/80 hover:bg-emerald-600 text-white'}">
+          <button type="button" id="btnReinfNextToPractices" onclick="goToReinforcementPracticesGrid()"
+                  class="px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition shadow-sm cursor-pointer ${s1Done ? 'bg-[#10B981] hover:bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500 hover:bg-slate-300'}">
             <span>Ir a Práctica (Paso 2) →</span>
           </button>
         </div>
@@ -2255,25 +2391,28 @@
         <div class="pro-card overflow-hidden border-slate-200 shadow-lg bg-white">
           <div class="px-4 sm:px-5 py-3 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-3 flex-wrap">
             <div class="flex items-center gap-2">
-              <span class="px-2.5 py-0.5 rounded-md bg-[#0B0F17] text-white font-display text-[10px] font-bold uppercase tracking-wider">${curMod.code}</span>
-              <span class="text-xs font-extrabold text-slate-900">${curMod.title}</span>
+              <span class="px-2.5 py-0.5 rounded-md bg-[#0B0F17] text-white font-display text-[10px] font-bold uppercase tracking-wider">${escapeQuizHtml(curMod.code)}</span>
+              <span class="text-xs font-extrabold text-slate-900">${escapeQuizHtml(curMod.title)}</span>
             </div>
 
+            <!-- Guided, intuitive verification pills (auto-marked on video play / manual open, or clickable directly) -->
             <div class="flex items-center gap-2 flex-wrap ml-auto">
-              <button type="button" onclick="toggleReinforcementCheck('video', ${!vSeen})"
-                      class="px-3 py-1.5 rounded-lg border text-xs font-bold transition flex items-center gap-2 cursor-pointer ${vSeen ? 'bg-[#1A64FF] border-[#1A64FF] text-white shadow-2xs' : 'bg-white border-slate-300 text-slate-700 hover:border-[#1A64FF]'}">
-                <span class="w-4 h-4 rounded flex items-center justify-center text-[9px] shrink-0 ${vSeen ? 'bg-white text-[#1A64FF]' : 'border border-slate-300 bg-white text-transparent'}">
-                  <i class="fa-solid fa-check"></i>
+              <button type="button" id="reinfStepVideoBadge" onclick="toggleReinforcementCheck('video', ${!vSeen})"
+                      title="Se marca automáticamente al reproducir el video o haciendo clic aquí"
+                      class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${vSeen ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50/80 border-amber-300 text-amber-900 hover:bg-amber-100'}">
+                <span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${vSeen ? 'bg-[#10B981] text-white' : 'bg-amber-500 text-white'}">
+                  <i class="fa-solid ${vSeen ? 'fa-check' : 'fa-play'}"></i>
                 </span>
-                <span>Video visto</span>
+                <span>${vSeen ? 'Video revisado ✓' : '1. Ver y confirmar video'}</span>
               </button>
 
-              <button type="button" onclick="toggleReinforcementCheck('manual', ${!mRead})"
-                      class="px-3 py-1.5 rounded-lg border text-xs font-bold transition flex items-center gap-2 cursor-pointer ${mRead ? 'bg-[#1A64FF] border-[#1A64FF] text-white shadow-2xs' : 'bg-white border-slate-300 text-slate-700 hover:border-[#1A64FF]'}">
-                <span class="w-4 h-4 rounded flex items-center justify-center text-[9px] shrink-0 ${mRead ? 'bg-white text-[#1A64FF]' : 'border border-slate-300 bg-white text-transparent'}">
-                  <i class="fa-solid fa-check"></i>
+              <button type="button" id="reinfStepManualBadge" onclick="toggleReinforcementCheck('manual', ${!mRead})"
+                      title="Se marca automáticamente al desplegar el manual PDF o haciendo clic aquí"
+                      class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${mRead ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50/80 border-amber-300 text-amber-900 hover:bg-amber-100'}">
+                <span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${mRead ? 'bg-[#10B981] text-white' : 'bg-amber-500 text-white'}">
+                  <i class="fa-solid ${mRead ? 'fa-check' : 'fa-book-open'}"></i>
                 </span>
-                <span>Manual leído</span>
+                <span>${mRead ? 'Manual revisado ✓' : '2. Desplegar y confirmar manual'}</span>
               </button>
             </div>
           </div>
@@ -2286,7 +2425,7 @@
                     <button type="button" onclick="reinfVideoIdx=${idx}; renderReinforcementStudioView()"
                             class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer ${idx === reinfVideoIdx ? 'bg-[#1A64FF] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
                       <i class="fa-solid fa-circle-play"></i>
-                      <span>${vd.title || `Video ${idx + 1}`}</span>
+                      <span>${escapeQuizHtml(vd.title || `Video ${idx + 1}`)}</span>
                     </button>
                   `).join('')}
                 </div>
@@ -2296,7 +2435,7 @@
                   <iframe id="reinfLessonVideoFrame" class="w-full h-full" src="${preloadedAssets.generalThumbUrl ? '' : formatVideoEmbedUrl(activeVid.url)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
                 </div>
                 ${preloadedAssets.generalThumbUrl ? `
-                  <div id="reinfLessonThumbCover" onclick="const c=document.getElementById('reinfLessonThumbCover'); if(c) c.classList.add('hidden'); const f=document.getElementById('reinfLessonVideoFrame'); if(f){ const u='${formatVideoEmbedUrl(activeVid.url)}'; f.src=u+(u.includes('?')?'&':'?')+'autoplay=1'; }"
+                  <div id="reinfLessonThumbCover" onclick="playReinfVideoAndMarkWatched('${formatVideoEmbedUrl(activeVid.url)}')"
                        class="absolute inset-0 z-10 cursor-pointer bg-[#0B0F17]">
                     <img src="${preloadedAssets.generalThumbUrl}" alt="${escapeQuizHtml(reinfModTitle)}" class="w-full h-full object-cover">
                     <div class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute inset-0 bg-slate-950/25 flex items-center justify-center">
@@ -2309,53 +2448,13 @@
               </div>
               <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
                 <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Material Audiovisual</div>
-                <div class="text-xs font-extrabold text-slate-900">${activeVid.title}</div>
-                <p class="text-xs text-slate-600 leading-relaxed">${curMod.desc || ''}</p>
+                <div class="text-xs font-extrabold text-slate-900">${escapeQuizHtml(activeVid.title)}</div>
+                <p class="text-xs text-slate-600 leading-relaxed">${escapeQuizHtml(curMod.desc || '')}</p>
               </div>
             </div>
 
-            <div class="lg:col-span-6 p-4 sm:p-5 bg-slate-50/40 flex flex-col justify-between space-y-3">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="w-7 h-7 rounded-lg bg-blue-50 text-[#1A64FF] flex items-center justify-center text-xs shrink-0">
-                    <i class="fa-solid fa-file-pdf"></i>
-                  </span>
-                  <div class="min-w-0">
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Manual PDF</div>
-                    <div class="text-xs font-extrabold text-slate-900 truncate">${activeMan.title}</div>
-                  </div>
-                </div>
-                <div class="flex items-center gap-1.5">
-                  ${manuals.length > 1 ? manuals.map((mn, mIdx) => `
-                    <button type="button" onclick="reinfManualIdx=${mIdx}; renderReinforcementStudioView()"
-                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${mIdx === reinfManualIdx ? 'bg-[#0B0F17] text-white' : 'bg-white border border-slate-200 text-slate-700'}">
-                      ${mn.title || `Manual ${mIdx + 1}`}
-                    </button>
-                  `).join('') : ''}
-                  ${activeMan.url ? `
-                    <a href="${activeMan.url}" target="_blank" rel="noopener noreferrer"
-                       class="px-3 py-1.5 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[11px] font-bold flex items-center gap-1.5 transition">
-                      <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                      <span>Abrir PDF</span>
-                    </a>
-                  ` : ''}
-                </div>
-              </div>
-
-              ${pdfEmbedUrl ? `
-                <div class="relative w-full h-[400px] rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-inner">
-                  <div id="reinfPdfLoader" class="absolute inset-0 bg-slate-50 flex flex-col items-center justify-center gap-2 text-slate-500 z-10 pointer-events-none">
-                    <span class="w-7 h-7 rounded-full border-3 border-slate-200 border-t-[#1A64FF] animate-spin"></span>
-                    <span class="text-xs font-bold text-slate-700">Cargando manual...</span>
-                  </div>
-                  <iframe class="relative z-20 w-full h-full bg-transparent" src="${pdfEmbedUrl}" onload="const el=document.getElementById('reinfPdfLoader'); if(el) el.classList.add('hidden');" frameborder="0"></iframe>
-                </div>
-              ` : `
-                <div class="flex-1 min-h-[280px] rounded-2xl border border-dashed border-slate-300 bg-white p-6 flex flex-col items-center justify-center text-center space-y-2">
-                  <i class="fa-solid fa-book-open text-2xl text-slate-400"></i>
-                  <div class="text-xs font-bold text-slate-700">Guía de Repaso — ${curMod.code}</div>
-                </div>
-              `}
+            <div class="lg:col-span-6 p-5 sm:p-6 bg-[#F8FAFC] flex flex-col justify-between">
+              ${rightManualColumnHTML}
             </div>
           </div>
         </div>
