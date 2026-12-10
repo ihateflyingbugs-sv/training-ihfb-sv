@@ -177,6 +177,7 @@ function renderM6ClassFlowSimulator(container) {
   const prevRightScroll = (document.getElementById('m2RightScrollArea') || {}).scrollTop || 0;
 
   const mod = ALL_MODULES_MASTER.find(m => m.id === 'M6');
+  const effStep = Math.max(st.step, st.maxStepReached || 1);
   const m6CfgSteps = (window.__aidtPracticeConfigs && window.__aidtPracticeConfigs.M6 && Array.isArray(window.__aidtPracticeConfigs.M6.steps))
     ? window.__aidtPracticeConfigs.M6.steps.filter(s => !/finalizar pr[aá]ctica/i.test(s.instruccion))
     : [];
