@@ -174,6 +174,7 @@
     }
 
     function clearSimMistakeToast() {
+      window.__aidtLastToastTick = Date.now();
       const errBanner = document.getElementById('simMistakeBanner');
       if (errBanner) errBanner.classList.add('hidden');
     }
