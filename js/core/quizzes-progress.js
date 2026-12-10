@@ -524,44 +524,6 @@
         return;
       }
 
-      // 1. If < 60% and needs reinforcement -> show mandatory Reinforcement Module
-      if (p.needsReinforcement && !p.reinforcementCompleted) {
-        quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
-        formEl.classList.add('hidden');
-        resBox.classList.remove('hidden');
-        resBox.className = "p-6 sm:p-8 rounded-2xl border-2 border-rose-300 bg-rose-50/70 space-y-5";
-        const keyPoints = (mod.cards || []).flatMap(c => c.points || []);
-        resBox.innerHTML = `
-          <div class="flex items-start gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-xl shrink-0">
-              <i class="fa-solid fa-bolt"></i>
-            </div>
-            <div>
-              <span class="px-2.5 py-0.5 rounded bg-rose-100 text-rose-800 font-mono text-xs font-bold">Nota obtenida: ${p.score}% (Menor a 60%)</span>
-              <h4 class="text-lg font-extrabold text-slate-900 mt-1">Módulo de Refuerzo Obligatorio — ${mod.code}</h4>
-              <p class="text-xs text-slate-700 mt-1 leading-relaxed">
-                Los quizzes no permiten reintentos directos. Para nivelar este módulo y habilitar el siguiente, completa la guía de refuerzo a continuación:
-              </p>
-            </div>
-          </div>
-          <div class="p-4 rounded-xl bg-white border border-rose-200 space-y-2.5">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Checklist de Nivelación Académica</div>
-            ${keyPoints.map(pt => `
-              <label class="flex items-center gap-2.5 text-xs text-slate-800 cursor-pointer p-1.5 rounded hover:bg-slate-50">
-                <input type="checkbox" class="reinf-chk w-4 h-4 accent-rose-600">
-                <span>Confirmo dominio de: <strong>${pt}</strong></span>
-              </label>
-            `).join('')}
-          </div>
-          <div class="flex justify-end">
-            <button type="button" onclick="completeModuleReinforcement('${mod.id}', ${keyPoints.length})" class="px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md cursor-pointer">
-              Completar Módulo de Refuerzo →
-            </button>
-          </div>
-        `;
-        return;
-      }
-
       // 2. Already submitted (no retries allowed regardless of score!)
       if (p.score !== null) {
         quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
@@ -1401,22 +1363,6 @@
         `Se detectó una tercera salida de la pestaña o ventana de evaluación. El quiz se cerró automáticamente y quedó registrado con una calificación de ${score}%.`,
         false
       );
-    }
-
-    function completeModuleReinforcement(modId, totalChecks) {
-      const checked = document.querySelectorAll('.reinf-chk:checked').length;
-      if (checked < totalChecks) {
-        showProAlert("Completa el Refuerzo", "Marca todos los puntos de nivelación antes de finalizar el refuerzo.", false);
-        return;
-      }
-      const p = ensureProgressEntry(modId);
-      p.reinforcementCompleted = true;
-      p.quizCompleted = true;
-      saveProgressMap();
-      refreshAllWorkspaceUI();
-      syncToGoogleSheetsWebhook(currentUser, `Refuerzo Completado: ${modId}`);
-      showProAlert("Refuerzo Completado", "Has completado la nivelación de este módulo. Ya puedes continuar con el siguiente módulo.");
-      loadQuizByModule(modId);
     }
 
     // ==================== PRO PROGRESS TABLE & COLLAPSIBLE DIPLOMA (>=80%) ====================
