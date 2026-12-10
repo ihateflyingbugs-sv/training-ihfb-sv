@@ -1016,7 +1016,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                         `;
                       }).join('')}
                     </tr>
-                  `).join('')}
+                  `; }).join('')}
                 </tbody>
               </table>
             </div>
