@@ -662,11 +662,22 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       inspectedElena: false
     };
 
+    function isReinforcementConfigModule(mod) {
+      if (!mod) return false;
+      const idUpper = String(mod.id || '').trim().toUpperCase();
+      const titleLower = String(mod.title || '').trim().toLowerCase();
+      return !!(mod.isReinforcement || idUpper === 'M8' || titleLower === 'refuerzo' || titleLower.startsWith('refuerzo'));
+    }
+
+    function getAdminReinforcementConfigModule() {
+      return ALL_MODULES_MASTER.find(m => isReinforcementConfigModule(m)) || null;
+    }
+
     function getRoleModulesList(roleName) {
       const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(roleName || '').toLowerCase()) || AUDIENCE_CATALOG[0];
       return aud.modules
         .map(mId => ALL_MODULES_MASTER.find(m => m.id === mId))
-        .filter(m => m && !m.hidden);
+        .filter(m => m && !m.hidden && !isReinforcementConfigModule(m));
     }
 
     function ensureProgressEntry(modId) {
@@ -703,13 +714,22 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       ALL_MODULES_MASTER.forEach(m => ensureProgressEntry(m.id));
     }
 
-    const REVIEWER_QA_EMAIL = 'revisor@ihateflyingbugs.com';
+    const REVIEWER_QA_EMAIL = 'test@ihateflyinbugs.com';
     const REVIEWER_QA_PASS = 'IHFB2026!';
 
     function isReviewerFreeAccessUser() {
       if (!currentUser) return false;
       const em = String(currentUser.email || '').trim().toLowerCase();
       return !!(currentUser.isReviewer || em === REVIEWER_QA_EMAIL);
+    }
+
+    function toggleReviewerPassVisibility() {
+      const pwInp = document.getElementById('reviewerPassInput');
+      const ic = document.getElementById('reviewerPassEyeIcon');
+      if (!pwInp) return;
+      const show = pwInp.type === 'password';
+      pwInp.type = show ? 'text' : 'password';
+      if (ic) ic.className = show ? 'fa-regular fa-eye-slash text-xs' : 'fa-regular fa-eye text-xs';
     }
 
     function openReviewerAccessModal() {
@@ -719,8 +739,10 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       if (errEl) errEl.classList.add('hidden');
       const emInp = document.getElementById('reviewerEmailInput');
       const pwInp = document.getElementById('reviewerPassInput');
+      const ic = document.getElementById('reviewerPassEyeIcon');
       if (emInp) emInp.value = '';
-      if (pwInp) pwInp.value = '';
+      if (pwInp) { pwInp.value = ''; pwInp.type = 'password'; }
+      if (ic) ic.className = 'fa-regular fa-eye text-xs';
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       if (emInp) setTimeout(() => emInp.focus(), 40);
@@ -811,26 +833,21 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       });
     }
 
+    function setGoogTransCookieForLang(lang) {
+      clearGoogTransCookies();
+      if (lang && lang !== 'es') {
+        document.cookie = `googtrans=/es/${lang}; path=/;`;
+        document.cookie = `googtrans=/es/${lang}; path=/; domain=${window.location.hostname};`;
+      }
+    }
+
     function triggerGoogleTranslate(lang) {
-      syncLangDropdownValues(lang);
-      localStorage.setItem('ihfb_ui_lang_explicit', lang);
-      localStorage.setItem('ihfb_ui_lang', lang);
-
-      if (lang === 'es') {
-        clearGoogTransCookies();
-        location.reload();
-        return;
-      }
-
-      document.cookie = `googtrans=/es/${lang}; path=/;`;
-      const combo = document.querySelector('.goog-te-combo');
-      if (combo) {
-        combo.value = lang;
-        combo.dispatchEvent(new Event('change'));
-        enforceNoTranslateBanner();
-      } else {
-        location.reload();
-      }
+      const chosen = lang || 'es';
+      syncLangDropdownValues(chosen);
+      localStorage.setItem('ihfb_ui_lang_explicit', chosen);
+      localStorage.setItem('ihfb_ui_lang', chosen);
+      setGoogTransCookieForLang(chosen);
+      location.reload();
     }
 
     // ==================== INITIALIZATION ====================
@@ -844,6 +861,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       if (heroMascotEl) heroMascotEl.src = PLATFORM_MASCOTS_IMG;
 
       const savedLang = localStorage.getItem('ihfb_ui_lang_explicit') || 'es';
+      setGoogTransCookieForLang(savedLang);
       syncLangDropdownValues(savedLang);
 
       onRegRoleChange();
@@ -1461,7 +1479,12 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
     function continueWhereLeftOff() {
       const roleMods = getRoleModulesList(currentUser.role);
-      const nextMod = roleMods.find(m => !ensureProgressEntry(m.id).quizCompleted);
+      const reinfMods = getReinforcementModulesForUser();
+      if (reinfMods.length > 0 && roleMods.every(m => ensureProgressEntry(m.id).score !== null)) {
+        openReinforcementStudio();
+        return;
+      }
+      const nextMod = roleMods.find(m => ensureProgressEntry(m.id).score === null && !ensureProgressEntry(m.id).quizCompleted);
       if (!nextMod) {
         switchTab('progreso');
         return;
@@ -1578,20 +1601,45 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     function getReinforcementModulesForUser() {
       if (!currentUser) return [];
       const roleMods = getRoleModulesList(currentUser.role);
-      const failedUnder60 = roleMods.filter(m => {
-        const p = ensureProgressEntry(m.id);
-        return (p.score !== null && p.score !== undefined && Number(p.score) < 60) || (p.needsReinforcement && !p.reinforcementCompleted);
-      });
-      if (failedUnder60.length > 0) return failedUnder60;
       const scoredMods = roleMods.filter(m => {
         const p = ensureProgressEntry(m.id);
         return p.score !== null && p.score !== undefined;
       });
-      if (scoredMods.length > 0) {
-        const avgGlobal = scoredMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0) / scoredMods.length;
-        if (avgGlobal < 60) return scoredMods;
+      if (!scoredMods.length) return [];
+      const avgGlobal = scoredMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0) / scoredMods.length;
+      if (avgGlobal >= 60) return [];
+      return scoredMods.filter(m => {
+        const p = ensureProgressEntry(m.id);
+        return Number(p.score) < 60 && !p.reinforcementCompleted;
+      });
+    }
+
+    function getPreloadedReinforcementAssetsForModule(mod) {
+      const admReinf = getAdminReinforcementConfigModule();
+      const targetCode = String(mod.id || mod.code || '').trim().toUpperCase();
+      let matchedVideos = [];
+      let matchedManuals = [];
+      if (admReinf && Array.isArray(admReinf.cards)) {
+        admReinf.cards.forEach(c => {
+          const cardTag = String(c.targetModId || '').trim().toUpperCase();
+          getCardVideosList(c).forEach(v => {
+            const vTag = String(v.targetModId || cardTag || '').trim().toUpperCase();
+            if (vTag === targetCode || String(v.title || '').toUpperCase().includes(targetCode)) {
+              matchedVideos.push(v);
+            }
+          });
+          getCardManualsList(c).forEach(mn => {
+            const mTag = String(mn.targetModId || cardTag || '').trim().toUpperCase();
+            if (mTag === targetCode || String(mn.title || '').toUpperCase().includes(targetCode)) {
+              matchedManuals.push(mn);
+            }
+          });
+        });
       }
-      return [];
+      const fallbackCard = (mod.cards && mod.cards[0]) || { title: mod.title, videoUrl: '', manuals: [], points: [] };
+      if (!matchedVideos.length) matchedVideos = getCardVideosList(fallbackCard);
+      if (!matchedManuals.length) matchedManuals = getCardManualsList(fallbackCard);
+      return { videos: matchedVideos, manuals: matchedManuals };
     }
 
     function renderModuleSquareCards() {
@@ -1718,8 +1766,12 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           </div>
 
           ${hasRealPdf ? `
-            <div class="flex-1 min-h-[72vh] bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-              <iframe src="${pdfEmbedUrl}" class="w-full h-[72vh]" frameborder="0"></iframe>
+            <div class="relative flex-1 min-h-[72vh] bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+              <div id="inlineManualPdfLoader" class="absolute inset-0 bg-slate-50 flex flex-col items-center justify-center gap-2.5 text-slate-500 z-10 pointer-events-none">
+                <span class="w-8 h-8 rounded-full border-3 border-slate-200 border-t-[#1A64FF] animate-spin"></span>
+                <span class="text-xs font-bold text-slate-700">Cargando documento PDF...</span>
+              </div>
+              <iframe src="${pdfEmbedUrl}" onload="const ld=document.getElementById('inlineManualPdfLoader'); if(ld) ld.classList.add('hidden');" class="relative z-20 w-full h-[72vh] bg-transparent" frameborder="0"></iframe>
             </div>
           ` : `
             <div class="flex-1 bg-white rounded-xl border border-slate-200 p-5 space-y-3 overflow-y-auto shadow-xs">
