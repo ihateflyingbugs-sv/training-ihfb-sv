@@ -270,9 +270,17 @@
       rerenderMatchQuestion(qIdx);
     }
 
+    function resolveActiveQuizQuestionByIdx(qIdx) {
+      const reinfSec = document.getElementById('section-refuerzo');
+      if (reinfSec && !reinfSec.classList.contains('hidden') && typeof reinfActiveStage !== 'undefined' && reinfActiveStage === 3) {
+        return Array.isArray(reinfQuizQuestionsCache) ? reinfQuizQuestionsCache[qIdx] : null;
+      }
+      const modId = (document.getElementById('selectQuizModule') || {}).value || currentSelectedModuleId;
+      return (quizzesBank[modId]?.questions || [])[qIdx] || null;
+    }
+
     function rerenderMatchQuestion(qIdx) {
-      const modId = document.getElementById('selectQuizModule').value;
-      const qItem = (quizzesBank[modId]?.questions || [])[qIdx];
+      const qItem = resolveActiveQuizQuestionByIdx(qIdx);
       const host = document.getElementById(`qMatchHost_${qIdx}`);
       if (!qItem || !host) return;
       host.innerHTML = buildMatchInnerHTML(qIdx, qItem);
@@ -374,8 +382,7 @@
     }
 
     function rerenderOrderQuestion(qIdx) {
-      const modId = document.getElementById('selectQuizModule').value;
-      const qItem = (quizzesBank[modId]?.questions || [])[qIdx];
+      const qItem = resolveActiveQuizQuestionByIdx(qIdx);
       const host = document.getElementById(`qOrderHost_${qIdx}`);
       if (!qItem || !host) return;
       host.innerHTML = buildOrderingInnerHTML(qIdx, qItem);
@@ -2419,17 +2426,6 @@
 
           <div class="grid grid-cols-1 lg:grid-cols-12">
             <div class="lg:col-span-6 p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-200 bg-white space-y-3">
-              ${videos.length > 1 ? `
-                <div class="flex flex-wrap gap-1.5">
-                  ${videos.map((vd, idx) => `
-                    <button type="button" onclick="reinfVideoIdx=${idx}; renderReinforcementStudioView()"
-                            class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer ${idx === reinfVideoIdx ? 'bg-[#1A64FF] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
-                      <i class="fa-solid fa-circle-play"></i>
-                      <span>${escapeQuizHtml(vd.title || `Video ${idx + 1}`)}</span>
-                    </button>
-                  `).join('')}
-                </div>
-              ` : ''}
               <div class="relative aspect-video w-full bg-[#0B0F17] rounded-2xl overflow-hidden border border-slate-200 shadow-sm group">
                 <div id="reinfLessonPlayerHost" class="w-full h-full">
                   <iframe id="reinfLessonVideoFrame" class="w-full h-full" src="${preloadedAssets.generalThumbUrl ? '' : formatVideoEmbedUrl(activeVid.url)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
