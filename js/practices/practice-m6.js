@@ -83,10 +83,10 @@ const M6_COMPROBAR_IDS = ['flores', 'iraheta'];
 
 function getM6ActiveStageIndex() {
   const st = ensureM6IsolatedState();
+  if (st.step === 1) return 1;
+  if (st.step === 2) return 2;
+  if (st.step === 3) return 3;
   const effStep = Math.max(st.step, st.maxStepReached || 1);
-  if (effStep === 1) return 1;
-  if (effStep === 2) return 2;
-  if (effStep === 3) return 3;
   if (!st.visitedListaClases) return 4;
   if (!st.lesson1Public) return 5;
   if (!st.enteredLesson1Realtime) return 6;
