@@ -662,6 +662,27 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       inspectedElena: false
     };
 
+    function getRoleThresholds(roleName) {
+      const rName = roleName || (currentUser && currentUser.role) || '';
+      const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(rName).toLowerCase()) || AUDIENCE_CATALOG[0] || {};
+      return {
+        minModulePass: (aud.minModulePass !== undefined && aud.minModulePass !== null) ? Number(aud.minModulePass) : 60,
+        minGlobalPass: (aud.minGlobalPass !== undefined && aud.minGlobalPass !== null) ? Number(aud.minGlobalPass) : 60,
+        minReinforcementPass: (aud.minReinforcementPass !== undefined && aud.minReinforcementPass !== null) ? Number(aud.minReinforcementPass) : 80,
+        minDiplomaPass: (aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 80
+      };
+    }
+
+    function isModuleApprovedForRole(modId, roleName) {
+      const p = ensureProgressEntry(modId);
+      const th = getRoleThresholds(roleName);
+      if (p.reinforcementCompleted) return true;
+      if (p.score !== null && p.score !== undefined) {
+        return Number(p.score) >= th.minModulePass;
+      }
+      return false;
+    }
+
     function isReinforcementConfigModule(mod) {
       if (!mod) return false;
       const idUpper = String(mod.id || '').trim().toUpperCase();
@@ -1286,20 +1307,25 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       document.getElementById('audModulesHeaderTitle').textContent = `Módulos para ${currentUser.role}`;
 
       const roleMods = getRoleModulesList(currentUser.role);
-      const completedCount = roleMods.filter(m => ensureProgressEntry(m.id).quizCompleted).length;
-      const globalPct = roleMods.length ? Math.round((completedCount / roleMods.length) * 100) : 0;
+      const th = getRoleThresholds(currentUser.role);
+      const reinfMods = getReinforcementModulesForUser();
+      const reinfIds = new Set(reinfMods.map(m => m.id));
+      const approvedCount = roleMods.filter(m => isModuleApprovedForRole(m.id, currentUser.role)).length;
+      const globalPct = roleMods.length ? Math.round((approvedCount / roleMods.length) * 100) : 0;
 
       document.getElementById('audGlobalProgressPct').textContent = `${globalPct}%`;
       document.getElementById('audGlobalProgressBar').style.width = `${globalPct}%`;
-      document.getElementById('audGlobalProgressSub').textContent = `${completedCount} de ${roleMods.length} módulos aprobados`;
+      document.getElementById('audGlobalProgressSub').textContent = `${approvedCount} de ${roleMods.length} módulos aprobados`;
 
       // Clean Visually Balanced Module Cards with Exact Illustrations & Subtle Status Badges
       const grid = document.getElementById('audienceCardsGrid');
       grid.className = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4";
-      grid.innerHTML = roleMods.map((mod, mIndex) => {
+      const cardsHtml = roleMods.map((mod, mIndex) => {
         const unlocked = isModuleUnlockedForRole(mod.id, roleMods);
         const p = ensureProgressEntry(mod.id);
-        const modPct = p.quizCompleted ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
+        const isApproved = isModuleApprovedForRole(mod.id, currentUser.role);
+        const isFailedUnderThreshold = (p.score !== null && p.score !== undefined && Number(p.score) < th.minModulePass && !p.reinforcementCompleted);
+        const modPct = isApproved ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
         const fallbackKeys = ["M1", "M2", "M3", "M4", "M5", "M6", "M7"];
         const mascotSrc = mod.characterImg || MODULE_MASCOT_ART_MAP[mod.id] || MODULE_MASCOT_ART_MAP[fallbackKeys[mIndex % fallbackKeys.length]];
 
@@ -1308,11 +1334,11 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         if (!unlocked) {
           badgeHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100/80 text-slate-400 text-[10px] font-medium"><i class="fa-solid fa-lock text-[9px]"></i>Bloqueado</span>`;
           barColor = 'bg-slate-200';
-        } else if (p.needsReinforcement && !p.reinforcementCompleted) {
-          badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-50/90 text-rose-600 text-[10px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Refuerzo · ${p.score}%</span>`;
-          barColor = 'bg-rose-400';
-        } else if (p.quizCompleted) {
-          badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50/90 text-emerald-700 text-[10px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Completado</span>`;
+        } else if (isFailedUnderThreshold) {
+          badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${reinfIds.has(mod.id) ? 'En Refuerzo' : 'Nota baja'} · ${p.score}%</span>`;
+          barColor = 'bg-amber-400';
+        } else if (isApproved) {
+          badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50/90 text-emerald-700 text-[10px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Aprobado</span>`;
           barColor = 'bg-[#10B981]';
         } else if (modPct > 0) {
           badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50/90 text-amber-700 text-[10px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>${modPct}%</span>`;
@@ -1323,20 +1349,15 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         }
 
         return `
-        <div onclick="${unlocked ? `openSpecificModuleFromRoadmap('${mod.id}')` : `showProAlert('Módulo Bloqueado', 'Aprueba primero el módulo anterior con mínimo 80% para desbloquear ${mod.code}.', false)`}"
+        <div onclick="${unlocked ? `openSpecificModuleFromRoadmap('${mod.id}')` : `showProAlert('Módulo Bloqueado', 'Completa primero el módulo anterior para desbloquear ${mod.code}.', false)`}"
              class="relative p-4 rounded-2xl bg-white text-slate-900 border ${unlocked ? 'border-slate-200/80 hover:border-[#1A64FF]/60' : 'border-slate-200/60 opacity-65'} shadow-2xs hover:shadow-md transition-all ${unlocked ? 'cursor-pointer' : 'cursor-not-allowed'} group flex flex-col justify-between min-h-[215px]">
-          <!-- Subtle Top Header: Clean Code + Subtle Status Pill -->
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold text-slate-400 tracking-wide">${mod.code}</span>
             ${badgeHtml}
           </div>
-
-          <!-- Clean Center Illustration (Unobstructed Character) -->
           <div class="my-2 flex items-center justify-center relative">
             <img src="${mascotSrc}" alt="${mod.title}" class="w-24 h-24 sm:w-28 sm:h-28 object-contain group-hover:scale-105 transition-transform">
           </div>
-
-          <!-- Clean Title + Slim Progress Line -->
           <div class="space-y-2.5 pt-1">
             <h4 class="text-xs sm:text-[13px] font-bold text-slate-800 text-center line-clamp-2 leading-snug">${mod.title}</h4>
             <div class="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
@@ -1345,6 +1366,27 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           </div>
         </div>
       `;}).join('');
+
+      const reinfCardHtml = reinfMods.length > 0 ? `
+        <div onclick="currentUser.audienceConfirmed=true; localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser)); enterWorkspaceShell(); openReinforcementStudio();"
+             class="relative p-4 rounded-2xl bg-amber-50/90 text-slate-900 border-2 border-amber-300 hover:border-amber-500 shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between min-h-[215px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold text-amber-800 tracking-wide">REFUERZO</span>
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>Obligatorio (${reinfMods.length})</span>
+          </div>
+          <div class="my-2 flex items-center justify-center relative">
+            <div class="w-20 h-20 rounded-2xl bg-amber-500/15 border border-amber-300 text-amber-600 flex items-center justify-center text-3xl group-hover:scale-105 transition-transform">
+              <i class="fa-solid fa-rotate-left"></i>
+            </div>
+          </div>
+          <div class="space-y-2 pt-1 text-center">
+            <h4 class="text-xs sm:text-[13px] font-extrabold text-slate-900 leading-snug">Módulo de Refuerzo</h4>
+            <p class="text-[10.5px] font-semibold text-amber-800">Nivela ${reinfMods.map(m => m.code).join(', ')} para obtener tu diploma</p>
+          </div>
+        </div>
+      ` : '';
+
+      grid.innerHTML = cardsHtml + reinfCardHtml;
     }
 
     function openSpecificModuleFromRoadmap(modId) {
@@ -1457,9 +1499,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
     function refreshAllWorkspaceUI() {
       const roleMods = getRoleModulesList(currentUser.role);
+      const th = getRoleThresholds(currentUser.role);
       const reinfMods = getReinforcementModulesForUser();
-      const reinfIds = new Set(reinfMods.map(m => m.id));
-      const completedCount = roleMods.filter(m => ensureProgressEntry(m.id).quizCompleted && !reinfIds.has(m.id)).length;
+      const completedCount = roleMods.filter(m => isModuleApprovedForRole(m.id, currentUser.role)).length;
       const pct = roleMods.length ? Math.round((completedCount / roleMods.length) * 100) : 0;
 
       const scoredMods = roleMods.filter(m => ensureProgressEntry(m.id).score !== null);
@@ -1473,25 +1515,25 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       document.getElementById('progRoleModulesCount').textContent = `${roleMods.length} módulos asignados`;
 
       if (reinfMods.length > 0 && scoredMods.length === roleMods.length) {
-        document.getElementById('dashNextStepLabel').textContent = `Módulo de Refuerzo Obligatorio (${reinfMods.length} módulos < 60%)`;
+        document.getElementById('dashNextStepLabel').textContent = `Módulo de Refuerzo Obligatorio (${reinfMods.length} módulos < ${th.minModulePass}%)`;
         document.getElementById('btnContinueStepLabel').textContent = "Ir al Módulo de Refuerzo →";
       } else {
-        const nextMod = roleMods.find(m => !ensureProgressEntry(m.id).quizCompleted) || roleMods[roleMods.length - 1];
+        const nextMod = roleMods.find(m => ensureProgressEntry(m.id).score === null && !ensureProgressEntry(m.id).quizCompleted) || roleMods[roleMods.length - 1];
         const nextProg = ensureProgressEntry(nextMod.id);
         let stepLabel = `${nextMod.code}: Videos y Manuales`;
-        if (nextProg.quizCompleted && reinfMods.length === 0) stepLabel = "¡Ruta 100% Completada!";
+        if (nextProg.score !== null && reinfMods.length === 0) stepLabel = "¡Ruta 100% Completada!";
         else if (nextProg.practiceCompleted) stepLabel = `${nextMod.code}: Evaluación (Quiz)`;
         else if (nextProg.materialConfirmed) stepLabel = `${nextMod.code}: Práctica Interactiva`;
 
         document.getElementById('dashNextStepLabel').textContent = stepLabel;
-        document.getElementById('btnContinueStepLabel').textContent = (nextProg.quizCompleted && reinfMods.length === 0) ? "Ver Mi Diploma" : `Ir a ${stepLabel}`;
+        document.getElementById('btnContinueStepLabel').textContent = (nextProg.score !== null && reinfMods.length === 0) ? "Ver Mi Diploma" : `Ir a ${stepLabel}`;
       }
 
       populateRoleModuleSelectors();
       renderModuleSquareCards();
       renderActiveModuleView(currentSelectedModuleId);
       renderProgressTable();
-      const canUnlockCert = (pct >= 80) && (reinfMods.length === 0) && (avgScore === null || avgScore >= 60);
+      const canUnlockCert = (scoredMods.length === roleMods.length) && (reinfMods.length === 0) && (avgScore !== null && avgScore >= th.minDiplomaPass);
       updateCertificateState(canUnlockCert, pct, roleMods);
     }
 
@@ -1619,16 +1661,17 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     function getReinforcementModulesForUser() {
       if (!currentUser) return [];
       const roleMods = getRoleModulesList(currentUser.role);
+      const th = getRoleThresholds(currentUser.role);
       const scoredMods = roleMods.filter(m => {
         const p = ensureProgressEntry(m.id);
         return p.score !== null && p.score !== undefined;
       });
       if (!scoredMods.length) return [];
       const avgGlobal = scoredMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0) / scoredMods.length;
-      if (avgGlobal >= 60) return [];
+      if (avgGlobal >= th.minGlobalPass) return [];
       return scoredMods.filter(m => {
         const p = ensureProgressEntry(m.id);
-        return Number(p.score) < 60 && !p.reinforcementCompleted;
+        return Number(p.score) < th.minModulePass && !p.reinforcementCompleted;
       });
     }
 
