@@ -703,7 +703,77 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       ALL_MODULES_MASTER.forEach(m => ensureProgressEntry(m.id));
     }
 
+    const REVIEWER_QA_EMAIL = 'revisor@ihateflyingbugs.com';
+    const REVIEWER_QA_PASS = 'IHFB2026!';
+
+    function isReviewerFreeAccessUser() {
+      if (!currentUser) return false;
+      const em = String(currentUser.email || '').trim().toLowerCase();
+      return !!(currentUser.isReviewer || em === REVIEWER_QA_EMAIL);
+    }
+
+    function openReviewerAccessModal() {
+      const modal = document.getElementById('reviewerAccessModal');
+      if (!modal) return;
+      const errEl = document.getElementById('reviewerLoginError');
+      if (errEl) errEl.classList.add('hidden');
+      const emInp = document.getElementById('reviewerEmailInput');
+      const pwInp = document.getElementById('reviewerPassInput');
+      if (emInp) emInp.value = '';
+      if (pwInp) pwInp.value = '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (emInp) setTimeout(() => emInp.focus(), 40);
+    }
+
+    function closeReviewerAccessModal() {
+      const modal = document.getElementById('reviewerAccessModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitReviewerAccessLogin() {
+      const em = String((document.getElementById('reviewerEmailInput') || {}).value || '').trim().toLowerCase();
+      const pw = String((document.getElementById('reviewerPassInput') || {}).value || '').trim();
+      const errEl = document.getElementById('reviewerLoginError');
+      if (em !== REVIEWER_QA_EMAIL || pw !== REVIEWER_QA_PASS) {
+        if (errEl) errEl.classList.remove('hidden');
+        return;
+      }
+      closeReviewerAccessModal();
+      currentUser = {
+        email: REVIEWER_QA_EMAIL,
+        name: 'Revisor Oficial QA',
+        role: 'Docente',
+        isReviewer: true,
+        schoolCode: '10011',
+        schoolName: 'CEIP Rosalía de Castro',
+        municipality: 'A Coruña',
+        code: '10011',
+        org: 'CEIP Rosalía de Castro',
+        region: 'A Coruña',
+        date: new Date().toLocaleDateString('es-ES'),
+        audienceConfirmed: false,
+        roleChangedOnce: false
+      };
+      loadProgressMap(currentUser.email);
+      localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
+      enterAudienceGate();
+    }
+
+    document.addEventListener('keydown', function(ev) {
+      if ((ev.ctrlKey || ev.metaKey) && ev.altKey && (ev.key === 'r' || ev.key === 'R')) {
+        const gate = document.getElementById('authGateScreen');
+        if (gate && !gate.classList.contains('hidden')) {
+          ev.preventDefault();
+          openReviewerAccessModal();
+        }
+      }
+    });
+
     function isModuleUnlockedForRole(modId, roleMods) {
+      if (isReviewerFreeAccessUser()) return true;
       const idx = roleMods.findIndex(m => m.id === modId);
       if (idx <= 0) return true;
       for (let i = 0; i < idx; i++) {
