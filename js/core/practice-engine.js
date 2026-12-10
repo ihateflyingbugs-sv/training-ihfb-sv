@@ -938,6 +938,38 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
       if (typeof switchTab === 'function') switchTab('modulos');
     }
 
+    function completePracticeAndUnlockQuiz(modId) {
+      const m = modId || currentSelectedModuleId;
+      if (!m) return;
+      const sess = getPracticeSession(m);
+      sess.maxPct = 100;
+      sess.reached100 = true;
+      simMaxPctByModule[m] = 100;
+
+      const p = ensureProgressEntry(m);
+      if (!p.practiceCompleted) {
+        p.practiceCompleted = true;
+        p.practiceCapturedPct = 100;
+      }
+
+      const oldToast = document.getElementById('studioMustFinalizeToast');
+      if (oldToast) oldToast.remove();
+      clearSimMistakeToast();
+
+      const modal = document.getElementById('practiceFullStudioModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      if (typeof saveProgressMap === 'function') saveProgressMap();
+      if (typeof refreshAllWorkspaceUI === 'function') refreshAllWorkspaceUI();
+      if (typeof syncToGoogleSheetsWebhook === 'function' && typeof currentUser !== 'undefined' && currentUser) {
+        syncToGoogleSheetsWebhook(currentUser, `Práctica ${m} Finalizada: 100%`);
+      }
+      loadPracticeByModule(m, false);
+    }
+
     function handleStudioFinalizePracticeClick() {
       const modId = currentSelectedModuleId;
       if (!modId) return;
