@@ -569,7 +569,11 @@
       const questions = qConfig.questions || [];
       initQuizRuntimeForModule(modId, questions);
 
-      container.innerHTML = questions.map((qItem, idx) => {
+      container.innerHTML = buildQuizQuestionsListHTML(questions);
+    }
+
+    function buildQuizQuestionsListHTML(questions) {
+      return questions.map((qItem, idx) => {
         const t = qItem.type || 'mcq';
         const isReq = qItem.required !== false;
         const qPtsShow = (qItem.points !== undefined && qItem.points !== '') ? Number(qItem.points) : 0;
@@ -581,7 +585,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
@@ -601,7 +605,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">Revisión manual</span>
                 ${ptsBadge}
@@ -623,7 +627,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
@@ -646,7 +650,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
@@ -667,7 +671,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-4">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
@@ -695,7 +699,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
@@ -733,7 +737,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">Revisión manual</span>
                 ${ptsBadge}
@@ -756,7 +760,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
@@ -783,7 +787,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
@@ -806,7 +810,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
@@ -821,7 +825,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
@@ -846,7 +850,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
@@ -862,7 +866,7 @@
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
                 ${ptsBadge}
               </div>
@@ -887,7 +891,7 @@
         return `
           <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
             <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
               <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
               ${ptsBadge}
             </div>
@@ -902,20 +906,15 @@
             </div>
           </div>
         `;
+
       }).join('');
     }
 
-    function submitQuiz(e) {
-      e.preventDefault();
-      const modId = document.getElementById('selectQuizModule').value;
-      const qConfig = quizzesBank[modId] || { minPass: 80, maxScore: 100, questions: [] };
-      const questions = qConfig.questions || [];
-
+    function evaluateQuizAnswersFromDOM(questions) {
       let earnedPts = 0;
       let totalAutoPts = 0;
       let hasManualReviewItems = false;
       const attemptAnswers = [];
-
       // Validate completeness (only for required questions) and compute 100% ALL-OR-NOTHING exact score
       for (let idx = 0; idx < questions.length; idx++) {
         const qItem = questions[idx];
@@ -928,7 +927,7 @@
           const val = document.getElementById(`qShortInp_${idx}`)?.value || '';
           const acceptedList = String(qItem.expectedAnswer || '').split(',').map(s => s.trim()).filter(Boolean);
           if (!val.trim()) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Completa la pregunta #${idx + 1} antes de enviar.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Completa la pregunta #${idx + 1} antes de enviar.`, false); return null; }
             totalAutoPts += qPts;
             attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: acceptedList.join(' / '), isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
@@ -942,7 +941,7 @@
         } else if (t === 'paragraph') {
           const val = document.getElementById(`qParaInp_${idx}`)?.value || '';
           if (!val.trim()) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Redacta tu respuesta en la pregunta #${idx + 1} antes de enviar.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Redacta tu respuesta en la pregunta #${idx + 1} antes de enviar.`, false); return null; }
             attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: qItem.expectedAnswer || 'Revisión manual', isCorrect: true, earnedPts: 0, maxPts: qPts });
             continue;
           }
@@ -955,7 +954,7 @@
           const correctSet = Array.isArray(qItem.correctMultiple) ? qItem.correctMultiple.map(Number) : [0];
           const corrText = correctSet.map(i => opts[i] || `Opción ${i + 1}`).join(' | ');
           if (!checked.length) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona al menos una casilla en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona al menos una casilla en la pregunta #${idx + 1}.`, false); return null; }
             totalAutoPts += qPts;
             attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: corrText, isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
@@ -974,7 +973,7 @@
           const corrIdx = Number(qItem.correct);
           const corrText = opts[corrIdx] || `Opción ${corrIdx + 1}`;
           if (val === undefined || val === '') {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Elige una opción del desplegable en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Elige una opción del desplegable en la pregunta #${idx + 1}.`, false); return null; }
             totalAutoPts += qPts;
             attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: corrText, isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
@@ -988,7 +987,7 @@
           const selVal = quizRuntimeState[idx]?.selectedVal;
           const expVal = Number(qItem.scaleCorrect ?? qItem.scaleMax ?? 5);
           if (selVal === null || selVal === undefined) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona un valor en la escala lineal de la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona un valor en la escala lineal de la pregunta #${idx + 1}.`, false); return null; }
             totalAutoPts += qPts;
             attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: String(expVal), isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
@@ -1013,7 +1012,7 @@
             const expectedCols = Array.isArray(gAns[rIdx]) ? gAns[rIdx].map(Number) : [0];
             corrGridSummary.push(`${rows[rIdx]} → ${expectedCols.map(c => cols[c] || c).join(', ')}`);
             if (!picked.length) {
-              if (isReq) { showProAlert("Respuesta Incompleta", `Marca una respuesta en cada fila de la cuadrícula en la pregunta #${idx + 1}.`, false); return; }
+              if (isReq) { showProAlert("Respuesta Incompleta", `Marca una respuesta en cada fila de la cuadrícula en la pregunta #${idx + 1}.`, false); return null; }
               anyMissing = true;
               allRowsExact = false;
               userGridSummary.push(`${rows[rIdx]} → (Sin marcar)`);
@@ -1035,7 +1034,7 @@
         } else if (t === 'file_upload') {
           const files = quizRuntimeState[idx]?.files || [];
           if (!files.length) {
-            if (isReq) { showProAlert("Archivo Requerido", `Adjunta al menos un archivo en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Archivo Requerido", `Adjunta al menos un archivo en la pregunta #${idx + 1}.`, false); return null; }
             attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin archivo)', correctAnswer: 'Archivo adjunto', isCorrect: true, earnedPts: 0, maxPts: qPts });
             continue;
           }
@@ -1048,7 +1047,7 @@
           const tVal = document.getElementById(`qTimeInp_${idx}`)?.value || '';
           const expStr = [qItem.expectedDate, qItem.expectedTime].filter(Boolean).join(' ');
           if ((dtMode !== 'time' && !dVal) || (dtMode !== 'date' && !tVal)) {
-            if (isReq) { showProAlert("Fecha u Hora Incompleta", `Completa los campos solicitados en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Fecha u Hora Incompleta", `Completa los campos solicitados en la pregunta #${idx + 1}.`, false); return null; }
             totalAutoPts += qPts;
             attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: expStr, isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
@@ -1064,7 +1063,7 @@
           const selBool = quizRuntimeState[idx]?.selectedBool;
           const expBool = Boolean(qItem.correctBool);
           if (selBool === null || selBool === undefined) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona Verdadero o Falso en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona Verdadero o Falso en la pregunta #${idx + 1}.`, false); return null; }
             totalAutoPts += qPts;
             attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: expBool ? 'Verdadero' : 'Falso', isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
@@ -1079,7 +1078,7 @@
           const links = quizRuntimeState[idx]?.links || {};
           const corrStr = pairs.map(pr => `${pr.left} ↔ ${pr.right}`).join(' | ');
           if (Object.keys(links).length < pairs.length) {
-            if (isReq) { showProAlert("Emparejamiento Incompleto", `Conecta todas las parejas de columnas en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Emparejamiento Incompleto", `Conecta todas las parejas de columnas en la pregunta #${idx + 1}.`, false); return null; }
             totalAutoPts += qPts;
             attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Incompleto)', correctAnswer: corrStr, isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
@@ -1123,7 +1122,7 @@
           });
           const inputs = Array.from(document.querySelectorAll(`.q-cloze-inp[data-qidx="${idx}"]`));
           if (inputs.some(el => !el.value.trim())) {
-            if (isReq) { showProAlert("Espacios Incompletos", `Completa todos los espacios en blanco de la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Espacios Incompletos", `Completa todos los espacios en blanco de la pregunta #${idx + 1}.`, false); return null; }
             totalAutoPts += qPts;
             attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Incompleto)', correctAnswer: expectedBlanks.join(' | '), isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
@@ -1141,7 +1140,7 @@
         } else if (t === 'hotspot') {
           const st = quizRuntimeState[idx] || {};
           if (st.pinX === null || st.pinY === null) {
-            if (isReq) { showProAlert("Selección en Imagen Requerida", `Haz clic sobre la zona correcta de la imagen en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Selección en Imagen Requerida", `Haz clic sobre la zona correcta de la imagen en la pregunta #${idx + 1}.`, false); return null; }
             totalAutoPts += qPts;
             attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin clic)', correctAnswer: qItem.hotspotTarget || 'Zona objetivo', isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
@@ -1159,7 +1158,7 @@
           const corrIdx = Number(qItem.correct);
           const corrText = opts[corrIdx] || `Opción ${corrIdx + 1}`;
           if (!sel) {
-            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona una opción en la pregunta #${idx + 1}.`, false); return; }
+            if (isReq) { showProAlert("Respuesta Incompleta", `Selecciona una opción en la pregunta #${idx + 1}.`, false); return null; }
             totalAutoPts += qPts;
             attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin responder)', correctAnswer: corrText, isCorrect: false, earnedPts: 0, maxPts: qPts });
             continue;
@@ -1171,7 +1170,26 @@
         }
       }
 
-      const exactEarned = Math.round((earnedPts + Number.EPSILON) * 100) / 100;
+
+      return { earnedPts, totalAutoPts, hasManualReviewItems, attemptAnswers };
+    }
+
+    function submitQuiz(e) {
+      e.preventDefault();
+      const modId = document.getElementById('selectQuizModule').value;
+      const qConfig = quizzesBank[modId] || { minPass: 80, maxScore: 100, questions: [] };
+      const questions = qConfig.questions || [];
+
+      let earnedPts = 0;
+      let totalAutoPts = 0;
+      let hasManualReviewItems = false;
+      const attemptAnswers = [];
+
+      const evalRes = evaluateQuizAnswersFromDOM(questions);
+      if (!evalRes) return;
+      const { earnedPts, totalAutoPts, hasManualReviewItems, attemptAnswers } = evalRes;
+
+            const exactEarned = Math.round((earnedPts + Number.EPSILON) * 100) / 100;
       const exactTotalAuto = Math.round((totalAutoPts + Number.EPSILON) * 100) / 100;
       const score = exactTotalAuto > 0 ? Math.round(((exactEarned / exactTotalAuto) * 100 + Number.EPSILON) * 100) / 100 : 100;
       const p = ensureProgressEntry(modId);
@@ -1397,7 +1415,7 @@
         const inReinf = reinfIds.has(mod.id);
         const isApproved = isModuleApprovedForRole(mod.id, currentUser.role);
         const hasScore = p.score !== null && p.score !== undefined;
-        const modPct = isApproved ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
+        const modPct = (hasScore || p.quizCompleted) ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
         let statusTag = '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 font-semibold text-xs">Pendiente</span>';
         if (inReinf) statusTag = `<button type="button" onclick="openReinforcementStudio('${mod.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-xs cursor-pointer transition">En Refuerzo →</button>`;
         else if (isApproved) statusTag = '<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">Aprobado ✓</span>';
@@ -1945,6 +1963,7 @@
         return;
       }
       reinfQuizQuestionsCache = collectIncorrectQuestionsForReinforcement(reinfMods);
+      initQuizRuntimeForModule('REFUERZO', reinfQuizQuestionsCache);
       reinfActiveStage = 3;
       renderReinforcementStudioView();
     }
@@ -1954,33 +1973,12 @@
       const reinfMods = getReinforcementModulesForUser();
       if (!reinfMods.length || !reinfQuizQuestionsCache.length) return;
 
-      let correctCount = 0;
-      reinfQuizQuestionsCache.forEach((qItem, idx) => {
-        const t = qItem.type || 'mcq';
-        let isOk = false;
-        if (t === 'tf') {
-          const picked = document.querySelector(`input[name="recov_tf_${idx}"]:checked`);
-          if (picked && (picked.value === 'true') === Boolean(qItem.correctBool)) isOk = true;
-        } else if (t === 'checkboxes') {
-          const picked = Array.from(document.querySelectorAll(`input[name="recov_chk_${idx}"]:checked`)).map(el => Number(el.value));
-          const corr = Array.isArray(qItem.correctMultiple) ? qItem.correctMultiple.map(Number) : [0];
-          const hits = picked.filter(v => corr.includes(v)).length;
-          const wrong = picked.filter(v => !corr.includes(v)).length;
-          if (hits === corr.length && wrong === 0) isOk = true;
-        } else if (t === 'short') {
-          const inp = document.getElementById(`recovShort_${idx}`);
-          const userTxt = String(inp?.value || '').trim().toLowerCase();
-          const accepted = String(qItem.expectedAnswer || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-          if (userTxt && accepted.some(a => userTxt === a || userTxt.includes(a))) isOk = true;
-        } else {
-          const sel = document.querySelector(`input[name="recov_mcq_${idx}"]:checked`);
-          if (sel && Number(sel.value) === Number(qItem.correct || 0)) isOk = true;
-        }
-        if (isOk) correctCount++;
-      });
-
+      const evalRes = evaluateQuizAnswersFromDOM(reinfQuizQuestionsCache);
+      if (!evalRes) return;
       const th = getRoleThresholds(currentUser.role);
-      const recoveryPct = Math.round((correctCount / reinfQuizQuestionsCache.length) * 100);
+      const recoveryPct = evalRes.totalAutoPts > 0
+        ? Math.round((evalRes.earnedPts / evalRes.totalAutoPts) * 100)
+        : 100;
       const passedRecovery = recoveryPct >= th.minReinforcementPass;
 
       if (passedRecovery) {
@@ -2083,17 +2081,25 @@
       ];
       const fillPct = reinfActiveStage === 4 ? 100 : (reinfActiveStage === 3 ? 67 : (reinfActiveStage === 2 ? 33 : 0));
 
+      const admReinf = getAdminReinforcementConfigModule();
+      const reinfModCode = (admReinf && admReinf.code) || 'M8';
+      const reinfModTitle = (admReinf && admReinf.title) || 'Refuerzo';
+      const reinfModIcon = (admReinf && admReinf.icon) || 'fa-graduation-cap';
+      const reinfModChar = (admReinf && admReinf.characterImg) || '';
+
       const stepperBarHTML = `
         <div class="pro-card p-4 sm:p-5 bg-white border-slate-200 shadow-sm space-y-4">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="flex items-center gap-3 shrink-0">
-              <span class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center text-sm shadow-xs"><i class="fa-solid fa-rotate-left"></i></span>
+              ${reinfModChar
+                ? `<img src="${reinfModChar}" alt="${escapeQuizHtml(reinfModTitle)}" class="w-10 h-10 rounded-xl object-contain bg-slate-50 border border-slate-200 p-1 shrink-0">`
+                : `<span class="w-9 h-9 rounded-xl bg-[#0B0F17] text-white flex items-center justify-center text-sm shadow-xs"><i class="fa-solid ${escapeQuizHtml(reinfModIcon)}"></i></span>`}
               <div>
                 <div class="flex items-center gap-2">
-                  <span class="font-mono text-[11px] font-extrabold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">PLAN DE REFUERZO</span>
-                  <span class="text-xs font-bold text-slate-500">${reinfMods.length} módulo(s) a nivelar</span>
+                  <span class="font-mono text-[11px] font-extrabold text-[#1A64FF]">${escapeQuizHtml(reinfModCode)}</span>
+                  <span class="text-xs font-bold text-slate-500">${reinfMods.length} módulo(s) a reforzar</span>
                 </div>
-                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Ruta de Nivelación Personalizada</h3>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">${escapeQuizHtml(reinfModTitle)}</h3>
               </div>
             </div>
 
@@ -2166,12 +2172,7 @@
                         <i class="fa-solid fa-play text-[10px]"></i>
                         <span>${isDone ? 'Repetir Práctica en Vivo' : 'Iniciar Práctica en Vivo'}</span>
                       </button>
-                      ${!isDone ? `
-                        <button type="button" onclick="markReinforcementPracticeVerified('${m.id}')"
-                                class="w-full py-1.5 px-3 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 text-[11px] font-semibold text-slate-600 hover:text-emerald-700 transition cursor-pointer">
-                          Confirmar práctica completada
-                        </button>
-                      ` : ''}
+
                     </div>
                   </div>
                 `;
@@ -2200,77 +2201,7 @@
             </div>
 
             <form onsubmit="submitRecoveryQuizInStudio(event)" class="space-y-5">
-              ${reinfQuizQuestionsCache.map((qItem, idx) => {
-                const t = qItem.type || 'mcq';
-                const modTag = `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">${qItem._sourceModCode}</span>`;
-                if (t === 'tf') {
-                  return `
-                    <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
-                      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
-                        <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#0B0F17] text-white">${idx + 1}</span>
-                        ${modTag}
-                        <span>${sanitizeRichQuizHtml(qItem.q)}</span>
-                      </div>
-                      <div class="flex gap-4 text-xs font-bold">
-                        <label class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
-                          <input type="radio" name="recov_tf_${idx}" value="true" required class="accent-[#1A64FF]"> Verdadero
-                        </label>
-                        <label class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
-                          <input type="radio" name="recov_tf_${idx}" value="false" required class="accent-[#1A64FF]"> Falso
-                        </label>
-                      </div>
-                    </div>
-                  `;
-                }
-                if (t === 'checkboxes') {
-                  return `
-                    <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
-                      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
-                        <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#0B0F17] text-white">${idx + 1}</span>
-                        ${modTag}
-                        <span>${sanitizeRichQuizHtml(qItem.q)}</span>
-                      </div>
-                      <div class="space-y-2">
-                        ${(qItem.options || []).map((opt, oIdx) => `
-                          <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200 hover:border-[#1A64FF] text-xs cursor-pointer">
-                            <input type="checkbox" name="recov_chk_${idx}" value="${oIdx}" class="w-4 h-4 accent-[#1A64FF] rounded">
-                            <span class="text-slate-800 font-medium">${escapeQuizHtml(opt)}</span>
-                          </label>
-                        `).join('')}
-                      </div>
-                    </div>
-                  `;
-                }
-                if (t === 'short') {
-                  return `
-                    <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
-                      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
-                        <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#0B0F17] text-white">${idx + 1}</span>
-                        ${modTag}
-                        <span>${sanitizeRichQuizHtml(qItem.q)}</span>
-                      </div>
-                      <input type="text" id="recovShort_${idx}" required placeholder="Escribe tu respuesta..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
-                    </div>
-                  `;
-                }
-                return `
-                  <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
-                    <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
-                      <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#0B0F17] text-white">${idx + 1}</span>
-                      ${modTag}
-                      <span>${sanitizeRichQuizHtml(qItem.q)}</span>
-                    </div>
-                    <div class="space-y-2">
-                      ${(qItem.options || []).map((opt, oIdx) => `
-                        <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200 hover:border-[#1A64FF] text-xs cursor-pointer">
-                          <input type="radio" name="recov_mcq_${idx}" value="${oIdx}" required class="w-4 h-4 accent-[#1A64FF]">
-                          <span class="text-slate-800 font-medium">${escapeQuizHtml(opt)}</span>
-                        </label>
-                      `).join('')}
-                    </div>
-                  </div>
-                `;
-              }).join('')}
+              ${buildQuizQuestionsListHTML(reinfQuizQuestionsCache)}
 
               <div class="flex justify-end pt-2">
                 <button type="submit" class="px-6 py-3 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-extrabold shadow-md flex items-center gap-2 cursor-pointer">
@@ -2365,8 +2296,21 @@
                   `).join('')}
                 </div>
               ` : ''}
-              <div class="relative aspect-video w-full bg-[#0B0F17] rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
-                <iframe class="w-full h-full" src="${formatVideoEmbedUrl(activeVid.url)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+              <div class="relative aspect-video w-full bg-[#0B0F17] rounded-2xl overflow-hidden border border-slate-200 shadow-sm group">
+                <div id="reinfLessonPlayerHost" class="w-full h-full">
+                  <iframe id="reinfLessonVideoFrame" class="w-full h-full" src="${preloadedAssets.generalThumbUrl ? '' : formatVideoEmbedUrl(activeVid.url)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+                ${preloadedAssets.generalThumbUrl ? `
+                  <div id="reinfLessonThumbCover" onclick="const c=document.getElementById('reinfLessonThumbCover'); if(c) c.classList.add('hidden'); const f=document.getElementById('reinfLessonVideoFrame'); if(f){ const u='${formatVideoEmbedUrl(activeVid.url)}'; f.src=u+(u.includes('?')?'&':'?')+'autoplay=1'; }"
+                       class="absolute inset-0 z-10 cursor-pointer bg-[#0B0F17]">
+                    <img src="${preloadedAssets.generalThumbUrl}" alt="${escapeQuizHtml(reinfModTitle)}" class="w-full h-full object-cover">
+                    <div class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute inset-0 bg-slate-950/25 flex items-center justify-center">
+                      <div class="w-14 h-14 rounded-full bg-[#0B0F17]/90 hover:bg-[#1A64FF] text-white flex items-center justify-center shadow-2xl border border-white/20 transition transform group-hover:scale-105">
+                        <i class="fa-solid fa-play text-lg ml-0.5"></i>
+                      </div>
+                    </div>
+                  </div>
+                ` : ''}
               </div>
               <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
                 <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Material Audiovisual</div>
