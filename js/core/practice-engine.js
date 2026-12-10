@@ -977,9 +977,16 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
     function handleStudioFinalizePracticeClick() {
       const modId = currentSelectedModuleId;
       if (!modId) return;
-      const curPct = simMaxPctByModule[modId] || 0;
       const items = getProgressiveChecklistItems(modId);
-      const allReady = curPct >= 100 && (items.length === 0 || items.every(it => it.done));
+      const allChecklistDone = items.length > 0 && items.every(it => it.done);
+      if (allChecklistDone) {
+        simMaxPctByModule[modId] = 100;
+        const sess = getPracticeSession(modId);
+        sess.maxPct = 100;
+        sess.reached100 = true;
+      }
+      const curPct = simMaxPctByModule[modId] || 0;
+      const allReady = curPct >= 100 && (items.length === 0 || allChecklistDone);
       if (!allReady) {
         showSimMistakeToast('Aún no puedes finalizar la práctica. Completa todas las indicaciones paso a paso hasta llegar al 100%.');
         return;
