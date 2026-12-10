@@ -122,7 +122,7 @@
       simMaxPctByModule[m] = 0;
       if (typeof m2SimState !== 'undefined' && m2SimState) {
         m2SimState.rtSelectedStudentId = null;
-        m2SimState.rtSelectedStudentIds = [];
+        m2SimState.rtSelectedStudentIds = []; m2SimState.rtSelectedStudentId = null;
       }
     }
 
@@ -355,7 +355,7 @@
         m2SimState.rtStudentDetailOpen = true;
         m2SimState.rtRefMaterialOpen = false;
         m2SimState.rtSelectedStudentId = null;
-        m2SimState.rtSelectedStudentIds = [];
+        m2SimState.rtSelectedStudentIds = []; m2SimState.rtSelectedStudentId = null;
         m2SimState.progressStudentFilter = 'Toda la clase';
         m2SimState.progressLesson1Open = false;
         m2SimState.progressLesson2Open = false;
