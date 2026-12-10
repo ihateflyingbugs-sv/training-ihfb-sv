@@ -798,7 +798,7 @@ function renderM7SupervisorSimulator(container) {
 
       rightBodyHTML = `
         <div onclick="if(m7IsolatedState.openFilterMenu||m7IsolatedState.schoolPageSizeOpen){m7IsolatedState.openFilterMenu=null; m7IsolatedState.schoolPageSizeOpen=false; rerenderM7();}" class="space-y-4 text-xs pb-10">
-          <!-- Encabezado metadatos de la escuela (`image_08371d.png`) -->
+          <!-- Encabezado metadatos de la escuela (image_08371d.png) -->
           <div class="flex items-center gap-2 flex-wrap">
             <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px]">Categoría ${schoolObj.cat.charAt(0)}</span>
             <span class="px-2 py-0.5 rounded ${schoolObj.status==='Automatizada'?'bg-sky-100 text-[#0284C7]':(schoolObj.status==='Nueva'?'bg-rose-100 text-[#E11D48]':'bg-emerald-100 text-[#059669]')} font-bold text-[10px]">${schoolObj.status}</span>
@@ -815,7 +815,7 @@ function renderM7SupervisorSimulator(container) {
             </div>
           </div>
 
-          <!-- Pestañas Escuelas en operación / Estado de aprendizaje (`image_08371d.png` vs `image_083a01.png`) -->
+          <!-- Pestañas Escuelas en operación / Estado de aprendizaje (image_08371d.png vs image_083a01.png) -->
           <div class="flex items-center gap-5 border-b border-slate-200 font-bold">
             <button type="button" onclick="m7IsolatedState.schoolSubTab='escuelas'; rerenderM7()"
                     class="pb-2.5 border-b-2 transition cursor-pointer ${st.schoolSubTab==='escuelas' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-700'}">
@@ -827,7 +827,7 @@ function renderM7SupervisorSimulator(container) {
             </button>
           </div>
 
-          <!-- Barra de 7 filtros (`image_083a42.png` - `image_083adc.png`) -->
+          <!-- Barra de 7 filtros (image_083a42.png - image_083adc.png) -->
           <div class="flex items-center gap-2 flex-wrap">
             ${renderFilterBtn('Grado', st.filterGrado || 'Grado', ['1°','2°','3°','4°','5°','6°','7°','8°','9°'])}
             ${renderFilterBtn('Seccion', st.filterSeccion || 'Sección', ['A','B','C','Ingresar manualmente'])}
@@ -887,7 +887,7 @@ function renderM7SupervisorSimulator(container) {
             </div>
           ` : ''}
 
-          <!-- Tabla Clases (`image_08371d.png` en Escuelas en operación / `image_083a01.png` en Estado de aprendizaje) -->
+          <!-- Tabla Clases (image_08371d.png en Escuelas en operación / image_083a01.png en Estado de aprendizaje) -->
           <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
             <div class="flex items-center justify-between gap-3 flex-wrap">
               <div class="font-extrabold text-slate-900 text-sm">Clases <span class="text-slate-400 font-semibold ml-1 text-xs">${totalClassesCount} clases</span></div>
@@ -964,7 +964,7 @@ function renderM7SupervisorSimulator(container) {
               `}
             </div>
 
-            <!-- Paginador inferior de Clases (`< 1 2 3 > · 23 en total · 10 por página`) -->
+            <!-- Paginador inferior de Clases (< 1 2 3 > · 23 en total · 10 por página) -->
             <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap text-[11px]">
               <span class="w-24"></span>
               <div class="flex items-center gap-1.5">
@@ -1087,7 +1087,7 @@ function renderM7SupervisorSimulator(container) {
       rightBodyHTML = `
         <div onclick="if(m7IsolatedState.datePickerOpen||m7IsolatedState.catMenuOpen||m7IsolatedState.profileMenuOpen||m7IsolatedState.pageSizeMenuOpen||m7IsolatedState.openRowStatusCode){m7IsolatedState.datePickerOpen=false; m7IsolatedState.catMenuOpen=false; m7IsolatedState.profileMenuOpen=false; m7IsolatedState.pageSizeMenuOpen=false; m7IsolatedState.openRowStatusCode=null; rerenderM7();}"
              class="space-y-4 text-xs pb-10 relative">
-          <!-- Fecha + < Hoy > + Popover calendario multi-mes (`12 jun`, `23 jul`, `21 ago`, `9 oct`, `9 dic`) -->
+          <!-- Fecha + < Hoy > + Popover calendario multi-mes (12 jun, 23 jul, 21 ago, 9 oct, 9 dic) -->
           <div class="flex items-center gap-3 relative">
             <button type="button" onclick="event.stopPropagation(); m7IsolatedState.datePickerOpen=!m7IsolatedState.datePickerOpen; m7IsolatedState.catMenuOpen=false; rerenderM7()"
                     class="text-base font-extrabold text-slate-900 hover:text-[#2563EB] cursor-pointer">
