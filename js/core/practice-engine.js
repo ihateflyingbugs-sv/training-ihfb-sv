@@ -951,6 +951,9 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
         p.practiceCompleted = true;
         p.practiceCapturedPct = 100;
       }
+      if (p.reinfPracticeStarted) {
+        p.reinfPracticeDone = true;
+      }
 
       const oldToast = document.getElementById('studioMustFinalizeToast');
       if (oldToast) oldToast.remove();
@@ -967,7 +970,12 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
       if (typeof syncToGoogleSheetsWebhook === 'function' && typeof currentUser !== 'undefined' && currentUser) {
         syncToGoogleSheetsWebhook(currentUser, `Práctica ${m} Finalizada: 100%`);
       }
-      loadPracticeByModule(m, false);
+      const reinfSec = document.getElementById('section-refuerzo');
+      if (reinfSec && !reinfSec.classList.contains('hidden') && typeof renderReinforcementStudioView === 'function') {
+        renderReinforcementStudioView();
+      } else {
+        loadPracticeByModule(m, false);
+      }
     }
 
     function handleStudioFinalizePracticeClick() {
