@@ -994,7 +994,7 @@ window.__aidtModuleHooks['M6'] = {
     const validTop3 = ['garcia', 'alvarado', 'juarez'];
     if (!isPracticeAt100('M6')) {
       const stg = getM6ActiveStageIndex();
-      if (stg !== 17) {
+      if (stg < 16) {
         showSimMistakeToast(getM6WrongActionToast());
         return false;
       }
@@ -1007,9 +1007,18 @@ window.__aidtModuleHooks['M6'] = {
         return false;
       }
       clearSimMistakeToast();
+      if (stg === 16) st.returnedToRealtimeTab = true;
       if (stuId === 'garcia') st.garciaSelectedInResumen = true;
       if (stuId === 'alvarado') st.alvaradoSelectedInResumen = true;
       if (stuId === 'juarez') st.juarezSelectedInResumen = true;
+      if (st.garciaSelectedInResumen && st.alvaradoSelectedInResumen && st.juarezSelectedInResumen) {
+        const sess = getPracticeSession('M6');
+        for (let stepNum = 1; stepNum <= 17; stepNum++) {
+          sess.completedStepIds.add(stepNum);
+        }
+        sess.maxPct = 100;
+        simMaxPctByModule['M6'] = 100;
+      }
       return true;
     }
     clearSimMistakeToast();
