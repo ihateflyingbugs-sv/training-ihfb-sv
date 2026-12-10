@@ -527,9 +527,10 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       if (!vp) return;
       const prevAiScroll = (document.getElementById('m2AiModalScroll') || {}).scrollTop || 0;
       const prevRcScroll = (document.getElementById('m2RollCallStudentsScroll') || {}).scrollTop || 0;
+      const prevRtCenterScroll = (document.getElementById('m2RtCenterScroll') || {}).scrollTop || 0;
       const fn = window.__aidtModuleRenderers[currentSelectedModuleId];
       if (typeof fn === 'function') fn(vp);
-      if (prevAiScroll > 0 || prevRcScroll > 0) {
+      if (prevAiScroll > 0 || prevRcScroll > 0 || prevRtCenterScroll > 0) {
         requestAnimationFrame(() => {
           if (prevAiScroll > 0) {
             const nextAiEl = document.getElementById('m2AiModalScroll');
@@ -538,6 +539,10 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
           if (prevRcScroll > 0) {
             const nextRcEl = document.getElementById('m2RollCallStudentsScroll');
             if (nextRcEl) nextRcEl.scrollTop = prevRcScroll;
+          }
+          if (prevRtCenterScroll > 0) {
+            const nextRtEl = document.getElementById('m2RtCenterScroll');
+            if (nextRtEl) nextRtEl.scrollTop = prevRtCenterScroll;
           }
         });
       }
@@ -967,11 +972,17 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                  ${stuList.map((st, sIdx) => `
-                    <tr class="hover:bg-slate-50/70">
-                      <td class="px-2.5 py-2 border-r border-slate-200 bg-white w-[178px]">
+                  ${stuList.map((st, sIdx) => {
+                    const isM6Picked = (currentSelectedModuleId === 'M6' && typeof m6IsolatedState !== 'undefined' && m6IsolatedState && (
+                      (st.id === 'garcia' && m6IsolatedState.garciaSelectedInResumen) ||
+                      (st.id === 'alvarado' && m6IsolatedState.alvaradoSelectedInResumen) ||
+                      (st.id === 'juarez' && m6IsolatedState.juarezSelectedInResumen)
+                    ));
+                    return `
+                    <tr class="${isM6Picked ? 'bg-slate-100/90' : 'hover:bg-slate-50/70'}">
+                      <td class="px-2.5 py-2 border-r border-slate-200 ${isM6Picked ? 'bg-slate-100' : 'bg-white'} w-[178px]">
                         <div class="flex items-center justify-between gap-1.5">
-                          <button type="button" onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onResumenStudentClick){if(!window.__aidtModuleHooks[currentSelectedModuleId].onResumenStudentClick('${st.id}', '${stageObj.stageKey}')) return;} m2SimState.rtSelectedStudentId='${st.id}'; rerenderActiveClassroomSim()" class="text-left text-slate-900 hover:text-[#2563EB] hover:underline font-medium leading-tight cursor-pointer">${st.name}</button>
+                          <button type="button" onclick="if(window.__aidtModuleHooks[currentSelectedModuleId]?.onResumenStudentClick){if(!window.__aidtModuleHooks[currentSelectedModuleId].onResumenStudentClick('${st.id}', '${stageObj.stageKey}')) return;} m2SimState.rtSelectedStudentId='${st.id}'; rerenderActiveClassroomSim()" class="text-left ${isM6Picked ? 'text-slate-950 font-semibold' : 'text-slate-900 font-medium'} hover:text-[#2563EB] hover:underline leading-tight cursor-pointer">${st.name}</button>
                           <button type="button" onclick="openM2SummaryAiSenderModal('${st.id}', '${st.name}')"
                                   title="Enviar aprendizaje personalizado con IA a ${st.name}"
                                   class="w-6 h-6 rounded-lg hover:bg-blue-50 text-slate-500 hover:text-[#2563EB] flex items-center justify-center shrink-0 transition cursor-pointer">
