@@ -80,9 +80,9 @@ function ensureM7IsolatedState() {
 
 function getM7ActiveStageIndex() {
   const st = ensureM7IsolatedState();
+  if (st.step === 1) return 1;
+  if (st.step === 2) return 2;
   const effStep = Math.max(st.step, st.maxStepReached || 1);
-  if (effStep === 1) return 1;
-  if (effStep === 2) return 2;
   if (!st.visitedAprendizajeTab) return 3;
   if (!st.visitedImpl) return 4;
   if (st.selectedSchool !== '10011') return 5;
