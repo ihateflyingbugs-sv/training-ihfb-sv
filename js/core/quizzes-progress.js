@@ -1443,12 +1443,14 @@
 
     function renderProgressTable() {
       const roleMods = getRoleModulesList(currentUser.role);
+      const reinfIds = new Set(getReinforcementModulesForUser().map(m => m.id));
       document.getElementById('progressTableBody').innerHTML = roleMods.map(mod => {
         const unlocked = isModuleUnlockedForRole(mod.id, roleMods);
         const p = ensureProgressEntry(mod.id);
-        const modPct = p.quizCompleted ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
+        const inReinf = reinfIds.has(mod.id);
+        const modPct = (p.quizCompleted && !inReinf) ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
         let statusTag = '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 font-semibold text-xs">Pendiente</span>';
-        if (p.needsReinforcement && !p.reinforcementCompleted) statusTag = '<span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">En Refuerzo</span>';
+        if (inReinf) statusTag = `<button type="button" onclick="openReinforcementStudio('${mod.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-xs cursor-pointer transition">En Refuerzo →</button>`;
         else if (p.quizCompleted) statusTag = '<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">Aprobado ✓</span>';
         else if (modPct > 0) statusTag = '<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs">En Curso</span>';
 
@@ -1482,7 +1484,9 @@
       document.getElementById('progresoPorcentajeTotal').textContent = `${pct}%`;
       document.getElementById('progresoBarraGeneral').style.width = `${pct}%`;
 
-      const completedCount = roleMods.filter(m => ensureProgressEntry(m.id).quizCompleted).length;
+      const reinfMods = getReinforcementModulesForUser();
+      const reinfIds = new Set(reinfMods.map(m => m.id));
+      const completedCount = roleMods.filter(m => ensureProgressEntry(m.id).quizCompleted && !reinfIds.has(m.id)).length;
       const ratioEl = document.getElementById('progCompletedRatioKpi');
       if (ratioEl) ratioEl.textContent = `${completedCount} / ${roleMods.length}`;
 
@@ -1509,8 +1513,42 @@
 
       const certStatusEl = document.getElementById('progCertStatusKpi');
       if (certStatusEl) {
-        certStatusEl.textContent = isUnlocked ? 'Diploma Obtenido ✓' : 'En Progreso';
-        certStatusEl.className = isUnlocked ? 'text-sm sm:text-base font-extrabold text-[#10B981] mt-1.5' : 'text-sm sm:text-base font-extrabold text-slate-900 mt-1.5';
+        if (reinfMods.length > 0) {
+          certStatusEl.textContent = 'Refuerzo Obligatorio (< 60%)';
+          certStatusEl.className = 'text-sm sm:text-base font-extrabold text-amber-600 mt-1.5';
+        } else {
+          certStatusEl.textContent = isUnlocked ? 'Diploma Obtenido ✓' : 'En Progreso';
+          certStatusEl.className = isUnlocked ? 'text-sm sm:text-base font-extrabold text-[#10B981] mt-1.5' : 'text-sm sm:text-base font-extrabold text-slate-900 mt-1.5';
+        }
+      }
+
+      const reinfAlertSlot = document.getElementById('progresoReinforcementAlertSlot');
+      if (reinfAlertSlot) {
+        if (reinfMods.length > 0) {
+          reinfAlertSlot.innerHTML = `
+            <div class="pro-card p-5 sm:p-6 bg-amber-50/90 border-2 border-amber-300 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex items-start gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-lg shrink-0 shadow-xs">
+                  <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div class="space-y-1">
+                  <span class="px-2.5 py-0.5 rounded bg-amber-200/80 text-amber-900 font-mono text-[10.5px] font-extrabold uppercase">Promedio General: ${avg !== null ? avg + '%' : 'Menor a 60%'}</span>
+                  <h4 class="text-sm sm:text-base font-extrabold text-slate-900">Módulo de Refuerzo Requerido para Acreditación</h4>
+                  <p class="text-xs text-slate-700 leading-relaxed">
+                    Tu promedio general es menor al 60%. Debes completar el repaso, las prácticas y el Quiz de Refuerzo de los módulos pendientes (${reinfMods.map(m => m.code).join(', ')}) para habilitar tu diploma oficial.
+                  </p>
+                </div>
+              </div>
+              <button type="button" onclick="openReinforcementStudio()"
+                      class="px-5 py-3 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs sm:text-sm font-extrabold shadow-md flex items-center justify-center gap-2 shrink-0 transition cursor-pointer">
+                <i class="fa-solid fa-rotate-left"></i>
+                <span>Ir al Módulo de Refuerzo →</span>
+              </button>
+            </div>
+          `;
+        } else {
+          reinfAlertSlot.innerHTML = '';
+        }
       }
 
       const lockedCard = document.getElementById('certificateLockedCard');
