@@ -1715,7 +1715,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const fallbackCard = (mod.cards && mod.cards[0]) || { title: mod.title, videoUrl: '', manuals: [], points: [] };
       if (!matchedVideos.length) matchedVideos = getCardVideosList(fallbackCard);
       if (!matchedManuals.length) matchedManuals = getCardManualsList(fallbackCard);
-      return { videos: matchedVideos, manuals: matchedManuals, generalThumbUrl: generalThumbUrl };
+      return { videos: [matchedVideos[0]], manuals: matchedManuals, generalThumbUrl: generalThumbUrl };
     }
 
     function renderModuleSquareCards() {
@@ -1762,9 +1762,42 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     function openInlineManual(mIdx) {
       inlineManualIdx = mIdx;
       inlineManualExpanded = true;
+      if (currentSelectedModuleId) {
+        const p = ensureProgressEntry(currentSelectedModuleId);
+        if (!p.materialConfirmed && !p.manualRead) {
+          p.manualRead = true;
+          saveProgressMap();
+        }
+      }
       updateInlineManualColumnOnly();
+      syncRegularModuleReviewBadges();
       const col = document.getElementById('inlineManualColumnContainer');
       if (col) col.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function syncRegularModuleReviewBadges() {
+      if (!currentSelectedModuleId) return;
+      const mp = ensureProgressEntry(currentSelectedModuleId);
+      const vChk = mp.materialConfirmed || mp.videoWatched;
+      const mChk = mp.materialConfirmed || mp.manualRead;
+      const bothReady = vChk && mChk;
+      const vBtn = document.getElementById('regStepVideoBadge');
+      const mBtn = document.getElementById('regStepManualBadge');
+      const cBtn = document.getElementById('btnExplicitConfirmVideoManual');
+      if (vBtn) {
+        vBtn.className = `px-3 py-1.5 rounded-xl border text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${vChk ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50/80 border-amber-300 text-amber-900 hover:bg-amber-100'}`;
+        vBtn.innerHTML = `<span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${vChk ? 'bg-[#10B981] text-white' : 'bg-amber-500 text-white'}"><i class="fa-solid ${vChk ? 'fa-check' : 'fa-play'}"></i></span><span>${vChk ? 'Video revisado ✓' : '1. Ver y confirmar video'}</span>`;
+      }
+      if (mBtn) {
+        mBtn.className = `px-3 py-1.5 rounded-xl border text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${mChk ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50/80 border-amber-300 text-amber-900 hover:bg-amber-100'}`;
+        mBtn.innerHTML = `<span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${mChk ? 'bg-[#10B981] text-white' : 'bg-amber-500 text-white'}"><i class="fa-solid ${mChk ? 'fa-check' : 'fa-book-open'}"></i></span><span>${mChk ? 'Manual revisado ✓' : '2. Desplegar y confirmar manual'}</span>`;
+      }
+      if (cBtn && !mp.materialConfirmed) {
+        cBtn.disabled = !bothReady;
+        cBtn.className = bothReady
+          ? 'px-3.5 py-1.5 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs'
+          : 'px-3 py-1 rounded-lg bg-slate-200/80 text-slate-400 text-[11px] font-semibold cursor-not-allowed flex items-center gap-1.5';
+      }
     }
 
     function closeInlineManualList() {
@@ -1961,23 +1994,23 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
               const mChk = mp.materialConfirmed || mp.manualRead;
               const bothReady = vChk && mChk;
               return `
-                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap ml-auto">
-                  <button type="button" onclick="toggleVideoManualCheck('video', ${!vChk})"
-                          title="Marcar video como visto"
-                          class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition flex items-center gap-1.5 cursor-pointer ${vChk ? 'bg-blue-50/80 border-blue-300 text-slate-900' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'}">
-                    <span class="w-3.5 h-3.5 rounded flex items-center justify-center text-[8.5px] shrink-0 transition ${vChk ? 'bg-[#1A64FF] text-white' : 'border border-slate-300 bg-white text-transparent'}">
-                      <i class="fa-solid fa-check"></i>
+                <div class="flex items-center gap-2 flex-wrap ml-auto">
+                  <button type="button" id="regStepVideoBadge" onclick="toggleVideoManualCheck('video', ${!vChk})"
+                          title="Se marca automáticamente al reproducir el video o haciendo clic aquí"
+                          class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${vChk ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50/80 border-amber-300 text-amber-900 hover:bg-amber-100'}">
+                    <span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${vChk ? 'bg-[#10B981] text-white' : 'bg-amber-500 text-white'}">
+                      <i class="fa-solid ${vChk ? 'fa-check' : 'fa-play'}"></i>
                     </span>
-                    <span>Video visto</span>
+                    <span>${vChk ? 'Video revisado ✓' : '1. Ver y confirmar video'}</span>
                   </button>
 
-                  <button type="button" onclick="toggleVideoManualCheck('manual', ${!mChk})"
-                          title="Marcar manual como leído"
-                          class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition flex items-center gap-1.5 cursor-pointer ${mChk ? 'bg-blue-50/80 border-blue-300 text-slate-900' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'}">
-                    <span class="w-3.5 h-3.5 rounded flex items-center justify-center text-[8.5px] shrink-0 transition ${mChk ? 'bg-[#1A64FF] text-white' : 'border border-slate-300 bg-white text-transparent'}">
-                      <i class="fa-solid fa-check"></i>
+                  <button type="button" id="regStepManualBadge" onclick="toggleVideoManualCheck('manual', ${!mChk})"
+                          title="Se marca automáticamente al desplegar el manual PDF o haciendo clic aquí"
+                          class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${mChk ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50/80 border-amber-300 text-amber-900 hover:bg-amber-100'}">
+                    <span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${mChk ? 'bg-[#10B981] text-white' : 'bg-amber-500 text-white'}">
+                      <i class="fa-solid ${mChk ? 'fa-check' : 'fa-book-open'}"></i>
                     </span>
-                    <span>Manual leído</span>
+                    <span>${mChk ? 'Manual revisado ✓' : '2. Desplegar y confirmar manual'}</span>
                   </button>
 
                   <button type="button" id="btnExplicitConfirmVideoManual" onclick="${mp.materialConfirmed ? `goToModulePractice('${mod.id}')` : 'confirmModuleMaterialViewed()'}" ${bothReady ? '' : 'disabled'}
@@ -2136,6 +2169,14 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const cover = document.getElementById('inlineLessonThumbnailCover');
       const host = document.getElementById('inlineLessonPlayerHost');
       if (cover) cover.classList.add('hidden');
+      if (currentSelectedModuleId) {
+        const p = ensureProgressEntry(currentSelectedModuleId);
+        if (!p.materialConfirmed && !p.videoWatched) {
+          p.videoWatched = true;
+          saveProgressMap();
+          syncRegularModuleReviewBadges();
+        }
+      }
       if (!embedUrl || !host) return;
 
       const ytMatch = embedUrl.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]{6,})/);
