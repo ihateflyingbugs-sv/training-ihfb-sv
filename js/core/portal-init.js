@@ -666,10 +666,10 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const rName = roleName || (currentUser && currentUser.role) || '';
       const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(rName).toLowerCase()) || AUDIENCE_CATALOG[0] || {};
       return {
-        minModulePass: (aud.minModulePass !== undefined && aud.minModulePass !== null) ? Number(aud.minModulePass) : 60,
-        minGlobalPass: (aud.minGlobalPass !== undefined && aud.minGlobalPass !== null) ? Number(aud.minGlobalPass) : 60,
+        minModulePass: (aud.minModulePass !== undefined && aud.minModulePass !== null) ? Number(aud.minModulePass) : 70,
+        minGlobalPass: (aud.minGlobalPass !== undefined && aud.minGlobalPass !== null) ? Number(aud.minGlobalPass) : 70,
         minReinforcementPass: (aud.minReinforcementPass !== undefined && aud.minReinforcementPass !== null) ? Number(aud.minReinforcementPass) : 80,
-        minDiplomaPass: (aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 80,
+        minDiplomaPass: (aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 70,
         modulePassOverrides: (aud.modulePassOverrides && typeof aud.modulePassOverrides === 'object') ? aud.modulePassOverrides : {}
       };
     }
@@ -682,11 +682,25 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       return th.minModulePass;
     }
 
-    function isModuleApprovedForRole(modId, roleName) {
+    function getEffectiveModuleScore(modId, roleName) {
       const p = ensureProgressEntry(modId);
+      if (p.score === null || p.score === undefined) return null;
+      const initScore = Number(p.score);
+      if (p.wasReinforced && p.reinforcementQuizScore !== null && p.reinforcementQuizScore !== undefined) {
+        const modMin = getModuleMinPassForRole(modId, roleName);
+        const reinfScore = Number(p.reinforcementQuizScore);
+        const rawAvg = (initScore + reinfScore) / 2;
+        const roundedAvg = Math.round((rawAvg + Number.EPSILON) * 100) / 100;
+        return Math.max(modMin, roundedAvg);
+      }
+      return initScore;
+    }
+
+    function isModuleApprovedForRole(modId, roleName) {
+      const eff = getEffectiveModuleScore(modId, roleName);
       const minPass = getModuleMinPassForRole(modId, roleName);
-      if (p.score !== null && p.score !== undefined) {
-        return Number(p.score) >= minPass;
+      if (eff !== null && eff !== undefined) {
+        return Number(eff) >= minPass;
       }
       return false;
     }
@@ -1534,7 +1548,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
       const scoredMods = roleMods.filter(m => ensureProgressEntry(m.id).score !== null);
       const avgScore = scoredMods.length
-        ? Math.round(scoredMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0) / scoredMods.length)
+        ? Math.round((scoredMods.reduce((acc, m) => acc + Number(getEffectiveModuleScore(m.id, currentUser.role) || 0), 0) / scoredMods.length) * 100) / 100
         : null;
 
       document.getElementById('dashMetricProgress').textContent = `${pct}%`;
@@ -1690,16 +1704,14 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       if (!currentUser) return [];
       const roleMods = getRoleModulesList(currentUser.role);
       if (!roleMods.length) return [];
-      const th = getRoleThresholds(currentUser.role);
       const scoredMods = roleMods.filter(m => {
         const p = ensureProgressEntry(m.id);
         return p.score !== null && p.score !== undefined;
       });
       if (scoredMods.length < roleMods.length) return [];
-      const avgGlobal = scoredMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0) / scoredMods.length;
-      if (avgGlobal >= th.minGlobalPass) return [];
       return scoredMods.filter(m => {
         const p = ensureProgressEntry(m.id);
+        if (p.wasReinforced && p.reinforcementCompleted) return false;
         const modMin = getModuleMinPassForRole(m.id, currentUser.role);
         return Number(p.score) < modMin;
       });
