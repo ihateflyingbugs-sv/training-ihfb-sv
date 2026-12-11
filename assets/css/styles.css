@@ -85,7 +85,7 @@ html, body {
       .modules-hover-wrap:focus-within .modules-flyout-menu {
         opacity: 1 !important;
         visibility: visible !important;
-        transform: translate3d(0, 0, 0) scale(1) !important;
+        transform: translate3d(0, -50%, 0) scale(1) !important;
       }
     }
     @media (max-width: 1023px) {
