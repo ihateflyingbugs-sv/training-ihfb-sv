@@ -1797,6 +1797,11 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (!box) return;
       box.innerHTML = AUDIENCE_CATALOG.map((aud, idx) => {
         const th = getNormalizedRoleThresholds(aud);
+        const overrides = (aud && aud.modulePassOverrides && typeof aud.modulePassOverrides === 'object') ? aud.modulePassOverrides : {};
+        const roleMods = (aud.modules || [])
+          .map(mId => ALL_MODULES_MASTER.find(m => m.id === mId))
+          .filter(m => m && !m.hidden && !m.isReinforcement && !String(m.title || '').toLowerCase().includes('refuerzo'));
+
         return `
           <div class="exec-card p-5 bg-white space-y-4 border border-slate-200">
             <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -1807,12 +1812,12 @@ const DEFAULT_AUDIENCE_CATALOG = [
                   <div class="text-[11px] text-slate-500">${escapeHtml(aud.title || aud.role)}</div>
                 </div>
               </div>
-              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">${(aud.modules || []).length} módulos</span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">${roleMods.length} módulos</span>
             </div>
 
             <div class="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Aprobar Módulo (%)</label>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Aprobar Módulo General (%)</label>
                 <input type="number" min="0" max="100" data-ridx="${idx}" data-rfield="minModulePass" value="${th.minModulePass}"
                        class="adm-role-rule-inp exec-input w-full px-3 py-1.5 font-mono font-bold text-slate-900">
               </div>
@@ -1832,6 +1837,24 @@ const DEFAULT_AUDIENCE_CATALOG = [
                        class="adm-role-rule-inp exec-input w-full px-3 py-1.5 font-mono font-bold text-emerald-700">
               </div>
             </div>
+
+            ${roleMods.length ? `
+              <div class="pt-3 border-t border-slate-100 space-y-2">
+                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Nota Mínima por Módulo Individual (%)</div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  ${roleMods.map(m => {
+                    const modMin = (overrides[m.id] !== undefined && overrides[m.id] !== null && overrides[m.id] !== '') ? Number(overrides[m.id]) : th.minModulePass;
+                    return `
+                      <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                        <span class="font-mono font-extrabold text-slate-700 truncate" title="${escapeHtml(m.title)}">${escapeHtml(m.code)}</span>
+                        <input type="number" min="0" max="100" data-ridx="${idx}" data-modid="${escapeHtml(m.id)}" value="${modMin}"
+                               class="adm-mod-pass-inp exec-input w-16 px-2 py-0.5 text-right font-mono font-bold text-slate-900 text-xs">
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
@@ -1844,6 +1867,18 @@ const DEFAULT_AUDIENCE_CATALOG = [
         if (!AUDIENCE_CATALOG[idx] || !field) return;
         const val = Math.max(0, Math.min(100, Number(el.value) || 0));
         AUDIENCE_CATALOG[idx][field] = val;
+      });
+      AUDIENCE_CATALOG.forEach(aud => {
+        if (!aud.modulePassOverrides || typeof aud.modulePassOverrides !== 'object') {
+          aud.modulePassOverrides = {};
+        }
+      });
+      document.querySelectorAll('.adm-mod-pass-inp').forEach(el => {
+        const idx = Number(el.dataset.ridx);
+        const modId = el.dataset.modid;
+        if (!AUDIENCE_CATALOG[idx] || !modId) return;
+        const val = Math.max(0, Math.min(100, Number(el.value) || 0));
+        AUDIENCE_CATALOG[idx].modulePassOverrides[modId] = val;
       });
       saveCmsState(true, true);
     }
@@ -2722,6 +2757,14 @@ const DEFAULT_AUDIENCE_CATALOG = [
                 </div>
               </div>
 
+              <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/90 cursor-pointer">
+                <div class="text-xs">
+                  <div class="font-extrabold text-slate-900">Designar como Módulo de Refuerzo</div>
+                  <div class="text-[10.5px] text-slate-600">Se oculta de la ruta normal y se activa solo si el promedio general es menor al umbral.</div>
+                </div>
+                <input type="checkbox" id="edModIsReinforcement" ${mod.isReinforcement ? 'checked' : ''} class="w-4 h-4 accent-amber-600 shrink-0 cursor-pointer">
+              </label>
+
               <div>
                 <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Propósito y Descripción Operativa</label>
                 <textarea id="edModDesc" rows="2" class="exec-input w-full px-3 py-2 text-xs leading-relaxed">${escapeHtml(mod.desc)}</textarea>
@@ -2834,7 +2877,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                         </div>
                         <div class="space-y-1.5">
                           ${videos.map((vd, vIdx) => {
-                            const isReinfMod = String(mod.id || '').toUpperCase() === 'M8' || String(mod.title || '').toLowerCase().includes('refuerzo');
+                            const isReinfMod = Boolean(mod.isReinforcement) || String(mod.title || '').toLowerCase().includes('refuerzo');
                             return `
                             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2 rounded-lg bg-slate-50 border border-slate-200/80">
                               ${isReinfMod ? `
@@ -2870,7 +2913,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                         </div>
                         <div class="space-y-1.5">
                           ${manuals.map((mn, mIdx) => {
-                            const isReinfMod = String(mod.id || '').toUpperCase() === 'M8' || String(mod.title || '').toLowerCase().includes('refuerzo');
+                            const isReinfMod = Boolean(mod.isReinforcement) || String(mod.title || '').toLowerCase().includes('refuerzo');
                             return `
                             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2 rounded-lg bg-slate-50 border border-slate-200/80">
                               ${isReinfMod ? `
@@ -3083,6 +3126,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
       mod.code = document.getElementById('edModCode').value.trim() || mod.code;
       mod.title = document.getElementById('edModTitle').value.trim() || mod.title;
       mod.desc = document.getElementById('edModDesc').value.trim();
+      const reinfChk = document.getElementById('edModIsReinforcement');
+      if (reinfChk) mod.isReinforcement = Boolean(reinfChk.checked);
 
       document.querySelectorAll('.ed-card-inp').forEach(el => {
         const cIdx = Number(el.dataset.cidx);
