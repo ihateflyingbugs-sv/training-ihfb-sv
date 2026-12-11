@@ -1785,10 +1785,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
     function getNormalizedRoleThresholds(aud) {
       return {
-        minModulePass: (aud && aud.minModulePass !== undefined && aud.minModulePass !== null) ? Number(aud.minModulePass) : 60,
+        minModulePass: (aud && aud.minModulePass !== undefined && aud.minModulePass !== null) ? Number(aud.minModulePass) : 70,
         minGlobalPass: (aud && aud.minGlobalPass !== undefined && aud.minGlobalPass !== null) ? Number(aud.minGlobalPass) : 60,
         minReinforcementPass: (aud && aud.minReinforcementPass !== undefined && aud.minReinforcementPass !== null) ? Number(aud.minReinforcementPass) : 80,
-        minDiplomaPass: (aud && aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 80
+        minDiplomaPass: (aud && aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 70
       };
     }
 
