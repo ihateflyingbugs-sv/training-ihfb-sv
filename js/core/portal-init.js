@@ -669,24 +669,41 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         minModulePass: (aud.minModulePass !== undefined && aud.minModulePass !== null) ? Number(aud.minModulePass) : 60,
         minGlobalPass: (aud.minGlobalPass !== undefined && aud.minGlobalPass !== null) ? Number(aud.minGlobalPass) : 60,
         minReinforcementPass: (aud.minReinforcementPass !== undefined && aud.minReinforcementPass !== null) ? Number(aud.minReinforcementPass) : 80,
-        minDiplomaPass: (aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 80
+        minDiplomaPass: (aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 80,
+        modulePassOverrides: (aud.modulePassOverrides && typeof aud.modulePassOverrides === 'object') ? aud.modulePassOverrides : {}
       };
+    }
+
+    function getModuleMinPassForRole(modId, roleName) {
+      const th = getRoleThresholds(roleName);
+      if (th.modulePassOverrides && th.modulePassOverrides[modId] !== undefined && th.modulePassOverrides[modId] !== null && th.modulePassOverrides[modId] !== '') {
+        return Number(th.modulePassOverrides[modId]);
+      }
+      return th.minModulePass;
     }
 
     function isModuleApprovedForRole(modId, roleName) {
       const p = ensureProgressEntry(modId);
-      const th = getRoleThresholds(roleName);
+      const minPass = getModuleMinPassForRole(modId, roleName);
       if (p.score !== null && p.score !== undefined) {
-        return Number(p.score) >= th.minModulePass;
+        return Number(p.score) >= minPass;
       }
       return false;
     }
 
     function isReinforcementConfigModule(mod) {
       if (!mod) return false;
-      const idUpper = String(mod.id || '').trim().toUpperCase();
       const titleLower = String(mod.title || '').trim().toLowerCase();
-      return !!(mod.isReinforcement || idUpper === 'M8' || titleLower === 'refuerzo' || titleLower.startsWith('refuerzo'));
+      return !!(mod.isReinforcement || titleLower === 'refuerzo' || titleLower.startsWith('refuerzo'));
+    }
+
+    function getReinforcedEvidenceEntriesForUser() {
+      if (!currentUser) return [];
+      const roleMods = getRoleModulesList(currentUser.role);
+      return roleMods.filter(m => {
+        const p = ensureProgressEntry(m.id);
+        return Boolean(p.wasReinforced || p.reinforcementCompleted);
+      });
     }
 
     function getAdminReinforcementConfigModule() {
@@ -1368,15 +1385,20 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       `;}).join('');
 
       const admReinfMod = getAdminReinforcementConfigModule();
-      const reinfCode = (admReinfMod && admReinfMod.code) || 'M8';
+      const reinfCode = (admReinfMod && admReinfMod.code) || 'REF';
       const reinfTitle = (admReinfMod && admReinfMod.title) || 'Refuerzo';
       const reinfMascot = (admReinfMod && admReinfMod.characterImg) || MODULE_MASCOT_ART_MAP['M4'] || '';
-      const reinfCardHtml = reinfMods.length > 0 ? `
+      const reinfEvidenceMods = getReinforcedEvidenceEntriesForUser();
+      const showReinfCard = reinfMods.length > 0 || reinfEvidenceMods.length > 0;
+      const reinfCompletedDone = reinfMods.length === 0 && reinfEvidenceMods.length > 0;
+      const reinfCardHtml = showReinfCard ? `
         <div onclick="currentUser.audienceConfirmed=true; localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser)); enterWorkspaceShell(); openReinforcementStudio();"
              class="relative p-4 rounded-2xl bg-white text-slate-900 border-2 border-amber-400 hover:border-amber-500 shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between min-h-[215px]">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold text-slate-400 tracking-wide">${reinfCode}</span>
-            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Refuerzo (${reinfMods.length})</span>
+            ${reinfCompletedDone
+              ? `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Aprobado</span>`
+              : `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Refuerzo (${reinfMods.length})</span>`}
           </div>
           <div class="my-2 flex items-center justify-center relative">
             ${reinfMascot
@@ -1386,7 +1408,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           <div class="space-y-2.5 pt-1">
             <h4 class="text-xs sm:text-[13px] font-bold text-slate-800 text-center line-clamp-2 leading-snug">${reinfTitle}</h4>
             <div class="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
-              <div class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width:0%"></div>
+              <div class="h-full ${reinfCompletedDone ? 'bg-[#10B981]' : 'bg-amber-400'} rounded-full transition-all duration-300" style="width:${reinfCompletedDone ? '100%' : '0%'}"></div>
             </div>
           </div>
         </div>
@@ -1678,7 +1700,8 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       if (avgGlobal >= th.minGlobalPass) return [];
       return scoredMods.filter(m => {
         const p = ensureProgressEntry(m.id);
-        return Number(p.score) < th.minModulePass;
+        const modMin = getModuleMinPassForRole(m.id, currentUser.role);
+        return Number(p.score) < modMin;
       });
     }
 
@@ -1735,15 +1758,18 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         `;
       }).join('');
 
-      const reinfMenuHtml = reinfMods.length > 0 ? `
+      const reinfEvMods = getReinforcedEvidenceEntriesForUser();
+      const showSidebarReinf = reinfMods.length > 0 || reinfEvMods.length > 0;
+      const isSidebarReinfDone = reinfMods.length === 0 && reinfEvMods.length > 0;
+      const reinfMenuHtml = showSidebarReinf ? `
         <div class="pt-1.5 mt-1.5 border-t border-slate-700/80">
           <button type="button" onclick="openReinforcementStudio()"
-                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-extrabold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/30 flex items-center justify-between gap-2 transition cursor-pointer">
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-extrabold ${isSidebarReinfDone ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/30' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/30'} flex items-center justify-between gap-2 transition cursor-pointer">
             <span class="flex items-center gap-2 truncate">
-              <i class="fa-solid fa-rotate-left text-[11px] text-amber-400"></i>
+              <i class="fa-solid ${isSidebarReinfDone ? 'fa-circle-check text-emerald-400' : 'fa-rotate-left text-amber-400'} text-[11px]"></i>
               <span>Refuerzo</span>
             </span>
-            <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-mono text-[10px]">${reinfMods.length}</span>
+            <span class="px-1.5 py-0.5 rounded ${isSidebarReinfDone ? 'bg-emerald-400/20 text-emerald-200' : 'bg-amber-400/20 text-amber-200'} font-mono text-[10px]">${isSidebarReinfDone ? '✓' : reinfMods.length}</span>
           </button>
         </div>
       ` : '';
