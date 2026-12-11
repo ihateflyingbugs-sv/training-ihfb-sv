@@ -1427,12 +1427,18 @@
         else if (hasScore && Number(p.score) < modMin) statusTag = `<span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">No Aprobado (< ${modMin}%)</span>`;
         else if (modPct > 0) statusTag = '<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs">En Curso</span>';
 
+        const effScore = getEffectiveModuleScore(mod.id, currentUser.role);
         let reinfColHtml = '<span class="text-slate-300 text-xs">—</span>';
         if (wasReinfDone) {
-          const prevTxt = (p.previousScoreBeforeReinforcement !== undefined && p.previousScoreBeforeReinforcement !== null) ? ` (Ant: ${p.previousScoreBeforeReinforcement}%)` : '';
-          reinfColHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-[#1A64FF] border border-blue-200 text-[11px] font-bold">Realizado ✓${prevTxt}</span>`;
+          const rQuiz = (p.reinforcementQuizScore !== undefined && p.reinforcementQuizScore !== null) ? `${p.reinforcementQuizScore}%` : '✓';
+          reinfColHtml = `
+            <div class="inline-flex flex-col gap-0.5 px-2.5 py-1 rounded-lg bg-blue-50/90 text-[#1A64FF] border border-blue-200 text-[11px] font-bold leading-tight">
+              <span>Quiz: ${rQuiz}</span>
+              <span class="text-emerald-700 font-extrabold">Final: ${effScore}%</span>
+            </div>
+          `;
         } else if (inReinf) {
-          reinfColHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">Pendiente</span>`;
+          reinfColHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">Pendiente (< ${modMin}%)</span>`;
         }
 
         return `
@@ -1519,20 +1525,25 @@
       let countScores = 0;
       const listHtml = roleMods.map(m => {
         const mp = ensureProgressEntry(m.id);
-        const sc = mp.score !== null ? mp.score : 0;
-        if (mp.score !== null) { sumScores += mp.score; countScores++; }
+        const effSc = getEffectiveModuleScore(m.id, currentUser.role);
+        const sc = effSc !== null ? effSc : 0;
+        if (effSc !== null) { sumScores += effSc; countScores++; }
+        const reinfTag = (mp.wasReinforced && mp.reinforcementQuizScore !== null)
+          ? `<span class="text-[10px] font-bold text-[#1A64FF] ml-1">(Ref: ${mp.reinforcementQuizScore}%)</span>`
+          : '';
         return `
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <span class="font-mono font-bold text-[#1A64FF]">${m.code}</span>
               <span class="font-semibold text-slate-800 ml-1.5 truncate">${m.title}</span>
+              ${reinfTag}
             </div>
-            <span class="font-mono font-extrabold ${sc >= 80 ? 'text-emerald-700' : 'text-amber-700'} shrink-0">${sc}%</span>
+            <span class="font-mono font-extrabold ${sc >= 70 ? 'text-emerald-700' : 'text-amber-700'} shrink-0">${sc}%</span>
           </div>
         `;
       }).join('');
 
-      const avg = countScores > 0 ? Math.round(sumScores / countScores) : (isUnlocked ? pct : null);
+      const avg = countScores > 0 ? Math.round((sumScores / countScores) * 100) / 100 : (isUnlocked ? pct : null);
       const avgKpi = document.getElementById('progAvgScoreKpi');
       if (avgKpi) avgKpi.textContent = avg !== null ? `${avg}%` : '—';
 
@@ -2040,58 +2051,66 @@
       renderReinforcementStudioView();
     }
 
-    function collectIncorrectQuestionsForReinforcement(reinfMods) {
-      const collected = [];
-      reinfMods.forEach(mod => {
-        const p = ensureProgressEntry(mod.id);
-        const qCfg = quizzesBank[mod.id] || { questions: [] };
-        const allQs = qCfg.questions || [];
-        let attemptAnswers = (p.quizAttempt && Array.isArray(p.quizAttempt.answers)) ? p.quizAttempt.answers : [];
-        if (!attemptAnswers.length && currentUser && currentUser.email) {
-          try {
-            const savedAtt = JSON.parse(localStorage.getItem(`ihfb_quiz_attempts_v1_${currentUser.email.toLowerCase()}`) || '{}');
-            if (savedAtt[mod.id] && Array.isArray(savedAtt[mod.id].answers)) {
-              attemptAnswers = savedAtt[mod.id].answers;
-            }
-          } catch (e) {}
-        }
+    let reinfQuizTargetModId = null;
 
-        if (attemptAnswers.length > 0) {
-          attemptAnswers.forEach((ans, idx) => {
-            if (ans && ans.isCorrect === false && allQs[idx]) {
-              collected.push(Object.assign({}, JSON.parse(JSON.stringify(allQs[idx])), {
-                _sourceModId: mod.id,
-                _sourceModCode: mod.code,
-                _sourceModTitle: mod.title
-              }));
-            }
-          });
-        }
-        if (!collected.some(x => x._sourceModId === mod.id) && allQs.length > 0) {
-          allQs.forEach(qItem => {
-            collected.push(Object.assign({}, JSON.parse(JSON.stringify(qItem)), {
+    function collectIncorrectQuestionsForModule(mod) {
+      const collected = [];
+      if (!mod) return collected;
+      const p = ensureProgressEntry(mod.id);
+      const qCfg = quizzesBank[mod.id] || { questions: [] };
+      const allQs = qCfg.questions || [];
+      let attemptAnswers = (p.quizAttempt && Array.isArray(p.quizAttempt.answers)) ? p.quizAttempt.answers : [];
+      if (!attemptAnswers.length && currentUser && currentUser.email) {
+        try {
+          const savedAtt = JSON.parse(localStorage.getItem(`ihfb_quiz_attempts_v1_${currentUser.email.toLowerCase()}`) || '{}');
+          if (savedAtt[mod.id] && Array.isArray(savedAtt[mod.id].answers)) {
+            attemptAnswers = savedAtt[mod.id].answers;
+          }
+        } catch (e) {}
+      }
+
+      if (attemptAnswers.length > 0) {
+        attemptAnswers.forEach((ans, idx) => {
+          if (ans && ans.isCorrect === false && allQs[idx]) {
+            collected.push(Object.assign({}, JSON.parse(JSON.stringify(allQs[idx])), {
               _sourceModId: mod.id,
               _sourceModCode: mod.code,
               _sourceModTitle: mod.title
             }));
-          });
-        }
-      });
+          }
+        });
+      }
+      if (!collected.length && allQs.length > 0) {
+        allQs.forEach(qItem => {
+          collected.push(Object.assign({}, JSON.parse(JSON.stringify(qItem)), {
+            _sourceModId: mod.id,
+            _sourceModCode: mod.code,
+            _sourceModTitle: mod.title
+          }));
+        });
+      }
       return collected;
     }
 
-    function startRecoveryQuizInStudio() {
+    function startRecoveryQuizInStudio(preferredModId) {
       const reinfMods = getReinforcementModulesForUser();
       if (!reinfMods.length) return;
-      const allPracticesDone = reinfMods.every(m => {
-        const p = ensureProgressEntry(m.id);
-        return p.reinfPracticeDone || (isPracticeAt100(m.id) && p.reinfPracticeStarted);
-      });
-      if (!allPracticesDone) {
-        showProAlert('Completa las prácticas de refuerzo', 'Realiza y confirma todas las prácticas mostradas en la cuadrícula antes de presentar el Quiz de Refuerzo.', false);
+      const targetMod = (preferredModId && reinfMods.find(m => m.id === preferredModId))
+        || reinfMods.find(m => m.id === activeReinforcementModId)
+        || reinfMods[0];
+      const tp = ensureProgressEntry(targetMod.id);
+      if (!(tp.reinfVideoSeen && tp.reinfManualRead)) {
+        showProAlert('Completa el Material del Módulo', `Primero revisa y confirma el video y manual de ${targetMod.code}: ${targetMod.title}.`, false);
         return;
       }
-      reinfQuizQuestionsCache = collectIncorrectQuestionsForReinforcement(reinfMods);
+      const isPracReady = tp.reinfPracticeDone || (isPracticeAt100(targetMod.id) && tp.reinfPracticeStarted);
+      if (!isPracReady) {
+        showProAlert('Completa la Práctica del Módulo', `Realiza la práctica interactiva de ${targetMod.code}: ${targetMod.title} antes de presentar su Quiz de Refuerzo.`, false);
+        return;
+      }
+      activeReinforcementModId = targetMod.id;
+      reinfQuizTargetModId = targetMod.id;
+      reinfQuizQuestionsCache = collectIncorrectQuestionsForModule(targetMod);
       initQuizRuntimeForModule('REFUERZO', reinfQuizQuestionsCache);
       reinfActiveStage = 3;
       renderReinforcementStudioView();
@@ -2100,7 +2119,8 @@
     function submitRecoveryQuizInStudio(e) {
       e.preventDefault();
       const reinfMods = getReinforcementModulesForUser();
-      if (!reinfMods.length || !reinfQuizQuestionsCache.length) return;
+      const targetMod = reinfMods.find(m => m.id === (reinfQuizTargetModId || activeReinforcementModId)) || reinfMods[0];
+      if (!targetMod || !reinfQuizQuestionsCache.length) return;
 
       const evalRes = evaluateQuizAnswersFromDOM(reinfQuizQuestionsCache);
       if (!evalRes) return;
@@ -2109,61 +2129,67 @@
         ? Math.round((evalRes.earnedPts / evalRes.totalAutoPts) * 100)
         : 100;
       const passedRecovery = recoveryPct >= th.minReinforcementPass;
+      const p = ensureProgressEntry(targetMod.id);
 
       if (passedRecovery) {
-        const finalScore = Math.max(th.minReinforcementPass, recoveryPct);
-        const roleModsAll = getRoleModulesList(currentUser.role);
-        reinfMods.forEach(m => {
-          const p = ensureProgressEntry(m.id);
-          p.previousScoreBeforeReinforcement = p.score;
-          p.score = finalScore;
-          p.quizCompleted = true;
-          p.needsReinforcement = false;
-          p.reinforcementCompleted = true;
-          p.wasReinforced = true;
-          p.reinforcementFinalScore = recoveryPct;
-        });
-        // Guarantee that passing the Reinforcement Quiz (>= minReinforcementPass) elevates the global average to at least minDiplomaPass (80%)
-        if (roleModsAll.length > 0) {
-          const curSum = roleModsAll.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0);
-          const curAvg = curSum / roleModsAll.length;
-          if (curAvg < th.minDiplomaPass && reinfMods.length > 0) {
-            const neededTotal = th.minDiplomaPass * roleModsAll.length;
-            const nonReinfSum = roleModsAll.filter(m => !reinfMods.some(rm => rm.id === m.id))
-              .reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0);
-            const adjustedReinfScore = Math.min(100, Math.ceil((neededTotal - nonReinfSum) / reinfMods.length));
-            reinfMods.forEach(m => {
-              const p = ensureProgressEntry(m.id);
-              p.score = Math.max(p.score, adjustedReinfScore);
-            });
-          }
-        }
+        p.reinforcementQuizScore = recoveryPct;
+        p.reinforcementFinalScore = recoveryPct;
+        p.wasReinforced = true;
+        p.reinforcementCompleted = true;
+        p.needsReinforcement = false;
+        p.quizCompleted = true;
+        const leveledScore = getEffectiveModuleScore(targetMod.id, currentUser.role);
+
+        const remainingReinf = getReinforcementModulesForUser();
+        const allEvMods = getReinforcedEvidenceEntriesForUser();
+        const avgReinfQuiz = allEvMods.length
+          ? Math.round(allEvMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).reinforcementQuizScore || 0), 0) / allEvMods.length)
+          : recoveryPct;
+
         moduleProgressMap['__REFUERZO_EVIDENCE__'] = {
-          completed: true,
-          score: recoveryPct,
+          completed: remainingReinf.length === 0,
+          score: avgReinfQuiz,
           completedAt: new Date().toLocaleDateString('es-ES'),
-          modules: reinfMods.map(m => m.code)
+          modules: allEvMods.map(m => m.code)
         };
-        reinfActiveStage = 4;
+
         saveProgressMap();
         refreshAllWorkspaceUI();
-        syncToGoogleSheetsWebhook(currentUser, `Quiz de Refuerzo Aprobado: ${recoveryPct}%`);
-        renderReinforcementStudioView();
+        syncToGoogleSheetsWebhook(currentUser, `Refuerzo ${targetMod.code} Aprobado (${recoveryPct}% -> Final ${leveledScore}%)`);
+
+        if (remainingReinf.length > 0) {
+          activeReinforcementModId = remainingReinf[0].id;
+          reinfQuizTargetModId = null;
+          reinfVideoIdx = 0;
+          reinfManualIdx = 0;
+          reinfManualExpanded = false;
+          reinfActiveStage = 1;
+          renderReinforcementStudioView();
+          showProAlert(
+            `¡${targetMod.code} Nivelado con Éxito!`,
+            `Obtuviste ${recoveryPct}% en el Quiz de Refuerzo de ${targetMod.code} (Nota inicial: ${p.score}% → Nota promediada nivelada: ${leveledScore}%). Continúa con el siguiente módulo pendiente (${remainingReinf[0].code}).`,
+            true
+          );
+        } else {
+          reinfActiveStage = 4;
+          renderReinforcementStudioView();
+        }
       } else {
-        reinfMods.forEach(m => {
-          const p = ensureProgressEntry(m.id);
-          p.reinfVideoSeen = false;
-          p.reinfManualRead = false;
-          p.reinfPracticeStarted = false;
-          p.reinfPracticeDone = false;
-          p.needsReinforcement = true;
-          p.reinforcementCompleted = false;
-        });
+        p.reinfVideoSeen = false;
+        p.reinfManualRead = false;
+        p.reinfPracticeStarted = false;
+        p.reinfPracticeDone = false;
+        p.needsReinforcement = true;
+        p.reinforcementCompleted = false;
         reinfActiveStage = 1;
         saveProgressMap();
         refreshAllWorkspaceUI();
         renderReinforcementStudioView();
-        showProAlert('Repaso Requerido Nuevamente', `Obtuviste ${recoveryPct}% (mínimo requerido: ${th.minReinforcementPass}%). Vuelve a repasar los videos, manuales y prácticas para presentar nuevamente el Quiz de Refuerzo.`, false);
+        showProAlert(
+          `Repaso Requerido en ${targetMod.code}`,
+          `Obtuviste ${recoveryPct}% en el Quiz de Refuerzo de ${targetMod.code} (mínimo requerido: ${th.minReinforcementPass}%). Repasa nuevamente el material y la práctica de ${targetMod.code} para reintentar.`,
+          false
+        );
       }
     }
 
@@ -2333,7 +2359,11 @@
                         <i class="fa-solid fa-play text-[10px]"></i>
                         <span>${isDone ? 'Repetir Práctica en Vivo' : 'Iniciar Práctica en Vivo'}</span>
                       </button>
-
+                      <button type="button" onclick="startRecoveryQuizInStudio('${m.id}')"
+                              class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition cursor-pointer ${isDone ? 'bg-[#10B981] hover:bg-emerald-600 text-white shadow-xs' : 'bg-slate-200 text-slate-500'}">
+                        <i class="fa-solid fa-clipboard-check text-[11px]"></i>
+                        <span>Presentar Quiz de ${escapeQuizHtml(m.code)} →</span>
+                      </button>
                     </div>
                   </div>
                 `;
@@ -2347,14 +2377,15 @@
       // STAGE 3: CONSOLIDATED RECOVERY QUIZ (CENTERED MAX-W-3XL MATCHING REGULAR MODULES)
       if (reinfActiveStage === 3) {
         const thBadge = getRoleThresholds(currentUser.role).minReinforcementPass;
+        const quizModObj = reinfMods.find(m => m.id === (reinfQuizTargetModId || activeReinforcementModId)) || curMod;
         host.innerHTML = `
           ${stepperBarHTML}
           <div class="pro-card p-6 sm:p-8 max-w-3xl mx-auto bg-white border-slate-200 shadow-lg space-y-6">
             <div class="border-b border-slate-100 pb-4 flex items-center justify-between flex-wrap gap-2">
               <div>
-                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">Evaluación Consolidada: ${escapeQuizHtml(reinfModCode)}</span>
-                <h3 class="text-lg font-extrabold text-slate-900 mt-2">Quiz de Refuerzo (${reinfQuizQuestionsCache.length} preguntas)</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Responde las preguntas de nivelación para acreditar tus módulos.</p>
+                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">Refuerzo Individual: ${escapeQuizHtml(quizModObj.code)} • ${escapeQuizHtml(quizModObj.title)}</span>
+                <h3 class="text-lg font-extrabold text-slate-900 mt-2">Quiz de Refuerzo — ${escapeQuizHtml(quizModObj.code)} (${reinfQuizQuestionsCache.length} preguntas)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Aprueba con mínimo ${thBadge}% para promediar y nivelar la calificación de este módulo.</p>
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">Mínimo ${thBadge}%</span>
