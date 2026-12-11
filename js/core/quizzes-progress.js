@@ -1409,20 +1409,31 @@
 
     function renderProgressTable() {
       const roleMods = getRoleModulesList(currentUser.role);
-      const th = getRoleThresholds(currentUser.role);
-      const reinfIds = new Set(getReinforcementModulesForUser().map(m => m.id));
-      document.getElementById('progressTableBody').innerHTML = roleMods.map(mod => {
+      const reinfModsNow = getReinforcementModulesForUser();
+      const reinfIds = new Set(reinfModsNow.map(m => m.id));
+      const reinfEvMods = getReinforcedEvidenceEntriesForUser();
+      const rowsHtml = roleMods.map(mod => {
         const unlocked = isModuleUnlockedForRole(mod.id, roleMods);
         const p = ensureProgressEntry(mod.id);
+        const modMin = getModuleMinPassForRole(mod.id, currentUser.role);
         const inReinf = reinfIds.has(mod.id);
+        const wasReinfDone = Boolean(p.wasReinforced || p.reinforcementCompleted);
         const isApproved = isModuleApprovedForRole(mod.id, currentUser.role);
         const hasScore = p.score !== null && p.score !== undefined;
         const modPct = (hasScore || p.quizCompleted) ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
         let statusTag = '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 font-semibold text-xs">Pendiente</span>';
         if (inReinf) statusTag = `<button type="button" onclick="openReinforcementStudio('${mod.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-xs cursor-pointer transition">En Refuerzo →</button>`;
         else if (isApproved) statusTag = '<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">Aprobado ✓</span>';
-        else if (hasScore && Number(p.score) < th.minModulePass) statusTag = `<span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">No Aprobado (< ${th.minModulePass}%)</span>`;
+        else if (hasScore && Number(p.score) < modMin) statusTag = `<span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs">No Aprobado (< ${modMin}%)</span>`;
         else if (modPct > 0) statusTag = '<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs">En Curso</span>';
+
+        let reinfColHtml = '<span class="text-slate-300 text-xs">—</span>';
+        if (wasReinfDone) {
+          const prevTxt = (p.previousScoreBeforeReinforcement !== undefined && p.previousScoreBeforeReinforcement !== null) ? ` (Ant: ${p.previousScoreBeforeReinforcement}%)` : '';
+          reinfColHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-[#1A64FF] border border-blue-200 text-[11px] font-bold">Realizado ✓${prevTxt}</span>`;
+        } else if (inReinf) {
+          reinfColHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">Pendiente</span>`;
+        }
 
         return `
           <tr class="hover:bg-slate-50/80 transition">
@@ -1444,10 +1455,54 @@
             <td class="px-4 py-4">${p.practiceCompleted ? '<span class="text-emerald-700 font-bold">100% ✓</span>' : '<span class="text-slate-300">—</span>'}</td>
             <td class="px-4 py-4">${p.score !== null ? '<span class="font-bold text-slate-800">Registrado</span>' : '<span class="text-slate-300">—</span>'}</td>
             <td class="px-4 py-4 font-mono font-extrabold ${p.score >= 80 ? 'text-emerald-700' : (p.score !== null ? 'text-amber-700' : 'text-slate-400')}">${p.score !== null ? p.score + '%' : '—'}</td>
+            <td class="px-4 py-4">${reinfColHtml}</td>
             <td class="px-5 py-4 text-right">${statusTag}</td>
           </tr>
         `;
       }).join('');
+
+      const evInfo = moduleProgressMap['__REFUERZO_EVIDENCE__'] || null;
+      const showReinfEvidenceRow = (reinfModsNow.length > 0 || reinfEvMods.length > 0 || (evInfo && evInfo.completed));
+      const reinfDone = reinfModsNow.length === 0 && (reinfEvMods.length > 0 || (evInfo && evInfo.completed));
+      const admReinf = getAdminReinforcementConfigModule();
+      const reinfRowTitle = (admReinf && admReinf.title) || 'Refuerzo';
+      const reinfRowCode = (admReinf && admReinf.code) || 'REF';
+      const leveledCodes = (evInfo && Array.isArray(evInfo.modules) && evInfo.modules.length)
+        ? evInfo.modules.join(', ')
+        : (reinfDone ? reinfEvMods.map(m => m.code).join(', ') : reinfModsNow.map(m => m.code).join(', '));
+      const reinfScoreVal = (evInfo && evInfo.score !== undefined && evInfo.score !== null)
+        ? `${evInfo.score}%`
+        : (reinfDone && reinfEvMods[0] && ensureProgressEntry(reinfEvMods[0].id).reinforcementFinalScore ? `${ensureProgressEntry(reinfEvMods[0].id).reinforcementFinalScore}%` : '—');
+
+      const reinfEvidenceRowHtml = showReinfEvidenceRow ? `
+        <tr class="${reinfDone ? 'bg-blue-50/35' : 'bg-amber-50/40'} hover:bg-slate-50/80 transition">
+          <td class="px-5 py-4 font-bold text-slate-900">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg ${reinfDone ? 'bg-blue-100 text-[#1A64FF]' : 'bg-amber-100 text-amber-700'} flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-rotate-left"></i></span>
+              <div>
+                <div>${reinfRowCode}: ${reinfRowTitle}</div>
+                ${leveledCodes ? `<div class="text-[10.5px] font-normal text-slate-500">Módulos nivelados: ${leveledCodes}</div>` : ''}
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4">
+            <div class="flex items-center gap-2 w-28">
+              <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${reinfDone ? 'bg-[#10B981]' : 'bg-amber-400'}" style="width:${reinfDone ? 100 : 50}%"></div>
+              </div>
+              <span class="font-mono text-xs font-bold text-slate-700">${reinfDone ? '100%' : 'En curso'}</span>
+            </div>
+          </td>
+          <td class="px-4 py-4">${reinfDone ? '<span class="text-emerald-700 font-bold">Confirmado ✓</span>' : '<span class="text-amber-700 font-semibold">En repaso</span>'}</td>
+          <td class="px-4 py-4">${reinfDone ? '<span class="text-emerald-700 font-bold">100% ✓</span>' : '<span class="text-slate-400">—</span>'}</td>
+          <td class="px-4 py-4">${reinfDone ? '<span class="font-bold text-slate-800">Registrado</span>' : '<span class="text-slate-400">—</span>'}</td>
+          <td class="px-4 py-4 font-mono font-extrabold ${reinfDone ? 'text-emerald-700' : 'text-amber-700'}">${reinfScoreVal}</td>
+          <td class="px-4 py-4"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md ${reinfDone ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'} text-[11px] font-bold">${reinfDone ? 'Evidencia Registrada ✓' : 'Obligatorio'}</span></td>
+          <td class="px-5 py-4 text-right">${reinfDone ? `<button type="button" onclick="openReinforcementStudio()" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs cursor-pointer">Aprobado ✓</button>` : `<button type="button" onclick="openReinforcementStudio()" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-xs cursor-pointer">Completar →</button>`}</td>
+        </tr>
+      ` : '';
+
+      document.getElementById('progressTableBody').innerHTML = rowsHtml + reinfEvidenceRowHtml;
     }
 
     function updateCertificateState(isUnlocked, pct, roleMods) {
@@ -1910,8 +1965,15 @@
 
     function openReinforcementStudio(preferredModId) {
       const reinfMods = getReinforcementModulesForUser();
+      const evMods = getReinforcedEvidenceEntriesForUser();
+      if (!reinfMods.length && evMods.length > 0) {
+        reinfActiveStage = 4;
+        switchTab('refuerzo');
+        renderReinforcementStudioView();
+        return;
+      }
       if (!reinfMods.length) {
-        showProAlert('Sin módulos en refuerzo', 'Tu promedio general es igual o superior al 60%. No requieres módulo de refuerzo.', true);
+        showProAlert('Sin módulos en refuerzo', 'Tu promedio general es igual o superior al umbral configurado. No requieres módulo de refuerzo.', true);
         return;
       }
       if (preferredModId && reinfMods.some(m => m.id === preferredModId)) {
@@ -2050,17 +2112,42 @@
 
       if (passedRecovery) {
         const finalScore = Math.max(th.minReinforcementPass, recoveryPct);
+        const roleModsAll = getRoleModulesList(currentUser.role);
         reinfMods.forEach(m => {
           const p = ensureProgressEntry(m.id);
+          p.previousScoreBeforeReinforcement = p.score;
           p.score = finalScore;
           p.quizCompleted = true;
           p.needsReinforcement = false;
           p.reinforcementCompleted = true;
+          p.wasReinforced = true;
+          p.reinforcementFinalScore = recoveryPct;
         });
+        // Guarantee that passing the Reinforcement Quiz (>= minReinforcementPass) elevates the global average to at least minDiplomaPass (80%)
+        if (roleModsAll.length > 0) {
+          const curSum = roleModsAll.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0);
+          const curAvg = curSum / roleModsAll.length;
+          if (curAvg < th.minDiplomaPass && reinfMods.length > 0) {
+            const neededTotal = th.minDiplomaPass * roleModsAll.length;
+            const nonReinfSum = roleModsAll.filter(m => !reinfMods.some(rm => rm.id === m.id))
+              .reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0);
+            const adjustedReinfScore = Math.min(100, Math.ceil((neededTotal - nonReinfSum) / reinfMods.length));
+            reinfMods.forEach(m => {
+              const p = ensureProgressEntry(m.id);
+              p.score = Math.max(p.score, adjustedReinfScore);
+            });
+          }
+        }
+        moduleProgressMap['__REFUERZO_EVIDENCE__'] = {
+          completed: true,
+          score: recoveryPct,
+          completedAt: new Date().toLocaleDateString('es-ES'),
+          modules: reinfMods.map(m => m.code)
+        };
         reinfActiveStage = 4;
         saveProgressMap();
         refreshAllWorkspaceUI();
-        syncToGoogleSheetsWebhook(currentUser, `Quiz de Refuerzo Aprobado: ${finalScore}%`);
+        syncToGoogleSheetsWebhook(currentUser, `Quiz de Refuerzo Aprobado: ${recoveryPct}%`);
         renderReinforcementStudioView();
       } else {
         reinfMods.forEach(m => {
@@ -2086,20 +2173,27 @@
       const reinfMods = getReinforcementModulesForUser();
 
       if (reinfActiveStage === 4 && reinfMods.length === 0) {
+        const evInfo = moduleProgressMap['__REFUERZO_EVIDENCE__'] || {};
+        const evMods = getReinforcedEvidenceEntriesForUser();
+        const evCodesStr = (evInfo.modules && evInfo.modules.length ? evInfo.modules : evMods.map(m => m.code)).join(', ');
         host.innerHTML = `
-          <div class="pro-card p-8 sm:p-10 text-center space-y-5 bg-white border-emerald-200 shadow-lg">
-            <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-[#10B981] mx-auto flex items-center justify-center text-3xl border border-emerald-200">
-              <i class="fa-solid fa-award"></i>
-            </div>
-            <div class="space-y-1.5">
-              <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold uppercase tracking-wider">Acreditación Final Completada</span>
-              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">¡Módulo de Refuerzo Aprobado!</h3>
-              <p class="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">Has superado el repaso, las prácticas y el Quiz de Refuerzo. Tu promedio ha sido nivelado y tu diploma oficial ya está disponible.</p>
-            </div>
-            <div class="pt-2">
-              <button type="button" onclick="reinfActiveStage=1; switchTab('progreso')" class="px-6 py-3 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs sm:text-sm font-extrabold shadow-md cursor-pointer">
-                Ver Progreso y Diploma Oficial →
-              </button>
+          <div class="min-h-[72vh] flex items-center justify-center">
+            <div class="pro-card p-8 sm:p-12 max-w-2xl w-full text-center space-y-5 bg-white border-emerald-200 shadow-lg">
+              <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-[#10B981] mx-auto flex items-center justify-center text-3xl border border-emerald-200">
+                <i class="fa-solid fa-award"></i>
+              </div>
+              <div class="space-y-2">
+                <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold uppercase tracking-wider">Evidencia de Refuerzo Registrada</span>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">¡Módulo de Refuerzo Aprobado!</h3>
+                <p class="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
+                  Has superado el repaso, las prácticas y el Quiz de Refuerzo${evInfo.score ? ` con <strong>${evInfo.score}%</strong>` : ''}${evCodesStr ? ` (${evCodesStr})` : ''}. Tu promedio ha sido nivelado y tu diploma oficial ya está disponible.
+                </p>
+              </div>
+              <div class="pt-2">
+                <button type="button" onclick="switchTab('progreso')" class="px-6 py-3 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs sm:text-sm font-extrabold shadow-md cursor-pointer">
+                  Ver Progreso y Diploma Oficial →
+                </button>
+              </div>
             </div>
           </div>
         `;
