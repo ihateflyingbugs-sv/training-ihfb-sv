@@ -1394,7 +1394,7 @@
     function handleTopDiplomaClick() {
       const topBtn = document.getElementById('btnTopDiplomaAction');
       if (!topBtn || topBtn.dataset.unlocked !== '1') {
-        showProAlert('Diploma Aún Bloqueado', 'Completa al menos el 80% de los módulos de tu rol para ver y descargar tu diploma oficial.', false);
+        const _thDip = getRoleThresholds(currentUser?.role).minDiplomaPass; showProAlert('Diploma Aún Bloqueado', `Completa todos los módulos y alcanza el promedio mínimo de ${_thDip}% para ver y descargar tu diploma oficial.`, false);
         return;
       }
       toggleDiplomaDrawer();
@@ -1547,6 +1547,9 @@
 
       const certStatusEl = document.getElementById('progCertStatusKpi');
       if (certStatusEl) {
+        if (certStatusEl.nextElementSibling) {
+          certStatusEl.nextElementSibling.textContent = `Meta mínima: ${th.minDiplomaPass}%`;
+        }
         if (reinfMods.length > 0) {
           certStatusEl.textContent = `Refuerzo Obligatorio (${reinfMods.length} mód. < ${th.minModulePass}%)`;
           certStatusEl.className = 'text-sm sm:text-base font-extrabold text-amber-600 mt-1.5';
