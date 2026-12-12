@@ -1770,7 +1770,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         const unlocked = isModuleUnlockedForRole(m.id, roleMods);
         const isCurrent = m.id === currentSelectedModuleId;
         return `
-          <button type="button" onclick="${unlocked ? `currentSelectedModuleId='${m.id}'; inlineLessonIdx=0; inlineVideoIdx=0; inlineManualIdx=0; inlineManualExpanded=false; switchTab('modulos'); renderActiveModuleView('${m.id}')` : `showProAlert('Módulo Bloqueado', 'Aprueba primero el módulo anterior con mínimo 80%.', false)`}"
+          <button type="button" onclick="${unlocked ? `currentSelectedModuleId='${m.id}'; inlineLessonIdx=0; inlineVideoIdx=0; inlineManualIdx=0; inlineManualExpanded=false; switchTab('modulos'); renderActiveModuleView('${m.id}')` : `showProAlert('Módulo Bloqueado', 'Completa primero el módulo anterior.', false)`}"
                   class="w-full px-3 py-2 rounded-xl text-left text-xs transition truncate block ${isCurrent ? 'bg-[#1A64FF] text-white font-bold' : (unlocked ? 'hover:bg-white/10 text-slate-200 font-medium' : 'opacity-45 text-slate-500 cursor-not-allowed')} cursor-pointer">
             ${m.title}
           </button>
