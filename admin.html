@@ -1048,7 +1048,7 @@
               <div>
                 <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Paso 3 • Evaluación Quiz</span>
                 <div id="dashKpiStep3Pct" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0%</div>
-                <p id="dashKpiCertifiedSub" class="text-xs text-emerald-700 font-semibold mt-0.5">0 acreditados (≥80%)</p>
+                <p id="dashKpiCertifiedSub" class="text-xs text-emerald-700 font-semibold mt-0.5">0 acreditados (≥70%)</p>
               </div>
               <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base">
                 <i class="fa-solid fa-award"></i>
@@ -1151,7 +1151,7 @@
               <select id="infoModuleFilter" onchange="renderGeneralInformationTables()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-900"></select>
               <select id="infoStatusFilter" onchange="renderGeneralInformationTables()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-900">
                 <option value="ALL">Todos los Estados</option>
-                <option value="CERTIFIED">Acreditados (≥80%)</option>
+                <option value="CERTIFIED">Acreditados (≥70%)</option>
                 <option value="IN_PROGRESS">En Progreso (1% - 79%)</option>
                 <option value="NOT_STARTED">Sin Iniciar (0%)</option>
               </select>
@@ -1785,10 +1785,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
     function getNormalizedRoleThresholds(aud) {
       return {
-        minModulePass: (aud && aud.minModulePass !== undefined && aud.minModulePass !== null) ? Number(aud.minModulePass) : 60,
-        minGlobalPass: (aud && aud.minGlobalPass !== undefined && aud.minGlobalPass !== null) ? Number(aud.minGlobalPass) : 60,
+        minModulePass: (aud && aud.minModulePass !== undefined && aud.minModulePass !== null) ? Number(aud.minModulePass) : 70,
+        minGlobalPass: (aud && aud.minGlobalPass !== undefined && aud.minGlobalPass !== null) ? Number(aud.minGlobalPass) : 70,
         minReinforcementPass: (aud && aud.minReinforcementPass !== undefined && aud.minReinforcementPass !== null) ? Number(aud.minReinforcementPass) : 80,
-        minDiplomaPass: (aud && aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 80
+        minDiplomaPass: (aud && aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 70
       };
     }
 
@@ -6442,7 +6442,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       document.getElementById('dashKpiStep2Pct').textContent = `${s2Pct}%`;
       document.getElementById('dashKpiStep2Sub').textContent = `${step2DoneCount} de ${totalAssignedSlots} prácticas`;
       document.getElementById('dashKpiStep3Pct').textContent = `${s3Pct}%`;
-      document.getElementById('dashKpiCertifiedSub').textContent = `${certifiedUsersCount} de ${totalUsers} acreditados (≥80%)`;
+      document.getElementById('dashKpiCertifiedSub').textContent = `${certifiedUsersCount} de ${totalUsers} acreditados (≥70%)`;
 
       // 1) TOTALES POR AUDIENCIA (Corporate Stacked/Comparative Rows respecting each role's own module count)
       const audBox = document.getElementById('chartAudienceBreakdownBox');
