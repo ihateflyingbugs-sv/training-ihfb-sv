@@ -1152,7 +1152,7 @@
               <select id="infoStatusFilter" onchange="renderGeneralInformationTables()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-900">
                 <option value="ALL">Todos los Estados</option>
                 <option value="CERTIFIED">Acreditados (≥70%)</option>
-                <option value="IN_PROGRESS">En Progreso (1% - 79%)</option>
+                <option value="IN_PROGRESS">En Progreso (1% - 69%)</option>
                 <option value="NOT_STARTED">Sin Iniciar (0%)</option>
               </select>
               <button type="button" onclick="exportGeneralInformationCSV()" class="px-4 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-semibold shadow-sm transition flex items-center gap-2 cursor-pointer">
@@ -1193,20 +1193,24 @@
   </div>
 
   <!-- ======================================================================== -->
-  <!-- MODAL: EXPEDIENTE INDIVIDUAL 1:1 DEL PARTICIPANTE                        -->
+  <!-- MODAL: EXPEDIENTE INDIVIDUAL 1:1 DEL PARTICIPANTE (PANTALLA AMPLIA PRO)  -->
   <!-- ======================================================================== -->
-  <div id="participantDetailModal" onclick="if(event.target===this) closeParticipantModal()" class="fixed inset-0 bg-slate-950/70 modal-glass z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
-      <div class="px-6 py-4 bg-[#090D16] text-white flex items-center justify-between">
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Auditoría Individual</span>
-          <h4 id="modalPartTitle" class="text-base font-extrabold">Detalle del Participante</h4>
+  <div id="participantDetailModal" onclick="if(event.target===this) closeParticipantModal()" class="fixed inset-0 bg-slate-950/75 modal-glass z-50 hidden items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-6xl w-[96vw] h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+      <div class="px-6 py-4 bg-[#090D16] text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-[#1A64FF] text-white flex items-center justify-center text-sm shadow-xs"><i class="fa-solid fa-id-card-clip"></i></span>
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Auditoría Individual Consolidada</span>
+            <h4 id="modalPartTitle" class="text-base sm:text-lg font-extrabold">Detalle del Participante</h4>
+          </div>
         </div>
-        <button type="button" onclick="closeParticipantModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer">
+        <button type="button" onclick="closeParticipantModal()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition">
           <i class="fa-solid fa-xmark"></i>
+          <span>Cerrar</span>
         </button>
       </div>
-      <div id="modalPartBody" class="p-6 overflow-y-auto custom-scroll space-y-5 text-xs"></div>
+      <div id="modalPartBody" class="p-5 sm:p-7 overflow-y-auto custom-scroll space-y-6 text-xs flex-1 bg-[#F8FAFC]"></div>
     </div>
   </div>
 
@@ -2202,8 +2206,20 @@ const DEFAULT_AUDIENCE_CATALOG = [
       // Sincronización bajo demanda (al abrir consola o pulsar Sincronizar/Guardar) para optimizar cuota de Supabase
     }
 
+    let expandedInfoAudiences = new Set();
+
+    function toggleInfoAudienceAccordion(roleName) {
+      const key = String(roleName || '').toLowerCase();
+      if (expandedInfoAudiences.has(key)) expandedInfoAudiences.delete(key);
+      else expandedInfoAudiences.add(key);
+      renderGeneralInformationTables();
+    }
+
     function switchAdminTab(tab) {
       toggleMobileAdmSidebar(false);
+      if (tab !== 'informacion') {
+        expandedInfoAudiences.clear();
+      }
       document.documentElement.setAttribute('data-adm-tab', tab);
       try {
         sessionStorage.setItem('ihfb_adm_active_tab_v1', tab);
@@ -6689,7 +6705,113 @@ const DEFAULT_AUDIENCE_CATALOG = [
     // ==================== 6. INFORMACIÓN GENERAL (TABLAS POR AUDIENCIA) ====================
     function setInfoAudienceTab(roleTab) {
       selectedInfoAudienceTab = roleTab;
+      if (roleTab === 'ALL') {
+        expandedInfoAudiences.clear();
+      }
       renderGeneralInformationTables();
+    }
+
+    function computeStrictParticipantMetrics(u, aud) {
+      const roleAud = aud || AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(u.role || '').toLowerCase()) || AUDIENCE_CATALOG[0] || { modules: [] };
+      const minModDefault = (roleAud.minModulePass !== undefined && roleAud.minModulePass !== null) ? Number(roleAud.minModulePass) : 70;
+      const minDipPass = (roleAud.minDiplomaPass !== undefined && roleAud.minDiplomaPass !== null) ? Number(roleAud.minDiplomaPass) : 70;
+      const overrides = (roleAud.modulePassOverrides && typeof roleAud.modulePassOverrides === 'object') ? roleAud.modulePassOverrides : {};
+
+      const assignedMods = (roleAud.modules || [])
+        .map(mId => ALL_MODULES_MASTER.find(m => m.id === mId))
+        .filter(m => m && !m.hidden && !m.isReinforcement && !String(m.title || '').toLowerCase().includes('refuerzo'));
+
+      let localProg = null;
+      try {
+        localProg = JSON.parse(localStorage.getItem(`ihfb_prog_v4_${String(u.email || '').toLowerCase()}`) || 'null');
+      } catch (e) {}
+
+      let approvedCount = 0;
+      let startedStepsTotal = 0;
+      const maxStepsTotal = assignedMods.length * 3;
+      let scoredSum = 0;
+      let scoredCount = 0;
+      const perModule = {};
+
+      assignedMods.forEach(m => {
+        const modMin = (overrides[m.id] !== undefined && overrides[m.id] !== null && overrides[m.id] !== '') ? Number(overrides[m.id]) : minModDefault;
+        const baseSt = (u.modBreakdown && u.modBreakdown[m.id]) ? u.modBreakdown[m.id] : { step1: false, step2: false, step3: false, score: 0 };
+        const lp = (localProg && localProg[m.id]) ? localProg[m.id] : null;
+
+        const step1 = Boolean((lp && lp.materialConfirmed) || baseSt.step1);
+        const step2 = Boolean((lp && lp.practiceCompleted) || baseSt.step2);
+        const step3 = Boolean((lp && lp.quizCompleted) || baseSt.step3);
+
+        let rawScore = null;
+        if (lp && lp.wasReinforced && lp.reinforcementCompleted) {
+          rawScore = Math.round(modMin);
+        } else if (lp && lp.score !== null && lp.score !== undefined) {
+          rawScore = Math.round(Number(lp.score));
+        } else if (step3 && baseSt.score !== undefined && baseSt.score !== null) {
+          rawScore = Math.round(Number(baseSt.score));
+        }
+
+        const initialScore = (lp && lp.initialScore !== undefined && lp.initialScore !== null)
+          ? Math.round(Number(lp.initialScore))
+          : rawScore;
+        const reinfScore = (lp && lp.reinforcementFinalScore !== undefined && lp.reinforcementFinalScore !== null)
+          ? Math.round(Number(lp.reinforcementFinalScore))
+          : null;
+        const wasReinforced = Boolean(lp && lp.wasReinforced && lp.reinforcementCompleted);
+
+        if (step1) startedStepsTotal++;
+        if (step2) startedStepsTotal++;
+        if (step3) startedStepsTotal++;
+
+        if (rawScore !== null) {
+          scoredSum += rawScore;
+          scoredCount++;
+          if (rawScore >= modMin) approvedCount++;
+        }
+
+        perModule[m.id] = {
+          step1, step2, step3,
+          score: rawScore !== null ? rawScore : 0,
+          hasScore: rawScore !== null,
+          initialScore,
+          reinfScore,
+          wasReinforced,
+          modMin
+        };
+      });
+
+      const progressPct = maxStepsTotal > 0 ? Math.round((startedStepsTotal / maxStepsTotal) * 100) : 0;
+      const avgGradePct = scoredCount > 0 ? Math.round(scoredSum / scoredCount) : 0;
+      const isCertified = assignedMods.length > 0 && approvedCount === assignedMods.length && avgGradePct >= minDipPass;
+      const statusKey = isCertified ? 'CERTIFIED' : (startedStepsTotal > 0 || scoredCount > 0 ? 'IN_PROGRESS' : 'NOT_STARTED');
+
+      return {
+        assignedMods,
+        perModule,
+        approvedCount,
+        totalMods: assignedMods.length,
+        progressPct,
+        avgGradePct,
+        minDipPass,
+        isCertified,
+        statusKey
+      };
+    }
+
+    function getFilteredGeneralRowsByAudience(aud) {
+      const query = (document.getElementById('infoSearchInput')?.value || '').toLowerCase().trim();
+      const statusFilter = document.getElementById('infoStatusFilter')?.value || 'ALL';
+      return realtimeParticipantsList
+        .filter(u => String(u.role || '').toLowerCase() === aud.role.toLowerCase())
+        .map(u => ({ user: u, metrics: computeStrictParticipantMetrics(u, aud) }))
+        .filter(({ user, metrics }) => {
+          if (statusFilter !== 'ALL' && metrics.statusKey !== statusFilter) return false;
+          if (query) {
+            const hay = `${user.name || ''} ${user.email || ''} ${user.org || ''} ${user.code || ''} ${user.region || ''}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
     }
 
     function renderGeneralInformationTables() {
@@ -6697,14 +6819,11 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const tablesContainer = document.getElementById('infoAudienceTablesContainer');
       if (!tabsBar || !tablesContainer) return;
 
-      const query = (document.getElementById('infoSearchInput')?.value || '').toLowerCase().trim();
-      const statusFilter = document.getElementById('infoStatusFilter')?.value || 'ALL';
-
       const allRoles = ['ALL', ...AUDIENCE_CATALOG.map(a => a.role)];
       tabsBar.innerHTML = allRoles.map(r => {
         const count = r === 'ALL'
-          ? realtimeParticipantsList.length
-          : realtimeParticipantsList.filter(u => String(u.role || '').toLowerCase() === r.toLowerCase()).length;
+          ? AUDIENCE_CATALOG.reduce((acc, a) => acc + getFilteredGeneralRowsByAudience(a).length, 0)
+          : getFilteredGeneralRowsByAudience(AUDIENCE_CATALOG.find(a => a.role === r)).length;
         const active = selectedInfoAudienceTab === r;
         return `
           <button type="button" onclick="setInfoAudienceTab('${escapeHtml(r)}')"
@@ -6715,7 +6834,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
         `;
       }).join('');
 
-      const targetAudiences = selectedInfoAudienceTab === 'ALL'
+      const isAllMode = selectedInfoAudienceTab === 'ALL';
+      const targetAudiences = isAllMode
         ? AUDIENCE_CATALOG
         : AUDIENCE_CATALOG.filter(a => a.role.toLowerCase() === selectedInfoAudienceTab.toLowerCase());
 
@@ -6723,30 +6843,23 @@ const DEFAULT_AUDIENCE_CATALOG = [
         const infoModFilter = document.getElementById('infoModuleFilter')?.value || 'ALL';
         const assignedMods = (aud.modules || [])
           .map(mId => ALL_MODULES_MASTER.find(m => m.id === mId))
-          .filter(m => m && (infoModFilter === 'ALL' || m.id === infoModFilter));
+          .filter(m => m && !m.hidden && !m.isReinforcement && !String(m.title || '').toLowerCase().includes('refuerzo') && (infoModFilter === 'ALL' || m.id === infoModFilter));
 
-        const groupUsers = realtimeParticipantsList.filter(u => {
-          if (String(u.role || '').toLowerCase() !== aud.role.toLowerCase()) return false;
-          const pct = Number(u.progress || 0);
-          if (statusFilter === 'CERTIFIED' && pct < 80) return false;
-          if (statusFilter === 'IN_PROGRESS' && (pct === 0 || pct >= 80)) return false;
-          if (statusFilter === 'NOT_STARTED' && pct > 0) return false;
-          if (query) {
-            const hay = `${u.name} ${u.email} ${u.org || ''} ${u.code || ''} ${u.region || ''}`.toLowerCase();
-            if (!hay.includes(query)) return false;
-          }
-          return true;
-        });
-
-        const avgGroupPct = groupUsers.length
-          ? Math.round(groupUsers.reduce((acc, u) => acc + Number(u.progress || 0), 0) / groupUsers.length)
+        const rows = getFilteredGeneralRowsByAudience(aud);
+        const avgGroupPct = rows.length
+          ? Math.round(rows.reduce((acc, item) => acc + item.metrics.progressPct, 0) / rows.length)
           : 0;
+
+        // Strict rule: When "Todas las Audiencias" is active, audiences start collapsed until user expands them;
+        // when filtered by a specific audience tab, keep it expanded!
+        const isExpanded = !isAllMode || expandedInfoAudiences.has(aud.role.toLowerCase());
 
         return `
           <div class="exec-card overflow-hidden">
-            <div class="px-5 py-4 bg-slate-50/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div ${isAllMode ? `onclick="toggleInfoAudienceAccordion('${escapeHtml(aud.role)}')"` : ''}
+                 class="px-5 py-4 bg-slate-50/90 ${isExpanded ? 'border-b border-slate-200' : ''} flex flex-wrap items-center justify-between gap-3 ${isAllMode ? 'cursor-pointer hover:bg-slate-100/80 transition select-none' : ''}">
               <div class="flex items-center gap-3">
-                <span class="w-9 h-9 rounded-xl bg-[#090D16] text-white flex items-center justify-center text-xs">
+                <span class="w-9 h-9 rounded-xl bg-[#090D16] text-white flex items-center justify-center text-xs shrink-0">
                   <i class="fa-solid ${escapeHtml(aud.icon || 'fa-users')}"></i>
                 </span>
                 <div>
@@ -6755,75 +6868,86 @@ const DEFAULT_AUDIENCE_CATALOG = [
                 </div>
               </div>
               <div class="flex items-center gap-2.5 text-xs">
-                <span class="font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700">${groupUsers.length} participantes</span>
-                <span class="font-mono font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-[#1A64FF]">Promedio: ${avgGroupPct}%</span>
+                <span class="font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700">${rows.length} participantes</span>
+                <span class="font-mono font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-[#1A64FF]">Avance: ${avgGroupPct}%</span>
+                ${isAllMode ? `
+                  <span class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[11px]"></i>
+                  </span>
+                ` : ''}
               </div>
             </div>
 
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs text-slate-700">
-                <thead class="bg-white text-slate-500 uppercase font-bold text-[10.5px] tracking-wider border-b border-slate-200">
-                  <tr>
-                    <th class="px-4 py-3">Participante</th>
-                    <th class="px-3 py-3">Centro / Institución</th>
-                    ${assignedMods.map(m => `<th class="px-2.5 py-3 text-center font-mono">${escapeHtml(m.code)}</th>`).join('')}
-                    <th class="px-3 py-3 text-center">Progreso</th>
-                    <th class="px-3 py-3">Estado</th>
-                    <th class="px-4 py-3 text-right">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${groupUsers.length === 0
-                    ? `<tr><td colspan="${assignedMods.length + 5}" class="px-4 py-6 text-center text-slate-400">No hay participantes registrados en ${escapeHtml(aud.role)} con los filtros actuales.</td></tr>`
-                    : groupUsers.map(u => {
-                      const pct = Number(u.progress || 0);
-                      const statusBadge = pct >= 80
-                        ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10.5px]">Acreditado</span>'
-                        : (pct > 0
-                          ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[10.5px]">En Progreso</span>'
-                          : '<span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 font-bold text-[10.5px]">Sin Iniciar</span>');
+            ${isExpanded ? `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs text-slate-700">
+                  <thead class="bg-white text-slate-500 uppercase font-bold text-[10.5px] tracking-wider border-b border-slate-200">
+                    <tr>
+                      <th class="px-4 py-3">Participante</th>
+                      <th class="px-3 py-3">Centro / Institución</th>
+                      ${assignedMods.map(m => `<th class="px-2.5 py-3 text-center font-mono">${escapeHtml(m.code)}</th>`).join('')}
+                      <th class="px-3 py-3 text-center">Progreso</th>
+                      <th class="px-3 py-3 text-center">Prom. Notas</th>
+                      <th class="px-3 py-3">Estado</th>
+                      <th class="px-4 py-3 text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${rows.length === 0
+                      ? `<tr><td colspan="${assignedMods.length + 6}" class="px-4 py-6 text-center text-slate-400">No hay participantes registrados en ${escapeHtml(aud.role)} con los filtros actuales.</td></tr>`
+                      : rows.map(({ user: u, metrics }) => {
+                        const statusBadge = metrics.statusKey === 'CERTIFIED'
+                          ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10.5px] whitespace-nowrap">Acreditado ✓</span>'
+                          : (metrics.statusKey === 'IN_PROGRESS'
+                            ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[10.5px] whitespace-nowrap">En Progreso</span>'
+                            : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 font-bold text-[10.5px] whitespace-nowrap">Sin Iniciar</span>');
 
-                      return `
-                        <tr class="hover:bg-slate-50/80 transition">
-                          <td class="px-4 py-3">
-                            <div class="font-bold text-slate-900">${escapeHtml(u.name || 'Participante')}</div>
-                            <div class="font-mono text-[10.5px] text-slate-500">${escapeHtml(u.email)}</div>
-                          </td>
-                          <td class="px-3 py-3 text-[11.5px] text-slate-600">
-                            ${u.org ? `<div class="font-semibold text-slate-800">${escapeHtml(u.org)}</div><div class="font-mono text-[10px] text-slate-400">${escapeHtml(u.code || '')} ${u.region ? '• ' + escapeHtml(u.region) : ''}</div>` : '<span class="text-slate-400">—</span>'}
-                          </td>
-                          ${assignedMods.map(m => {
-                            const st = (u.modBreakdown && u.modBreakdown[m.id]) ? u.modBreakdown[m.id] : { step1: false, step2: false, step3: false, score: 0 };
-                            if (st.step3) {
-                              return `<td class="px-2.5 py-3 text-center"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-mono font-extrabold text-[11px]">${st.score || 100}%</span></td>`;
-                            }
-                            if (st.step2) {
-                              return `<td class="px-2.5 py-3 text-center"><span class="px-2 py-0.5 rounded bg-pink-50 text-slate-700 font-mono font-bold text-[10.5px]" title="Práctica completada">Práct.</span></td>`;
-                            }
-                            if (st.step1) {
-                              return `<td class="px-2.5 py-3 text-center"><span class="px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] font-mono font-bold text-[10.5px]" title="Manuales leídos">Mat.</span></td>`;
-                            }
-                            return `<td class="px-2.5 py-3 text-center text-slate-300 font-mono">—</td>`;
-                          }).join('')}
-                          <td class="px-3 py-3 text-center">
-                            <div class="font-mono font-extrabold text-slate-900">${pct}%</div>
-                            <div class="text-[10px] text-slate-400 font-mono">${escapeHtml(u.completed_modules || '0/' + assignedMods.length)}</div>
-                          </td>
-                          <td class="px-3 py-3">${statusBadge}</td>
-                          <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
-                            <button type="button" onclick="openParticipantDetailModal('${escapeHtml(u.email)}')" class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-[#1A64FF] text-[#1A64FF] hover:text-white font-bold text-[11px] transition cursor-pointer">
-                              Ver Detalle
-                            </button>
-                            <button type="button" onclick="resetSingleUserProgress('${escapeHtml(u.email)}', '${escapeHtml(u.role)}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-bold text-[11px] transition cursor-pointer">
-                              Reiniciar
-                            </button>
-                          </td>
-                        </tr>
-                      `;
-                    }).join('')}
-                </tbody>
-              </table>
-            </div>
+                        return `
+                          <tr class="hover:bg-slate-50/80 transition">
+                            <td class="px-4 py-3">
+                              <div class="font-bold text-slate-900">${escapeHtml(u.name || 'Participante')}</div>
+                              <div class="font-mono text-[10.5px] text-slate-500">${escapeHtml(u.email)}</div>
+                            </td>
+                            <td class="px-3 py-3 text-[11.5px] text-slate-600">
+                              ${u.org ? `<div class="font-semibold text-slate-800">${escapeHtml(u.org)}</div><div class="font-mono text-[10px] text-slate-400">${escapeHtml(u.code || '')} ${u.region ? '• ' + escapeHtml(u.region) : ''}</div>` : '<span class="text-slate-400">—</span>'}
+                            </td>
+                            ${assignedMods.map(m => {
+                              const st = metrics.perModule[m.id] || { step1: false, step2: false, step3: false, score: 0, hasScore: false };
+                              if (st.hasScore || st.step3) {
+                                const passMod = st.score >= st.modMin;
+                                return `<td class="px-2.5 py-3 text-center"><span class="px-2 py-0.5 rounded ${passMod ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'} font-mono font-extrabold text-[11px]">${st.score}%${st.wasReinforced ? ' ★' : ''}</span></td>`;
+                              }
+                              if (st.step2) {
+                                return `<td class="px-2.5 py-3 text-center"><span class="px-2 py-0.5 rounded bg-pink-50 text-slate-700 font-mono font-bold text-[10.5px]" title="Práctica completada">Práct.</span></td>`;
+                              }
+                              if (st.step1) {
+                                return `<td class="px-2.5 py-3 text-center"><span class="px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] font-mono font-bold text-[10.5px]" title="Manuales leídos">Mat.</span></td>`;
+                              }
+                              return `<td class="px-2.5 py-3 text-center text-slate-300 font-mono">—</td>`;
+                            }).join('')}
+                            <td class="px-3 py-3 text-center">
+                              <div class="font-mono font-extrabold text-slate-900">${metrics.progressPct}%</div>
+                              <div class="text-[10px] text-slate-400 font-mono">${metrics.approvedCount}/${metrics.totalMods}</div>
+                            </td>
+                            <td class="px-3 py-3 text-center font-mono font-extrabold ${metrics.avgGradePct >= metrics.minDipPass ? 'text-emerald-700' : 'text-slate-700'}">
+                              ${metrics.avgGradePct}%
+                            </td>
+                            <td class="px-3 py-3">${statusBadge}</td>
+                            <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                              <button type="button" onclick="openParticipantDetailModal('${escapeHtml(u.email)}')" class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-[#1A64FF] text-[#1A64FF] hover:text-white font-bold text-[11px] transition cursor-pointer">
+                                Ver Detalle
+                              </button>
+                              <button type="button" onclick="resetSingleUserProgress('${escapeHtml(u.email)}', '${escapeHtml(u.role)}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-bold text-[11px] transition cursor-pointer">
+                                Reiniciar
+                              </button>
+                            </td>
+                          </tr>
+                        `;
+                      }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
@@ -6843,9 +6967,9 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const u = realtimeParticipantsList.find(item => item.email === cleanEmail);
       if (!u) return;
       const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(u.role || '').toLowerCase()) || AUDIENCE_CATALOG[0];
-      const assignedMods = (aud.modules || []).map(mId => ALL_MODULES_MASTER.find(m => m.id === mId)).filter(Boolean);
+      const metrics = computeStrictParticipantMetrics(u, aud);
+      const assignedMods = metrics.assignedMods;
 
-      // Load saved quiz attempts (from localStorage `ihfb_quiz_attempts_v1_<email>` and/or `ihfb_prog_v4_<email>`)
       let attemptsMap = {};
       try {
         attemptsMap = JSON.parse(localStorage.getItem(`ihfb_quiz_attempts_v1_${cleanEmail}`) || '{}') || {};
@@ -6861,90 +6985,114 @@ const DEFAULT_AUDIENCE_CATALOG = [
         }
       } catch (e) {}
 
-      document.getElementById('modalPartTitle').textContent = `${u.name || u.email} (${u.role})`;
+      document.getElementById('modalPartTitle').textContent = `${u.name || u.email} • Audiencia: ${u.role}`;
       document.getElementById('modalPartBody').innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[10px] font-bold uppercase text-slate-400">Correo Institucional</div>
-            <div class="font-mono font-bold text-slate-900 mt-0.5 break-all">${escapeHtml(u.email)}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Correo Institucional</div>
+            <div class="font-mono font-bold text-slate-900 mt-1 break-all text-xs">${escapeHtml(u.email)}</div>
+            ${u.org ? `<div class="text-[11px] text-slate-500 mt-1 truncate">${escapeHtml(u.org)}</div>` : ''}
           </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[10px] font-bold uppercase text-slate-400">Avance Global</div>
-            <div class="font-mono text-lg font-extrabold text-[#1A64FF] mt-0.5">${u.progress || 0}% (${escapeHtml(u.completed_modules || '0/' + assignedMods.length)})</div>
+          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Avance de Ruta</div>
+            <div class="font-mono text-2xl font-extrabold text-[#1A64FF] mt-1">${metrics.progressPct}%</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${metrics.approvedCount} de ${metrics.totalMods} módulos aprobados</div>
           </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[10px] font-bold uppercase text-slate-400">Última Actividad</div>
-            <div class="font-semibold text-slate-800 mt-0.5">${escapeHtml(u.last_event || 'Registrado')}</div>
+          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Promedio de Calificaciones</div>
+            <div class="font-mono text-2xl font-extrabold ${metrics.avgGradePct >= metrics.minDipPass ? 'text-[#10B981]' : 'text-amber-600'} mt-1">${metrics.avgGradePct}%</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Meta Diploma: ${metrics.minDipPass}%</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Estado de Acreditación</div>
+            <div class="text-base font-extrabold ${metrics.isCertified ? 'text-[#10B981]' : 'text-slate-900'} mt-1.5">${metrics.isCertified ? 'Diploma Acreditado ✓' : (metrics.statusKey === 'IN_PROGRESS' ? 'En Progreso' : 'Sin Iniciar')}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(u.last_event || 'Registrado')}</div>
           </div>
         </div>
 
         <div class="space-y-3">
-          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Desglose por Módulo Asignado y Respuestas de Evaluación</div>
-          ${assignedMods.map(m => {
-            const st = (u.modBreakdown && u.modBreakdown[m.id]) ? u.modBreakdown[m.id] : { step1: false, step2: false, step3: false, score: 0 };
-            const attempt = attemptsMap[m.id] || null;
-            const hasAnswers = attempt && Array.isArray(attempt.answers) && attempt.answers.length > 0;
+          <div class="flex items-center justify-between">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Desglose Ejecutivo por Módulo y Auditoría de Respuestas</div>
+            <span class="font-mono text-[11px] font-bold text-slate-500">${assignedMods.length} módulos asignados</span>
+          </div>
+          <div class="grid grid-cols-1 gap-3.5">
+            ${assignedMods.map(m => {
+              const st = metrics.perModule[m.id] || { step1: false, step2: false, step3: false, score: 0, hasScore: false, modMin: 70 };
+              const attempt = attemptsMap[m.id] || null;
+              const hasAnswers = attempt && Array.isArray(attempt.answers) && attempt.answers.length > 0;
+              const intAttScore = attempt && attempt.score !== undefined ? Math.round(Number(attempt.score)) : st.score;
 
-            return `
-              <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
-                <div class="p-3.5 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div class="font-extrabold text-slate-900">${escapeHtml(m.code)}: ${escapeHtml(m.title)}</div>
-                    <div class="flex flex-wrap items-center gap-3 mt-1.5 text-[11px]">
-                      <span class="${st.step1 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step1 ? '✓' : '○'} Paso 1: Manuales/Videos</span>
-                      <span class="${st.step2 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step2 ? '✓' : '○'} Paso 2: Práctica en Vivo</span>
-                      <span class="${st.step3 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step3 ? '✓' : '○'} Paso 3: Quiz</span>
+              return `
+                <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
+                  <div class="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                      <div class="flex items-center gap-2.5 flex-wrap">
+                        <span class="px-2.5 py-0.5 rounded-lg bg-[#090D16] text-white font-mono text-xs font-extrabold">${escapeHtml(m.code)}</span>
+                        <span class="text-sm font-extrabold text-slate-900">${escapeHtml(m.title)}</span>
+                        ${st.wasReinforced ? `<span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1A64FF] border border-blue-200 text-[10.5px] font-bold">Nivelado con Refuerzo (${st.reinfScore}%) ★</span>` : ''}
+                      </div>
+                      <div class="flex flex-wrap items-center gap-4 text-xs">
+                        <span class="${st.step1 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step1 ? '✓' : '○'} Paso 1: Manuales y Videos</span>
+                        <span class="${st.step2 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step2 ? '✓' : '○'} Paso 2: Práctica en Vivo</span>
+                        <span class="${st.step3 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step3 ? '✓' : '○'} Paso 3: Evaluación (Quiz)</span>
+                      </div>
                     </div>
-                  </div>
-                  <div class="flex items-center gap-2.5">
-                    <span class="font-mono text-sm font-extrabold ${st.step3 ? 'text-emerald-600' : 'text-slate-400'}">
-                      ${st.step3 ? (st.score || 100) + '%' : 'Pendiente'}
-                    </span>
-                    ${hasAnswers ? `
-                      <button type="button" onclick="toggleAdminDetailQuizAccordion('${m.id}')"
-                              class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-[#1A64FF] text-[#1A64FF] hover:text-white border border-blue-200 text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer">
-                        <i class="fa-solid fa-list-check text-[10px]"></i>
-                        <span>Ver Respuestas (${attempt.answers.length})</span>
-                        <i id="admPartQuizIcon_${m.id}" class="fa-solid fa-chevron-down text-[10px]"></i>
-                      </button>
-                    ` : (st.step3 ? `<span class="text-[10.5px] text-slate-400 italic">Sin detalle registrado</span>` : '')}
-                  </div>
-                </div>
 
-                ${hasAnswers ? `
-                  <div id="admPartQuizDetail_${m.id}" class="hidden p-4 bg-slate-50 border-t border-slate-200 space-y-2.5">
-                    <div class="flex items-center justify-between text-[11px] text-slate-500 pb-1">
-                      <span><strong>Puntaje obtenido:</strong> ${attempt.earnedPts} / ${attempt.totalPts} pts (${attempt.score}%)</span>
-                      ${attempt.submittedAt ? `<span class="font-mono">${escapeHtml(attempt.submittedAt)}</span>` : ''}
-                    </div>
-                    ${attempt.answers.map((ans, aIdx) => `
-                      <div class="p-3 rounded-xl border ${ans.isCorrect ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/70 border-rose-200'} space-y-1.5">
-                        <div class="flex items-start justify-between gap-2">
-                          <div class="font-bold text-slate-900">
-                            <span class="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-slate-900 text-white mr-1.5">#${aIdx + 1}</span>
-                            <span>${escapeHtml(ans.q)}</span>
-                          </div>
-                          <span class="px-2 py-0.5 rounded-md font-mono text-[10.5px] font-extrabold shrink-0 ${ans.isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                            ${ans.isCorrect ? `✓ Correcta (+${ans.earnedPts}/${ans.maxPts} pts)` : `✗ Incorrecta (0/${ans.maxPts} pts)`}
-                          </span>
-                        </div>
-                        <div class="text-[11.5px] pl-1 space-y-0.5">
-                          <div class="${ans.isCorrect ? 'text-emerald-900' : 'text-rose-900'}">
-                            <strong>Respuesta del participante:</strong> ${escapeHtml(ans.userAnswer || 'Sin responder')}
-                          </div>
-                          ${!ans.isCorrect && ans.correctAnswer ? `
-                            <div class="text-emerald-800">
-                              <strong>Respuesta correcta esperada:</strong> ${escapeHtml(ans.correctAnswer)}
-                            </div>
-                          ` : ''}
+                    <div class="flex items-center gap-3">
+                      <div class="text-right">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Nota Final</div>
+                        <div class="font-mono text-base font-extrabold ${st.hasScore ? (st.score >= st.modMin ? 'text-[#10B981]' : 'text-amber-600') : 'text-slate-400'}">
+                          ${st.hasScore ? st.score + '%' : 'Pendiente'}
                         </div>
                       </div>
-                    `).join('')}
+                      ${hasAnswers ? `
+                        <button type="button" onclick="toggleAdminDetailQuizAccordion('${m.id}')"
+                                class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-[#1A64FF] text-[#1A64FF] hover:text-white border border-blue-200 text-xs font-bold transition flex items-center gap-2 cursor-pointer">
+                          <i class="fa-solid fa-list-check text-[11px]"></i>
+                          <span>Ver Respuestas (${attempt.answers.length})</span>
+                          <i id="admPartQuizIcon_${m.id}" class="fa-solid fa-chevron-down text-[10px]"></i>
+                        </button>
+                      ` : (st.step3 ? `<span class="text-[11px] text-slate-400 italic">Sin detalle registrado</span>` : '')}
+                    </div>
                   </div>
-                ` : ''}
-              </div>
-            `;
-          }).join('')}
+
+                  ${hasAnswers ? `
+                    <div id="admPartQuizDetail_${m.id}" class="hidden p-5 bg-slate-50 border-t border-slate-200 space-y-3">
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pb-2 border-b border-slate-200/80">
+                        <span><strong>Puntaje obtenido:</strong> ${Math.round(Number(attempt.earnedPts || 0))} / ${Math.round(Number(attempt.totalPts || 0))} pts (<strong>${intAttScore}%</strong>)</span>
+                        ${attempt.submittedAt ? `<span class="font-mono text-slate-500">${escapeHtml(attempt.submittedAt)}</span>` : ''}
+                      </div>
+                      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                        ${attempt.answers.map((ans, aIdx) => `
+                          <div class="p-3.5 rounded-xl border ${ans.isCorrect ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-200'} space-y-1.5">
+                            <div class="flex items-start justify-between gap-2">
+                              <div class="font-bold text-slate-900 leading-snug">
+                                <span class="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-slate-900 text-white mr-1.5">#${aIdx + 1}</span>
+                                <span>${escapeHtml(ans.q)}</span>
+                              </div>
+                              <span class="px-2 py-0.5 rounded-md font-mono text-[10.5px] font-extrabold shrink-0 ${ans.isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                                ${ans.isCorrect ? `✓ Correcta` : `✗ Incorrecta`}
+                              </span>
+                            </div>
+                            <div class="text-[11.5px] pl-1 space-y-1">
+                              <div class="${ans.isCorrect ? 'text-emerald-900' : 'text-rose-900'}">
+                                <strong>Respuesta del participante:</strong> ${escapeHtml(ans.userAnswer || 'Sin responder')}
+                              </div>
+                              ${!ans.isCorrect && ans.correctAnswer ? `
+                                <div class="text-emerald-800">
+                                  <strong>Respuesta correcta esperada:</strong> ${escapeHtml(ans.correctAnswer)}
+                                </div>
+                              ` : ''}
+                            </div>
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
         </div>
       `;
 
@@ -6996,7 +7144,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             body: JSON.stringify(payload)
           }).catch(() => {});
 
-          const roleSlug = String(role || 'docente').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+          const roleSlug = String(role || 'docente').toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
           await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/progress_${roleSlug || 'docente'}?email=ilike.${encodeURIComponent(cleanEmail)}`, {
             method: 'PATCH',
             headers: getSbHeaders(),
@@ -7010,33 +7158,61 @@ const DEFAULT_AUDIENCE_CATALOG = [
     }
 
     function exportGeneralInformationCSV() {
-      if (!realtimeParticipantsList.length) {
-        showAdmToast("No hay datos para exportar", true);
+      const targetAudiences = selectedInfoAudienceTab === 'ALL'
+        ? AUDIENCE_CATALOG
+        : AUDIENCE_CATALOG.filter(a => a.role.toLowerCase() === selectedInfoAudienceTab.toLowerCase());
+
+      const filteredEntries = [];
+      targetAudiences.forEach(aud => {
+        getFilteredGeneralRowsByAudience(aud).forEach(entry => filteredEntries.push({ aud, user: entry.user, metrics: entry.metrics }));
+      });
+
+      if (!filteredEntries.length) {
+        showAdmToast("No hay datos en el filtro actual para exportar", true);
         return;
       }
-      const headers = ["Nombre", "Correo", "Audiencia", "Centro Escolar", "Codigo", "Municipio", "Progreso (%)", "Modulos Completados", "Detalle", "Ultima Actualizacion"];
-      const rows = realtimeParticipantsList.map(u => [
-        u.name || '',
-        u.email || '',
-        u.role || '',
-        u.org || '',
-        u.code || '',
-        u.region || '',
-        u.progress || 0,
-        u.completed_modules || '',
-        u.modules_detail || '',
-        u.updated_at || ''
-      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
 
-      const csvContent = "\uFEFF" + [headers.join(','), ...rows].join('\n');
+      const headers = ["Nombre", "Correo", "Audiencia", "Centro Escolar", "Codigo", "Municipio", "Avance Ruta (%)", "Modulos Aprobados", "Promedio Calificaciones (%)", "Estado", "Detalle Modular", "Ultima Actualizacion"];
+      const rows = filteredEntries.map(({ user: u, metrics }) => {
+        const modDetailSummary = metrics.assignedMods.map(m => {
+          const st = metrics.perModule[m.id] || {};
+          if (st.hasScore || st.step3) return `${m.code}: ${st.score}%${st.wasReinforced ? ' (Nivelado)' : ''}`;
+          if (st.step2) return `${m.code}: Practica`;
+          if (st.step1) return `${m.code}: Material`;
+          return `${m.code}: Pendiente`;
+        }).join(' | ');
+        const estadoLabel = metrics.statusKey === 'CERTIFIED' ? 'Acreditado' : (metrics.statusKey === 'IN_PROGRESS' ? 'En Progreso' : 'Sin Iniciar');
+
+        return [
+          u.name || '',
+          u.email || '',
+          u.role || '',
+          u.org || '',
+          u.code || '',
+          u.region || '',
+          metrics.progressPct,
+          `${metrics.approvedCount}/${metrics.totalMods}`,
+          metrics.avgGradePct,
+          estadoLabel,
+          modDetailSummary,
+          u.updated_at || ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      });
+
+      const audSlug = selectedInfoAudienceTab === 'ALL'
+        ? 'Todas_Audiencias'
+        : selectedInfoAudienceTab.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, '_');
+
+      const csvContent = "﻿" + [headers.join(','), ...rows].join('
+');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `IHFB_Training_Reporte_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `IHFB_Training_${audSlug}_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showAdmToast("Reporte CSV descargado");
+      showAdmToast(`CSV exportado (${filteredEntries.length} registros • ${selectedInfoAudienceTab === 'ALL' ? 'Todas las Audiencias' : selectedInfoAudienceTab})`);
     }
   </script>
 </body>
