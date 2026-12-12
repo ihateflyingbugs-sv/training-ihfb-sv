@@ -666,10 +666,10 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const rName = roleName || (currentUser && currentUser.role) || '';
       const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(rName).toLowerCase()) || AUDIENCE_CATALOG[0] || {};
       return {
-        minModulePass: (aud.minModulePass !== undefined && aud.minModulePass !== null) ? Number(aud.minModulePass) : 60,
-        minGlobalPass: (aud.minGlobalPass !== undefined && aud.minGlobalPass !== null) ? Number(aud.minGlobalPass) : 60,
+        minModulePass: (aud.minModulePass !== undefined && aud.minModulePass !== null) ? Number(aud.minModulePass) : 70,
+        minGlobalPass: (aud.minGlobalPass !== undefined && aud.minGlobalPass !== null) ? Number(aud.minGlobalPass) : 70,
         minReinforcementPass: (aud.minReinforcementPass !== undefined && aud.minReinforcementPass !== null) ? Number(aud.minReinforcementPass) : 80,
-        minDiplomaPass: (aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 80,
+        minDiplomaPass: (aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 70,
         modulePassOverrides: (aud.modulePassOverrides && typeof aud.modulePassOverrides === 'object') ? aud.modulePassOverrides : {}
       };
     }
@@ -682,11 +682,30 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       return th.minModulePass;
     }
 
-    function isModuleApprovedForRole(modId, roleName) {
+    function getModuleOriginalInitialScore(modId) {
       const p = ensureProgressEntry(modId);
+      if (p.initialScore !== undefined && p.initialScore !== null) return Number(p.initialScore);
+      if (p.previousScoreBeforeReinforcement !== undefined && p.previousScoreBeforeReinforcement !== null) return Number(p.previousScoreBeforeReinforcement);
+      if (p.score !== undefined && p.score !== null) return Number(p.score);
+      return null;
+    }
+
+    function getModuleEffectiveFinalScore(modId, roleName) {
+      const p = ensureProgressEntry(modId);
+      const initSc = getModuleOriginalInitialScore(modId);
+      if (initSc === null) return null;
+      const modMin = getModuleMinPassForRole(modId, roleName);
+      if (p.wasReinforced && p.reinforcementCompleted) {
+        return Number(modMin);
+      }
+      return Number(p.score);
+    }
+
+    function isModuleApprovedForRole(modId, roleName) {
+      const finalSc = getModuleEffectiveFinalScore(modId, roleName);
       const minPass = getModuleMinPassForRole(modId, roleName);
-      if (p.score !== null && p.score !== undefined) {
-        return Number(p.score) >= minPass;
+      if (finalSc !== null && finalSc !== undefined) {
+        return Number(finalSc) >= minPass;
       }
       return false;
     }
@@ -1532,9 +1551,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const completedCount = roleMods.filter(m => isModuleApprovedForRole(m.id, currentUser.role)).length;
       const pct = roleMods.length ? Math.round((completedCount / roleMods.length) * 100) : 0;
 
-      const scoredMods = roleMods.filter(m => ensureProgressEntry(m.id).score !== null);
+      const scoredMods = roleMods.filter(m => getModuleEffectiveFinalScore(m.id, currentUser.role) !== null);
       const avgScore = scoredMods.length
-        ? Math.round(scoredMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0) / scoredMods.length)
+        ? Math.round(scoredMods.reduce((acc, m) => acc + Number(getModuleEffectiveFinalScore(m.id, currentUser.role) || 0), 0) / scoredMods.length)
         : null;
 
       document.getElementById('dashMetricProgress').textContent = `${pct}%`;
@@ -1690,18 +1709,18 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       if (!currentUser) return [];
       const roleMods = getRoleModulesList(currentUser.role);
       if (!roleMods.length) return [];
-      const th = getRoleThresholds(currentUser.role);
       const scoredMods = roleMods.filter(m => {
         const p = ensureProgressEntry(m.id);
-        return p.score !== null && p.score !== undefined;
+        return p.score !== null && p.score !== undefined && p.quizCompleted;
       });
+      // STRICT RULE: Reinforcement only appears after ALL assigned modules are completed
       if (scoredMods.length < roleMods.length) return [];
-      const avgGlobal = scoredMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).score || 0), 0) / scoredMods.length;
-      if (avgGlobal >= th.minGlobalPass) return [];
       return scoredMods.filter(m => {
         const p = ensureProgressEntry(m.id);
+        if (p.wasReinforced && p.reinforcementCompleted) return false;
+        const initSc = getModuleOriginalInitialScore(m.id);
         const modMin = getModuleMinPassForRole(m.id, currentUser.role);
-        return Number(p.score) < modMin;
+        return initSc !== null && Number(initSc) < modMin;
       });
     }
 
