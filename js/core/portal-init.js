@@ -668,7 +668,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       return {
         minModulePass: (aud.minModulePass !== undefined && aud.minModulePass !== null) ? Number(aud.minModulePass) : 70,
         minGlobalPass: (aud.minGlobalPass !== undefined && aud.minGlobalPass !== null) ? Number(aud.minGlobalPass) : 70,
-        minReinforcementPass: (aud.minReinforcementPass !== undefined && aud.minReinforcementPass !== null) ? Number(aud.minReinforcementPass) : 80,
+        minReinforcementPass: (aud.minReinforcementPass !== undefined && aud.minReinforcementPass !== null) ? Number(aud.minReinforcementPass) : 70,
         minDiplomaPass: (aud.minDiplomaPass !== undefined && aud.minDiplomaPass !== null) ? Number(aud.minDiplomaPass) : 70,
         modulePassOverrides: (aud.modulePassOverrides && typeof aud.modulePassOverrides === 'object') ? aud.modulePassOverrides : {}
       };
@@ -682,11 +682,18 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       return th.minModulePass;
     }
 
+    function formatExactScoreNumber(val) {
+      if (val === null || val === undefined || val === '') return null;
+      const n = Number(val);
+      if (Number.isNaN(n)) return null;
+      return Number.isInteger(n) ? n : Math.round((n + Number.EPSILON) * 100) / 100;
+    }
+
     function getModuleOriginalInitialScore(modId) {
       const p = ensureProgressEntry(modId);
-      if (p.initialScore !== undefined && p.initialScore !== null) return Math.round(Number(p.initialScore));
-      if (p.previousScoreBeforeReinforcement !== undefined && p.previousScoreBeforeReinforcement !== null) return Math.round(Number(p.previousScoreBeforeReinforcement));
-      if (p.score !== undefined && p.score !== null) return Math.round(Number(p.score));
+      if (p.initialScore !== undefined && p.initialScore !== null) return formatExactScoreNumber(p.initialScore);
+      if (p.previousScoreBeforeReinforcement !== undefined && p.previousScoreBeforeReinforcement !== null) return formatExactScoreNumber(p.previousScoreBeforeReinforcement);
+      if (p.score !== undefined && p.score !== null) return formatExactScoreNumber(p.score);
       return null;
     }
 
@@ -694,11 +701,11 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const p = ensureProgressEntry(modId);
       const initSc = getModuleOriginalInitialScore(modId);
       if (initSc === null) return null;
-      const modMin = Math.round(Number(getModuleMinPassForRole(modId, roleName)));
+      const modMin = formatExactScoreNumber(getModuleMinPassForRole(modId, roleName));
       if (p.wasReinforced && p.reinforcementCompleted) {
         return modMin;
       }
-      return Math.round(Number(p.score));
+      return formatExactScoreNumber(p.score);
     }
 
     function isModuleApprovedForRole(modId, roleName) {
@@ -1553,7 +1560,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
       const scoredMods = roleMods.filter(m => getModuleEffectiveFinalScore(m.id, currentUser.role) !== null);
       const avgScore = scoredMods.length
-        ? Math.round(scoredMods.reduce((acc, m) => acc + Number(getModuleEffectiveFinalScore(m.id, currentUser.role) || 0), 0) / scoredMods.length)
+        ? formatExactScoreNumber(scoredMods.reduce((acc, m) => acc + Number(getModuleEffectiveFinalScore(m.id, currentUser.role) || 0), 0) / scoredMods.length)
         : null;
 
       document.getElementById('dashMetricProgress').textContent = `${pct}%`;
