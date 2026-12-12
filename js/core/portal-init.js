@@ -297,13 +297,53 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
     let lastAppliedCmsTimestamp = "";
 
+    function normalizeCmsAudiencesAndModules(audList, modList) {
+      const reinfModIds = new Set();
+      const normMods = (Array.isArray(modList) ? modList : []).map(m => {
+        if (!m) return m;
+        const idUp = String(m.id || '').trim().toUpperCase();
+        const titleLow = String(m.title || '').trim().toLowerCase();
+        const isReinf = Boolean(m.isReinforcement || idUp === 'M8' || titleLow === 'refuerzo' || titleLow.startsWith('refuerzo'));
+        if (isReinf) {
+          reinfModIds.add(m.id);
+          m.isReinforcement = true;
+          if (String(m.code || '').trim().toUpperCase() === 'M8') {
+            m.code = 'REF';
+          }
+        }
+        return m;
+      });
+      const normAuds = (Array.isArray(audList) ? audList : []).map(a => {
+        if (!a) return a;
+        if (!a._migrated70v179) {
+          if (a.minModulePass === undefined || a.minModulePass === null || Number(a.minModulePass) === 60) a.minModulePass = 70;
+          if (a.minGlobalPass === undefined || a.minGlobalPass === null || Number(a.minGlobalPass) === 60) a.minGlobalPass = 70;
+          if (a.minReinforcementPass === undefined || a.minReinforcementPass === null || Number(a.minReinforcementPass) === 80) a.minReinforcementPass = 70;
+          if (a.minDiplomaPass === undefined || a.minDiplomaPass === null || Number(a.minDiplomaPass) === 80) a.minDiplomaPass = 70;
+          if (a.modulePassOverrides && typeof a.modulePassOverrides === 'object') {
+            Object.keys(a.modulePassOverrides).forEach(k => {
+              if (Number(a.modulePassOverrides[k]) === 60) a.modulePassOverrides[k] = 70;
+            });
+          }
+          a._migrated70v179 = true;
+        }
+        if (Array.isArray(a.modules)) {
+          a.modules = a.modules.filter(id => !reinfModIds.has(id) && String(id || '').toUpperCase() !== 'M8');
+        }
+        return a;
+      });
+      return { audiences: normAuds, modules: normMods };
+    }
+
     function applyCmsPayloadToPortal(savedCms) {
       if (!savedCms || !Array.isArray(savedCms.modules) || savedCms.modules.length === 0) return false;
       if (savedCms.updatedAt && savedCms.updatedAt === lastAppliedCmsTimestamp) return false;
-      AUDIENCE_CATALOG = (Array.isArray(savedCms.audiences) && savedCms.audiences.length > 0)
+      const rawAuds = (Array.isArray(savedCms.audiences) && savedCms.audiences.length > 0)
         ? savedCms.audiences
         : JSON.parse(JSON.stringify(DEFAULT_AUDIENCE_CATALOG));
-      ALL_MODULES_MASTER = savedCms.modules;
+      const norm = normalizeCmsAudiencesAndModules(rawAuds, savedCms.modules);
+      AUDIENCE_CATALOG = norm.audiences;
+      ALL_MODULES_MASTER = norm.modules;
       quizzesBank = (savedCms.quizzes && typeof savedCms.quizzes === 'object')
         ? savedCms.quizzes
         : JSON.parse(JSON.stringify(DEFAULT_QUIZZES_BANK));
@@ -1411,7 +1451,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       `;}).join('');
 
       const admReinfMod = getAdminReinforcementConfigModule();
-      const reinfCode = (admReinfMod && admReinfMod.code) || 'REF';
+      const reinfCode = (admReinfMod && admReinfMod.code && admReinfMod.code !== 'M8') ? admReinfMod.code : 'REF';
       const reinfTitle = (admReinfMod && admReinfMod.title) || 'Refuerzo';
       const reinfMascot = (admReinfMod && admReinfMod.characterImg) || MODULE_MASCOT_ART_MAP['M4'] || '';
       const reinfEvidenceMods = getReinforcedEvidenceEntriesForUser();
