@@ -1193,7 +1193,7 @@
 
             const exactEarned = Math.round((earnedPts + Number.EPSILON) * 100) / 100;
       const exactTotalAuto = Math.round((totalAutoPts + Number.EPSILON) * 100) / 100;
-      const score = exactTotalAuto > 0 ? Math.round((exactEarned / exactTotalAuto) * 100) : 100;
+      const score = exactTotalAuto > 0 ? Math.round(((exactEarned / exactTotalAuto) * 100 + Number.EPSILON) * 100) / 100 : 100;
       const p = ensureProgressEntry(modId);
       if (p.initialScore === undefined || p.initialScore === null) {
         p.initialScore = score;
@@ -1479,7 +1479,7 @@
         ? evInfo.modules.join(', ')
         : (reinfDone ? reinfEvMods.map(m => m.code).join(', ') : reinfModsNow.map(m => m.code).join(', '));
       const reinfAvgBadge = reinfDone && reinfEvMods.length
-        ? Math.round(reinfEvMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).reinforcementFinalScore || 0), 0) / reinfEvMods.length) + '%'
+        ? formatExactScoreNumber(reinfEvMods.reduce((acc, m) => acc + Number(ensureProgressEntry(m.id).reinforcementFinalScore || 0), 0) / reinfEvMods.length) + '%'
         : '—';
 
       const reinfEvidenceRowHtml = showReinfEvidenceRow ? `
@@ -1541,7 +1541,7 @@
         `;
       }).join('');
 
-      const avg = countScores > 0 ? Math.round(sumScores / countScores) : (isUnlocked ? pct : null);
+      const avg = countScores > 0 ? formatExactScoreNumber(sumScores / countScores) : (isUnlocked ? pct : null);
       const avgKpi = document.getElementById('progAvgScoreKpi');
       if (avgKpi) avgKpi.textContent = avg !== null ? `${avg}%` : '—';
 
@@ -2135,7 +2135,7 @@
       if (!evalRes) return;
       const th = getRoleThresholds(currentUser.role);
       const recoveryPct = evalRes.totalAutoPts > 0
-        ? Math.round((evalRes.earnedPts / evalRes.totalAutoPts) * 100)
+        ? Math.round(((evalRes.earnedPts / evalRes.totalAutoPts) * 100 + Number.EPSILON) * 100) / 100
         : 100;
       const passedRecovery = recoveryPct >= th.minReinforcementPass;
 
