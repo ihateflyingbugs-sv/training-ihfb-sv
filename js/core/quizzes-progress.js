@@ -1474,7 +1474,7 @@
       const reinfDone = reinfModsNow.length === 0 && (reinfEvMods.length > 0 || (evInfo && evInfo.completed));
       const admReinf = getAdminReinforcementConfigModule();
       const reinfRowTitle = (admReinf && admReinf.title) || 'Refuerzo';
-      const reinfRowCode = (admReinf && admReinf.code) || 'REF';
+      const reinfRowCode = (admReinf && admReinf.code && admReinf.code !== 'M8') ? admReinf.code : 'REF';
       const leveledCodes = (evInfo && Array.isArray(evInfo.modules) && evInfo.modules.length)
         ? evInfo.modules.join(', ')
         : (reinfDone ? reinfEvMods.map(m => m.code).join(', ') : reinfModsNow.map(m => m.code).join(', '));
@@ -2264,7 +2264,7 @@
       const fillPct = reinfActiveStage === 4 ? 100 : (reinfActiveStage === 3 ? 67 : (reinfActiveStage === 2 ? 33 : 0));
 
       const admReinf = getAdminReinforcementConfigModule();
-      const reinfModCode = (admReinf && admReinf.code) || 'M8';
+      const reinfModCode = (admReinf && admReinf.code && admReinf.code !== 'M8') ? admReinf.code : 'REF';
       const reinfModTitle = (admReinf && admReinf.title) || 'Refuerzo';
       const reinfModIcon = (admReinf && admReinf.icon) || 'fa-graduation-cap';
       const reinfModChar = (admReinf && admReinf.characterImg) || '';
