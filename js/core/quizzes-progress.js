@@ -1193,7 +1193,7 @@
 
             const exactEarned = Math.round((earnedPts + Number.EPSILON) * 100) / 100;
       const exactTotalAuto = Math.round((totalAutoPts + Number.EPSILON) * 100) / 100;
-      const score = exactTotalAuto > 0 ? Math.round(((exactEarned / exactTotalAuto) * 100 + Number.EPSILON) * 100) / 100 : 100;
+      const score = exactTotalAuto > 0 ? Math.round((exactEarned / exactTotalAuto) * 100) : 100;
       const p = ensureProgressEntry(modId);
       if (p.initialScore === undefined || p.initialScore === null) {
         p.initialScore = score;
@@ -1428,9 +1428,9 @@
         const modPct = (hasScore || p.quizCompleted) ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
 
         let statusTag = '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 font-semibold text-xs">Pendiente</span>';
-        if (inReinf) statusTag = `<button type="button" onclick="openReinforcementStudio('${mod.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-xs cursor-pointer transition">En Refuerzo →</button>`;
-        else if (isApproved) statusTag = '<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">Aprobado ✓</span>';
-        else if (hasScore && Number(initSc) < modMin) statusTag = `<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs">Requiere Refuerzo (< ${modMin}%)</span>`;
+        if (inReinf) statusTag = `<button type="button" onclick="openReinforcementStudio('${mod.id}')" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-xs whitespace-nowrap cursor-pointer transition">En Refuerzo →</button>`;
+        else if (isApproved) statusTag = '<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs whitespace-nowrap">Aprobado ✓</span>';
+        else if (hasScore && Number(initSc) < modMin) statusTag = `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs whitespace-nowrap">Refuerzo (&lt; ${modMin}%)</span>`;
         else if (modPct > 0) statusTag = '<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs">En Curso</span>';
 
         let reinfColHtml = '<span class="text-slate-300 text-xs">—</span>';
