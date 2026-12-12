@@ -684,9 +684,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
     function getModuleOriginalInitialScore(modId) {
       const p = ensureProgressEntry(modId);
-      if (p.initialScore !== undefined && p.initialScore !== null) return Number(p.initialScore);
-      if (p.previousScoreBeforeReinforcement !== undefined && p.previousScoreBeforeReinforcement !== null) return Number(p.previousScoreBeforeReinforcement);
-      if (p.score !== undefined && p.score !== null) return Number(p.score);
+      if (p.initialScore !== undefined && p.initialScore !== null) return Math.round(Number(p.initialScore));
+      if (p.previousScoreBeforeReinforcement !== undefined && p.previousScoreBeforeReinforcement !== null) return Math.round(Number(p.previousScoreBeforeReinforcement));
+      if (p.score !== undefined && p.score !== null) return Math.round(Number(p.score));
       return null;
     }
 
@@ -694,11 +694,11 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const p = ensureProgressEntry(modId);
       const initSc = getModuleOriginalInitialScore(modId);
       if (initSc === null) return null;
-      const modMin = getModuleMinPassForRole(modId, roleName);
+      const modMin = Math.round(Number(getModuleMinPassForRole(modId, roleName)));
       if (p.wasReinforced && p.reinforcementCompleted) {
-        return Number(modMin);
+        return modMin;
       }
-      return Number(p.score);
+      return Math.round(Number(p.score));
     }
 
     function isModuleApprovedForRole(modId, roleName) {
