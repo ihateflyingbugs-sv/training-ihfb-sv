@@ -1345,7 +1345,7 @@
               <span id="prevQuizInnerBadge" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">Evaluación: M1</span>
               <h3 id="prevQuizInnerTitle" class="text-lg font-extrabold text-slate-900 mt-2">Evaluación del Módulo</h3>
             </div>
-            <span id="prevQuizMinPassBadge" class="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">Mínimo 80% • Intento Único</span>
+            <span id="prevQuizMinPassBadge" class="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">Mínimo 70% • Intento Único</span>
           </div>
 
           <div id="prevQuizResultBanner" class="hidden p-5 rounded-2xl border text-xs space-y-2"></div>
@@ -1753,6 +1753,48 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (typeof renderAdminRoleRulesEditor === 'function') renderAdminRoleRulesEditor();
     }
 
+    function normalizeCmsAudiencesAndModules(audList, modList) {
+      const reinfModIds = new Set();
+      const normMods = (Array.isArray(modList) ? modList : []).map(m => {
+        if (!m) return m;
+        const idUp = String(m.id || '').trim().toUpperCase();
+        const titleLow = String(m.title || '').trim().toLowerCase();
+        const isReinf = Boolean(m.isReinforcement || idUp === 'M8' || titleLow === 'refuerzo' || titleLow.startsWith('refuerzo'));
+        if (isReinf) {
+          reinfModIds.add(m.id);
+          m.isReinforcement = true;
+          if (String(m.code || '').trim().toUpperCase() === 'M8') {
+            m.code = 'REF';
+          }
+        }
+        return m;
+      });
+      const normAuds = (Array.isArray(audList) ? audList : []).map(a => {
+        if (!a) return a;
+        if (!a._migrated70v179) {
+          if (a.minModulePass === undefined || a.minModulePass === null || Number(a.minModulePass) === 60) a.minModulePass = 70;
+          if (a.minGlobalPass === undefined || a.minGlobalPass === null || Number(a.minGlobalPass) === 60) a.minGlobalPass = 70;
+          if (a.minReinforcementPass === undefined || a.minReinforcementPass === null || Number(a.minReinforcementPass) === 80) a.minReinforcementPass = 70;
+          if (a.minDiplomaPass === undefined || a.minDiplomaPass === null || Number(a.minDiplomaPass) === 80) a.minDiplomaPass = 70;
+          if (a.modulePassOverrides && typeof a.modulePassOverrides === 'object') {
+            Object.keys(a.modulePassOverrides).forEach(k => {
+              if (Number(a.modulePassOverrides[k]) === 60) a.modulePassOverrides[k] = 70;
+            });
+          }
+          a._migrated70v179 = true;
+        }
+        if (Array.isArray(a.modules)) {
+          a.modules = a.modules.filter(id => !reinfModIds.has(id) && String(id || '').toUpperCase() !== 'M8');
+        }
+        return a;
+      });
+      return { audiences: normAuds, modules: normMods };
+    }
+
+    function getAssignableCurriculumModules() {
+      return ALL_MODULES_MASTER.filter(m => m && !m.isReinforcement && String(m.id || '').toUpperCase() !== 'M8' && !String(m.title || '').toLowerCase().startsWith('refuerzo'));
+    }
+
     async function hydrateCmsFromSupabase(seedIfEmpty = false) {
       if (isSavingCmsNow || isQuizEditorDirty) return false;
       try {
@@ -1767,8 +1809,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const localTs = localCmsUpdatedAt ? new Date(localCmsUpdatedAt).getTime() : 0;
 
           if (!localTs || remoteTs > localTs) {
-            AUDIENCE_CATALOG = Array.isArray(remote.audiences) && remote.audiences.length ? remote.audiences : AUDIENCE_CATALOG;
-            ALL_MODULES_MASTER = remote.modules;
+            const rawAuds = Array.isArray(remote.audiences) && remote.audiences.length ? remote.audiences : AUDIENCE_CATALOG;
+            const norm = normalizeCmsAudiencesAndModules(rawAuds, remote.modules);
+            AUDIENCE_CATALOG = norm.audiences;
+            ALL_MODULES_MASTER = norm.modules;
             quizzesBank = (remote.quizzes && typeof remote.quizzes === 'object') ? remote.quizzes : quizzesBank;
             localCmsUpdatedAt = remote.updated_at || new Date().toISOString();
             localStorage.setItem('ihfb_cms_data_v6', JSON.stringify({
@@ -2488,35 +2532,56 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (activeModalAudienceIdx === null) return;
       const aud = AUDIENCE_CATALOG[activeModalAudienceIdx];
       if (!aud) return;
-      const assignedCount = (aud.modules || []).length;
-      const allSelected = assignedCount === ALL_MODULES_MASTER.length && ALL_MODULES_MASTER.length > 0;
-      document.getElementById('audModalSummaryText').textContent = `${assignedCount} de ${ALL_MODULES_MASTER.length} módulos visibles para ${aud.role}`;
+      const assignableMods = getAssignableCurriculumModules();
+      const validIds = new Set(assignableMods.map(m => m.id));
+      aud.modules = (aud.modules || []).filter(id => validIds.has(id));
+      const assignedCount = aud.modules.length;
+      const allSelected = assignedCount === assignableMods.length && assignableMods.length > 0;
+      document.getElementById('audModalSummaryText').textContent = `${assignedCount} de ${assignableMods.length} módulos asignados a ${aud.role}`;
 
       const body = document.getElementById('audModalBody');
       body.innerHTML = `
-        <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3 mb-2.5">
-          <span class="text-xs font-bold text-slate-800">Mostrar / Ocultar todos los módulos</span>
-          ${buildSleekToggleSwitchHTML(allSelected, `toggleAllModsForSingleAudience(${activeModalAudienceIdx}, this.checked); renderAudienceModalContent();`, allSelected ? 'Todos visibles' : 'Ocultos')}
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-slate-900">Asignar / Quitar todos los módulos regulares</div>
+            <div class="text-[11px] text-slate-500">El plan de Refuerzo permanece activo automáticamente para toda la audiencia.</div>
+          </div>
+          ${buildSleekToggleSwitchHTML(allSelected, `toggleAllModsForSingleAudience(${activeModalAudienceIdx}, this.checked); renderAudienceModalContent();`, allSelected ? 'Todos activos' : 'Personalizado')}
         </div>
-        <div class="space-y-1.5">
-          ${ALL_MODULES_MASTER.map(m => {
-            const isChecked = (aud.modules || []).includes(m.id);
+
+        <div class="space-y-2 pt-1">
+          ${assignableMods.map(m => {
+            const isChecked = aud.modules.includes(m.id);
             return `
               <div onclick="toggleAudMod(${activeModalAudienceIdx}, '${m.id}', ${!isChecked}); renderAudienceModalContent();"
-                   class="px-3.5 py-2.5 rounded-xl border transition-all duration-200 flex items-center justify-between gap-3 cursor-pointer ${isChecked ? 'bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs' : 'bg-slate-50/60 border-slate-200/60 hover:bg-white'}">
-                <div class="flex items-center gap-3 min-w-0">
-                  <span class="w-7 h-7 rounded-lg ${isChecked ? 'bg-[#090D16] text-white' : 'bg-slate-200/80 text-slate-500'} font-mono text-[11px] font-extrabold flex items-center justify-center shrink-0 transition-colors duration-200">
+                   class="p-3.5 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 cursor-pointer ${isChecked ? 'bg-white border-slate-200 hover:border-[#1A64FF] shadow-2xs' : 'bg-slate-50/70 border-slate-200/60 hover:bg-white'}">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <span class="w-9 h-9 rounded-xl ${isChecked ? 'bg-[#090D16] text-white' : 'bg-slate-200/80 text-slate-500'} font-mono text-xs font-extrabold flex items-center justify-center shrink-0 transition-colors duration-200">
                     ${escapeHtml(m.code)}
                   </span>
-                  <span class="text-xs font-bold ${isChecked ? 'text-slate-900' : 'text-slate-400'} truncate transition-colors duration-200">${escapeHtml(m.title)}</span>
+                  <div class="min-w-0">
+                    <div class="text-xs sm:text-[13px] font-extrabold ${isChecked ? 'text-slate-900' : 'text-slate-400'} truncate transition-colors duration-200">${escapeHtml(m.title)}</div>
+                    <div class="text-[11px] text-slate-400 truncate">${escapeHtml(m.desc || 'Módulo curricular')}</div>
+                  </div>
                 </div>
                 <div class="flex items-center gap-2.5 shrink-0">
-                  ${m.hidden ? '<span class="text-[9.5px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/70">Oculto</span>' : ''}
-                  ${buildSleekToggleSwitchHTML(isChecked, `toggleAudMod(${activeModalAudienceIdx}, '${m.id}', this.checked); renderAudienceModalContent();`, isChecked ? 'Visible' : 'Oculto')}
+                  ${m.hidden ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">Oculto</span>' : ''}
+                  ${buildSleekToggleSwitchHTML(isChecked, `toggleAudMod(${activeModalAudienceIdx}, '${m.id}', this.checked); renderAudienceModalContent();`, isChecked ? 'Asignado' : 'Inactivo')}
                 </div>
               </div>
             `;
           }).join('')}
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/90 flex items-center justify-between gap-3 mt-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-rotate-left"></i></span>
+            <div>
+              <div class="text-xs font-extrabold text-emerald-950">Refuerzo (Sin número de módulo)</div>
+              <div class="text-[11px] text-emerald-800">Siempre activo en esta audiencia; aparece automáticamente al finalizar si algún módulo es &lt; 70%.</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10.5px] shrink-0">Siempre Activo ✓</span>
         </div>
       `;
     }
@@ -2524,11 +2589,11 @@ const DEFAULT_AUDIENCE_CATALOG = [
     function assignAllModulesToAllAudiences() {
       openExecConfirmModal({
         title: "Asignación Global de Módulos",
-        message: "¿Asignar todos los módulos disponibles a todas las audiencias de forma inmediata?",
+        message: "¿Asignar todos los módulos curriculares a todas las audiencias de forma inmediata?",
         confirmText: "Asignar Todos",
         variant: "primary",
         onConfirm: () => {
-          const allIds = ALL_MODULES_MASTER.map(m => m.id);
+          const allIds = getAssignableCurriculumModules().map(m => m.id);
           AUDIENCE_CATALOG.forEach(a => { a.modules = [...allIds]; });
           saveCmsState(true);
           renderAdminAudienceMatrix();
@@ -2540,16 +2605,21 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const grid = document.getElementById('admAudienceMatrixGrid');
       if (!grid) return;
 
+      const assignableMods = getAssignableCurriculumModules();
+      const validIds = new Set(assignableMods.map(m => m.id));
       const query = (document.getElementById('asigSearchInput')?.value || '').toLowerCase().trim();
       const roleFilter = document.getElementById('asigRoleFilter')?.value || 'ALL';
       const modFilter = document.getElementById('asigModuleFilter')?.value || 'ALL';
 
-      const filteredAudiences = AUDIENCE_CATALOG.map((aud, aIdx) => Object.assign({}, aud, { _origIdx: aIdx })).filter(aud => {
+      const filteredAudiences = AUDIENCE_CATALOG.map((aud, aIdx) => {
+        aud.modules = (aud.modules || []).filter(id => validIds.has(id));
+        return Object.assign({}, aud, { _origIdx: aIdx });
+      }).filter(aud => {
         if (roleFilter !== 'ALL' && aud.role.toLowerCase() !== roleFilter.toLowerCase()) return false;
         if (modFilter !== 'ALL' && !(aud.modules || []).includes(modFilter)) return false;
         if (query) {
           const modNames = (aud.modules || []).map(id => {
-            const m = ALL_MODULES_MASTER.find(item => item.id === id);
+            const m = assignableMods.find(item => item.id === id);
             return m ? `${m.code} ${m.title}` : id;
           }).join(' ');
           if (!`${aud.role} ${aud.title || ''} ${aud.desc || ''} ${modNames}`.toLowerCase().includes(query)) return false;
@@ -2558,58 +2628,64 @@ const DEFAULT_AUDIENCE_CATALOG = [
       });
 
       if (!filteredAudiences.length) {
-        grid.innerHTML = '<div class="col-span-full exec-card p-8 text-center text-xs text-slate-400">No hay audiencias que coincidan con los filtros seleccionados.</div>';
+        grid.innerHTML = '<div class="col-span-full exec-card p-10 text-center text-xs text-slate-400">No hay audiencias que coincidan con los filtros seleccionados.</div>';
         return;
       }
 
       grid.innerHTML = filteredAudiences.map(aud => {
         const aIdx = aud._origIdx;
-        const assignedCount = (aud.modules || []).length;
-        const allSelected = assignedCount === ALL_MODULES_MASTER.length && ALL_MODULES_MASTER.length > 0;
-        const pct = ALL_MODULES_MASTER.length ? Math.round((assignedCount / ALL_MODULES_MASTER.length) * 100) : 0;
+        const assignedCount = aud.modules.length;
+        const allSelected = assignedCount === assignableMods.length && assignableMods.length > 0;
+        const pct = assignableMods.length ? Math.round((assignedCount / assignableMods.length) * 100) : 0;
 
         return `
-          <div class="exec-card p-5 flex flex-col justify-between space-y-4 border-t-4 ${allSelected ? 'border-t-emerald-500' : 'border-t-[#090D16]'} hover:border-slate-300 transition h-full">
-            <div class="space-y-3.5">
+          <div class="exec-card p-6 rounded-2xl flex flex-col justify-between space-y-5 border border-slate-200/90 hover:shadow-md transition-all duration-200 h-full bg-white">
+            <div class="space-y-4">
               <div class="flex items-start justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-11 h-11 rounded-2xl bg-[#090D16] text-white flex items-center justify-center text-base shadow-xs shrink-0">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-12 h-12 rounded-2xl bg-[#090D16] text-white flex items-center justify-center text-lg shadow-xs shrink-0">
                     <i class="fa-solid ${escapeHtml(aud.icon || 'fa-users')}"></i>
                   </div>
                   <div class="min-w-0">
                     <h3 class="text-base font-extrabold text-slate-900 truncate">${escapeHtml(aud.role)}</h3>
-                    <p class="text-[11px] font-medium text-slate-500 truncate">${escapeHtml(aud.title || aud.role)}</p>
+                    <p class="text-xs font-medium text-slate-500 truncate">${escapeHtml(aud.title || aud.role)}</p>
                   </div>
                 </div>
-                <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0 ${allSelected ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-800'}">
-                  ${assignedCount}/${ALL_MODULES_MASTER.length}
+                <span class="font-mono text-xs font-extrabold px-3 py-1 rounded-xl shrink-0 ${allSelected ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-800'}">
+                  ${assignedCount} / ${assignableMods.length}
                 </span>
               </div>
 
               <p class="text-xs text-slate-600 leading-relaxed line-clamp-2 min-h-[2.4rem]">${escapeHtml(aud.desc || '')}</p>
 
-              <div class="flex flex-wrap gap-1.5 min-h-[1.75rem] items-center">
-                ${assignedCount === 0
-                  ? '<span class="text-[11px] text-slate-400 italic">Sin módulos asignados</span>'
-                  : (aud.modules || []).map(mId => {
-                      const mObj = ALL_MODULES_MASTER.find(item => item.id === mId);
-                      return mObj ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-slate-800 font-mono text-[10.5px] font-bold">${escapeHtml(mObj.code)}</span>` : '';
-                    }).join('')}
+              <div class="space-y-2">
+                <div class="flex flex-wrap gap-1.5 items-center">
+                  ${assignedCount === 0
+                    ? '<span class="text-[11px] text-slate-400 italic">Sin módulos curriculares asignados</span>'
+                    : aud.modules.map(mId => {
+                        const mObj = assignableMods.find(item => item.id === mId);
+                        return mObj ? `<span class="px-2.5 py-1 rounded-lg bg-slate-100/90 border border-slate-200/80 text-slate-800 font-mono text-[11px] font-bold">${escapeHtml(mObj.code)}</span>` : '';
+                      }).join('')}
+                </div>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50/80 border border-emerald-200/80 text-emerald-800 text-[10.5px] font-bold">
+                  <i class="fa-solid fa-rotate-left text-[9.5px]"></i>
+                  <span>Refuerzo Automático Activo</span>
+                </div>
               </div>
             </div>
 
-            <div class="pt-3.5 border-t border-slate-100 space-y-3">
+            <div class="pt-4 border-t border-slate-100 space-y-3.5">
               <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full ${allSelected ? 'bg-emerald-500' : 'bg-[#090D16]'} transition-all duration-300" style="width:${pct}%"></div>
+                <div class="h-full ${allSelected ? 'bg-[#10B981]' : 'bg-[#1A64FF]'} transition-all duration-300" style="width:${pct}%"></div>
               </div>
 
               <div class="flex items-center justify-between gap-2">
                 ${buildSleekToggleSwitchHTML(allSelected, `toggleAllModsForSingleAudience(${aIdx}, this.checked)`, 'Todos')}
 
                 <button type="button" onclick="openAudienceModulesModal(${aIdx})"
-                        class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-[#090D16] text-slate-800 hover:text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-                  <i class="fa-solid fa-sliders text-[10px]"></i>
-                  <span>Configurar</span>
+                        class="px-4 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-2xs">
+                  <i class="fa-solid fa-sliders text-[10.5px]"></i>
+                  <span>Configurar Módulos</span>
                 </button>
               </div>
             </div>
@@ -3368,10 +3444,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
         sessionStorage.setItem('ihfb_adm_active_quiz_mod_v1', modId);
         localStorage.setItem('ihfb_adm_active_quiz_mod_v1', modId);
       } catch (e) {}
-      if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 80, maxScore: 100, questions: [] };
+      if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 70, maxScore: 100, questions: [] };
       const qCfg = quizzesBank[modId];
 
-      document.getElementById('admQuizMinPass').value = qCfg.minPass || 80;
+      document.getElementById('admQuizMinPass').value = qCfg.minPass || 70;
       document.getElementById('admQuizMaxScore').value = qCfg.maxScore || 100;
       document.getElementById('btnToggleQuizHidden').textContent = qCfg.hidden ? 'Mostrar Quiz' : 'Ocultar Quiz';
 
@@ -4036,7 +4112,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
     function addQuestionFromTemplate(type) {
       const modId = document.getElementById('admQuizModSelect').value;
-      if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 80, maxScore: 100, questions: [] };
+      if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 70, maxScore: 100, questions: [] };
       const meta = QUESTION_TYPE_META[type] || { label: type };
       const base = { type: type, points: 10, required: true, q: `Enunciado de ${meta.label}` };
 
@@ -4218,7 +4294,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
     }
 
     function insertEmptyQuestionAfter(modId, qIdx) {
-      if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 80, maxScore: 100, questions: [] };
+      if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 70, maxScore: 100, questions: [] };
       if (isQuizEditorDirty) {
         captureQuizDomToObject(modId);
       }
@@ -6161,7 +6237,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
     function confirmImportParsedQuestions() {
       const modId = document.getElementById('admQuizModSelect')?.value;
       if (!modId || !parsedDocQuestionsBuffer.length) return;
-      if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 80, maxScore: 100, questions: [] };
+      if (!quizzesBank[modId]) quizzesBank[modId] = { hidden: false, minPass: 70, maxScore: 100, questions: [] };
       const mode = document.getElementById('quizDocImportMode')?.value || 'append';
       const cloned = JSON.parse(JSON.stringify(parsedDocQuestionsBuffer));
 
@@ -6685,7 +6761,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                 <td class="px-4 py-3.5">
                   <div class="flex items-center gap-2">
                     <div class="w-20 h-2 bg-slate-200 rounded-full overflow-hidden">
-                      <div class="h-full ${ps.computedPct >= 80 ? 'bg-emerald-600' : 'bg-[#1A64FF]'}" style="width:${ps.computedPct}%"></div>
+                      <div class="h-full ${ps.computedPct >= 70 ? 'bg-emerald-600' : 'bg-[#1A64FF]'}" style="width:${ps.computedPct}%"></div>
                     </div>
                     <span class="font-mono font-extrabold text-slate-900">${ps.computedPct}%</span>
                   </div>
@@ -6992,35 +7068,35 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
       document.getElementById('modalPartTitle').textContent = `${u.name || u.email} • Audiencia: ${u.role}`;
       document.getElementById('modalPartBody').innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Correo Institucional</div>
-            <div class="font-mono font-bold text-slate-900 mt-1 break-all text-xs">${escapeHtml(u.email)}</div>
-            ${u.org ? `<div class="text-[11px] text-slate-500 mt-1 truncate">${escapeHtml(u.org)}</div>` : ''}
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1.5">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Participante</div>
+            <div class="font-mono font-bold text-slate-900 break-all text-xs">${escapeHtml(u.email)}</div>
+            ${u.org ? `<div class="text-xs text-slate-500 truncate">${escapeHtml(u.org)}</div>` : '<div class="text-xs text-slate-400">Sin institución registrada</div>'}
           </div>
-          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Avance de Ruta</div>
-            <div class="font-mono text-2xl font-extrabold text-[#1A64FF] mt-1">${metrics.progressPct}%</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${metrics.approvedCount} de ${metrics.totalMods} módulos aprobados</div>
+          <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1.5">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Avance Curricular</div>
+            <div class="font-mono text-2xl font-extrabold text-[#1A64FF]">${metrics.progressPct}%</div>
+            <div class="text-xs text-slate-500">${metrics.approvedCount} de ${metrics.totalMods} módulos aprobados</div>
           </div>
-          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Promedio de Calificaciones</div>
-            <div class="font-mono text-2xl font-extrabold ${metrics.avgGradePct >= metrics.minDipPass ? 'text-[#10B981]' : 'text-amber-600'} mt-1">${metrics.avgGradePct}%</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Meta Diploma: ${metrics.minDipPass}%</div>
+          <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1.5">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Promedio de Notas</div>
+            <div class="font-mono text-2xl font-extrabold ${metrics.avgGradePct >= metrics.minDipPass ? 'text-[#10B981]' : 'text-amber-600'}">${metrics.avgGradePct}%</div>
+            <div class="text-xs text-slate-500">Meta de acreditación: ${metrics.minDipPass}%</div>
           </div>
-          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Estado de Acreditación</div>
-            <div class="text-base font-extrabold ${metrics.isCertified ? 'text-[#10B981]' : 'text-slate-900'} mt-1.5">${metrics.isCertified ? 'Diploma Acreditado ✓' : (metrics.statusKey === 'IN_PROGRESS' ? 'En Progreso' : 'Sin Iniciar')}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(u.last_event || 'Registrado')}</div>
+          <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1.5">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Estado Actual</div>
+            <div class="text-base font-extrabold ${metrics.isCertified ? 'text-[#10B981]' : 'text-slate-900'}">${metrics.isCertified ? 'Diploma Acreditado ✓' : (metrics.statusKey === 'IN_PROGRESS' ? 'En Progreso' : 'Sin Iniciar')}</div>
+            <div class="text-xs text-slate-500 truncate">${escapeHtml(u.last_event || 'Registrado')}</div>
           </div>
         </div>
 
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Desglose Ejecutivo por Módulo y Auditoría de Respuestas</div>
-            <span class="font-mono text-[11px] font-bold text-slate-500">${assignedMods.length} módulos asignados</span>
+        <div class="space-y-4">
+          <div class="flex items-center justify-between px-1">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Expediente Modular y Auditoría de Evaluaciones</div>
+            <span class="px-3 py-1 rounded-full bg-white border border-slate-200 font-mono text-[11px] font-bold text-slate-600">${assignedMods.length} módulos asignados</span>
           </div>
-          <div class="grid grid-cols-1 gap-3.5">
+          <div class="space-y-4">
             ${assignedMods.map(m => {
               const st = metrics.perModule[m.id] || { step1: false, step2: false, step3: false, score: 0, hasScore: false, modMin: 70 };
               const attempt = attemptsMap[m.id] || null;
@@ -7028,64 +7104,66 @@ const DEFAULT_AUDIENCE_CATALOG = [
               const intAttScore = attempt && attempt.score !== undefined ? formatExactPctVal(attempt.score) : st.score;
 
               return `
-                <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
-                  <div class="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-4">
-                    <div class="space-y-1.5">
-                      <div class="flex items-center gap-2.5 flex-wrap">
-                        <span class="px-2.5 py-0.5 rounded-lg bg-[#090D16] text-white font-mono text-xs font-extrabold">${escapeHtml(m.code)}</span>
-                        <span class="text-sm font-extrabold text-slate-900">${escapeHtml(m.title)}</span>
-                        ${st.wasReinforced ? `<span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1A64FF] border border-blue-200 text-[10.5px] font-bold">Nivelado con Refuerzo (${st.reinfScore}%) ★</span>` : ''}
+                <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
+                  <div class="p-5 sm:px-6 flex flex-wrap items-center justify-between gap-4">
+                    <div class="space-y-2.5">
+                      <div class="flex items-center gap-3 flex-wrap">
+                        <span class="px-3 py-1 rounded-xl bg-[#090D16] text-white font-mono text-xs font-extrabold">${escapeHtml(m.code)}</span>
+                        <span class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(m.title)}</span>
+                        ${st.wasReinforced ? `<span class="px-3 py-0.5 rounded-full bg-blue-50 text-[#1A64FF] border border-blue-200 text-xs font-bold">Nivelado con Refuerzo (${st.reinfScore}%) ★</span>` : ''}
                       </div>
-                      <div class="flex flex-wrap items-center gap-4 text-xs">
-                        <span class="${st.step1 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step1 ? '✓' : '○'} Paso 1: Manuales y Videos</span>
-                        <span class="${st.step2 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step2 ? '✓' : '○'} Paso 2: Práctica en Vivo</span>
-                        <span class="${st.step3 ? 'text-emerald-700 font-bold' : 'text-slate-400'}">${st.step3 ? '✓' : '○'} Paso 3: Evaluación (Quiz)</span>
+                      <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <span class="px-2.5 py-1 rounded-lg ${st.step1 ? 'bg-emerald-50 text-emerald-700 font-bold' : 'bg-slate-100 text-slate-400'}">${st.step1 ? '✓' : '○'} Material</span>
+                        <span class="px-2.5 py-1 rounded-lg ${st.step2 ? 'bg-emerald-50 text-emerald-700 font-bold' : 'bg-slate-100 text-slate-400'}">${st.step2 ? '✓' : '○'} Práctica</span>
+                        <span class="px-2.5 py-1 rounded-lg ${st.step3 ? 'bg-emerald-50 text-emerald-700 font-bold' : 'bg-slate-100 text-slate-400'}">${st.step3 ? '✓' : '○'} Quiz</span>
                       </div>
                     </div>
 
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-4">
                       <div class="text-right">
-                        <div class="text-[10px] font-bold uppercase text-slate-400">Nota Final</div>
-                        <div class="font-mono text-base font-extrabold ${st.hasScore ? (st.score >= st.modMin ? 'text-[#10B981]' : 'text-amber-600') : 'text-slate-400'}">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Calificación</div>
+                        <div class="font-mono text-lg font-extrabold ${st.hasScore ? (st.score >= st.modMin ? 'text-[#10B981]' : 'text-amber-600') : 'text-slate-400'}">
                           ${st.hasScore ? st.score + '%' : 'Pendiente'}
                         </div>
                       </div>
                       ${hasAnswers ? `
                         <button type="button" onclick="toggleAdminDetailQuizAccordion('${m.id}')"
-                                class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-[#1A64FF] text-[#1A64FF] hover:text-white border border-blue-200 text-xs font-bold transition flex items-center gap-2 cursor-pointer">
+                                class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-[#1A64FF] text-white text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-2xs">
                           <i class="fa-solid fa-list-check text-[11px]"></i>
                           <span>Ver Respuestas (${attempt.answers.length})</span>
                           <i id="admPartQuizIcon_${m.id}" class="fa-solid fa-chevron-down text-[10px]"></i>
                         </button>
-                      ` : (st.step3 ? `<span class="text-[11px] text-slate-400 italic">Sin detalle registrado</span>` : '')}
+                      ` : (st.step3 ? `<span class="text-xs text-slate-400 italic">Sin detalle registrado</span>` : '')}
                     </div>
                   </div>
 
                   ${hasAnswers ? `
-                    <div id="admPartQuizDetail_${m.id}" class="hidden p-5 bg-slate-50 border-t border-slate-200 space-y-3">
-                      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pb-2 border-b border-slate-200/80">
-                        <span><strong>Puntaje obtenido:</strong> ${formatExactPctVal(attempt.earnedPts || 0)} / ${formatExactPctVal(attempt.totalPts || 0)} pts (<strong>${intAttScore}%</strong>)</span>
-                        ${attempt.submittedAt ? `<span class="font-mono text-slate-500">${escapeHtml(attempt.submittedAt)}</span>` : ''}
+                    <div id="admPartQuizDetail_${m.id}" class="hidden p-6 bg-[#F8FAFC] border-t border-slate-200/90 space-y-4">
+                      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-600">
+                        <span><strong>Puntaje obtenido:</strong> ${formatExactPctVal(attempt.earnedPts || 0)} / ${formatExactPctVal(attempt.totalPts || 0)} pts (<strong class="text-slate-900">${intAttScore}%</strong>)</span>
+                        ${attempt.submittedAt ? `<span class="font-mono text-slate-400">${escapeHtml(attempt.submittedAt)}</span>` : ''}
                       </div>
-                      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      <div class="space-y-3">
                         ${attempt.answers.map((ans, aIdx) => `
-                          <div class="p-3.5 rounded-xl border ${ans.isCorrect ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-200'} space-y-1.5">
-                            <div class="flex items-start justify-between gap-2">
-                              <div class="font-bold text-slate-900 leading-snug">
-                                <span class="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-slate-900 text-white mr-1.5">#${aIdx + 1}</span>
+                          <div class="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 border-l-4 ${ans.isCorrect ? 'border-l-[#10B981]' : 'border-l-rose-500'} shadow-2xs space-y-2.5">
+                            <div class="flex items-start justify-between gap-3">
+                              <div class="text-xs sm:text-[13px] font-extrabold text-slate-900 leading-relaxed">
+                                <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 mr-2">#${aIdx + 1}</span>
                                 <span>${escapeHtml(ans.q)}</span>
                               </div>
-                              <span class="px-2 py-0.5 rounded-md font-mono text-[10.5px] font-extrabold shrink-0 ${ans.isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                              <span class="px-2.5 py-1 rounded-lg font-mono text-[11px] font-extrabold shrink-0 ${ans.isCorrect ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
                                 ${ans.isCorrect ? `✓ Correcta` : `✗ Incorrecta`}
                               </span>
                             </div>
-                            <div class="text-[11.5px] pl-1 space-y-1">
-                              <div class="${ans.isCorrect ? 'text-emerald-900' : 'text-rose-900'}">
-                                <strong>Respuesta del participante:</strong> ${escapeHtml(ans.userAnswer || 'Sin responder')}
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1 text-xs">
+                              <div class="p-3 rounded-xl ${ans.isCorrect ? 'bg-emerald-50/60 text-emerald-950' : 'bg-rose-50/60 text-rose-950'}">
+                                <div class="text-[10px] font-bold uppercase tracking-wider opacity-70 mb-0.5">Respuesta del participante</div>
+                                <div class="font-semibold leading-relaxed">${escapeHtml(ans.userAnswer || 'Sin responder')}</div>
                               </div>
                               ${!ans.isCorrect && ans.correctAnswer ? `
-                                <div class="text-emerald-800">
-                                  <strong>Respuesta correcta esperada:</strong> ${escapeHtml(ans.correctAnswer)}
+                                <div class="p-3 rounded-xl bg-emerald-50/60 text-emerald-950">
+                                  <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-0.5">Respuesta correcta esperada</div>
+                                  <div class="font-semibold leading-relaxed">${escapeHtml(ans.correctAnswer)}</div>
                                 </div>
                               ` : ''}
                             </div>
