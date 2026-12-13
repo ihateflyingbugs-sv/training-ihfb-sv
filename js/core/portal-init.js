@@ -315,7 +315,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       });
       const normAuds = (Array.isArray(audList) ? audList : []).map(a => {
         if (!a) return a;
-        if (!a._migrated70v179) {
+        if (!a._migrated70v179 && !a._customRulesSaved) {
           if (a.minModulePass === undefined || a.minModulePass === null || Number(a.minModulePass) === 60) a.minModulePass = 70;
           if (a.minGlobalPass === undefined || a.minGlobalPass === null || Number(a.minGlobalPass) === 60) a.minGlobalPass = 70;
           if (a.minReinforcementPass === undefined || a.minReinforcementPass === null || Number(a.minReinforcementPass) === 80) a.minReinforcementPass = 70;
