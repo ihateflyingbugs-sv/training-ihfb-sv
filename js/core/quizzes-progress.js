@@ -1231,6 +1231,43 @@
       saveProgressMap();
       refreshAllWorkspaceUI();
       syncToGoogleSheetsWebhook(currentUser, `Quiz ${modId} (Intento Único): ${score}%`);
+
+      // Server-authoritative grading & immutable persistence via Edge Function `submit-module-quiz`
+      if (typeof invokeProtectedEdgeFunction === 'function' && currentUser && currentUser.email) {
+        const modObj = ALL_MODULES_MASTER.find(m => m.id === modId);
+        const rawUserAnswers = questions.map((qItem, idx) => {
+          const ansObj = attemptAnswers[idx] || {};
+          if (qItem.type === 'tf') {
+            const selRadio = document.querySelector(`input[name="q_${idx}"]:checked`);
+            return { value: selRadio ? (selRadio.value === 'true') : null, displayAnswer: ansObj.userAnswer || '' };
+          }
+          if (qItem.type === 'checkboxes') {
+            const checkedVals = Array.from(document.querySelectorAll(`input[name="q_${idx}"]:checked`)).map(el => Number(el.value));
+            return { values: checkedVals, displayAnswer: ansObj.userAnswer || '' };
+          }
+          const selRadio = document.querySelector(`input[name="q_${idx}"]:checked`);
+          const selDrop = document.querySelector(`select[name="q_${idx}"]`);
+          const numVal = selRadio ? Number(selRadio.value) : (selDrop ? Number(selDrop.value) : null);
+          return { value: numVal, displayAnswer: ansObj.userAnswer || '' };
+        });
+
+        invokeProtectedEdgeFunction('submit-module-quiz', {
+          moduleId: modId,
+          moduleCode: (modObj && modObj.code) || modId,
+          userAnswers: rawUserAnswers
+        }).then(srvRes => {
+          if (srvRes && srvRes.ok && typeof srvRes.score === 'number') {
+            const entry = ensureProgressEntry(modId);
+            entry.initialScore = srvRes.score;
+            entry.score = srvRes.score;
+            if (entry.quizAttempt) entry.quizAttempt.score = srvRes.score;
+            sanitizeAndEnforceIntegrity(currentUser.email, currentUser.role);
+            localStorage.setItem(`ihfb_prog_v4_${currentUser.email.toLowerCase()}`, JSON.stringify(moduleProgressMap));
+            refreshAllWorkspaceUI();
+          }
+        }).catch(() => {});
+      }
+
       loadQuizByModule(modId);
     }
 
@@ -1850,9 +1887,18 @@
       document.getElementById('logoutConfirmModal').classList.add('hidden');
     }
 
-    function confirmLogoutAction() {
+    async function confirmLogoutAction() {
       closeLogoutModal();
+      currentUser = null;
+      moduleProgressMap = {};
+      sbAuthAccessToken = null;
+      sbAuthUserId = null;
+      sessionStorage.removeItem('ihfb_active_tab');
+      sessionStorage.removeItem('ihfb_active_mod_id');
       localStorage.removeItem('ihfb_user_session_v4');
+      if (sbClient && sbClient.auth) {
+        try { await sbClient.auth.signOut(); } catch (e) {}
+      }
       location.reload();
     }
 
@@ -1919,7 +1965,8 @@
     function syncToGoogleSheetsWebhook(user, eventType) {
       if (!user || !user.email) return;
       const roleMods = getRoleModulesList(user.role);
-      const done = roleMods.filter(m => ensureProgressEntry(m.id).quizCompleted).length;
+      sanitizeAndEnforceIntegrity(user.email, user.role);
+      const done = roleMods.filter(m => isModuleApprovedForRole(m.id, user.role)).length;
       const pct = roleMods.length ? Math.round((done / roleMods.length) * 100) : 0;
 
       const db = JSON.parse(localStorage.getItem('ihfb_participants_db_v4') || '[]');
@@ -1936,10 +1983,24 @@
       localStorage.setItem('ihfb_participants_db_v4', JSON.stringify(db));
 
       if (TRAINING_SUPABASE_URL && TRAINING_SUPABASE_KEY) {
+        sanitizeAndEnforceIntegrity(user.email, user.role);
         const sbHeaders = getSbHeaders({ "Prefer": "resolution=merge-duplicates" });
         const moduleScoresSummary = roleMods.map(m => {
           const mp = ensureProgressEntry(m.id);
-          return `${m.code}:${mp.score !== null ? (mp.score + '%') : (mp.practiceCompleted ? '67%' : (mp.materialConfirmed ? '33%' : '0%'))}`;
+          const initSc = getModuleOriginalInitialScore(m.id);
+          const finalSc = getModuleEffectiveFinalScore(m.id, user.role);
+          const dispPct = finalSc !== null ? finalSc : (mp.practiceCompleted ? 67 : (mp.materialConfirmed ? 33 : 0));
+          const metaParts = [
+            `mat=${mp.materialConfirmed ? 1 : 0}`,
+            `prac=${mp.practiceCompleted ? 1 : 0}`,
+            `quiz=${mp.quizCompleted ? 1 : 0}`,
+            `init=${initSc !== null ? initSc : ''}`
+          ];
+          if (mp.wasReinforced && mp.reinforcementCompleted && mp.reinforcementFinalScore !== null) {
+            metaParts.push(`reinf=${formatExactScoreNumber(mp.reinforcementFinalScore)}`);
+            metaParts.push(`lev=${finalSc !== null ? finalSc : ''}`);
+          }
+          return `${m.code}:${dispPct}%[${metaParts.join(';')}]`;
         }).join(' | ');
 
         const basePayload = {
@@ -2246,6 +2307,25 @@
         saveProgressMap();
         refreshAllWorkspaceUI();
         syncToGoogleSheetsWebhook(currentUser, `Quiz Refuerzo ${targetMod.code} Aprobado: ${recoveryPct}% (Final: ${finalLeveled}%)`);
+
+        if (typeof invokeProtectedEdgeFunction === 'function' && currentUser && currentUser.email) {
+          const reinfUserAnswers = reinfQuizQuestionsCache.map((qItem, idx) => {
+            const ansObj = evalRes.attemptAnswers[idx] || {};
+            if (qItem.type === 'tf') {
+              const selRadio = document.querySelector(`input[name="q_${idx}"]:checked`);
+              return { value: selRadio ? (selRadio.value === 'true') : null, displayAnswer: ansObj.userAnswer || '' };
+            }
+            const selRadio = document.querySelector(`input[name="q_${idx}"]:checked`);
+            const selDrop = document.querySelector(`select[name="q_${idx}"]`);
+            const numVal = selRadio ? Number(selRadio.value) : (selDrop ? Number(selDrop.value) : null);
+            return { value: numVal, displayAnswer: ansObj.userAnswer || '' };
+          });
+
+          invokeProtectedEdgeFunction('submit-reinforcement-quiz', {
+            moduleId: targetMod.id,
+            userAnswers: reinfUserAnswers
+          }).catch(() => {});
+        }
 
         if (remainingMods.length > 0) {
           reinfActiveQuizModId = remainingMods[0].id;
