@@ -949,6 +949,14 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
       const p = ensureProgressEntry(m);
       if (!p.practiceCompleted) {
         p.practiceCompleted = true;
+        if (typeof invokeProtectedEdgeFunction === 'function') {
+          const _mObj = (typeof ALL_MODULES_MASTER !== 'undefined') ? ALL_MODULES_MASTER.find(m => m.id === modId) : null;
+          invokeProtectedEdgeFunction('confirm-module-step', {
+            moduleId: modId,
+            moduleCode: (_mObj && _mObj.code) || modId,
+            step: 'practice'
+          }).catch(() => {});
+        }
         p.practiceCapturedPct = 100;
       }
       if (p.reinfPracticeStarted) {
