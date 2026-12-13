@@ -1771,7 +1771,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       });
       const normAuds = (Array.isArray(audList) ? audList : []).map(a => {
         if (!a) return a;
-        if (!a._migrated70v179) {
+        if (!a._migrated70v179 && !a._customRulesSaved) {
           if (a.minModulePass === undefined || a.minModulePass === null || Number(a.minModulePass) === 60) a.minModulePass = 70;
           if (a.minGlobalPass === undefined || a.minGlobalPass === null || Number(a.minGlobalPass) === 60) a.minGlobalPass = 70;
           if (a.minReinforcementPass === undefined || a.minReinforcementPass === null || Number(a.minReinforcementPass) === 80) a.minReinforcementPass = 70;
@@ -1863,19 +1863,14 @@ const DEFAULT_AUDIENCE_CATALOG = [
               <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">${roleMods.length} módulos</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Aprobar Módulo General (%)</label>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Aprobar Módulo (%)</label>
                 <input type="number" min="0" max="100" data-ridx="${idx}" data-rfield="minModulePass" value="${th.minModulePass}"
                        class="adm-role-rule-inp exec-input w-full px-3 py-1.5 font-mono font-bold text-slate-900">
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Umbral Refuerzo (%)</label>
-                <input type="number" min="0" max="100" data-ridx="${idx}" data-rfield="minGlobalPass" value="${th.minGlobalPass}"
-                       class="adm-role-rule-inp exec-input w-full px-3 py-1.5 font-mono font-bold text-amber-700">
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Aprobar Quiz Refuerzo (%)</label>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Quiz Refuerzo (%)</label>
                 <input type="number" min="0" max="100" data-ridx="${idx}" data-rfield="minReinforcementPass" value="${th.minReinforcementPass}"
                        class="adm-role-rule-inp exec-input w-full px-3 py-1.5 font-mono font-bold text-[#1A64FF]">
               </div>
@@ -1915,6 +1910,9 @@ const DEFAULT_AUDIENCE_CATALOG = [
         if (!AUDIENCE_CATALOG[idx] || !field) return;
         const val = Math.max(0, Math.min(100, Number(el.value) || 0));
         AUDIENCE_CATALOG[idx][field] = val;
+        if (field === 'minModulePass') AUDIENCE_CATALOG[idx].minGlobalPass = val;
+        AUDIENCE_CATALOG[idx]._customRulesSaved = true;
+        AUDIENCE_CATALOG[idx]._migrated70v179 = true;
       });
       AUDIENCE_CATALOG.forEach(aud => {
         if (!aud.modulePassOverrides || typeof aud.modulePassOverrides !== 'object') {
