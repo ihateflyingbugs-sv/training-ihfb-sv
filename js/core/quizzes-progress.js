@@ -1410,8 +1410,83 @@
       if (hint) hint.textContent = diplomaDrawerOpen ? 'Clic para contraer diploma' : 'Clic para desplegar diploma y notas';
     }
 
+    let gradingGuideExpanded = false;
+
+    function toggleGradingRulesGuide() {
+      gradingGuideExpanded = !gradingGuideExpanded;
+      const body = document.getElementById('gradingGuideCollapsibleBody');
+      const chev = document.getElementById('gradingGuideChevron');
+      const lbl = document.getElementById('gradingGuideToggleText');
+      if (body) body.classList.toggle('hidden', !gradingGuideExpanded);
+      if (chev) chev.className = gradingGuideExpanded ? 'fa-solid fa-chevron-up text-xs text-slate-500' : 'fa-solid fa-chevron-down text-xs text-slate-500';
+      if (lbl) lbl.textContent = gradingGuideExpanded ? 'Ocultar guía' : 'Ver cómo se calculan mis notas';
+    }
+
+    function buildGradingRulesGuideHTML(roleName, forceOpen = false) {
+      const th = getRoleThresholds(roleName);
+      const isOpen = forceOpen || gradingGuideExpanded;
+      return `
+        <div class="pro-card overflow-hidden border border-slate-200/90 bg-white shadow-2xs">
+          <button type="button" onclick="toggleGradingRulesGuide()"
+                  class="w-full px-5 py-3.5 bg-slate-50/80 hover:bg-slate-100/70 flex items-center justify-between gap-3 text-left transition cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-blue-50 text-[#1A64FF] border border-blue-200/80 flex items-center justify-center text-xs shrink-0">
+                <i class="fa-solid fa-circle-info"></i>
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-extrabold text-slate-900">¿Cómo funcionan tus calificaciones, la nivelación y tu Diploma?</div>
+                <div class="text-[11px] text-slate-500 truncate">Guía rápida de aprobación por módulo (${th.minModulePass}%), refuerzo (${th.minReinforcementPass}%) y diploma (${th.minDiplomaPass}%).</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="gradingGuideToggleText" class="text-[11px] font-bold text-[#1A64FF] hidden sm:inline">${isOpen ? 'Ocultar guía' : 'Ver cómo se calculan mis notas'}</span>
+              <i id="gradingGuideChevron" class="fa-solid ${isOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-xs text-slate-500"></i>
+            </div>
+          </button>
+
+          <div id="gradingGuideCollapsibleBody" class="${isOpen ? '' : 'hidden'} p-5 sm:p-6 border-t border-slate-200/80 bg-white">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-[#0B0F17] text-white font-mono text-[11px] font-extrabold flex items-center justify-center">1</span>
+                  <span class="font-extrabold text-slate-900">Aprobación por Módulo</span>
+                </div>
+                <p class="text-slate-600 leading-relaxed">
+                  Cada módulo se evalúa con un quiz de intento único. Si obtienes <strong>${th.minModulePass}% o más</strong>, apruebas el módulo directamente y conservas esa calificación exacta.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80 space-y-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-amber-500 text-white font-mono text-[11px] font-extrabold flex items-center justify-center">2</span>
+                  <span class="font-extrabold text-slate-900">¿Cuándo aparece el Refuerzo?</span>
+                </div>
+                <p class="text-slate-700 leading-relaxed">
+                  Al terminar <strong>todos los módulos</strong> de tu ruta, si alguno quedó por debajo de <strong>${th.minModulePass}%</strong>, se activará el <strong>Refuerzo</strong> únicamente con los temas y preguntas falladas de esos módulos.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 space-y-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-[#10B981] text-white font-mono text-[11px] font-extrabold flex items-center justify-center">3</span>
+                  <span class="font-extrabold text-slate-900">Nivelación y Diploma</span>
+                </div>
+                <p class="text-slate-700 leading-relaxed">
+                  Si apruebas el Quiz de Refuerzo de un módulo con <strong>${th.minReinforcementPass}% o más</strong>, tu <em>Calificación</em> inicial queda como historial, tu nota de <em>Nivelación</em> se registra y tu <strong>Nota Final</strong> sube a <strong>${th.minModulePass}%</strong> para habilitar tu Diploma (meta: <strong>${th.minDiplomaPass}%</strong>).
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderProgressTable() {
       const roleMods = getRoleModulesList(currentUser.role);
+      const guideSlot = document.getElementById('progresoGradingGuideSlot');
+      if (guideSlot && currentUser) {
+        guideSlot.innerHTML = buildGradingRulesGuideHTML(currentUser.role, false);
+      }
       const reinfModsNow = getReinforcementModulesForUser();
       const reinfIds = new Set(reinfModsNow.map(m => m.id));
       const reinfEvMods = getReinforcedEvidenceEntriesForUser();
@@ -2095,10 +2170,14 @@
 
     function selectReinforcementQuizModule(modId) {
       const reinfMods = getReinforcementModulesForUser();
-      const target = reinfMods.find(m => m.id === modId) || reinfMods[0];
-      if (!target) return;
-      reinfActiveQuizModId = target.id;
-      reinfQuizQuestionsCache = collectIncorrectQuestionsForSingleModule(target);
+      if (!reinfMods.length) return;
+      const firstPending = reinfMods[0];
+      if (modId !== firstPending.id) {
+        showProAlert('Quiz Bloqueado', `Debes aprobar primero el Quiz de Refuerzo de ${firstPending.code} antes de continuar con los siguientes módulos.`, false);
+        return;
+      }
+      reinfActiveQuizModId = firstPending.id;
+      reinfQuizQuestionsCache = collectIncorrectQuestionsForSingleModule(firstPending);
       initQuizRuntimeForModule('REFUERZO', reinfQuizQuestionsCache);
       renderReinforcementStudioView();
     }
@@ -2381,6 +2460,7 @@
           return p.wasReinforced || (initSc !== null && Number(initSc) < modMin);
         });
 
+        const firstPendingModId = reinfMods[0] ? reinfMods[0].id : null;
         host.innerHTML = `
           ${stepperBarHTML}
           <div class="pro-card p-6 sm:p-8 max-w-3xl mx-auto bg-white border-slate-200 shadow-lg space-y-6">
@@ -2389,12 +2469,14 @@
                 ${roleModsAllForTabs.map(m => {
                   const mp = ensureProgressEntry(m.id);
                   const isDoneMod = Boolean(mp.wasReinforced && mp.reinforcementCompleted);
-                  const isCurQ = activeQuizMod && m.id === activeQuizMod.id;
+                  const isUnlockedMod = !isDoneMod && m.id === firstPendingModId;
+                  const isLockedMod = !isDoneMod && !isUnlockedMod;
                   return `
-                    <button type="button" ${isDoneMod ? 'disabled' : `onclick="selectReinforcementQuizModule('${m.id}')"`}
-                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition ${isDoneMod ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default' : (isCurQ ? 'bg-[#0B0F17] text-white shadow-xs cursor-pointer' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer')}">
+                    <button type="button" ${isDoneMod || isLockedMod ? 'disabled' : `onclick="selectReinforcementQuizModule('${m.id}')"`}
+                            title="${isLockedMod ? 'Aprueba primero el módulo anterior' : ''}"
+                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition ${isDoneMod ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default' : (isUnlockedMod ? 'bg-[#0B0F17] text-white shadow-xs cursor-pointer' : 'bg-slate-100 text-slate-400 border border-slate-200/80 opacity-75 cursor-not-allowed')}">
                       <span class="font-mono">${m.code}</span>
-                      <span>${isDoneMod ? '✓ Aprobado' : 'Quiz pendiente'}</span>
+                      <span>${isDoneMod ? '✓ Aprobado' : (isUnlockedMod ? 'En curso' : '🔒 Bloqueado')}</span>
                     </button>
                   `;
                 }).join('')}
