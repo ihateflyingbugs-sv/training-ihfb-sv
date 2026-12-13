@@ -289,6 +289,7 @@
       }, 'google_translate_element');
     }
   </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </head>
 <body class="bg-[#F3F5F8] text-slate-900 antialiased overflow-x-hidden">
@@ -508,6 +509,17 @@
           <button type="submit" id="btnAdmLogin" class="w-full py-3 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white font-bold text-xs sm:text-[13px] shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
             <span>Ingresar a la Consola</span>
             <i class="fa-solid fa-arrow-right text-[11px]"></i>
+          </button>
+
+          <div class="relative flex items-center justify-center py-1">
+            <div class="border-t border-slate-200 w-full"></div>
+            <span class="bg-white px-3 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">o</span>
+            <div class="border-t border-slate-200 w-full"></div>
+          </div>
+
+          <button type="button" onclick="signInAdminWithGoogleOAuth()" class="w-full py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs transition flex items-center justify-center gap-2.5 cursor-pointer shadow-2xs">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-4 h-4">
+            <span>Continuar con Google Institucional</span>
           </button>
 
           <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
@@ -1369,15 +1381,33 @@
 const TRAINING_SUPABASE_URL = "https://tcrzqkdcigiewsxglkjg.supabase.co";
     const TRAINING_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjcnpxa2RjaWdpZXdzeGdsa2pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NDY1NDAsImV4cCI6MjExMTEyMjU0MH0.6r0R6_yplAzAY_NPtbGH85zFkOqEvDHDfiG82pHOHI4";
 
+    let admAuthAccessToken = null;
+    const sbAdmClient = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(TRAINING_SUPABASE_URL, TRAINING_SUPABASE_KEY)
+      : null;
+
     function getSbHeaders(extra) {
+      const token = admAuthAccessToken || TRAINING_SUPABASE_KEY;
       const h = Object.assign({
         "Content-Type": "application/json",
         "apikey": TRAINING_SUPABASE_KEY
       }, extra || {});
-      if (TRAINING_SUPABASE_KEY && TRAINING_SUPABASE_KEY.startsWith("eyJ")) {
-        h["Authorization"] = "Bearer " + TRAINING_SUPABASE_KEY;
+      if (token) {
+        h["Authorization"] = "Bearer " + token;
       }
       return h;
+    }
+
+    async function signInAdminWithGoogleOAuth() {
+      if (!sbAdmClient || !sbAdmClient.auth) return;
+      const redirectUri = window.location.origin + window.location.pathname;
+      await sbAdmClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: redirectUri,
+          queryParams: { prompt: 'select_account' }
+        }
+      });
     }
 
     const ICON_CATALOG = [
@@ -2132,7 +2162,38 @@ const DEFAULT_AUDIENCE_CATALOG = [
     });
 
     // ==================== AUTHENTICATION (`admin_access`) ====================
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (sbAdmClient && sbAdmClient.auth) {
+        try {
+          const { data } = await sbAdmClient.auth.getSession();
+          if (data && data.session && data.session.user) {
+            admAuthAccessToken = data.session.access_token || null;
+            const gEmail = String(data.session.user.email || '').trim().toLowerCase();
+            if (gEmail) {
+              const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/admin_access?email=ilike.${encodeURIComponent(gEmail)}&select=*`, {
+                headers: getSbHeaders()
+              });
+              const rows = res.ok ? await res.json() : [];
+              if (Array.isArray(rows) && rows.length > 0 && rows[0].active !== false) {
+                currentAdminUser = { email: rows[0].email, name: rows[0].name || gEmail };
+                sessionStorage.setItem('ihfb_admin_portal_session', JSON.stringify(currentAdminUser));
+                if (window.location.hash || window.location.search.includes('code=')) {
+                  history.replaceState(null, '', window.location.pathname);
+                }
+                openAdminWorkspace();
+                return;
+              } else if (window.location.hash || window.location.search.includes('code=')) {
+                history.replaceState(null, '', window.location.pathname);
+                const errBox = document.getElementById('adminErrBox');
+                if (errBox) {
+                  errBox.textContent = `El correo ${gEmail} no tiene permisos de administrador activo.`;
+                  errBox.classList.remove('hidden');
+                }
+              }
+            }
+          }
+        } catch (e) {}
+      }
       const savedAdm = JSON.parse(sessionStorage.getItem('ihfb_admin_portal_session') || 'null');
       if (savedAdm && savedAdm.email) {
         currentAdminUser = savedAdm;
@@ -6257,7 +6318,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(roleName || '').toLowerCase()) || AUDIENCE_CATALOG[0];
       const modMap = {};
       (aud.modules || []).forEach(mId => {
-        modMap[mId] = { step1: false, step2: false, step3: false, score: 0 };
+        modMap[mId] = { step1: false, step2: false, step3: false, score: 0, hasScore: false, initialScore: null, reinfScore: null, wasReinforced: false };
       });
 
       if (!detailStr) return modMap;
@@ -6266,16 +6327,47 @@ const DEFAULT_AUDIENCE_CATALOG = [
         const colonIdx = seg.indexOf(':');
         if (colonIdx === -1) return;
         const mId = seg.substring(0, colonIdx).trim();
-        const valNum = Number(seg.substring(colonIdx + 1).trim().replace('%', ''));
-        if (!mId || isNaN(valNum)) return;
-        if (!modMap[mId]) modMap[mId] = { step1: false, step2: false, step3: false, score: 0 };
+        const rest = seg.substring(colonIdx + 1).trim();
+        if (!mId) return;
+        if (!modMap[mId]) modMap[mId] = { step1: false, step2: false, step3: false, score: 0, hasScore: false, initialScore: null, reinfScore: null, wasReinforced: false };
+
+        const bracketMatch = rest.match(/^([0-9.]+)%?\[([^\]]+)\]$/);
+        if (bracketMatch) {
+          const kv = {};
+          bracketMatch[2].split(';').forEach(pair => {
+            const eq = pair.indexOf('=');
+            if (eq !== -1) kv[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
+          });
+          const s1 = kv.mat === '1';
+          const s2 = s1 && kv.prac === '1';
+          const s3 = s2 && kv.quiz === '1';
+          modMap[mId].step1 = s1;
+          modMap[mId].step2 = s2;
+          modMap[mId].step3 = s3;
+          if (s3 && kv.init !== undefined && kv.init !== '' && kv.init !== 'null') {
+            const initVal = formatExactPctVal(kv.init);
+            modMap[mId].initialScore = initVal;
+            modMap[mId].hasScore = true;
+            if (kv.reinf !== undefined && kv.reinf !== '' && kv.reinf !== 'null') {
+              modMap[mId].wasReinforced = true;
+              modMap[mId].reinfScore = formatExactPctVal(kv.reinf);
+              modMap[mId].score = (kv.lev !== undefined && kv.lev !== '') ? formatExactPctVal(kv.lev) : formatExactPctVal(bracketMatch[1]);
+            } else {
+              modMap[mId].score = initVal;
+            }
+          }
+          return;
+        }
+
+        const valNum = Number(rest.replace('%', ''));
+        if (isNaN(valNum)) return;
         if (valNum >= 33) modMap[mId].step1 = true;
         if (valNum >= 67) modMap[mId].step2 = true;
-        if (valNum >= 80) {
+        if (valNum !== 33 && valNum !== 67 && valNum > 0) {
           modMap[mId].step3 = true;
-          modMap[mId].score = valNum;
-        } else if (valNum > 0) {
-          modMap[mId].score = valNum;
+          modMap[mId].hasScore = true;
+          modMap[mId].score = formatExactPctVal(valNum);
+          modMap[mId].initialScore = formatExactPctVal(valNum);
         }
       });
       return modMap;
@@ -6818,25 +6910,31 @@ const DEFAULT_AUDIENCE_CATALOG = [
         const lp = (localProg && localProg[m.id]) ? localProg[m.id] : null;
 
         const step1 = Boolean((lp && lp.materialConfirmed) || baseSt.step1);
-        const step2 = Boolean((lp && lp.practiceCompleted) || baseSt.step2);
-        const step3 = Boolean((lp && lp.quizCompleted) || baseSt.step3);
+        const step2 = step1 && Boolean((lp && lp.practiceCompleted) || baseSt.step2);
+        const step3 = step2 && Boolean((lp && lp.quizCompleted) || baseSt.step3);
 
         let rawScore = null;
-        if (lp && lp.wasReinforced && lp.reinforcementCompleted) {
-          rawScore = formatExactPctVal(modMin);
-        } else if (lp && lp.score !== null && lp.score !== undefined) {
-          rawScore = formatExactPctVal(lp.score);
-        } else if (step3 && baseSt.score !== undefined && baseSt.score !== null) {
-          rawScore = formatExactPctVal(baseSt.score);
+        if (step3) {
+          if ((lp && lp.wasReinforced && lp.reinforcementCompleted) || baseSt.wasReinforced) {
+            rawScore = formatExactPctVal(modMin);
+          } else if (lp && lp.score !== null && lp.score !== undefined) {
+            rawScore = formatExactPctVal(lp.score);
+          } else if (baseSt.hasScore && baseSt.score !== undefined && baseSt.score !== null) {
+            rawScore = formatExactPctVal(baseSt.score);
+          }
         }
 
-        const initialScore = (lp && lp.initialScore !== undefined && lp.initialScore !== null)
-          ? formatExactPctVal(lp.initialScore)
-          : rawScore;
-        const reinfScore = (lp && lp.reinforcementFinalScore !== undefined && lp.reinforcementFinalScore !== null)
-          ? formatExactPctVal(lp.reinforcementFinalScore)
+        const initialScore = step3
+          ? ((lp && lp.initialScore !== undefined && lp.initialScore !== null)
+              ? formatExactPctVal(lp.initialScore)
+              : (baseSt.initialScore !== null && baseSt.initialScore !== undefined ? formatExactPctVal(baseSt.initialScore) : rawScore))
           : null;
-        const wasReinforced = Boolean(lp && lp.wasReinforced && lp.reinforcementCompleted);
+        const reinfScore = step3
+          ? ((lp && lp.reinforcementFinalScore !== undefined && lp.reinforcementFinalScore !== null)
+              ? formatExactPctVal(lp.reinforcementFinalScore)
+              : (baseSt.reinfScore !== null && baseSt.reinfScore !== undefined ? formatExactPctVal(baseSt.reinfScore) : null))
+          : null;
+        const wasReinforced = Boolean(step3 && ((lp && lp.wasReinforced && lp.reinforcementCompleted) || baseSt.wasReinforced) && reinfScore !== null);
 
         if (step1) startedStepsTotal++;
         if (step2) startedStepsTotal++;
@@ -7041,7 +7139,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (icon) icon.className = isHidden ? 'fa-solid fa-chevron-up text-[10px]' : 'fa-solid fa-chevron-down text-[10px]';
     }
 
-    function openParticipantDetailModal(email) {
+    async function openParticipantDetailModal(email) {
       const cleanEmail = email.toLowerCase();
       const u = realtimeParticipantsList.find(item => item.email === cleanEmail);
       if (!u) return;
@@ -7050,6 +7148,25 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const assignedMods = metrics.assignedMods;
 
       let attemptsMap = {};
+      try {
+        const attRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/quiz_attempts?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, {
+          headers: getSbHeaders()
+        });
+        if (attRes.ok) {
+          const attRows = await attRes.json();
+          (Array.isArray(attRows) ? attRows : []).forEach(r => {
+            if (r.attempt_type === 'INITIAL') {
+              attemptsMap[r.module_id] = {
+                score: formatExactPctVal(r.score),
+                earnedPts: formatExactPctVal(r.earned_pts),
+                totalPts: formatExactPctVal(r.total_pts),
+                submittedAt: r.submitted_at ? new Date(r.submitted_at).toLocaleString('es-SV') : '',
+                answers: Array.isArray(r.answers_json) ? r.answers_json : []
+              };
+            }
+          });
+        }
+      } catch (e) {}
       try {
         attemptsMap = JSON.parse(localStorage.getItem(`ihfb_quiz_attempts_v1_${cleanEmail}`) || '{}') || {};
       } catch (e) {}
@@ -7225,14 +7342,22 @@ const DEFAULT_AUDIENCE_CATALOG = [
             body: JSON.stringify(payload)
           }).catch(() => {});
 
-          const roleSlug = String(role || 'docente').toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
-          await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/progress_${roleSlug || 'docente'}?email=ilike.${encodeURIComponent(cleanEmail)}`, {
-            method: 'PATCH',
+          const allSlugs = ['docente', 'tutor', 'facilitador', 'monitor', 'supervisor', 'auditor'];
+          await Promise.all(allSlugs.map(slug =>
+            fetch(`${TRAINING_SUPABASE_URL}/rest/v1/progress_${slug}?email=ilike.${encodeURIComponent(cleanEmail)}`, {
+              method: 'PATCH',
+              headers: getSbHeaders(),
+              body: JSON.stringify(Object.assign({}, payload, { modules_detail: '' }))
+            }).catch(() => {})
+          ));
+
+          await fetch(`${TRAINING_SUPABASE_URL}/functions/v1/admin-reset-participant`, {
+            method: 'POST',
             headers: getSbHeaders(),
-            body: JSON.stringify(Object.assign({}, payload, { modules_detail: '' }))
+            body: JSON.stringify({ targetEmail: cleanEmail })
           }).catch(() => {});
 
-          showAdmToast(`Progreso reiniciado para ${cleanEmail}`);
+          showAdmToast(`Progreso reiniciado atómicamente para ${cleanEmail}`);
           syncAllRealtimeData(false);
         }
       });
