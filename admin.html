@@ -6600,7 +6600,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const leg = legacyByEmail[cleanEmail] || {};
           const rawRole = String(prof.role || leg.role || 'Docente').trim();
           const matchedAud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === rawRole.toLowerCase());
-          const roleName = matchedAud ? matchedAud.role : (rawRole || 'Docente');
+          const roleName = matchedAud ? matchedAud.role : 'Docente';
           const modBreakdown = parseModulesDetailString('', roleName);
 
           // Hydrate authoritatively from protected `module_progress` table
@@ -6622,13 +6622,15 @@ const DEFAULT_AUDIENCE_CATALOG = [
             }
           });
 
+          const hasProf = Boolean(prof && prof.email);
+          const isDocRole = roleName === 'Docente';
           return {
             email: cleanEmail,
-            name: prof.full_name || leg.name || cleanEmail.split('@')[0],
+            name: (hasProf && prof.full_name) ? prof.full_name : (leg.name || cleanEmail.split('@')[0]),
             role: roleName,
-            code: prof.school_code || leg.code || '',
-            org: prof.school_name || leg.org || '',
-            region: prof.municipality || leg.region || '',
+            code: isDocRole ? (hasProf ? (prof.school_code || '') : (leg.code || '')) : '',
+            org: isDocRole ? (hasProf ? (prof.school_name || '') : (leg.org || '')) : '',
+            region: isDocRole ? (hasProf ? (prof.municipality || '') : (leg.region || '')) : '',
             updated_at: prof.updated_at || leg.updated_at || new Date().toISOString(),
             last_event: leg.last_event || (cloudMods.length ? 'Sincronizado en Servidor' : 'Registrado'),
             modules_detail: '',
