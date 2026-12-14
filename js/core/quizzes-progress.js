@@ -159,7 +159,7 @@
 
     function goToModuleQuiz(modId) {
       const p = ensureProgressEntry(modId);
-      if (!p.practiceCompleted) {
+      if (!isReviewerFreeAccessUser() && !p.practiceCompleted) {
         showProAlert("Paso 2 Requerido", "Debes completar primero la Práctica Interactiva al 100%.", false);
         goToModulePractice(modId);
         return;
@@ -561,17 +561,18 @@
 
       formEl.classList.remove('hidden');
 
-      if (!p.practiceCompleted) {
+      if (!isReviewerFreeAccessUser() && !p.practiceCompleted) {
         quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
         document.getElementById('btnSubmitQuiz').disabled = true;
         container.innerHTML = `<div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">Completa primero la Práctica al 100% para desbloquear este Quiz.</div>`;
         return;
       }
 
-      quizActiveLock = true;
+      const freeAdminQuiz = isReviewerFreeAccessUser();
+      quizActiveLock = !freeAdminQuiz;
       resetQuizExitMonitor();
       const selModEl = document.getElementById('selectQuizModule');
-      if (selModEl) selModEl.disabled = true;
+      if (selModEl) selModEl.disabled = !freeAdminQuiz;
       document.getElementById('btnSubmitQuiz').disabled = false;
       const questions = qConfig.questions || [];
       initQuizRuntimeForModule(modId, questions);
@@ -1843,7 +1844,7 @@
 
     // ==================== NAVIGATION & MODALS ====================
     function switchTab(tabKey, bypassQuizLock = false) {
-      if (quizActiveLock && !bypassQuizLock && tabKey !== 'quizzes') {
+      if (quizActiveLock && !isReviewerFreeAccessUser() && !bypassQuizLock && tabKey !== 'quizzes') {
         showProAlert("No Puedes Salir del Quiz", "Tienes una evaluación abierta en este momento. Responde todas las preguntas y presiona 'Calificar y Registrar'.", false);
         return;
       }
