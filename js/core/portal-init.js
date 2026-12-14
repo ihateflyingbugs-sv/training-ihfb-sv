@@ -1830,6 +1830,39 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         currentUser = newUser;
         loadProgressMap(currentUser.email, currentUser.role);
         localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
+
+        // Persist newly registered user directly to Supabase `user_profiles` immediately
+        try {
+          await refreshSupabaseAuthSession();
+          const profPayload = {
+            email: googleEmail,
+            full_name: newUser.name,
+            role: newUser.role,
+            school_code: isDoc ? newUser.schoolCode : '',
+            school_name: isDoc ? newUser.schoolName : '',
+            municipality: isDoc ? newUser.municipality : '',
+            role_changed_once: false,
+            updated_at: new Date().toISOString()
+          };
+          const profRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?on_conflict=email`, {
+            method: 'POST',
+            headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+            body: JSON.stringify(profPayload)
+          });
+          if (!profRes.ok) {
+            // Fallback to Edge Function if RLS blocks direct client insert
+            await invokeProtectedEdgeFunction('sync-progress', {
+              email: googleEmail,
+              name: newUser.name,
+              role: newUser.role,
+              code: isDoc ? newUser.schoolCode : '',
+              org: isDoc ? newUser.schoolName : '',
+              region: isDoc ? newUser.municipality : '',
+              last_event: 'Registro Inicial'
+            }).catch(() => {});
+          }
+        } catch (err) {}
+
         syncToGoogleSheetsWebhook(currentUser, "Registro Inicial");
         enterAudienceGate();
       } else {
