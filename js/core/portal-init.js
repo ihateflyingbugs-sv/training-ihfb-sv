@@ -1290,22 +1290,6 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         await syncGlobalCmsFromSupabase(true);
         if (currentUser && currentUser.email && !quizActiveLock) {
           try {
-            if (currentUser.isAdminReviewer) {
-              const stillAdmin = await checkAdminReviewerPrivilegeFromSupabase(currentUser.email);
-              if (!stillAdmin) {
-                currentUser.isAdminReviewer = false;
-                const realProfile = await hydrateUserFromSupabase(currentUser.email);
-                if (!realProfile || !realProfile.email) {
-                  localStorage.removeItem('ihfb_user_session_v4');
-                  if (sbClient && sbClient.auth) { try { await sbClient.auth.signOut(); } catch (e) {} }
-                  location.replace(window.location.pathname);
-                  return;
-                }
-                localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
-                enterWorkspaceShell();
-                return;
-              }
-            }
             const remoteRec = await hydrateUserFromSupabase(currentUser.email);
             const isStudioModalOpen = !document.getElementById('practiceFullStudioModal')?.classList.contains('hidden');
             if (!isStudioModalOpen && remoteRec && remoteRec.last_event === 'Progreso Reiniciado por Administrador') {
@@ -1325,19 +1309,6 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const savedSession = JSON.parse(localStorage.getItem('ihfb_user_session_v4') || 'null');
       if (savedSession && savedSession.email) {
         const restoredAdminReviewer = await checkAdminReviewerPrivilegeFromSupabase(savedSession.email);
-        // If this session was created as an Admin Reviewer (`isAdminReviewer` / `ADMIN-AUDIT`) and their access was revoked in Supabase:
-        if (!restoredAdminReviewer && (savedSession.isAdminReviewer || savedSession.code === 'ADMIN-AUDIT')) {
-          const realProfile = await hydrateUserFromSupabase(savedSession.email);
-          if (!realProfile || !realProfile.email) {
-            localStorage.removeItem('ihfb_user_session_v4');
-            if (sbClient && sbClient.auth) {
-              try { await sbClient.auth.signOut(); } catch (e) {}
-            }
-            document.getElementById('authGateScreen').classList.remove('hidden');
-            hideBoot();
-            return;
-          }
-        }
         currentUser = Object.assign({}, savedSession, { isAdminReviewer: restoredAdminReviewer });
         if (restoredAdminReviewer) {
           moduleProgressMap = {};
