@@ -1903,10 +1903,17 @@
       sessionStorage.removeItem('ihfb_active_tab');
       sessionStorage.removeItem('ihfb_active_mod_id');
       localStorage.removeItem('ihfb_user_session_v4');
+      try {
+        Object.keys(localStorage).forEach(k => {
+          if (k.startsWith('sb-') && k.endsWith('-auth-token')) {
+            localStorage.removeItem(k);
+          }
+        });
+      } catch (e) {}
       if (sbClient && sbClient.auth) {
         try { await sbClient.auth.signOut(); } catch (e) {}
       }
-      location.reload();
+      location.replace(window.location.pathname);
     }
 
     function showProAlert(title, message, isSuccess = true) {
