@@ -1025,6 +1025,39 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       enterAudienceGate();
     }
 
+    function renderAdminSubtleModePill() {
+      let modePill = document.getElementById('adminSubtleModePill');
+      const authScreen = document.getElementById('authGateScreen');
+      const isLoginVisible = authScreen && !authScreen.classList.contains('hidden');
+      if (currentUser && currentUser.isAdminReviewer && !isLoginVisible) {
+        const isFreeNow = isReviewerFreeAccessUser();
+        if (!modePill) {
+          modePill = document.createElement('div');
+          modePill.id = 'adminSubtleModePill';
+          document.body.appendChild(modePill);
+        }
+        modePill.className = isFreeNow
+          ? 'fixed bottom-4 right-4 z-40 flex items-center gap-1 p-1 rounded-full bg-[#0B0F17] text-white shadow-xl border border-white/20 text-[11px]'
+          : 'fixed bottom-4 right-4 z-40 flex items-center gap-1 p-1 rounded-full bg-white text-[#0B0F17] shadow-xl border-2 border-[#0B0F17] text-[11px]';
+        modePill.innerHTML = `
+          <button type="button" onclick="setPortalViewMode('admin')" class="px-2.5 py-1 rounded-full font-extrabold transition cursor-pointer ${isFreeNow ? 'bg-white text-[#0B0F17]' : 'text-slate-600 hover:text-[#0B0F17]'}">
+            Modo Admin
+          </button>
+          <button type="button" onclick="setPortalViewMode('user')" class="px-2.5 py-1 rounded-full font-extrabold transition cursor-pointer ${!isFreeNow ? 'bg-[#0B0F17] text-white' : 'text-slate-300 hover:text-white'}">
+            Modo Usuario
+          </button>
+          <button type="button" onclick="currentUser.audienceConfirmed=false; enterAudienceGate();" title="Todos los Módulos / Audiencia" class="px-2 py-1 rounded-full ${isFreeNow ? 'hover:bg-white/15 text-slate-300 hover:text-white' : 'hover:bg-slate-100 text-slate-700'} transition cursor-pointer">
+            <i class="fa-solid fa-layer-group text-[10px]"></i>
+          </button>
+          <a href="./admin.html" title="Panel Admin" class="px-2 py-1 rounded-full ${isFreeNow ? 'hover:bg-white/15 text-slate-300 hover:text-white' : 'hover:bg-slate-100 text-slate-700'} transition">
+            <i class="fa-solid fa-sliders text-[10px]"></i>
+          </a>
+        `;
+      } else if (modePill) {
+        modePill.remove();
+      }
+    }
+
     function setPortalViewMode(mode) {
       const nextMode = mode === 'user' ? 'user' : 'admin';
       try { sessionStorage.setItem('ihfb_portal_view_mode', nextMode); } catch (e) {}
@@ -1035,7 +1068,12 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       if (typeof quizActiveLock !== 'undefined') quizActiveLock = false;
       const qSel = document.getElementById('selectQuizModule');
       if (qSel) qSel.disabled = false;
-      enterWorkspaceShell();
+      const audScreen = document.getElementById('audienceGateScreen');
+      if (audScreen && !audScreen.classList.contains('hidden')) {
+        enterAudienceGate();
+      } else {
+        enterWorkspaceShell();
+      }
     }
 
     function isReviewerFreeAccessUser() {
@@ -1803,29 +1841,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         if (docGrid) docGrid.classList.add('hidden');
       }
       document.getElementById('audModulesHeaderTitle').textContent = `Módulos para ${currentUser.role}`;
-      const audSwitcherWrap = document.getElementById('audAdminModeSwitcherWrap');
-      if (audSwitcherWrap) {
-        if (currentUser && currentUser.isAdminReviewer) {
-          audSwitcherWrap.classList.remove('hidden');
-          audSwitcherWrap.classList.add('inline-flex');
-          const isFreeNow = isReviewerFreeAccessUser();
-          const btnAdm = document.getElementById('btnAudSelectAdminMode');
-          const btnUsr = document.getElementById('btnAudSelectUserMode');
-          if (btnAdm) {
-            btnAdm.className = isFreeNow
-              ? 'px-2.5 py-1 rounded-lg font-extrabold transition cursor-pointer bg-white text-[#0B0F17] shadow-xs'
-              : 'px-2.5 py-1 rounded-lg font-semibold transition cursor-pointer bg-transparent text-slate-400 hover:text-white';
-          }
-          if (btnUsr) {
-            btnUsr.className = !isFreeNow
-              ? 'px-2.5 py-1 rounded-lg font-extrabold transition cursor-pointer bg-white text-[#0B0F17] shadow-xs'
-              : 'px-2.5 py-1 rounded-lg font-semibold transition cursor-pointer bg-transparent text-slate-400 hover:text-white';
-          }
-        } else {
-          audSwitcherWrap.classList.add('hidden');
-          audSwitcherWrap.classList.remove('inline-flex');
-        }
-      }
+      if (typeof renderAdminSubtleModePill === 'function') renderAdminSubtleModePill();
 
       const roleMods = getRoleModulesList(currentUser.role);
       const th = getRoleThresholds(currentUser.role);
@@ -2008,34 +2024,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const oldBanner = document.getElementById('adminReviewerAuditBanner');
       if (oldBanner) oldBanner.remove();
 
-      let modePill = document.getElementById('adminSubtleModePill');
-      if (currentUser && currentUser.isAdminReviewer) {
-        const isFreeNow = isReviewerFreeAccessUser();
-        if (!modePill) {
-          modePill = document.createElement('div');
-          modePill.id = 'adminSubtleModePill';
-          document.body.appendChild(modePill);
-        }
-        modePill.className = isFreeNow
-          ? 'fixed bottom-4 right-4 z-40 flex items-center gap-1 p-1 rounded-full bg-[#0B0F17] text-white shadow-xl border border-white/20 text-[11px]'
-          : 'fixed bottom-4 right-4 z-40 flex items-center gap-1 p-1 rounded-full bg-white text-[#0B0F17] shadow-xl border-2 border-[#0B0F17] text-[11px]';
-        modePill.innerHTML = `
-          <button type="button" onclick="setPortalViewMode('admin')" class="px-2.5 py-1 rounded-full font-extrabold transition cursor-pointer ${isFreeNow ? 'bg-white text-[#0B0F17]' : 'text-slate-600 hover:text-[#0B0F17]'}">
-            Modo Admin
-          </button>
-          <button type="button" onclick="setPortalViewMode('user')" class="px-2.5 py-1 rounded-full font-extrabold transition cursor-pointer ${!isFreeNow ? 'bg-[#0B0F17] text-white' : 'text-slate-300 hover:text-white'}">
-            Modo Usuario
-          </button>
-          <button type="button" onclick="currentUser.audienceConfirmed=false; enterAudienceGate();" title="Todos los Módulos / Audiencia" class="px-2 py-1 rounded-full ${isFreeNow ? 'hover:bg-white/15 text-slate-300 hover:text-white' : 'hover:bg-slate-100 text-slate-700'} transition cursor-pointer">
-            <i class="fa-solid fa-grid-2 text-[10px]"></i>
-          </button>
-          <a href="./admin.html" title="Panel Admin" class="px-2 py-1 rounded-full ${isFreeNow ? 'hover:bg-white/15 text-slate-300 hover:text-white' : 'hover:bg-slate-100 text-slate-700'} transition">
-            <i class="fa-solid fa-sliders text-[10px]"></i>
-          </a>
-        `;
-      } else if (modePill) {
-        modePill.remove();
-      }
+      if (typeof renderAdminSubtleModePill === 'function') renderAdminSubtleModePill();
 
       const savedTab = sessionStorage.getItem('ihfb_active_tab') || 'dashboard';
       refreshAllWorkspaceUI();
