@@ -1344,6 +1344,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         });
         if (!restoredAdminReviewer) {
           try { sessionStorage.removeItem('ihfb_portal_view_mode'); } catch (e) {}
+          currentUser.role = normalizeParticipantRole(currentUser.role, 'Docente');
           if (currentUser.code === 'ADMIN-AUDIT' || currentUser.org === 'IHFB Auditoría Ejecutiva') {
             currentUser.code = '';
             currentUser.schoolCode = '';
@@ -1764,50 +1765,157 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       localStorage.setItem(`ihfb_prog_v4_${cleanEmail}`, JSON.stringify(moduleProgressMap));
     }
 
-    async function persistUserProfileToSupabase(userObj, eventLabel = 'Registro Inicial') {
+    const VALID_PARTICIPANT_ROLES = ['Docente', 'Tutor', 'Facilitador', 'Monitor', 'Supervisor', 'Auditor'];
+
+    function normalizeParticipantRole(rawRole, fallbackRole = 'Docente') {
+      const clean = String(rawRole || '').trim();
+      const matched = VALID_PARTICIPANT_ROLES.find(r => r.toLowerCase() === clean.toLowerCase());
+      if (matched) return matched;
+      const fb = VALID_PARTICIPANT_ROLES.find(r => r.toLowerCase() === String(fallbackRole || '').trim().toLowerCase());
+      return fb || 'Docente';
+    }
+
+    function getRoleTableSlug(roleName) {
+      const clean = normalizeParticipantRole(roleName, 'Docente');
+      return clean.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+    }
+
+    function buildModulesDetailSummaryForCloud(email, roleName) {
+      const roleMods = typeof getRoleModulesList === 'function' ? getRoleModulesList(roleName) : [];
+      if (!roleMods.length) return '';
+      return roleMods.map(m => {
+        const mp = typeof ensureProgressEntry === 'function' ? ensureProgressEntry(m.id) : {};
+        const initSc = typeof getModuleOriginalInitialScore === 'function' ? getModuleOriginalInitialScore(m.id) : null;
+        const finalSc = typeof getModuleEffectiveFinalScore === 'function' ? getModuleEffectiveFinalScore(m.id, roleName) : null;
+        const dispPct = finalSc !== null ? finalSc : (mp.practiceCompleted ? 67 : (mp.materialConfirmed ? 33 : 0));
+        const metaParts = [
+          `mat=${mp.materialConfirmed ? 1 : 0}`,
+          `prac=${mp.practiceCompleted ? 1 : 0}`,
+          `quiz=${mp.quizCompleted ? 1 : 0}`,
+          `init=${initSc !== null ? initSc : ''}`
+        ];
+        if (mp.wasReinforced && mp.reinforcementCompleted && mp.reinforcementFinalScore !== null) {
+          metaParts.push(`reinf=${formatExactScoreNumber(mp.reinforcementFinalScore)}`);
+          metaParts.push(`lev=${finalSc !== null ? finalSc : ''}`);
+        }
+        return `${m.code}:${dispPct}%[${metaParts.join(';')}]`;
+      }).join(' | ');
+    }
+
+    async function persistUserProfileToSupabase(userObj, eventLabel = 'Registro Inicial', previousRole = null) {
       if (!userObj || !userObj.email) return false;
       if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) return false;
       const cleanEmail = String(userObj.email || '').trim().toLowerCase();
-      const roleName = userObj.role || 'Docente';
+      const roleName = normalizeParticipantRole(userObj.role, 'Docente');
+      const oldRoleName = previousRole ? normalizeParticipantRole(previousRole, roleName) : roleName;
       const isDoc = roleName === 'Docente';
+      const nowIso = new Date().toISOString();
+
+      const fullName = userObj.name || cleanEmail.split('@')[0];
+      const schoolCode = isDoc ? (userObj.schoolCode || userObj.code || '') : '';
+      const schoolName = isDoc ? (userObj.schoolName || userObj.org || '') : '';
+      const municipality = isDoc ? (userObj.municipality || userObj.region || '') : '';
+      const roleMods = typeof getRoleModulesList === 'function' ? getRoleModulesList(roleName) : [];
+      const doneCount = typeof isModuleApprovedForRole === 'function'
+        ? roleMods.filter(m => isModuleApprovedForRole(m.id, roleName)).length
+        : 0;
+      const progPct = roleMods.length ? Math.round((doneCount / roleMods.length) * 100) : 0;
+      const modulesDetailStr = buildModulesDetailSummaryForCloud(cleanEmail, roleName);
+
       const profPayload = {
         email: cleanEmail,
-        full_name: userObj.name || cleanEmail.split('@')[0],
+        full_name: fullName,
         role: roleName,
-        school_code: isDoc ? (userObj.schoolCode || userObj.code || '') : '',
-        school_name: isDoc ? (userObj.schoolName || userObj.org || '') : '',
-        municipality: isDoc ? (userObj.municipality || userObj.region || '') : '',
+        school_code: schoolCode,
+        school_name: schoolName,
+        municipality: municipality,
         role_changed_once: Boolean(userObj.roleChangedOnce),
-        updated_at: new Date().toISOString()
+        updated_at: nowIso
       };
 
       try {
         await refreshSupabaseAuthSession();
-        // 1. Try authenticated Supabase JS client upsert first
+
+        // 1. Atomic SECURITY DEFINER RPC: updates `user_profiles` + `training_progress` + migrates `progress_<oldRole>` -> `progress_<newRole>`
+        try {
+          const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/sync_user_profile_and_migrate_role`, {
+            method: 'POST',
+            headers: getSbHeaders(),
+            body: JSON.stringify({
+              p_email: cleanEmail,
+              p_full_name: fullName,
+              p_new_role: roleName,
+              p_old_role: oldRoleName,
+              p_school_code: schoolCode,
+              p_school_name: schoolName,
+              p_municipality: municipality,
+              p_role_changed_once: Boolean(userObj.roleChangedOnce),
+              p_progress: progPct,
+              p_completed_modules: `${doneCount}/${roleMods.length}`,
+              p_modules_detail: modulesDetailStr,
+              p_last_event: eventLabel
+            })
+          });
+          if (rpcRes.ok) return true;
+        } catch (rpcErr) {}
+
+        // 2. Direct REST Fallback across `user_profiles`, `training_progress`, and role tables
+        let savedProfile = false;
         if (sbClient && typeof sbClient.from === 'function') {
           const { error: upErr } = await sbClient
             .from('user_profiles')
             .upsert(profPayload, { onConflict: 'email' });
-          if (!upErr) return true;
+          if (!upErr) savedProfile = true;
         }
-        // 2. Try REST upsert with auth headers
-        const profRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?on_conflict=email`, {
-          method: 'POST',
-          headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
-          body: JSON.stringify(profPayload)
-        });
-        if (profRes.ok) return true;
+        if (!savedProfile) {
+          const profRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?on_conflict=email`, {
+            method: 'POST',
+            headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+            body: JSON.stringify(profPayload)
+          });
+          if (profRes.ok) savedProfile = true;
+        }
 
-        // 3. Fallback to Edge Function `sync-progress`
-        await invokeProtectedEdgeFunction('sync-progress', {
+        // Sync `training_progress` and migrate `progress_<oldRole>` -> `progress_<newRole>`
+        const baseProgPayload = {
           email: cleanEmail,
-          name: profPayload.full_name,
+          name: fullName,
           role: roleName,
-          code: profPayload.school_code,
-          org: profPayload.school_name,
-          region: profPayload.municipality,
-          last_event: eventLabel
-        });
+          code: schoolCode,
+          org: schoolName,
+          region: municipality,
+          progress: progPct,
+          completed_modules: `${doneCount}/${roleMods.length}`,
+          last_event: eventLabel,
+          updated_at: nowIso
+        };
+        await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?on_conflict=email`, {
+          method: 'POST',
+          headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates' }),
+          body: JSON.stringify(baseProgPayload)
+        }).catch(() => {});
+
+        const newSlug = getRoleTableSlug(roleName);
+        const oldSlug = getRoleTableSlug(oldRoleName);
+        await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/progress_${newSlug}?on_conflict=email`, {
+          method: 'POST',
+          headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates' }),
+          body: JSON.stringify(Object.assign({}, baseProgPayload, { modules_detail: modulesDetailStr }))
+        }).catch(() => {});
+
+        if (oldSlug && newSlug && oldSlug !== newSlug) {
+          await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/progress_${oldSlug}?email=ilike.${encodeURIComponent(cleanEmail)}`, {
+            method: 'DELETE',
+            headers: getSbHeaders()
+          }).catch(() => {});
+        }
+
+        if (savedProfile) return true;
+
+        // 3. Edge Function fallback
+        await invokeProtectedEdgeFunction('sync-progress', Object.assign({}, baseProgPayload, {
+          modules_detail: modulesDetailStr
+        }));
         return true;
       } catch (e) {
         return false;
@@ -1874,7 +1982,24 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           return;
         }
         if (existing) {
-          currentUser = Object.assign({}, existing, { audienceConfirmed: false });
+          const chosenRole = normalizeParticipantRole(draft.role || existing.role, 'Docente');
+          const chosenIsDoc = chosenRole === 'Docente';
+          currentUser = Object.assign({}, existing, {
+            name: draft.name || existing.name || googleDisplayName || googleEmail,
+            role: chosenRole,
+            schoolCode: chosenIsDoc ? (draft.schoolCode || existing.schoolCode || existing.code || '') : '',
+            schoolName: chosenIsDoc ? (draft.schoolName || existing.schoolName || existing.org || '') : '',
+            municipality: chosenIsDoc ? (draft.municipality || existing.municipality || existing.region || '') : '',
+            code: chosenIsDoc ? (draft.schoolCode || existing.schoolCode || existing.code || '') : '',
+            org: chosenIsDoc ? (draft.schoolName || existing.schoolName || existing.org || '') : '',
+            region: chosenIsDoc ? (draft.municipality || existing.municipality || existing.region || '') : '',
+            isAdminReviewer: false,
+            isReviewer: false,
+            audienceConfirmed: false
+          });
+          const idxEx = db.findIndex(u => String(u.email || '').toLowerCase() === googleEmail);
+          if (idxEx !== -1) db[idxEx] = Object.assign({}, currentUser);
+          localStorage.setItem('ihfb_participants_db_v4', JSON.stringify(db));
           loadProgressMap(currentUser.email, currentUser.role);
           localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
           await persistUserProfileToSupabase(currentUser, 'Registro Inicial');
@@ -1930,6 +2055,8 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           return;
         }
         if (!existing) {
+          resetLocalProgressMapClean(googleEmail);
+          localStorage.removeItem('ihfb_user_session_v4');
           document.getElementById('authGateScreen').classList.remove('hidden');
           setAuthTab('register');
           document.getElementById('regUserEmail').value = googleEmail;
@@ -1947,6 +2074,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         });
         if (!isAdminReviewer) {
           try { sessionStorage.removeItem('ihfb_portal_view_mode'); } catch (e) {}
+          currentUser.role = normalizeParticipantRole(currentUser.role, 'Docente');
           if (currentUser.code === 'ADMIN-AUDIT' || currentUser.org === 'IHFB Auditoría Ejecutiva') {
             currentUser.code = '';
             currentUser.schoolCode = '';
