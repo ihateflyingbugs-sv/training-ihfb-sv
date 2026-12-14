@@ -719,7 +719,7 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
       resetAllPracticeStatesForModule(mod.id);
       const container = document.getElementById('practiceContentContainer');
 
-      if (!p.materialConfirmed) {
+      if (!isReviewerFreeAccessUser() && !p.materialConfirmed) {
         container.innerHTML = `
           <div class="p-8 text-center space-y-3">
             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 mx-auto flex items-center justify-center text-xl"><i class="fa-solid fa-lock"></i></div>
