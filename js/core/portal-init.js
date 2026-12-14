@@ -1290,6 +1290,22 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         await syncGlobalCmsFromSupabase(true);
         if (currentUser && currentUser.email && !quizActiveLock) {
           try {
+            if (currentUser.isAdminReviewer) {
+              const stillAdmin = await checkAdminReviewerPrivilegeFromSupabase(currentUser.email);
+              if (!stillAdmin) {
+                currentUser.isAdminReviewer = false;
+                const realProfile = await hydrateUserFromSupabase(currentUser.email);
+                if (!realProfile || !realProfile.email) {
+                  localStorage.removeItem('ihfb_user_session_v4');
+                  if (sbClient && sbClient.auth) { try { await sbClient.auth.signOut(); } catch (e) {} }
+                  location.replace(window.location.pathname);
+                  return;
+                }
+                localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
+                enterWorkspaceShell();
+                return;
+              }
+            }
             const remoteRec = await hydrateUserFromSupabase(currentUser.email);
             const isStudioModalOpen = !document.getElementById('practiceFullStudioModal')?.classList.contains('hidden');
             if (!isStudioModalOpen && remoteRec && remoteRec.last_event === 'Progreso Reiniciado por Administrador') {
@@ -1309,6 +1325,19 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const savedSession = JSON.parse(localStorage.getItem('ihfb_user_session_v4') || 'null');
       if (savedSession && savedSession.email) {
         const restoredAdminReviewer = await checkAdminReviewerPrivilegeFromSupabase(savedSession.email);
+        // If this session was created as an Admin Reviewer (`isAdminReviewer` / `ADMIN-AUDIT`) and their access was revoked in Supabase:
+        if (!restoredAdminReviewer && (savedSession.isAdminReviewer || savedSession.code === 'ADMIN-AUDIT')) {
+          const realProfile = await hydrateUserFromSupabase(savedSession.email);
+          if (!realProfile || !realProfile.email) {
+            localStorage.removeItem('ihfb_user_session_v4');
+            if (sbClient && sbClient.auth) {
+              try { await sbClient.auth.signOut(); } catch (e) {}
+            }
+            document.getElementById('authGateScreen').classList.remove('hidden');
+            hideBoot();
+            return;
+          }
+        }
         currentUser = Object.assign({}, savedSession, { isAdminReviewer: restoredAdminReviewer });
         if (restoredAdminReviewer) {
           moduleProgressMap = {};
@@ -1317,6 +1346,16 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         }
         try {
           const remoteRec = await hydrateUserFromSupabase(currentUser.email);
+          if (!remoteRec && !restoredAdminReviewer) {
+            localStorage.removeItem('ihfb_user_session_v4');
+            localStorage.removeItem(`ihfb_prog_v4_${currentUser.email.toLowerCase()}`);
+            const db = JSON.parse(localStorage.getItem('ihfb_participants_db_v4') || '[]');
+            localStorage.setItem('ihfb_participants_db_v4', JSON.stringify(db.filter(u => String(u.email || '').toLowerCase() !== currentUser.email.toLowerCase())));
+            if (sbClient && sbClient.auth) { try { await sbClient.auth.signOut(); } catch (e) {} }
+            document.getElementById('authGateScreen').classList.remove('hidden');
+            hideBoot();
+            return;
+          }
           if (remoteRec && remoteRec.last_event === 'Progreso Reiniciado por Administrador') {
             resetLocalProgressMapClean(currentUser.email);
           } else if (remoteRec && remoteRec._modulesDetail) {
@@ -1548,6 +1587,18 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const cleanEmail = email.toLowerCase();
       try {
         await refreshSupabaseAuthSession();
+        // 1. Authoritative check in `user_profiles`
+        let profileRow = null;
+        try {
+          const pRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, {
+            headers: getSbHeaders()
+          });
+          if (pRes.ok) {
+            const pRows = await pRes.json();
+            if (Array.isArray(pRows) && pRows.length > 0) profileRow = pRows[0];
+          }
+        } catch (e) {}
+
         const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, {
           headers: getSbHeaders()
         });
@@ -1568,8 +1619,25 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
                 }
               }
             } catch (e2) {}
+            if (profileRow) {
+              rec.name = profileRow.full_name || rec.name;
+              rec.role = profileRow.role || rec.role;
+              rec.code = profileRow.school_code || rec.code;
+              rec.org = profileRow.school_name || rec.org;
+              rec.region = profileRow.municipality || rec.region;
+            }
             return rec;
           }
+        }
+        if (profileRow && profileRow.email) {
+          return {
+            email: profileRow.email.toLowerCase(),
+            name: profileRow.full_name || cleanEmail.split('@')[0],
+            role: profileRow.role || 'Docente',
+            code: profileRow.school_code || '',
+            org: profileRow.school_name || '',
+            region: profileRow.municipality || ''
+          };
         }
       } catch (e) {}
       return null;
@@ -1681,6 +1749,13 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       let existing = db.find(u => u.email.toLowerCase() === googleEmail);
 
       const remoteRecord = await hydrateUserFromSupabase(googleEmail);
+      if (existing && !remoteRecord && !isAdminReviewer) {
+        // User was deleted from Supabase -> purge stale local cache entry immediately
+        const cleanDb = db.filter(u => String(u.email || '').toLowerCase() !== googleEmail);
+        localStorage.setItem('ihfb_participants_db_v4', JSON.stringify(cleanDb));
+        localStorage.removeItem(`ihfb_prog_v4_${googleEmail}`);
+        existing = null;
+      }
       if (existing && remoteRecord && remoteRecord.email) {
         existing.name = existing.name || remoteRecord.name || googleDisplayName || googleEmail;
         existing.role = existing.role || remoteRecord.role || 'Docente';
