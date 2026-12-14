@@ -90,7 +90,7 @@
 // ==================== STEP 2: PRÁCTICAS INTERACTIVAS (ESTUDIO AMPLIO + CHECKLIST PROGRESIVO 1 A 1) ====================
     function goToModulePractice(modId) {
       const p = ensureProgressEntry(modId);
-      if (!p.materialConfirmed) {
+      if (!isReviewerFreeAccessUser() && !p.materialConfirmed) {
         currentSelectedModuleId = modId;
         switchTab('modulos');
         showProAlert("Paso 1 Requerido", "Debes confirmar primero que revisaste los videos y manuales antes de iniciar la práctica.", false);
