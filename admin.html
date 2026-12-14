@@ -2356,19 +2356,20 @@ const DEFAULT_AUDIENCE_CATALOG = [
       // Sincronización bajo demanda (al abrir consola o pulsar Sincronizar/Guardar) para optimizar cuota de Supabase
     }
 
-    let collapsedInfoAudiences = new Set();
+    let openInfoAudiences = new Set();
+    let infoAccordionsAutoOpened = false;
 
     function toggleInfoAudienceAccordion(roleName) {
       const key = String(roleName || '').trim().toLowerCase();
-      if (collapsedInfoAudiences.has(key)) collapsedInfoAudiences.delete(key);
-      else collapsedInfoAudiences.add(key);
+      if (openInfoAudiences.has(key)) openInfoAudiences.delete(key);
+      else openInfoAudiences.add(key);
       renderGeneralInformationTables();
     }
 
     function switchAdminTab(tab) {
       toggleMobileAdmSidebar(false);
       if (tab !== 'informacion') {
-        collapsedInfoAudiences.clear();
+        openInfoAudiences.clear(); infoAccordionsAutoOpened = false;
       }
       document.documentElement.setAttribute('data-adm-tab', tab);
       try {
@@ -6524,6 +6525,16 @@ const DEFAULT_AUDIENCE_CATALOG = [
         let mainRows = [];
         let fetchedViaRpc = false;
 
+        if (!Array.isArray(cachedAdminRows) || cachedAdminRows.length === 0) {
+          try {
+            const admRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/admin_access?select=*`, { headers: getSbHeaders() });
+            if (admRes.ok) {
+              const admData = await admRes.json();
+              if (Array.isArray(admData)) cachedAdminRows = admData;
+            }
+          } catch (e) {}
+        }
+
         // 1. Primary path: SECURITY DEFINER RPC `get_all_admin_portal_data` (immune to RLS/JWT expiry)
         try {
           const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/get_all_admin_portal_data`, {
@@ -6926,7 +6937,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       // Base cohort (filtered by admin-exclusion, module, date, and search — BEFORE audience filter so Audience Volume Chart shows all roles!)
       const baseFilteredUsers = realtimeParticipantsList.filter(u => {
         const cleanEm = String(u.email || '').trim().toLowerCase();
-        if (!includeAdminAccounts && (adminEmailSet.has(cleanEm) || String(u.code || '').toUpperCase() === 'ADMIN-AUDIT')) {
+        if (!includeAdminAccounts && (adminEmailSet.has(cleanEm) || String(u.role || '').trim().toLowerCase() === 'admin' || String(u.code || '').toUpperCase() === 'ADMIN-AUDIT')) {
           return false;
         }
         const userMods = getUserRoleModules(u.role);
@@ -7336,7 +7347,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
     function setInfoAudienceTab(roleTab) {
       selectedInfoAudienceTab = roleTab;
       if (roleTab === 'ALL') {
-        collapsedInfoAudiences.clear();
+        openInfoAudiences.clear(); infoAccordionsAutoOpened = false;
       }
       renderGeneralInformationTables();
     }
@@ -7442,8 +7453,21 @@ const DEFAULT_AUDIENCE_CATALOG = [
     function getFilteredGeneralRowsByAudience(aud) {
       const query = (document.getElementById('infoSearchInput')?.value || '').toLowerCase().trim();
       const statusFilter = document.getElementById('infoStatusFilter')?.value || 'ALL';
+      const adminEmailSet = new Set(
+        (Array.isArray(cachedAdminRows) ? cachedAdminRows : [])
+          .filter(a => a && a.active !== false)
+          .map(a => String(a.email || '').trim().toLowerCase())
+          .filter(Boolean)
+      );
+      if (currentAdminUser && currentAdminUser.email) {
+        adminEmailSet.add(String(currentAdminUser.email).trim().toLowerCase());
+      }
       return realtimeParticipantsList
-        .filter(u => String(u.role || '').toLowerCase() === aud.role.toLowerCase())
+        .filter(u => {
+          const em = String(u.email || '').trim().toLowerCase();
+          if (adminEmailSet.has(em) || String(u.role || '').trim().toLowerCase() === 'admin') return false;
+          return String(u.role || '').trim().toLowerCase() === aud.role.trim().toLowerCase();
+        })
         .map(u => ({ user: u, metrics: computeStrictParticipantMetrics(u, aud) }))
         .filter(({ user, metrics }) => {
           if (statusFilter !== 'ALL' && metrics.statusKey !== statusFilter) return false;
@@ -7491,9 +7515,11 @@ const DEFAULT_AUDIENCE_CATALOG = [
           ? Math.round(rows.reduce((acc, item) => acc + item.metrics.progressPct, 0) / rows.length)
           : 0;
 
-        // Strict rule: When "Todas las Audiencias" is active, audiences start collapsed until user expands them;
-        // when filtered by a specific audience tab, keep it expanded!
-        const isExpanded = !isAllMode || (rows.length > 0 && !collapsedInfoAudiences.has(aud.role.trim().toLowerCase()));
+        const roleKey = aud.role.trim().toLowerCase();
+        if (!infoAccordionsAutoOpened && rows.length > 0) {
+          openInfoAudiences.add(roleKey);
+        }
+        const isExpanded = !isAllMode || openInfoAudiences.has(roleKey);
 
         return `
           <div class="exec-card overflow-hidden">
@@ -7592,6 +7618,9 @@ const DEFAULT_AUDIENCE_CATALOG = [
           </div>
         `;
       }).join('');
+      if (realtimeParticipantsList.length > 0) {
+        infoAccordionsAutoOpened = true;
+      }
     }
 
     function toggleAdminDetailQuizAccordion(modId) {
