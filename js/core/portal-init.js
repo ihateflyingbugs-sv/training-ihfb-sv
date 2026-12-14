@@ -967,6 +967,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
     function saveProgressMap() {
       if (!currentUser || !currentUser.email) return;
+      if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) return;
       const cleanEmail = currentUser.email.toLowerCase();
       sanitizeAndEnforceIntegrity(cleanEmail, currentUser.role);
       localStorage.setItem(`ihfb_prog_v4_${cleanEmail}`, JSON.stringify(moduleProgressMap));
@@ -993,10 +994,44 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     const REVIEWER_QA_EMAIL = 'test@ihateflyinbugs.com';
     const REVIEWER_QA_PASS = 'IHFB2026!';
 
+    (function captureInitialViewModeParam() {
+      try {
+        const qp = new URLSearchParams(window.location.search);
+        const vm = qp.get('view_mode');
+        if (vm === 'admin' || vm === 'user') {
+          sessionStorage.setItem('ihfb_portal_view_mode', vm);
+        }
+      } catch (e) {}
+    })();
+
+    function getActivePortalViewMode() {
+      try {
+        return sessionStorage.getItem('ihfb_portal_view_mode') || 'admin';
+      } catch (e) {
+        return 'admin';
+      }
+    }
+
+    function setPortalViewMode(mode) {
+      const nextMode = mode === 'user' ? 'user' : 'admin';
+      try { sessionStorage.setItem('ihfb_portal_view_mode', nextMode); } catch (e) {}
+      moduleProgressMap = {};
+      if (nextMode === 'user' && currentUser && currentUser.email && !currentUser.isAdminReviewer) {
+        loadProgressMap(currentUser.email, currentUser.role);
+      }
+      if (typeof quizActiveLock !== 'undefined') quizActiveLock = false;
+      const qSel = document.getElementById('selectQuizModule');
+      if (qSel) qSel.disabled = false;
+      enterWorkspaceShell();
+    }
+
     function isReviewerFreeAccessUser() {
       if (!currentUser) return false;
       const em = String(currentUser.email || '').trim().toLowerCase();
-      return !!(currentUser.isReviewer || currentUser.isAdminReviewer || em === REVIEWER_QA_EMAIL);
+      if (currentUser.isAdminReviewer) {
+        return getActivePortalViewMode() !== 'user';
+      }
+      return !!(currentUser.isReviewer || em === REVIEWER_QA_EMAIL);
     }
 
     async function checkAdminReviewerPrivilegeFromSupabase(email) {
@@ -1934,27 +1969,33 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       if (savedMod && roleMods.some(m => m.id === savedMod)) {
         currentSelectedModuleId = savedMod;
       }
-      let auditBanner = document.getElementById('adminReviewerAuditBanner');
-      if (isReviewerFreeAccessUser()) {
-        if (!auditBanner) {
-          auditBanner = document.createElement('div');
-          auditBanner.id = 'adminReviewerAuditBanner';
-          auditBanner.className = 'bg-[#090D16] text-white px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 shrink-0';
-          auditBanner.innerHTML = `
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-md bg-[#1A64FF] text-white font-extrabold text-[10px] uppercase tracking-wider">Modo Auditoría Admin</span>
-              <span class="text-slate-200 font-medium">Acceso libre a todos los módulos, prácticas, quizzes y refuerzo (sin afectar métricas reales).</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="currentUser.audienceConfirmed=false; enterAudienceGate();" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[11px] cursor-pointer">Cambiar Audiencia</button>
-              <a href="./admin.html" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 font-bold text-[11px]">Panel Admin ↗</a>
-            </div>
-          `;
-          const mainCol = document.querySelector('#workspaceShell > div.flex-1');
-          if (mainCol) mainCol.insertBefore(auditBanner, mainCol.firstChild);
+      const oldBanner = document.getElementById('adminReviewerAuditBanner');
+      if (oldBanner) oldBanner.remove();
+
+      let modePill = document.getElementById('adminSubtleModePill');
+      if (currentUser && currentUser.isAdminReviewer) {
+        const isFreeNow = isReviewerFreeAccessUser();
+        if (!modePill) {
+          modePill = document.createElement('div');
+          modePill.id = 'adminSubtleModePill';
+          modePill.className = 'fixed bottom-4 right-4 z-40 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#090D16]/90 backdrop-blur-md text-white shadow-lg border border-white/15 text-[11px]';
+          document.body.appendChild(modePill);
         }
-      } else if (auditBanner) {
-        auditBanner.remove();
+        modePill.innerHTML = `
+          <span class="w-2 h-2 rounded-full ${isFreeNow ? 'bg-[#1A64FF]' : 'bg-emerald-400'}"></span>
+          <span class="font-bold text-slate-200">${isFreeNow ? 'Modo Admin' : 'Modo Usuario'}</span>
+          <button type="button" onclick="setPortalViewMode('${isFreeNow ? 'user' : 'admin'}')" class="ml-1 px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-100 font-semibold transition cursor-pointer">
+            ${isFreeNow ? 'Probar Usuario' : 'Modo Admin'}
+          </button>
+          <button type="button" onclick="currentUser.audienceConfirmed=false; enterAudienceGate();" title="Cambiar Audiencia" class="px-1.5 py-0.5 rounded-full hover:bg-white/15 text-slate-300 hover:text-white transition cursor-pointer">
+            <i class="fa-solid fa-users-gear text-[10px]"></i>
+          </button>
+          <a href="./admin.html" title="Volver al Panel Admin" class="px-1.5 py-0.5 rounded-full hover:bg-white/15 text-slate-300 hover:text-white transition">
+            <i class="fa-solid fa-sliders text-[10px]"></i>
+          </a>
+        `;
+      } else if (modePill) {
+        modePill.remove();
       }
 
       const savedTab = sessionStorage.getItem('ihfb_active_tab') || 'dashboard';
@@ -1964,10 +2005,11 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
     function populateRoleModuleSelectors() {
       const roleMods = getRoleModulesList(currentUser.role);
+      const freeAudit = isReviewerFreeAccessUser();
       const buildOpts = (stepKind) => roleMods.map(m => {
         const modUnlocked = isModuleUnlockedForRole(m.id, roleMods);
         const mp = ensureProgressEntry(m.id);
-        const stepReady = stepKind === 'practice' ? (modUnlocked && mp.materialConfirmed) : (modUnlocked && mp.materialConfirmed && mp.practiceCompleted);
+        const stepReady = freeAudit ? true : (stepKind === 'practice' ? (modUnlocked && mp.materialConfirmed) : (modUnlocked && mp.materialConfirmed && mp.practiceCompleted));
         return `<option value="${m.id}" ${!stepReady ? 'disabled' : ''}>${m.code}: ${m.title}${!modUnlocked ? ' (Bloqueado)' : (!stepReady ? ' (Completa paso previo)' : '')}</option>`;
       }).join('');
       const pSel = document.getElementById('selectPracticeModule');
