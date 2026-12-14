@@ -2387,8 +2387,14 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (tab === 'asignaciones') renderAdminAudienceMatrix();
       if (tab === 'modulos') renderAdminModuleEditor();
       if (tab === 'evaluaciones') renderAdminQuizEditor();
-      if (tab === 'dashboard') renderRealtimeDashboardCharts();
-      if (tab === 'informacion') renderGeneralInformationTables();
+      if (tab === 'dashboard') {
+        renderRealtimeDashboardCharts();
+        syncAllRealtimeData(false);
+      }
+      if (tab === 'informacion') {
+        renderGeneralInformationTables();
+        syncAllRealtimeData(false);
+      }
       if (tab === 'reglas') renderAdminRoleRulesEditor();
       requestDynamicUiTranslation();
     }
@@ -6495,18 +6501,44 @@ const DEFAULT_AUDIENCE_CATALOG = [
           } catch (e) {}
         }
 
-        const [resProfiles, resModProg, resMain] = await Promise.all([
-          fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?select=*&order=updated_at.desc`, { headers: getSbHeaders() }),
-          fetch(`${TRAINING_SUPABASE_URL}/rest/v1/module_progress?select=*`, { headers: getSbHeaders() }),
-          fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?select=*&order=updated_at.desc`, { headers: getSbHeaders() })
-        ]);
+        let profileRows = [];
+        let modProgRows = [];
+        let mainRows = [];
+        let fetchedViaRpc = false;
 
-        let profileRows = resProfiles.ok ? await resProfiles.json() : [];
-        const modProgRows = resModProg.ok ? await resModProg.json() : [];
-        const mainRows = resMain.ok ? await resMain.json() : [];
+        // 1. Primary path: SECURITY DEFINER RPC `get_all_admin_portal_data` (immune to RLS/JWT expiry)
+        try {
+          const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/get_all_admin_portal_data`, {
+            method: 'POST',
+            headers: getSbHeaders(),
+            body: '{}'
+          });
+          if (rpcRes.ok) {
+            const rpcData = await rpcRes.json();
+            if (rpcData && typeof rpcData === 'object') {
+              profileRows = Array.isArray(rpcData.profiles) ? rpcData.profiles : [];
+              modProgRows = Array.isArray(rpcData.module_progress) ? rpcData.module_progress : [];
+              mainRows = Array.isArray(rpcData.training_progress) ? rpcData.training_progress : [];
+              fetchedViaRpc = true;
+            }
+          }
+        } catch (rpcErr) {}
 
-        if (!resProfiles.ok && notify) {
-          showAdmToast(`Aviso RLS en user_profiles (HTTP ${resProfiles.status}) — revisa políticas SELECT`, true);
+        // 2. Fallback path: Direct REST table queries
+        if (!fetchedViaRpc) {
+          const [resProfiles, resModProg, resMain] = await Promise.all([
+            fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?select=*&order=updated_at.desc`, { headers: getSbHeaders() }),
+            fetch(`${TRAINING_SUPABASE_URL}/rest/v1/module_progress?select=*`, { headers: getSbHeaders() }),
+            fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?select=*&order=updated_at.desc`, { headers: getSbHeaders() })
+          ]);
+
+          profileRows = resProfiles.ok ? await resProfiles.json() : [];
+          modProgRows = resModProg.ok ? await resModProg.json() : [];
+          mainRows = resMain.ok ? await resMain.json() : [];
+
+          if (!resProfiles.ok && notify) {
+            showAdmToast(`Aviso RLS en user_profiles (HTTP ${resProfiles.status}) — revisa políticas SELECT`, true);
+          }
         }
 
         const modProgByEmail = {};
@@ -6537,7 +6569,9 @@ const DEFAULT_AUDIENCE_CATALOG = [
         realtimeParticipantsList = Array.from(allEmailsSet).map(cleanEmail => {
           const prof = profileByEmail[cleanEmail] || {};
           const leg = legacyByEmail[cleanEmail] || {};
-          const roleName = prof.role || leg.role || 'Docente';
+          const rawRole = String(prof.role || leg.role || 'Docente').trim();
+          const matchedAud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === rawRole.toLowerCase());
+          const roleName = matchedAud ? matchedAud.role : (rawRole || 'Docente');
           const modBreakdown = parseModulesDetailString('', roleName);
 
           // Hydrate authoritatively from protected `module_progress` table
@@ -6579,7 +6613,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
         renderRealtimeDashboardCharts();
         renderGeneralInformationTables();
-        if (notify) showAdmToast("Datos en tiempo real sincronizados");
+        if (notify) showAdmToast(`Datos sincronizados (${realtimeParticipantsList.length} participantes)`);
       } catch (err) {
         if (notify) showAdmToast("Error al sincronizar datos en tiempo real", true);
       }
