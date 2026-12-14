@@ -705,7 +705,7 @@
             <div class="flex flex-wrap items-center gap-2.5">
               <div class="relative">
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input type="text" id="admAccessSearchInput" oninput="filterAdminAccessTable()" placeholder="Buscar administrador o correo..." class="exec-input pl-9 pr-3.5 py-2 text-xs w-60">
+                <input type="text" id="admAccessSearchInput" name="adm_access_filter_q" autocomplete="off" oninput="filterAdminAccessTable()" placeholder="Buscar administrador o correo..." class="exec-input pl-9 pr-3.5 py-2 text-xs w-60">
               </div>
               <select id="admAccessStatusFilter" onchange="filterAdminAccessTable()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-700">
                 <option value="ALL">Todos los estados</option>
@@ -999,7 +999,7 @@
                 <label class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-1">Buscar Participante o Centro</label>
                 <div class="relative">
                   <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                  <input type="text" id="dashSearchInput" oninput="renderRealtimeDashboardCharts()" placeholder="Nombre, correo, centro o código..." class="exec-input w-full pl-9 pr-3.5 py-2 text-xs">
+                  <input type="text" id="dashSearchInput" name="adm_dash_filter_q" autocomplete="off" oninput="renderRealtimeDashboardCharts()" placeholder="Nombre, correo, centro o código..." class="exec-input w-full pl-9 pr-3.5 py-2 text-xs">
                 </div>
               </div>
 
@@ -1200,7 +1200,7 @@
             <div class="flex flex-wrap items-center gap-2.5">
               <div class="relative">
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input type="text" id="infoSearchInput" oninput="renderGeneralInformationTables()" placeholder="Buscar nombre, correo o centro..." class="exec-input pl-9 pr-3.5 py-2 text-xs w-64">
+                <input type="text" id="infoSearchInput" name="adm_info_filter_q" autocomplete="off" oninput="renderGeneralInformationTables()" placeholder="Buscar nombre, correo o centro..." class="exec-input pl-9 pr-3.5 py-2 text-xs w-64">
               </div>
               <select id="infoModuleFilter" onchange="renderGeneralInformationTables()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-900"></select>
               <select id="infoStatusFilter" onchange="renderGeneralInformationTables()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-900">
@@ -1806,6 +1806,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const prevMod = preserveSelection ? (document.getElementById('admModSelect')?.value || '') : '';
       const prevQuizMod = preserveSelection ? (document.getElementById('admQuizModSelect')?.value || '') : '';
 
+      ['admAccessSearchInput', 'dashSearchInput', 'infoSearchInput'].forEach(inpId => {
+        const el = document.getElementById(inpId);
+        if (el) el.value = '';
+      });
       populateAdmSelectors();
 
       if (prevMod && ALL_MODULES_MASTER.some(m => m.id === prevMod)) {
@@ -2352,19 +2356,19 @@ const DEFAULT_AUDIENCE_CATALOG = [
       // Sincronización bajo demanda (al abrir consola o pulsar Sincronizar/Guardar) para optimizar cuota de Supabase
     }
 
-    let expandedInfoAudiences = new Set();
+    let collapsedInfoAudiences = new Set();
 
     function toggleInfoAudienceAccordion(roleName) {
-      const key = String(roleName || '').toLowerCase();
-      if (expandedInfoAudiences.has(key)) expandedInfoAudiences.delete(key);
-      else expandedInfoAudiences.add(key);
+      const key = String(roleName || '').trim().toLowerCase();
+      if (collapsedInfoAudiences.has(key)) collapsedInfoAudiences.delete(key);
+      else collapsedInfoAudiences.add(key);
       renderGeneralInformationTables();
     }
 
     function switchAdminTab(tab) {
       toggleMobileAdmSidebar(false);
       if (tab !== 'informacion') {
-        expandedInfoAudiences.clear();
+        collapsedInfoAudiences.clear();
       }
       document.documentElement.setAttribute('data-adm-tab', tab);
       try {
@@ -2575,12 +2579,26 @@ const DEFAULT_AUDIENCE_CATALOG = [
         confirmText: "Sí, Revocar Acceso",
         variant: "danger",
         onConfirm: async () => {
-          const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/admin_access?${filterQuery}`, {
-            method: 'DELETE',
-            headers: getSbHeaders({ 'Prefer': 'return=representation' })
-          });
-          const deletedRows = res.ok ? await res.json() : [];
-          if (res.ok && Array.isArray(deletedRows) && deletedRows.length > 0) {
+          let deletedOk = false;
+          try {
+            const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/revoke_admin_access_completely`, {
+              method: 'POST',
+              headers: getSbHeaders(),
+              body: JSON.stringify({ target_email: targetEmail })
+            });
+            if (rpcRes.ok) deletedOk = true;
+          } catch (rpcErr) {}
+
+          if (!deletedOk) {
+            const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/admin_access?${filterQuery}`, {
+              method: 'DELETE',
+              headers: getSbHeaders({ 'Prefer': 'return=representation' })
+            });
+            const deletedRows = res.ok ? await res.json() : [];
+            if (res.ok && Array.isArray(deletedRows) && deletedRows.length > 0) deletedOk = true;
+          }
+
+          if (deletedOk) {
             // Cascade purge across ALL user/progress tables so no stale profile or legacy row keeps access
             const tablesToPurge = [
               'user_profiles',
@@ -7318,7 +7336,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
     function setInfoAudienceTab(roleTab) {
       selectedInfoAudienceTab = roleTab;
       if (roleTab === 'ALL') {
-        expandedInfoAudiences.clear();
+        collapsedInfoAudiences.clear();
       }
       renderGeneralInformationTables();
     }
@@ -7475,7 +7493,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
         // Strict rule: When "Todas las Audiencias" is active, audiences start collapsed until user expands them;
         // when filtered by a specific audience tab, keep it expanded!
-        const isExpanded = !isAllMode || expandedInfoAudiences.has(aud.role.toLowerCase());
+        const isExpanded = !isAllMode || (rows.length > 0 && !collapsedInfoAudiences.has(aud.role.trim().toLowerCase()));
 
         return `
           <div class="exec-card overflow-hidden">
