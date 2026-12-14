@@ -2534,7 +2534,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           moduleId: currentSelectedModuleId,
           moduleCode: (modObj && modObj.code) || currentSelectedModuleId,
           step: 'material'
-        }).catch(() => {});
+        }).catch(err => {
+          console.warn('Sync confirm-module-step:', err && err.message ? err.message : err);
+        });
         syncToGoogleSheetsWebhook(currentUser, `Material Confirmado: ${currentSelectedModuleId}`);
         showProAlert("Material Confirmado ✓", "Se ha activado 'Material Confirmado' y habilitado la Práctica Interactiva (Paso 2).");
       } else {
@@ -2667,4 +2669,22 @@ function formatVideoEmbedUrl(rawUrl) {
       if (ifr) ifr.src = "";
       const m = document.getElementById('proVideoManualModal');
       if (m) m.classList.add('hidden');
+    }
+    function toggleManualListMode(showList) {
+      const m = document.getElementById('proVideoManualModal');
+      if (!m) return;
+      const listView = m.querySelector('[data-manual-list-view]');
+      const cardView = m.querySelector('[data-manual-card-view]');
+      const backBtn = document.getElementById('btnBackToManualList');
+      if (listView) listView.classList.toggle('hidden', !showList);
+      if (cardView) cardView.classList.toggle('hidden', !!showList);
+      if (backBtn) backBtn.classList.toggle('hidden', !!showList);
+    }
+
+    function stepManualCard(delta) {
+      const mod = ALL_MODULES_MASTER.find(m => m.id === currentSelectedModuleId) || ALL_MODULES_MASTER[0];
+      const cards = (mod && Array.isArray(mod.cards) && mod.cards.length) ? mod.cards : [];
+      if (!cards.length) return;
+      inlineLessonIdx = Math.max(0, Math.min(cards.length - 1, (inlineLessonIdx || 0) + Number(delta || 0)));
+      renderActiveModuleView(mod.id);
     }
