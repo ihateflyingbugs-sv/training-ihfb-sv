@@ -1468,12 +1468,20 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     }
 
     async function handleOAuthRedirectCallbackIfPresent() {
-      // 1. Check Supabase Auth session callback (PKCE / hash session)
+      // 1. Check Supabase Auth session callback (PKCE ?code= exchange + hash session)
       if (sbClient && sbClient.auth) {
         try {
+          const urlParams = new URLSearchParams(window.location.search);
+          const authCode = urlParams.get('code');
+          if (authCode && typeof sbClient.auth.exchangeCodeForSession === 'function') {
+            try {
+              await sbClient.auth.exchangeCodeForSession(authCode);
+            } catch (exErr) {}
+          }
+
           const { data } = await sbClient.auth.getSession();
           const hasAuthHash = window.location.hash && (window.location.hash.includes('access_token=') || window.location.hash.includes('refresh_token='));
-          const hasAuthCode = window.location.search && window.location.search.includes('code=');
+          const hasAuthCode = Boolean(authCode);
           const pendingMode = sessionStorage.getItem('ihfb_oauth_mode');
 
           if (data && data.session && data.session.user && (hasAuthHash || hasAuthCode || pendingMode)) {
@@ -1743,6 +1751,56 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       localStorage.setItem(`ihfb_prog_v4_${cleanEmail}`, JSON.stringify(moduleProgressMap));
     }
 
+    async function persistUserProfileToSupabase(userObj, eventLabel = 'Registro Inicial') {
+      if (!userObj || !userObj.email) return false;
+      if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) return false;
+      const cleanEmail = String(userObj.email || '').trim().toLowerCase();
+      const roleName = userObj.role || 'Docente';
+      const isDoc = roleName === 'Docente';
+      const profPayload = {
+        email: cleanEmail,
+        full_name: userObj.name || cleanEmail.split('@')[0],
+        role: roleName,
+        school_code: isDoc ? (userObj.schoolCode || userObj.code || '') : '',
+        school_name: isDoc ? (userObj.schoolName || userObj.org || '') : '',
+        municipality: isDoc ? (userObj.municipality || userObj.region || '') : '',
+        role_changed_once: Boolean(userObj.roleChangedOnce),
+        updated_at: new Date().toISOString()
+      };
+
+      try {
+        await refreshSupabaseAuthSession();
+        // 1. Try authenticated Supabase JS client upsert first
+        if (sbClient && typeof sbClient.from === 'function') {
+          const { error: upErr } = await sbClient
+            .from('user_profiles')
+            .upsert(profPayload, { onConflict: 'email' });
+          if (!upErr) return true;
+        }
+        // 2. Try REST upsert with auth headers
+        const profRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?on_conflict=email`, {
+          method: 'POST',
+          headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+          body: JSON.stringify(profPayload)
+        });
+        if (profRes.ok) return true;
+
+        // 3. Fallback to Edge Function `sync-progress`
+        await invokeProtectedEdgeFunction('sync-progress', {
+          email: cleanEmail,
+          name: profPayload.full_name,
+          role: roleName,
+          code: profPayload.school_code,
+          org: profPayload.school_name,
+          region: profPayload.municipality,
+          last_event: eventLabel
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
     async function finalizeAuthenticatedGoogleEmail(googleEmail, googleDisplayName, mode, regDraft) {
       const isAdminReviewer = await checkAdminReviewerPrivilegeFromSupabase(googleEmail);
       const db = JSON.parse(localStorage.getItem('ihfb_participants_db_v4') || '[]');
@@ -1806,6 +1864,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           currentUser = Object.assign({}, existing, { audienceConfirmed: false });
           loadProgressMap(currentUser.email, currentUser.role);
           localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
+          await persistUserProfileToSupabase(currentUser, 'Registro Inicial');
           enterAudienceGate();
           return;
         }
@@ -1831,37 +1890,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         loadProgressMap(currentUser.email, currentUser.role);
         localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
 
-        // Persist newly registered user directly to Supabase `user_profiles` immediately
-        try {
-          await refreshSupabaseAuthSession();
-          const profPayload = {
-            email: googleEmail,
-            full_name: newUser.name,
-            role: newUser.role,
-            school_code: isDoc ? newUser.schoolCode : '',
-            school_name: isDoc ? newUser.schoolName : '',
-            municipality: isDoc ? newUser.municipality : '',
-            role_changed_once: false,
-            updated_at: new Date().toISOString()
-          };
-          const profRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?on_conflict=email`, {
-            method: 'POST',
-            headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
-            body: JSON.stringify(profPayload)
-          });
-          if (!profRes.ok) {
-            // Fallback to Edge Function if RLS blocks direct client insert
-            await invokeProtectedEdgeFunction('sync-progress', {
-              email: googleEmail,
-              name: newUser.name,
-              role: newUser.role,
-              code: isDoc ? newUser.schoolCode : '',
-              org: isDoc ? newUser.schoolName : '',
-              region: isDoc ? newUser.municipality : '',
-              last_event: 'Registro Inicial'
-            }).catch(() => {});
-          }
-        } catch (err) {}
+        await persistUserProfileToSupabase(newUser, 'Registro Inicial');
 
         syncToGoogleSheetsWebhook(currentUser, "Registro Inicial");
         enterAudienceGate();
@@ -1916,6 +1945,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           }
         }
         localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
+        await persistUserProfileToSupabase(currentUser, 'Inicio de Sesión');
         syncToGoogleSheetsWebhook(currentUser, "Inicio de Sesión");
         enterAudienceGate();
       }
