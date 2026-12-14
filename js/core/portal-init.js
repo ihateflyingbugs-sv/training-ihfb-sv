@@ -1012,6 +1012,19 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       }
     }
 
+    function setPortalViewModeFromRoadmap(mode) {
+      const nextMode = mode === 'user' ? 'user' : 'admin';
+      try { sessionStorage.setItem('ihfb_portal_view_mode', nextMode); } catch (e) {}
+      moduleProgressMap = {};
+      if (nextMode === 'user' && currentUser && currentUser.email && !currentUser.isAdminReviewer) {
+        loadProgressMap(currentUser.email, currentUser.role);
+      }
+      if (typeof quizActiveLock !== 'undefined') quizActiveLock = false;
+      const qSel = document.getElementById('selectQuizModule');
+      if (qSel) qSel.disabled = false;
+      enterAudienceGate();
+    }
+
     function setPortalViewMode(mode) {
       const nextMode = mode === 'user' ? 'user' : 'admin';
       try { sessionStorage.setItem('ihfb_portal_view_mode', nextMode); } catch (e) {}
@@ -1790,6 +1803,29 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         if (docGrid) docGrid.classList.add('hidden');
       }
       document.getElementById('audModulesHeaderTitle').textContent = `Módulos para ${currentUser.role}`;
+      const audSwitcherWrap = document.getElementById('audAdminModeSwitcherWrap');
+      if (audSwitcherWrap) {
+        if (currentUser && currentUser.isAdminReviewer) {
+          audSwitcherWrap.classList.remove('hidden');
+          audSwitcherWrap.classList.add('inline-flex');
+          const isFreeNow = isReviewerFreeAccessUser();
+          const btnAdm = document.getElementById('btnAudSelectAdminMode');
+          const btnUsr = document.getElementById('btnAudSelectUserMode');
+          if (btnAdm) {
+            btnAdm.className = isFreeNow
+              ? 'px-3 py-1.5 rounded-lg font-bold transition cursor-pointer bg-[#0B0F17] text-white shadow-xs'
+              : 'px-3 py-1.5 rounded-lg font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+          }
+          if (btnUsr) {
+            btnUsr.className = !isFreeNow
+              ? 'px-3 py-1.5 rounded-lg font-bold transition cursor-pointer bg-[#10B981] text-white shadow-xs'
+              : 'px-3 py-1.5 rounded-lg font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+          }
+        } else {
+          audSwitcherWrap.classList.add('hidden');
+          audSwitcherWrap.classList.remove('inline-flex');
+        }
+      }
 
       const roleMods = getRoleModulesList(currentUser.role);
       const th = getRoleThresholds(currentUser.role);
