@@ -38,8 +38,23 @@
   <script>
     (function() {
       try {
+        var loggedOut = sessionStorage.getItem('ihfb_adm_logged_out') === '1';
         var s = JSON.parse(sessionStorage.getItem('ihfb_admin_portal_session') || 'null');
-        if (s && s.email) {
+        var hasSbToken = false;
+        if (!loggedOut) {
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i) || '';
+            if (k.indexOf('sb-') === 0 && k.indexOf('-auth-token') !== -1 && localStorage.getItem(k)) {
+              hasSbToken = true;
+              break;
+            }
+          }
+        }
+        var hasOAuthParams = !loggedOut && (
+          (window.location.search && window.location.search.indexOf('code=') !== -1) ||
+          (window.location.hash && window.location.hash.indexOf('access_token=') !== -1)
+        );
+        if (!loggedOut && ((s && s.email) || hasSbToken || hasOAuthParams)) {
           document.documentElement.classList.add('ihfb-has-session');
         }
         var t = sessionStorage.getItem('ihfb_adm_active_tab_v1') || localStorage.getItem('ihfb_adm_active_tab_v1') || 'accesos';
@@ -726,9 +741,9 @@
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Departamento / Cargo</label>
                   <input type="text" id="newAdmAddress" placeholder="Ej. Coordinación Académica" class="exec-input w-full px-3.5 py-2.5 font-medium">
                 </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña de Acceso <span class="text-rose-600">*</span></label>
-                  <input type="text" id="newAdmPassword" required placeholder="Asigna una contraseña" class="exec-input w-full px-3.5 py-2.5 font-medium">
+                <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200/80 text-[11px] text-slate-700 leading-relaxed flex items-start gap-2">
+                  <i class="fa-brands fa-google text-[#1A64FF] mt-0.5"></i>
+                  <span>Acceso mediante <strong>Google Institucional</strong>. Al guardar este correo como <strong>Activa</strong>, podrá ingresar al Panel Admin y recorrer todo el portal en <strong>Modo Auditoría sin restricciones</strong>.</span>
                 </div>
 
                 <!-- Sleek Pill Toggle Switch for Account Status -->
@@ -777,7 +792,7 @@
                 </table>
               </div>
               <div class="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 text-[11.5px] text-slate-500">
-                <span>Los cambios de estado o contraseña aplican al instante en el próximo inicio de sesión.</span>
+                <span>Los cambios de estado aplican al instante tanto en el Panel Admin como en el Modo Auditoría del Portal.</span>
                 <span class="font-semibold text-slate-700 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Sincronización activa</span>
               </div>
             </div>
@@ -2416,7 +2431,6 @@ const DEFAULT_AUDIENCE_CATALOG = [
       document.getElementById('newAdmName').value = a.name || '';
       document.getElementById('newAdmEmail').value = a.email || '';
       document.getElementById('newAdmAddress').value = a.address || '';
-      document.getElementById('newAdmPassword').value = a.password || '';
       const isAct = a.active !== false;
       document.getElementById('newAdmActive').checked = isAct;
       const lbl = document.getElementById('newAdmActiveLabel');
@@ -2473,7 +2487,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         email: document.getElementById('newAdmEmail').value.trim().toLowerCase(),
         name: document.getElementById('newAdmName').value.trim(),
         address: document.getElementById('newAdmAddress').value.trim(),
-        password: document.getElementById('newAdmPassword').value.trim(),
+        password: 'GOOGLE_OAUTH_ONLY',
         role: 'Supervisor',
         active: document.getElementById('newAdmActive').checked
       };
