@@ -2087,6 +2087,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     function renderStepTrackerHTML(modId, activeStepNum) {
       const mod = ALL_MODULES_MASTER.find(m => m.id === modId) || ALL_MODULES_MASTER[0];
       const p = ensureProgressEntry(mod.id);
+      const freeAdminSteps = typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser();
       const s1 = p.materialConfirmed;
       const s2 = p.practiceCompleted;
       const s3 = p.quizCompleted;
@@ -2094,8 +2095,8 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
       const steps = [
         { num: 1, label: "Manuales y Videos", sub: s1 ? "Completado" : "Estudio", done: s1, active: activeStepNum === 1, action: `currentSelectedModuleId='${mod.id}'; switchTab('modulos')` },
-        { num: 2, label: "Práctica en Vivo", sub: s2 ? "100% Lista" : "Simulador", done: s2, active: activeStepNum === 2, action: s1 ? `goToModulePractice('${mod.id}')` : `showProAlert('Paso 1 Requerido', 'Confirma primero los videos y manuales del Paso 1.', false)` },
-        { num: 3, label: "Evaluación (Quiz)", sub: s3 ? `Nota: ${p.score}%` : "Intento Único", done: s3, active: activeStepNum === 3, action: s2 ? `goToModuleQuiz('${mod.id}')` : `showProAlert('Paso 2 Requerido', 'Completa primero la Práctica al 100%.', false)` },
+        { num: 2, label: "Práctica en Vivo", sub: s2 ? "100% Lista" : "Simulador", done: s2, active: activeStepNum === 2, action: (freeAdminSteps || s1) ? `goToModulePractice('${mod.id}')` : `showProAlert('Paso 1 Requerido', 'Confirma primero los videos y manuales del Paso 1.', false)` },
+        { num: 3, label: "Evaluación (Quiz)", sub: s3 ? `Nota: ${p.score}%` : "Intento Único", done: s3, active: activeStepNum === 3, action: (freeAdminSteps || s2) ? `goToModuleQuiz('${mod.id}')` : `showProAlert('Paso 2 Requerido', 'Completa primero la Práctica al 100%.', false)` },
         { num: 4, label: "Acreditación", sub: s4 ? "Aprobado" : (p.needsReinforcement ? "Refuerzo" : "Meta ≥80%"), done: s4, active: false, action: `switchTab('progreso')` }
       ];
 
