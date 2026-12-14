@@ -1813,13 +1813,13 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           const btnUsr = document.getElementById('btnAudSelectUserMode');
           if (btnAdm) {
             btnAdm.className = isFreeNow
-              ? 'px-3 py-1.5 rounded-lg font-bold transition cursor-pointer bg-[#0B0F17] text-white shadow-xs'
-              : 'px-3 py-1.5 rounded-lg font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+              ? 'px-2.5 py-1 rounded-lg font-extrabold transition cursor-pointer bg-white text-[#0B0F17] shadow-xs'
+              : 'px-2.5 py-1 rounded-lg font-semibold transition cursor-pointer bg-transparent text-slate-400 hover:text-white';
           }
           if (btnUsr) {
             btnUsr.className = !isFreeNow
-              ? 'px-3 py-1.5 rounded-lg font-bold transition cursor-pointer bg-[#10B981] text-white shadow-xs'
-              : 'px-3 py-1.5 rounded-lg font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+              ? 'px-2.5 py-1 rounded-lg font-extrabold transition cursor-pointer bg-white text-[#0B0F17] shadow-xs'
+              : 'px-2.5 py-1 rounded-lg font-semibold transition cursor-pointer bg-transparent text-slate-400 hover:text-white';
           }
         } else {
           audSwitcherWrap.classList.add('hidden');
@@ -2014,19 +2014,22 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         if (!modePill) {
           modePill = document.createElement('div');
           modePill.id = 'adminSubtleModePill';
-          modePill.className = 'fixed bottom-4 right-4 z-40 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#090D16]/90 backdrop-blur-md text-white shadow-lg border border-white/15 text-[11px]';
           document.body.appendChild(modePill);
         }
+        modePill.className = isFreeNow
+          ? 'fixed bottom-4 right-4 z-40 flex items-center gap-1 p-1 rounded-full bg-[#0B0F17] text-white shadow-xl border border-white/20 text-[11px]'
+          : 'fixed bottom-4 right-4 z-40 flex items-center gap-1 p-1 rounded-full bg-white text-[#0B0F17] shadow-xl border-2 border-[#0B0F17] text-[11px]';
         modePill.innerHTML = `
-          <span class="w-2 h-2 rounded-full ${isFreeNow ? 'bg-[#1A64FF]' : 'bg-emerald-400'}"></span>
-          <span class="font-bold text-slate-200">${isFreeNow ? 'Modo Admin' : 'Modo Usuario'}</span>
-          <button type="button" onclick="setPortalViewMode('${isFreeNow ? 'user' : 'admin'}')" class="ml-1 px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-100 font-semibold transition cursor-pointer">
-            ${isFreeNow ? 'Probar Usuario' : 'Modo Admin'}
+          <button type="button" onclick="setPortalViewMode('admin')" class="px-2.5 py-1 rounded-full font-extrabold transition cursor-pointer ${isFreeNow ? 'bg-white text-[#0B0F17]' : 'text-slate-600 hover:text-[#0B0F17]'}">
+            Modo Admin
           </button>
-          <button type="button" onclick="currentUser.audienceConfirmed=false; enterAudienceGate();" title="Cambiar Audiencia" class="px-1.5 py-0.5 rounded-full hover:bg-white/15 text-slate-300 hover:text-white transition cursor-pointer">
-            <i class="fa-solid fa-users-gear text-[10px]"></i>
+          <button type="button" onclick="setPortalViewMode('user')" class="px-2.5 py-1 rounded-full font-extrabold transition cursor-pointer ${!isFreeNow ? 'bg-[#0B0F17] text-white' : 'text-slate-300 hover:text-white'}">
+            Modo Usuario
           </button>
-          <a href="./admin.html" title="Volver al Panel Admin" class="px-1.5 py-0.5 rounded-full hover:bg-white/15 text-slate-300 hover:text-white transition">
+          <button type="button" onclick="currentUser.audienceConfirmed=false; enterAudienceGate();" title="Todos los Módulos / Audiencia" class="px-2 py-1 rounded-full ${isFreeNow ? 'hover:bg-white/15 text-slate-300 hover:text-white' : 'hover:bg-slate-100 text-slate-700'} transition cursor-pointer">
+            <i class="fa-solid fa-grid-2 text-[10px]"></i>
+          </button>
+          <a href="./admin.html" title="Panel Admin" class="px-2 py-1 rounded-full ${isFreeNow ? 'hover:bg-white/15 text-slate-300 hover:text-white' : 'hover:bg-slate-100 text-slate-700'} transition">
             <i class="fa-solid fa-sliders text-[10px]"></i>
           </a>
         `;
