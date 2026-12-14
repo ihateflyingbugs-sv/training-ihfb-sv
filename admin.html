@@ -607,12 +607,12 @@
               </div>
 
               <div class="nav-item-wrap relative">
-                <button type="button" onclick="switchAdminTab('dashboard')" id="navAdm-dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer">
-                  <span class="w-7 h-7 rounded-lg bg-white/15 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-chart-pie text-xs"></i></span>
-                  <span class="sb-hide truncate">5. Dashboard</span>
+                <button type="button" onclick="switchAdminTab('reglas')" id="navAdm-reglas" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer">
+                  <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-sliders text-xs"></i></span>
+                  <span class="sb-hide truncate">5. Porcentajes y Refuerzo</span>
                 </button>
                 <div class="sb-balloon pointer-events-none opacity-0 invisible -translate-x-1 transition-all duration-150 fixed left-[5.25rem] -mt-9 z-50 px-3 py-1.5 rounded-xl bg-[#090D16] text-white text-xs font-bold shadow-xl border border-slate-700 whitespace-nowrap">
-                  5. Dashboard
+                  5. Porcentajes y Refuerzo
                 </div>
               </div>
 
@@ -627,12 +627,12 @@
               </div>
 
               <div class="nav-item-wrap relative">
-                <button type="button" onclick="switchAdminTab('reglas')" id="navAdm-reglas" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer">
-                  <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-sliders text-xs"></i></span>
-                  <span class="sb-hide truncate">7. Porcentajes y Refuerzo</span>
+                <button type="button" onclick="switchAdminTab('dashboard')" id="navAdm-dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer">
+                  <span class="w-7 h-7 rounded-lg bg-white/15 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-chart-pie text-xs"></i></span>
+                  <span class="sb-hide truncate">7. Dashboard</span>
                 </button>
                 <div class="sb-balloon pointer-events-none opacity-0 invisible -translate-x-1 transition-all duration-150 fixed left-[5.25rem] -mt-9 z-50 px-3 py-1.5 rounded-xl bg-[#090D16] text-white text-xs font-bold shadow-xl border border-slate-700 whitespace-nowrap">
-                  7. Porcentajes y Refuerzo
+                  7. Dashboard
                 </div>
               </div>
 
@@ -1092,7 +1092,7 @@
             </div>
 
             <!-- Right 6 Cols: Áreas Prioritarias a Reforzar y Brechas (Notas Iniciales) -->
-            <div id="cardDashReinforcementGaps" class="xl:col-span-6 exec-card p-6 flex flex-col justify-between space-y-4">
+            <div id="cardDashReinforcementGaps" class="xl:col-span-6 exec-card p-6 flex flex-col justify-start space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
                 <div>
                   <h3 class="text-sm font-extrabold text-slate-900">Áreas Prioritarias a Reforzar y Brechas</h3>
@@ -1100,7 +1100,7 @@
                 </div>
                 <span class="font-mono text-[10.5px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Brecha = 100% − Dominio</span>
               </div>
-              <div id="chartModuleGapsListBox" class="space-y-3 my-auto"></div>
+              <div id="chartModuleGapsListBox" class="space-y-3 flex-1 flex flex-col justify-start"></div>
             </div>
           </div>
 
@@ -6486,15 +6486,28 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
     async function syncAllRealtimeData(notify = false) {
       try {
+        if (sbAdmClient && sbAdmClient.auth) {
+          try {
+            const { data: sessData } = await sbAdmClient.auth.getSession();
+            if (sessData && sessData.session && sessData.session.access_token) {
+              admAuthAccessToken = sessData.session.access_token;
+            }
+          } catch (e) {}
+        }
+
         const [resProfiles, resModProg, resMain] = await Promise.all([
           fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?select=*&order=updated_at.desc`, { headers: getSbHeaders() }),
           fetch(`${TRAINING_SUPABASE_URL}/rest/v1/module_progress?select=*`, { headers: getSbHeaders() }),
           fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?select=*&order=updated_at.desc`, { headers: getSbHeaders() })
         ]);
 
-        const profileRows = resProfiles.ok ? await resProfiles.json() : [];
+        let profileRows = resProfiles.ok ? await resProfiles.json() : [];
         const modProgRows = resModProg.ok ? await resModProg.json() : [];
         const mainRows = resMain.ok ? await resMain.json() : [];
+
+        if (!resProfiles.ok && notify) {
+          showAdmToast(`Aviso RLS en user_profiles (HTTP ${resProfiles.status}) — revisa políticas SELECT`, true);
+        }
 
         const modProgByEmail = {};
         (Array.isArray(modProgRows) ? modProgRows : []).forEach(mp => {
@@ -6638,19 +6651,49 @@ const DEFAULT_AUDIENCE_CATALOG = [
       renderRealtimeDashboardCharts();
     }
 
+    function formatCompactScaleNum(n) {
+      if (n >= 1000000) return (n / 1000000).toFixed(n % 1000000 === 0 ? 0 : 1) + 'M';
+      if (n >= 1000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k';
+      return String(Math.round(n));
+    }
+
+    function computeNiceAxisMax(rawMax) {
+      if (rawMax <= 5) return 5;
+      if (rawMax <= 10) return 10;
+      const mag = Math.pow(10, Math.floor(Math.log10(rawMax)));
+      const norm = rawMax / mag;
+      let niceNorm = 10;
+      if (norm <= 1.2) niceNorm = 1.2;
+      else if (norm <= 1.5) niceNorm = 1.5;
+      else if (norm <= 2) niceNorm = 2;
+      else if (norm <= 2.5) niceNorm = 2.5;
+      else if (norm <= 3) niceNorm = 3;
+      else if (norm <= 4) niceNorm = 4;
+      else if (norm <= 5) niceNorm = 5;
+      else if (norm <= 6) niceNorm = 6;
+      else if (norm <= 8) niceNorm = 8;
+      return Math.ceil(niceNorm * mag);
+    }
+
     function renderSvgAudienceVolumeChart(audienceItems, selectedRole) {
       const totalBars = audienceItems.length;
       if (!totalBars) return '<div class="text-xs text-slate-400">Sin roles configurados.</div>';
-      const maxVal = Math.max(1, ...audienceItems.map(d => d.count));
-      const padL = 24, padR = 24, padT = 28, chartH = 148, padB = 34;
-      const colStep = 84;
-      const svgW = Math.max(520, padL + padR + totalBars * colStep);
+      const rawMax = Math.max(0, ...audienceItems.map(d => d.count));
+      const axisMax = computeNiceAxisMax(rawMax);
+      const padL = 44, padR = 20, padT = 26, chartH = 152, padB = 34;
+      const colStep = 82;
+      const svgW = Math.max(540, padL + padR + totalBars * colStep);
       const svgH = padT + chartH + padB;
-      const barW = 42;
+      const barW = 40;
 
-      const gridLines = [0, 0.5, 1].map(frac => {
+      const ticks = [0, 0.25, 0.5, 0.75, 1];
+      const gridLines = ticks.map(frac => {
         const y = padT + chartH - frac * chartH;
-        return `<line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="${frac === 0 ? '0' : '3 3'}"/>`;
+        const tickVal = Math.round(axisMax * frac);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="${frac === 0 ? '0' : '3 3'}"/>
+          <text x="${padL - 8}" y="${y + 3.5}" text-anchor="end" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace" fill="#94A3B8">${formatCompactScaleNum(tickVal)}</text>
+        `;
       }).join('');
 
       const bars = audienceItems.map((item, idx) => {
@@ -6670,17 +6713,17 @@ const DEFAULT_AUDIENCE_CATALOG = [
           `;
         }
 
-        const barH = Math.max(14, Math.round((val / maxVal) * (chartH - 12)));
+        const barH = Math.max(10, Math.round((val / axisMax) * chartH));
         const y = padT + chartH - barH;
         const fillCol = isSelected ? '#1A64FF' : '#090D16';
         const sideCol = isSelected ? '#1554D6' : '#334155';
 
         return `
           <g class="cursor-pointer transition-opacity" onclick="selectDashAudienceFromChart('${escapeHtml(item.role)}')" opacity="${isDimmed ? '0.4' : '1'}">
-            <title>${escapeHtml(item.role)}: ${val} ${val === 1 ? 'participante' : 'participantes'} (clic para filtrar)</title>
+            <title>${escapeHtml(item.role)}: ${val.toLocaleString('es-SV')} ${val === 1 ? 'participante' : 'participantes'} (clic para filtrar)</title>
             <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="6" fill="${fillCol}"/>
             <polygon points="${x + barW},${y + 3} ${x + barW + 6},${y - 3} ${x + barW + 6},${y + barH - 4} ${x + barW},${y + barH}" fill="${sideCol}" opacity="0.45"/>
-            <text x="${cx}" y="${y - 8}" text-anchor="middle" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace" fill="#0F172A">${val}</text>
+            <text x="${cx}" y="${y - 8}" text-anchor="middle" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#0F172A">${val.toLocaleString('es-SV')}</text>
             <text x="${cx}" y="${padT + chartH + 18}" text-anchor="middle" font-size="11" font-weight="${isSelected ? '800' : '700'}" fill="${isSelected ? '#1A64FF' : '#334155'}">${escapeHtml(item.role)}</text>
           </g>
         `;
@@ -6699,8 +6742,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
         return '<div class="p-8 text-center text-xs text-slate-400">No hay módulos regulares asignados para esta selección.</div>';
       }
       const total = moduleItems.length;
-      const padL = 42, padR = 24, padT = 26, chartH = 165, padB = 46;
-      const colStep = total <= 4 ? 135 : 108;
+      const padL = 42, padR = 24, padT = 26, chartH = 165, padB = 64;
+      const colStep = total <= 2 ? 180 : (total <= 4 ? 135 : 108);
       const svgW = Math.max(660, padL + padR + total * colStep);
       const svgH = padT + chartH + padB;
       const barW = total <= 4 ? 52 : 42;
@@ -6722,14 +6765,20 @@ const DEFAULT_AUDIENCE_CATALOG = [
         const y = padT + chartH - barH;
         const color = !hasData ? '#CBD5E1' : (pct >= 80 ? '#10B981' : (pct >= 60 ? '#F59E0B' : '#EF4444'));
         const valText = hasData ? `${formatExactPctVal(pct)}%` : '—';
+        const modIcon = escapeHtml(m.icon || 'fa-layer-group');
 
         return `
           <g>
             <title>${escapeHtml(m.code)} • ${escapeHtml(m.title)}: ${hasData ? formatExactPctVal(pct) + '% promedio inicial (' + m.evaluatedCount + ' evaluados)' : 'Sin evaluaciones iniciales aún'}</title>
             <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="6" fill="${color}"/>
             <text x="${cx}" y="${y - 8}" text-anchor="middle" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="${hasData ? '#0F172A' : '#94A3B8'}">${valText}</text>
-            <text x="${cx}" y="${padT + chartH + 18}" text-anchor="middle" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#0F172A">${escapeHtml(m.code)}</text>
-            <text x="${cx}" y="${padT + chartH + 33}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748B">${m.evaluatedCount}/${m.assignedCount} eval.</text>
+            <foreignObject x="${cx - 12}" y="${padT + chartH + 6}" width="24" height="22">
+              <div xmlns="http://www.w3.org/1999/xhtml" class="w-6 h-5 rounded-md bg-slate-100 text-slate-700 flex items-center justify-center text-[11px]">
+                <i class="fa-solid ${modIcon}"></i>
+              </div>
+            </foreignObject>
+            <text x="${cx}" y="${padT + chartH + 41}" text-anchor="middle" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#0F172A">${escapeHtml(m.code)}</text>
+            <text x="${cx}" y="${padT + chartH + 55}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748B">${m.evaluatedCount}/${m.assignedCount} eval.</text>
           </g>
         `;
       }).join('');
@@ -7020,6 +7069,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           id: m.id,
           code: m.code,
           title: m.title,
+          icon: m.icon || 'fa-layer-group',
           assignedCount: st.assignedCount,
           evaluatedCount: st.evaluatedCount,
           avgInitialScore: avgInit,
@@ -7047,6 +7097,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-2 text-xs">
                   <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-[11px] shrink-0"><i class="fa-solid ${escapeHtml(item.icon || 'fa-layer-group')}"></i></span>
                     <span class="px-2 py-0.5 rounded bg-[#090D16] text-white font-mono text-[10px] font-extrabold shrink-0">${escapeHtml(item.code)}</span>
                     <span class="font-bold text-slate-800 truncate">${escapeHtml(item.title)}</span>
                   </div>
@@ -7622,31 +7673,61 @@ const DEFAULT_AUDIENCE_CATALOG = [
                   </div>
 
                   ${hasAnswers ? `
-                    <div id="admPartQuizDetail_${m.id}" class="hidden p-6 bg-[#F8FAFC] border-t border-slate-200/90 space-y-4">
-                      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-600">
-                        <span><strong>Puntaje obtenido:</strong> ${formatExactPctVal(attempt.earnedPts || 0)} / ${formatExactPctVal(attempt.totalPts || 0)} pts (<strong class="text-slate-900">${intAttScore}%</strong>)</span>
-                        ${attempt.submittedAt ? `<span class="font-mono text-slate-400">${escapeHtml(attempt.submittedAt)}</span>` : ''}
-                      </div>
+                    <div id="admPartQuizDetail_${m.id}" class="hidden p-5 sm:p-6 bg-[#F8FAFC] border-t border-slate-200/90 space-y-4">
+                      ${(() => {
+                        const totalQ = attempt.answers.length;
+                        const correctQ = attempt.answers.filter(x => x && x.isCorrect).length;
+                        const wrongQ = totalQ - correctQ;
+                        const accuracyPct = totalQ > 0 ? Math.round((correctQ / totalQ) * 100) : 0;
+                        return `
+                          <div class="p-4 rounded-2xl bg-[#090D16] text-white flex flex-wrap items-center justify-between gap-4 shadow-sm">
+                            <div class="flex items-center gap-3">
+                              <div class="w-10 h-10 rounded-xl bg-white/10 text-[#60A5FA] flex items-center justify-center text-sm shrink-0">
+                                <i class="fa-solid fa-clipboard-check"></i>
+                              </div>
+                              <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Auditoría de Evaluación • ${escapeHtml(m.code)}</div>
+                                <div class="text-sm font-extrabold text-white">${formatExactPctVal(attempt.earnedPts || 0)} / ${formatExactPctVal(attempt.totalPts || 0)} pts <span class="text-[#34D399] font-mono ml-1">(${intAttScore}%)</span></div>
+                              </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-bold">✓ ${correctQ} Correctas</span>
+                              <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/30 font-bold">✗ ${wrongQ} Incorrectas</span>
+                              <span class="px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 font-bold">${accuracyPct}% Precisión</span>
+                              ${attempt.submittedAt ? `<span class="text-slate-400 ml-1">${escapeHtml(attempt.submittedAt)}</span>` : ''}
+                            </div>
+                          </div>
+                        `;
+                      })()}
+
                       <div class="space-y-3">
                         ${attempt.answers.map((ans, aIdx) => `
-                          <div class="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 border-l-4 ${ans.isCorrect ? 'border-l-[#10B981]' : 'border-l-rose-500'} shadow-2xs space-y-2.5">
-                            <div class="flex items-start justify-between gap-3">
-                              <div class="text-xs sm:text-[13px] font-extrabold text-slate-900 leading-relaxed">
-                                <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 mr-2">#${aIdx + 1}</span>
-                                <span>${escapeHtml(ans.q)}</span>
+                          <div class="rounded-2xl bg-white border ${ans.isCorrect ? 'border-slate-200/90' : 'border-rose-200/90'} shadow-2xs overflow-hidden">
+                            <div class="px-4 sm:px-5 py-3.5 ${ans.isCorrect ? 'bg-slate-50/70' : 'bg-rose-50/40'} border-b border-slate-100 flex items-start justify-between gap-3">
+                              <div class="flex items-start gap-2.5 min-w-0">
+                                <span class="w-6 h-6 rounded-lg ${ans.isCorrect ? 'bg-[#090D16] text-white' : 'bg-rose-600 text-white'} font-mono text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${aIdx + 1}</span>
+                                <p class="text-xs sm:text-[13px] font-extrabold text-slate-900 leading-snug">${escapeHtml(ans.q)}</p>
                               </div>
-                              <span class="px-2.5 py-1 rounded-lg font-mono text-[11px] font-extrabold shrink-0 ${ans.isCorrect ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
-                                ${ans.isCorrect ? `✓ Correcta` : `✗ Incorrecta`}
+                              <span class="px-2.5 py-1 rounded-lg font-mono text-[10.5px] font-extrabold shrink-0 ${ans.isCorrect ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                                ${ans.isCorrect ? '✓ CORRECTA' : '✗ INCORRECTA'}
                               </span>
                             </div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1 text-xs">
-                              <div class="p-3 rounded-xl ${ans.isCorrect ? 'bg-emerald-50/60 text-emerald-950' : 'bg-rose-50/60 text-rose-950'}">
-                                <div class="text-[10px] font-bold uppercase tracking-wider opacity-70 mb-0.5">Respuesta del participante</div>
+
+                            <div class="p-4 sm:px-5 grid grid-cols-1 ${!ans.isCorrect && ans.correctAnswer ? 'md:grid-cols-2' : ''} gap-3 text-xs">
+                              <div class="p-3.5 rounded-xl border ${ans.isCorrect ? 'bg-emerald-50/50 border-emerald-200/70 text-emerald-950' : 'bg-rose-50/50 border-rose-200/70 text-rose-950'}">
+                                <div class="text-[10px] font-bold uppercase tracking-wider ${ans.isCorrect ? 'text-emerald-700' : 'text-rose-700'} mb-1 flex items-center gap-1.5">
+                                  <i class="fa-solid ${ans.isCorrect ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>
+                                  <span>Respuesta Seleccionada</span>
+                                </div>
                                 <div class="font-semibold leading-relaxed">${escapeHtml(ans.userAnswer || 'Sin responder')}</div>
                               </div>
+
                               ${!ans.isCorrect && ans.correctAnswer ? `
-                                <div class="p-3 rounded-xl bg-emerald-50/60 text-emerald-950">
-                                  <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-0.5">Respuesta correcta esperada</div>
+                                <div class="p-3.5 rounded-xl border bg-emerald-50/50 border-emerald-200/70 text-emerald-950">
+                                  <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-1 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-check-double"></i>
+                                    <span>Respuesta Correcta Oficial</span>
+                                  </div>
                                   <div class="font-semibold leading-relaxed">${escapeHtml(ans.correctAnswer)}</div>
                                 </div>
                               ` : ''}
