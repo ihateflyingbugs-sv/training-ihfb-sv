@@ -2212,6 +2212,14 @@ const DEFAULT_AUDIENCE_CATALOG = [
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Verificando credenciales...</span>';
 
       try {
+        if (sbAdmClient && sbAdmClient.auth) {
+          try {
+            const { data: authData } = await sbAdmClient.auth.signInWithPassword({ email, password: pass });
+            if (authData && authData.session) {
+              admAuthAccessToken = authData.session.access_token || null;
+            }
+          } catch (e) {}
+        }
         const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/admin_access?email=ilike.${encodeURIComponent(email)}&select=*`, {
           headers: getSbHeaders()
         });
@@ -6375,56 +6383,78 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
     async function syncAllRealtimeData(notify = false) {
       try {
-        const resMain = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?select=*&order=updated_at.desc`, {
-          headers: getSbHeaders()
-        });
+        const [resProfiles, resModProg, resMain] = await Promise.all([
+          fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?select=*&order=updated_at.desc`, { headers: getSbHeaders() }),
+          fetch(`${TRAINING_SUPABASE_URL}/rest/v1/module_progress?select=*`, { headers: getSbHeaders() }),
+          fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?select=*&order=updated_at.desc`, { headers: getSbHeaders() })
+        ]);
+
+        const profileRows = resProfiles.ok ? await resProfiles.json() : [];
+        const modProgRows = resModProg.ok ? await resModProg.json() : [];
         const mainRows = resMain.ok ? await resMain.json() : [];
 
-        const roleSlugs = ['docente', 'tutor', 'facilitador', 'monitor', 'supervisor', 'auditor'];
-        const roleDetailByEmail = {};
+        const modProgByEmail = {};
+        (Array.isArray(modProgRows) ? modProgRows : []).forEach(mp => {
+          const em = String(mp.email || '').trim().toLowerCase();
+          if (!em) return;
+          if (!modProgByEmail[em]) modProgByEmail[em] = [];
+          modProgByEmail[em].push(mp);
+        });
 
-        await Promise.all(roleSlugs.map(async slug => {
-          try {
-            const r = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/progress_${slug}?select=email,modules_detail`, {
-              headers: getSbHeaders()
-            });
-            if (r.ok) {
-              const rows = await r.json();
-              if (Array.isArray(rows)) {
-                rows.forEach(item => {
-                  if (item.email && item.modules_detail) {
-                    roleDetailByEmail[item.email.toLowerCase()] = item.modules_detail;
-                  }
-                });
-              }
+        const legacyByEmail = {};
+        (Array.isArray(mainRows) ? mainRows : []).forEach(u => {
+          const em = String(u.email || '').trim().toLowerCase();
+          if (em) legacyByEmail[em] = u;
+        });
+
+        const allEmailsSet = new Set([
+          ...Object.keys(legacyByEmail),
+          ...(Array.isArray(profileRows) ? profileRows.map(p => String(p.email || '').trim().toLowerCase()).filter(Boolean) : [])
+        ]);
+
+        const profileByEmail = {};
+        (Array.isArray(profileRows) ? profileRows : []).forEach(p => {
+          const em = String(p.email || '').trim().toLowerCase();
+          if (em) profileByEmail[em] = p;
+        });
+
+        realtimeParticipantsList = Array.from(allEmailsSet).map(cleanEmail => {
+          const prof = profileByEmail[cleanEmail] || {};
+          const leg = legacyByEmail[cleanEmail] || {};
+          const roleName = prof.role || leg.role || 'Docente';
+          const modBreakdown = parseModulesDetailString('', roleName);
+
+          // Hydrate authoritatively from protected `module_progress` table
+          const cloudMods = modProgByEmail[cleanEmail] || [];
+          cloudMods.forEach(cm => {
+            const mId = cm.module_id;
+            if (!modBreakdown[mId]) modBreakdown[mId] = { step1: false, step2: false, step3: false, score: 0 };
+            modBreakdown[mId].step1 = Boolean(cm.material_confirmed);
+            modBreakdown[mId].step2 = Boolean(cm.practice_completed);
+            modBreakdown[mId].step3 = Boolean(cm.quiz_completed);
+            if (cm.initial_score !== null && cm.initial_score !== undefined) {
+              modBreakdown[mId].hasScore = true;
+              modBreakdown[mId].initialScore = formatExactPctVal(cm.initial_score);
+              modBreakdown[mId].score = formatExactPctVal(cm.final_score !== null && cm.final_score !== undefined ? cm.final_score : cm.initial_score);
             }
-          } catch (e) {}
-        }));
-
-        realtimeParticipantsList = (Array.isArray(mainRows) ? mainRows : []).map(u => {
-          const cleanEmail = String(u.email || '').toLowerCase();
-          const detailStr = roleDetailByEmail[cleanEmail] || '';
-          const modBreakdown = parseModulesDetailString(detailStr, u.role);
-
-          try {
-            const localProg = JSON.parse(localStorage.getItem(`ihfb_prog_v4_${cleanEmail}`) || 'null');
-            if (localProg && typeof localProg === 'object') {
-              Object.keys(localProg).forEach(mId => {
-                const lp = localProg[mId];
-                if (!modBreakdown[mId]) modBreakdown[mId] = { step1: false, step2: false, step3: false, score: 0 };
-                if (lp.materialConfirmed) modBreakdown[mId].step1 = true;
-                if (lp.practiceCompleted) modBreakdown[mId].step2 = true;
-                if (lp.quizCompleted) modBreakdown[mId].step3 = true;
-                if (lp.score !== null && lp.score !== undefined) modBreakdown[mId].score = Number(lp.score);
-              });
+            if (cm.was_reinforced) {
+              modBreakdown[mId].wasReinforced = true;
+              modBreakdown[mId].reinforcementScore = formatExactPctVal(cm.reinforcement_score);
             }
-          } catch (e) {}
-
-          return Object.assign({}, u, {
-            email: cleanEmail,
-            modules_detail: detailStr,
-            modBreakdown: modBreakdown
           });
+
+          return {
+            email: cleanEmail,
+            name: prof.full_name || leg.name || cleanEmail.split('@')[0],
+            role: roleName,
+            code: prof.school_code || leg.code || '',
+            org: prof.school_name || leg.org || '',
+            region: prof.municipality || leg.region || '',
+            updated_at: prof.updated_at || leg.updated_at || new Date().toISOString(),
+            last_event: leg.last_event || (cloudMods.length ? 'Sincronizado en Servidor' : 'Registrado'),
+            modules_detail: '',
+            modBreakdown: modBreakdown
+          };
         });
 
         const nowStr = new Date().toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
