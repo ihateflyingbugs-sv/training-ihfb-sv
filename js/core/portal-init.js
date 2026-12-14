@@ -36,6 +36,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     }
 
     async function invokeProtectedEdgeFunction(fnName, payload) {
+      if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) {
+        return { ok: true, sandboxAudit: true };
+      }
       await refreshSupabaseAuthSession();
       const token = sbAuthAccessToken || TRAINING_SUPABASE_KEY;
       const res = await fetch(`${TRAINING_SUPABASE_URL}/functions/v1/${fnName}`, {
@@ -993,7 +996,25 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     function isReviewerFreeAccessUser() {
       if (!currentUser) return false;
       const em = String(currentUser.email || '').trim().toLowerCase();
-      return !!(currentUser.isReviewer || em === REVIEWER_QA_EMAIL);
+      return !!(currentUser.isReviewer || currentUser.isAdminReviewer || em === REVIEWER_QA_EMAIL);
+    }
+
+    async function checkAdminReviewerPrivilegeFromSupabase(email) {
+      if (!TRAINING_SUPABASE_URL || !TRAINING_SUPABASE_KEY || !email) return false;
+      const cleanEmail = String(email).trim().toLowerCase();
+      try {
+        await refreshSupabaseAuthSession();
+        const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/admin_access?email=ilike.${encodeURIComponent(cleanEmail)}&select=email,active`, {
+          headers: getSbHeaders()
+        });
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length > 0 && rows[0].active !== false) {
+            return true;
+          }
+        }
+      } catch (e) {}
+      return false;
     }
 
     function toggleReviewerPassVisibility() {
@@ -1201,8 +1222,13 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
       const savedSession = JSON.parse(localStorage.getItem('ihfb_user_session_v4') || 'null');
       if (savedSession && savedSession.email) {
-        currentUser = savedSession;
-        loadProgressMap(currentUser.email, currentUser.role);
+        const restoredAdminReviewer = await checkAdminReviewerPrivilegeFromSupabase(savedSession.email);
+        currentUser = Object.assign({}, savedSession, { isAdminReviewer: restoredAdminReviewer });
+        if (restoredAdminReviewer) {
+          moduleProgressMap = {};
+        } else {
+          loadProgressMap(currentUser.email, currentUser.role);
+        }
         try {
           const remoteRec = await hydrateUserFromSupabase(currentUser.email);
           if (remoteRec && remoteRec.last_event === 'Progreso Reiniciado por Administrador') {
@@ -1564,6 +1590,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     }
 
     async function finalizeAuthenticatedGoogleEmail(googleEmail, googleDisplayName, mode, regDraft) {
+      const isAdminReviewer = await checkAdminReviewerPrivilegeFromSupabase(googleEmail);
       const db = JSON.parse(localStorage.getItem('ihfb_participants_db_v4') || '[]');
       let existing = db.find(u => u.email.toLowerCase() === googleEmail);
 
@@ -1645,6 +1672,27 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         syncToGoogleSheetsWebhook(currentUser, "Registro Inicial");
         enterAudienceGate();
       } else {
+        if (!existing && isAdminReviewer) {
+          currentUser = {
+            email: googleEmail,
+            name: googleDisplayName || googleEmail.split('@')[0],
+            role: 'Docente',
+            code: 'ADMIN-AUDIT',
+            schoolCode: 'ADMIN-AUDIT',
+            org: 'IHFB Auditoría Ejecutiva',
+            schoolName: 'IHFB Auditoría Ejecutiva',
+            region: 'El Salvador',
+            municipality: 'El Salvador',
+            date: new Date().toLocaleDateString('es-ES'),
+            audienceConfirmed: false,
+            roleChangedOnce: false,
+            isAdminReviewer: true
+          };
+          moduleProgressMap = {};
+          localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
+          enterAudienceGate();
+          return;
+        }
         if (!existing) {
           document.getElementById('authGateScreen').classList.remove('hidden');
           setAuthTab('register');
@@ -1656,7 +1704,13 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           showProAlert("Completa tu Registro", `Tu correo (${googleEmail}) aún no está registrado. Selecciona tu rol y completa el formulario para crear tu cuenta.`, false);
           return;
         }
-        currentUser = Object.assign({}, existing, { audienceConfirmed: false });
+        currentUser = Object.assign({}, existing, { audienceConfirmed: false, isAdminReviewer: isAdminReviewer });
+        if (isAdminReviewer) {
+          moduleProgressMap = {};
+          localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
+          enterAudienceGate();
+          return;
+        }
         const restoredProtected = await syncProtectedCloudTablesIntoLocal(currentUser.email, currentUser.role);
         if (!restoredProtected) {
           if (remoteRecord && (remoteRecord.last_event === 'Progreso Reiniciado por Administrador' || (Number(remoteRecord.progress || 0) === 0 && remoteRecord._modulesDetail === ''))) {
@@ -1880,6 +1934,29 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       if (savedMod && roleMods.some(m => m.id === savedMod)) {
         currentSelectedModuleId = savedMod;
       }
+      let auditBanner = document.getElementById('adminReviewerAuditBanner');
+      if (isReviewerFreeAccessUser()) {
+        if (!auditBanner) {
+          auditBanner = document.createElement('div');
+          auditBanner.id = 'adminReviewerAuditBanner';
+          auditBanner.className = 'bg-[#090D16] text-white px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 shrink-0';
+          auditBanner.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-[#1A64FF] text-white font-extrabold text-[10px] uppercase tracking-wider">Modo Auditoría Admin</span>
+              <span class="text-slate-200 font-medium">Acceso libre a todos los módulos, prácticas, quizzes y refuerzo (sin afectar métricas reales).</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="currentUser.audienceConfirmed=false; enterAudienceGate();" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[11px] cursor-pointer">Cambiar Audiencia</button>
+              <a href="./admin.html" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 font-bold text-[11px]">Panel Admin ↗</a>
+            </div>
+          `;
+          const mainCol = document.querySelector('#workspaceShell > div.flex-1');
+          if (mainCol) mainCol.insertBefore(auditBanner, mainCol.firstChild);
+        }
+      } else if (auditBanner) {
+        auditBanner.remove();
+      }
+
       const savedTab = sessionStorage.getItem('ihfb_active_tab') || 'dashboard';
       refreshAllWorkspaceUI();
       switchTab(savedTab);
@@ -2070,6 +2147,13 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       if (!currentUser) return [];
       const roleMods = getRoleModulesList(currentUser.role);
       if (!roleMods.length) return [];
+      if (isReviewerFreeAccessUser()) {
+        const unreinforced = roleMods.filter(m => {
+          const p = ensureProgressEntry(m.id);
+          return !(p.wasReinforced && p.reinforcementCompleted);
+        });
+        return unreinforced.length > 0 ? unreinforced : roleMods;
+      }
       const scoredMods = roleMods.filter(m => {
         const p = ensureProgressEntry(m.id);
         return p.score !== null && p.score !== undefined && p.quizCompleted;
