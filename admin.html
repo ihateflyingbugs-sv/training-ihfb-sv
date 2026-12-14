@@ -2351,8 +2351,6 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
     // ==================== 1. ACCESOS ADMIN (`admin_access`) ====================
     let cachedAdminRows = [];
-    let editingAdminOriginalEmail = null;
-    let editingAdminRecordId = null;
 
     async function loadAdminAccessTable(notify = false) {
       const tbody = document.getElementById('admAccessTableBody');
@@ -2420,7 +2418,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                 <i class="fa-solid fa-pen"></i>
               </button>
               ${!isSelf ? `
-                <button type="button" onclick="deleteAdminAccessRow(${idx})" title="Revocar acceso" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-bold text-[11px] cursor-pointer">
+                <button type="button" onclick="deleteAdminAccessRow('${escapeHtml(a.email)}')" title="Revocar acceso" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-bold text-[11px] cursor-pointer">
                   <i class="fa-solid fa-trash-can"></i>
                 </button>
               ` : ''}
@@ -2433,8 +2431,6 @@ const DEFAULT_AUDIENCE_CATALOG = [
     function editAdminAccessRow(idx) {
       const a = cachedAdminRows[idx];
       if (!a) return;
-      editingAdminOriginalEmail = String(a.email || '').trim().toLowerCase();
-      editingAdminRecordId = a.id || null;
       document.getElementById('admAccessFormTitle').textContent = "Editar Acceso Administrativo";
       document.getElementById('newAdmName').value = a.name || '';
       document.getElementById('newAdmEmail').value = a.email || '';
@@ -2446,8 +2442,6 @@ const DEFAULT_AUDIENCE_CATALOG = [
     }
 
     function resetAdminAccessForm() {
-      editingAdminOriginalEmail = null;
-      editingAdminRecordId = null;
       document.getElementById('admAccessFormTitle').textContent = "Otorgar Acceso";
       document.getElementById('admAccessForm').reset();
       document.getElementById('newAdmActive').checked = true;
@@ -2459,43 +2453,33 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const a = cachedAdminRows[idx];
       if (!a) return;
       const newStatus = a.active === false;
-      const filterQuery = a.id ? `id=eq.${encodeURIComponent(a.id)}` : `email=ilike.${encodeURIComponent(a.email)}`;
-      const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/admin_access?${filterQuery}`, {
+      const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/admin_access?email=ilike.${encodeURIComponent(a.email)}`, {
         method: 'PATCH',
-        headers: getSbHeaders({ 'Prefer': 'return=representation' }),
+        headers: getSbHeaders(),
         body: JSON.stringify({ active: newStatus })
       });
-      const updatedRows = res.ok ? await res.json() : [];
-      if (res.ok && Array.isArray(updatedRows) && updatedRows.length > 0) {
+      if (res.ok) {
         showAdmToast(newStatus ? "Cuenta activada" : "Cuenta desactivada");
-        await loadAdminAccessTable(false);
-      } else {
-        showAdmToast("Supabase bloqueó el cambio de estado (verifica permisos RLS)", true);
+        loadAdminAccessTable(false);
       }
     }
 
-    function deleteAdminAccessRow(idx) {
-      const a = typeof idx === 'number' ? cachedAdminRows[idx] : cachedAdminRows.find(r => String(r.email || '').toLowerCase() === String(idx || '').toLowerCase());
-      if (!a) return;
-      const targetEmail = String(a.email || '').trim().toLowerCase();
-      const filterQuery = a.id ? `id=eq.${encodeURIComponent(a.id)}` : `email=ilike.${encodeURIComponent(targetEmail)}`;
+    function deleteAdminAccessRow(email) {
       openExecConfirmModal({
         title: "Revocar Acceso Administrativo",
-        message: `¿Deseas revocar y eliminar permanentemente los permisos de ${targetEmail}?`,
+        message: `¿Deseas revocar y eliminar permanentemente los permisos de ${email}?`,
         confirmText: "Sí, Revocar Acceso",
         variant: "danger",
         onConfirm: async () => {
-          const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/admin_access?${filterQuery}`, {
+          const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/admin_access?email=ilike.${encodeURIComponent(email)}`, {
             method: 'DELETE',
-            headers: getSbHeaders({ 'Prefer': 'return=representation' })
+            headers: getSbHeaders()
           });
-          const deletedRows = res.ok ? await res.json() : [];
-          if (res.ok && Array.isArray(deletedRows) && deletedRows.length > 0) {
-            if (editingAdminOriginalEmail === targetEmail) resetAdminAccessForm();
-            showAdmToast("Acceso administrativo eliminado permanentemente");
-            await loadAdminAccessTable(false);
+          if (res.ok) {
+            showAdmToast("Acceso administrativo eliminado");
+            loadAdminAccessTable(false);
           } else {
-            showAdmToast("No se pudo eliminar en Supabase (verifica la política RLS de DELETE en admin_access)", true);
+            showAdmToast("No se pudo eliminar el registro", true);
           }
         }
       });
@@ -2503,59 +2487,25 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
     async function saveAdminAccessRecord(e) {
       e.preventDefault();
-      const newEmail = document.getElementById('newAdmEmail').value.trim().toLowerCase();
-      const newName = document.getElementById('newAdmName').value.trim();
-      const newAddress = document.getElementById('newAdmAddress').value.trim();
-      const newActive = document.getElementById('newAdmActive').checked;
-
-      // Case 1: Editing an existing admin record -> PATCH the exact row so it NEVER creates a duplicate!
-      if (editingAdminOriginalEmail || editingAdminRecordId) {
-        const filterQuery = editingAdminRecordId
-          ? `id=eq.${encodeURIComponent(editingAdminRecordId)}`
-          : `email=ilike.${encodeURIComponent(editingAdminOriginalEmail)}`;
-        const patchPayload = {
-          email: newEmail,
-          name: newName,
-          address: newAddress,
-          active: newActive
-        };
-        const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/admin_access?${filterQuery}`, {
-          method: 'PATCH',
-          headers: getSbHeaders({ 'Prefer': 'return=representation' }),
-          body: JSON.stringify(patchPayload)
-        });
-        const updatedRows = res.ok ? await res.json() : [];
-        if (res.ok && Array.isArray(updatedRows) && updatedRows.length > 0) {
-          resetAdminAccessForm();
-          showAdmToast("Acceso administrativo actualizado correctamente");
-          await loadAdminAccessTable(false);
-        } else {
-          showAdmToast("No se pudo actualizar el registro en Supabase (verifica permisos RLS o correo duplicado)", true);
-        }
-        return;
-      }
-
-      // Case 2: Creating a brand-new admin record
       const payload = {
-        email: newEmail,
-        name: newName,
-        address: newAddress,
+        email: document.getElementById('newAdmEmail').value.trim().toLowerCase(),
+        name: document.getElementById('newAdmName').value.trim(),
+        address: document.getElementById('newAdmAddress').value.trim(),
         password: 'GOOGLE_OAUTH_ONLY',
         role: 'Supervisor',
-        active: newActive
+        active: document.getElementById('newAdmActive').checked
       };
       const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/admin_access?on_conflict=email`, {
         method: 'POST',
-        headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+        headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates' }),
         body: JSON.stringify(payload)
       });
-      const savedRows = res.ok ? await res.json() : [];
-      if (res.ok && Array.isArray(savedRows) && savedRows.length > 0) {
+      if (res.ok) {
         resetAdminAccessForm();
         showAdmToast("Acceso administrativo guardado en tiempo real");
-        await loadAdminAccessTable(false);
+        loadAdminAccessTable(false);
       } else {
-        showAdmToast("Error al guardar el acceso en Supabase", true);
+        showAdmToast("Error al guardar el acceso", true);
       }
     }
 
