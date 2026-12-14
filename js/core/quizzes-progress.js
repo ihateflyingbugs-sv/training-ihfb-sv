@@ -1181,8 +1181,10 @@
       return { earnedPts, totalAutoPts, hasManualReviewItems, attemptAnswers };
     }
 
+    let isSubmittingQuizServer = false;
     function submitQuiz(e) {
       e.preventDefault();
+      if (isSubmittingQuizServer) return;
       const modId = document.getElementById('selectQuizModule').value;
       const qConfig = quizzesBank[modId] || { minPass: 80, maxScore: 100, questions: [] };
       const questions = qConfig.questions || [];
@@ -1251,11 +1253,13 @@
           return { value: numVal, displayAnswer: ansObj.userAnswer || '' };
         });
 
+        isSubmittingQuizServer = true;
         invokeProtectedEdgeFunction('submit-module-quiz', {
           moduleId: modId,
           moduleCode: (modObj && modObj.code) || modId,
           userAnswers: rawUserAnswers
         }).then(srvRes => {
+          isSubmittingQuizServer = false;
           if (srvRes && srvRes.ok && typeof srvRes.score === 'number') {
             const entry = ensureProgressEntry(modId);
             entry.initialScore = srvRes.score;
@@ -1265,7 +1269,10 @@
             localStorage.setItem(`ihfb_prog_v4_${currentUser.email.toLowerCase()}`, JSON.stringify(moduleProgressMap));
             refreshAllWorkspaceUI();
           }
-        }).catch(() => {});
+        }).catch(err => {
+          isSubmittingQuizServer = false;
+          console.warn('Error sincronizando quiz con servidor:', err && err.message ? err.message : err);
+        });
       }
 
       loadQuizByModule(modId);
@@ -2016,26 +2023,7 @@
           updated_at: updatedRecord.updatedAt
         };
 
-        fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?on_conflict=email`, {
-          method: "POST",
-          headers: sbHeaders,
-          body: JSON.stringify(basePayload)
-        }).catch(() => {});
-
-        const roleSlug = String(user.role || 'docente')
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/[̀-ͯ]/g, "")
-          .replace(/[^a-z0-9]/g, "");
-        const roleTableName = `progress_${roleSlug || 'docente'}`;
-
-        fetch(`${TRAINING_SUPABASE_URL}/rest/v1/${roleTableName}?on_conflict=email`, {
-          method: "POST",
-          headers: sbHeaders,
-          body: JSON.stringify(Object.assign({}, basePayload, {
-            modules_detail: moduleScoresSummary
-          }))
-        }).catch(() => {});
+        // Legacy direct POST writes removed: all progress writes are authoritatively handled by Supabase Edge Functions & RLS
       }
     }
 
