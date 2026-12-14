@@ -1338,11 +1338,24 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
             return;
           }
         }
-        currentUser = Object.assign({}, savedSession, { isAdminReviewer: restoredAdminReviewer });
-        if (restoredAdminReviewer) {
-          moduleProgressMap = {};
-        } else {
+        currentUser = Object.assign({}, savedSession, {
+          isAdminReviewer: restoredAdminReviewer,
+          isReviewer: restoredAdminReviewer ? Boolean(savedSession.isReviewer) : false
+        });
+        if (!restoredAdminReviewer) {
+          try { sessionStorage.removeItem('ihfb_portal_view_mode'); } catch (e) {}
+          if (currentUser.code === 'ADMIN-AUDIT' || currentUser.org === 'IHFB Auditoría Ejecutiva') {
+            currentUser.code = '';
+            currentUser.schoolCode = '';
+            currentUser.org = '';
+            currentUser.schoolName = '';
+            currentUser.region = '';
+            currentUser.municipality = '';
+          }
+          localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
           loadProgressMap(currentUser.email, currentUser.role);
+        } else {
+          moduleProgressMap = {};
         }
         try {
           const remoteRec = await hydrateUserFromSupabase(currentUser.email);
@@ -1927,7 +1940,22 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           showProAlert("Completa tu Registro", `Tu correo (${googleEmail}) aún no está registrado. Selecciona tu rol y completa el formulario para crear tu cuenta.`, false);
           return;
         }
-        currentUser = Object.assign({}, existing, { audienceConfirmed: false, isAdminReviewer: isAdminReviewer });
+        currentUser = Object.assign({}, existing, {
+          audienceConfirmed: false,
+          isAdminReviewer: isAdminReviewer,
+          isReviewer: isAdminReviewer ? Boolean(existing.isReviewer) : false
+        });
+        if (!isAdminReviewer) {
+          try { sessionStorage.removeItem('ihfb_portal_view_mode'); } catch (e) {}
+          if (currentUser.code === 'ADMIN-AUDIT' || currentUser.org === 'IHFB Auditoría Ejecutiva') {
+            currentUser.code = '';
+            currentUser.schoolCode = '';
+            currentUser.org = '';
+            currentUser.schoolName = '';
+            currentUser.region = '';
+            currentUser.municipality = '';
+          }
+        }
         if (isAdminReviewer) {
           moduleProgressMap = {};
           localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
