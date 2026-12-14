@@ -1004,7 +1004,7 @@
               </div>
 
               <div class="lg:col-span-2">
-                <label class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-1">Audiencia</label>
+                <label class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-1">Audiencia / Rol</label>
                 <select id="dashAudienceFilter" onchange="renderRealtimeDashboardCharts()" class="exec-input w-full px-3 py-2 text-xs font-semibold text-slate-900"></select>
               </div>
 
@@ -1030,13 +1030,13 @@
             </div>
           </div>
 
-          <!-- TIER 1: 4 COHERENT PERSON-CENTRIC KPI CARDS -->
+          <!-- 4 EXECUTIVE KPI CARDS -->
           <div class="adaptive-kpi-grid">
             <div class="exec-card p-5 flex items-center justify-between border-t-2 border-t-[#090D16]">
               <div>
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Participantes Reales</span>
-                <div id="dashKpiTotalUsers" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0</div>
-                <p id="dashKpiUsersSub" class="text-xs text-slate-500 mt-0.5">0 iniciados • 0 sin iniciar</p>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Participantes (Evaluados / Total)</span>
+                <div id="dashKpiTotalUsers" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0 / 0</div>
+                <p id="dashKpiUsersSub" class="text-xs text-slate-500 mt-0.5">Todas las audiencias</p>
               </div>
               <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-base shrink-0">
                 <i class="fa-solid fa-users"></i>
@@ -1047,102 +1047,142 @@
               <div>
                 <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avance Curricular Promedio</span>
                 <div id="dashKpiAvgProgressPct" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0%</div>
-                <p id="dashKpiAvgProgressSub" class="text-xs text-slate-500 mt-0.5">Promedio global de la cohorte</p>
+                <p id="dashKpiAvgProgressSub" class="text-xs text-slate-500 mt-0.5">Progreso acumulado en ruta</p>
               </div>
               <div class="w-11 h-11 rounded-xl bg-blue-50 text-[#1A64FF] flex items-center justify-center text-base shrink-0">
                 <i class="fa-solid fa-chart-line"></i>
               </div>
             </div>
 
+            <div class="exec-card p-5 flex items-center justify-between border-t-2 border-t-slate-700">
+              <div>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Nota Promedio Inicial</span>
+                <div id="dashKpiAvgGradeVal" class="font-display text-3xl font-extrabold text-slate-900 mt-1">—</div>
+                <p id="dashKpiAvgGradeSub" class="text-xs text-slate-500 mt-0.5">Sobre evaluaciones iniciales</p>
+              </div>
+              <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-base shrink-0">
+                <i class="fa-solid fa-bullseye"></i>
+              </div>
+            </div>
+
             <div class="exec-card p-5 flex items-center justify-between border-t-2 border-t-emerald-600">
               <div>
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Tasa de Acreditación</span>
-                <div id="dashKpiCertRatePct" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0%</div>
-                <p id="dashKpiCertifiedSub" class="text-xs text-emerald-700 font-semibold mt-0.5">0 certificados • 0 en refuerzo</p>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cumplimiento (≥70%)</span>
+                <div id="dashKpiCertRatePct" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0 (0%)</div>
+                <p id="dashKpiCertifiedSub" class="text-xs text-emerald-700 font-semibold mt-0.5">Sin plan de acción requerido</p>
               </div>
               <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base shrink-0">
                 <i class="fa-solid fa-award"></i>
               </div>
             </div>
+          </div>
 
-            <div class="exec-card p-5 flex items-center justify-between border-t-2 border-t-amber-500">
+          <!-- ROW 1: CANTIDAD DE PERSONAS POR ROL (SVG COLUMN CHART) + ÁREAS A REFORZAR Y BRECHAS -->
+          <div id="dashRow1Grid" class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+            <!-- Left 6 Cols: Cantidad de Personas por Rol -->
+            <div id="cardDashAudienceVolume" class="xl:col-span-6 exec-card p-6 flex flex-col justify-between space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">Cantidad de Personas por Rol</h3>
+                  <p class="text-xs text-slate-500">Haz clic sobre una columna para aislar métricas de ese rol.</p>
+                </div>
+                <span id="dashAudienceScopeBadge" class="font-mono text-[10.5px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Vista Global</span>
+              </div>
+              <div id="svgAudienceVolumeChartBox" class="w-full flex items-center justify-center my-auto min-h-[225px]"></div>
+            </div>
+
+            <!-- Right 6 Cols: Áreas Prioritarias a Reforzar y Brechas (Notas Iniciales) -->
+            <div id="cardDashReinforcementGaps" class="xl:col-span-6 exec-card p-6 flex flex-col justify-between space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">Áreas Prioritarias a Reforzar y Brechas</h3>
+                  <p class="text-xs text-slate-500">Ordenado de mayor a menor brecha según calificación inicial.</p>
+                </div>
+                <span class="font-mono text-[10.5px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Brecha = 100% − Dominio</span>
+              </div>
+              <div id="chartModuleGapsListBox" class="space-y-3 my-auto"></div>
+            </div>
+          </div>
+
+          <!-- ROW 2: INDEPENDENT MODULE MASTERY (SVG COLUMN CHART) -->
+          <div class="exec-card p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
               <div>
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Nota Promedio Evaluaciones</span>
-                <div id="dashKpiAvgGradeVal" class="font-display text-3xl font-extrabold text-slate-900 mt-1">—</div>
-                <p id="dashKpiAvgGradeSub" class="text-xs text-slate-500 mt-0.5">Sin evaluaciones enviadas aún</p>
+                <h3 id="lblIndependentMasteryTitle" class="text-sm font-extrabold text-slate-900">Dominio Independiente por Módulo (Independent Module Mastery)</h3>
+                <p id="lblIndependentMasterySub" class="text-xs text-slate-500">Promedio de calificación inicial por módulo asignado a la audiencia seleccionada.</p>
               </div>
-              <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base shrink-0">
-                <i class="fa-solid fa-star-half-stroke"></i>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span>≥80% Óptimo</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-amber-500"></span>60–79% En Desarrollo</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500"></span>&lt;60% Crítico</span>
               </div>
             </div>
+            <div id="svgIndependentMasteryChartBox" class="w-full overflow-x-auto custom-scroll"></div>
           </div>
 
-          <!-- TIER 2: AUDIENCIAS ACTIVAS (6 COLS) + CUELLOS DE BOTELLA POR MÓDULO SIN M8 (6 COLS) -->
+          <!-- ROW 3: COMPETENCE LEVEL DISTRIBUTION (DONUT) + ACTION PLAN RECOMMENDATIONS -->
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-            <!-- Left 6 Cols: Avance por Audiencia (hides empty 0-person audiences by default) -->
+            <!-- Left 6 Cols: Competence Level Distribution (Notas Iniciales: >=80 Satisfactory, 60-79.9 In Development, <60 Insufficient) -->
             <div class="xl:col-span-6 exec-card p-6 flex flex-col justify-between space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
                 <div>
-                  <h3 class="text-sm font-extrabold text-slate-900">Avance por Audiencia / Rol</h3>
-                  <p class="text-xs text-slate-500">Haz clic en un rol para filtrar todo el dashboard.</p>
+                  <h3 class="text-sm font-extrabold text-slate-900">Distribución por Nivel de Competencia</h3>
+                  <p class="text-xs text-slate-500">Clasificación basada estrictamente en notas iniciales obtenidas.</p>
                 </div>
-                <button type="button" id="btnToggleEmptyAudiences" onclick="toggleShowEmptyDashAudiences()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-600 transition cursor-pointer">
-                  Ver roles sin inscritos
-                </button>
+                <span class="font-mono text-[10.5px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Notas Iniciales</span>
               </div>
-              <div id="chartAudienceBreakdownBox" class="space-y-3 my-auto"></div>
+              <div class="flex flex-col sm:flex-row items-center gap-6 my-auto py-1">
+                <div id="svgCompetenceDonutBox" class="shrink-0 flex items-center justify-center"></div>
+                <div id="chartCompetenceLegendBox" class="flex-1 w-full space-y-2.5"></div>
+              </div>
             </div>
 
-            <!-- Right 6 Cols: Cuellos de Botella por Módulo Regular (M1..M7, excluding M8 Reinforcement) -->
+            <!-- Right 6 Cols: Action Plan Recommendations (>=70% No Action Plan Needed vs <70% Reinforcement) -->
             <div class="xl:col-span-6 exec-card p-6 flex flex-col justify-between space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
                 <div>
-                  <h3 class="text-sm font-extrabold text-slate-900">Cuellos de Botella por Módulo</h3>
-                  <p class="text-xs text-slate-500">Retención secuencial (Material → Práctica → Quiz) en módulos regulares.</p>
+                  <h3 class="text-sm font-extrabold text-slate-900">Recomendaciones de Plan de Acción</h3>
+                  <p class="text-xs text-slate-500">Regla de acreditación: ≥70% sin acción • &lt;70% requiere refuerzo.</p>
                 </div>
-                <div class="flex items-center gap-2.5 text-[10.5px] font-semibold text-slate-600">
-                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#1A64FF]"></span>Mat.</span>
-                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-slate-700"></span>Prác.</span>
-                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-emerald-600"></span>Quiz</span>
-                </div>
+                <span class="font-mono text-[10.5px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Umbral 70%</span>
               </div>
-              <div id="dashBottleneckAlertBanner" class="hidden"></div>
-              <div id="chartModuleBottlenecksBox" class="space-y-2.5 my-auto"></div>
+              <div id="chartActionPlanBox" class="space-y-4 my-auto py-1"></div>
             </div>
           </div>
 
-          <!-- TIER 3: ACTION CENTER — 2 FOCUSED LISTS (NO DUPLICATING FULL TAB 6 TABLE) -->
-          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-            <!-- Left 6 Cols: Participantes que Requieren Atención / Refuerzo -->
-            <div class="xl:col-span-6 exec-card overflow-hidden flex flex-col">
-              <div class="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3 bg-amber-50/40">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs"><i class="fa-solid fa-triangle-exclamation"></i></span>
-                  <div>
-                    <h3 class="text-sm font-extrabold text-slate-900">Requieren Atención o Refuerzo</h3>
-                    <p class="text-[11px] text-slate-500">Notas &lt;70%, refuerzo pendiente o sin iniciar.</p>
-                  </div>
+          <!-- ROW 4: DIAGNOSTIC EXPLORER TABLE (FILTERED BY SELECTED ROLE / COMPETENCE / ACTION PLAN) -->
+          <div class="exec-card overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">Diagnóstico Individual por Participante</h3>
+                  <p class="text-xs text-slate-500">Calificaciones iniciales por módulo, nivel de competencia y plan de acción.</p>
                 </div>
-                <span id="dashAttentionCountBadge" class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-white border border-amber-200 text-amber-800">0</span>
+                <span id="dashMicroRolePill" class="px-2.5 py-1 rounded-lg bg-[#090D16] text-white font-mono text-[11px] font-bold">Todas las Audiencias</span>
               </div>
-              <div id="dashAttentionListBox" class="divide-y divide-slate-100 flex-1"></div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="dashTableCompFilter" onchange="renderRealtimeDashboardCharts()" class="exec-input px-3 py-1.5 text-xs font-semibold text-slate-800">
+                  <option value="ALL">Todos los niveles</option>
+                  <option value="L3">Satisfactorio (≥80%)</option>
+                  <option value="L2">En Desarrollo (60–79%)</option>
+                  <option value="L1">Insuficiente (&lt;60%)</option>
+                  <option value="PENDING">Sin evaluar</option>
+                </select>
+                <select id="dashTableActionFilter" onchange="renderRealtimeDashboardCharts()" class="exec-input px-3 py-1.5 text-xs font-semibold text-slate-800">
+                  <option value="ALL">Todos los planes</option>
+                  <option value="NONE">Sin plan de acción (≥70%)</option>
+                  <option value="REINF">Requiere Refuerzo (&lt;70%)</option>
+                </select>
+                <span id="dashPersonCountBadge" class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700">0</span>
+              </div>
             </div>
 
-            <!-- Right 6 Cols: Actividad Reciente & Evaluaciones -->
-            <div class="xl:col-span-6 exec-card overflow-hidden flex flex-col">
-              <div class="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3 bg-slate-50/70">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-lg bg-blue-50 text-[#1A64FF] flex items-center justify-center text-xs"><i class="fa-solid fa-clock-rotate-left"></i></span>
-                  <div>
-                    <h3 class="text-sm font-extrabold text-slate-900">Actividad Reciente</h3>
-                    <p class="text-[11px] text-slate-500">Últimos avances y calificaciones registradas.</p>
-                  </div>
-                </div>
-                <button type="button" onclick="switchAdminTab('informacion')" class="text-[11px] font-bold text-[#1A64FF] hover:underline cursor-pointer">
-                  Ver padrón completo →
-                </button>
-              </div>
-              <div id="dashRecentActivityListBox" class="divide-y divide-slate-100 flex-1"></div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs text-slate-700">
+                <thead id="dashDiagnosticTableHead" class="bg-white text-slate-500 uppercase font-bold text-[10.5px] tracking-wider border-b border-slate-200"></thead>
+                <tbody id="dashDiagnosticTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -6591,19 +6631,173 @@ const DEFAULT_AUDIENCE_CATALOG = [
       return ALL_MODULES_MASTER.filter(m => !m.hidden && allowedIds.includes(m.id));
     }
 
-    let showEmptyDashAudiences = false;
-    function toggleShowEmptyDashAudiences() {
-      showEmptyDashAudiences = !showEmptyDashAudiences;
-      const btn = document.getElementById('btnToggleEmptyAudiences');
-      if (btn) btn.textContent = showEmptyDashAudiences ? 'Ocultar roles sin inscritos' : 'Ver roles sin inscritos';
-      renderRealtimeDashboardCharts();
-    }
-
-    function selectDashAudienceFromCard(roleName) {
+    function selectDashAudienceFromChart(roleName) {
       const sel = document.getElementById('dashAudienceFilter');
       if (!sel) return;
       sel.value = (sel.value.toLowerCase() === String(roleName).toLowerCase()) ? 'ALL' : roleName;
       renderRealtimeDashboardCharts();
+    }
+
+    function renderSvgAudienceVolumeChart(audienceItems, selectedRole) {
+      const totalBars = audienceItems.length;
+      if (!totalBars) return '<div class="text-xs text-slate-400">Sin roles configurados.</div>';
+      const maxVal = Math.max(1, ...audienceItems.map(d => d.count));
+      const padL = 24, padR = 24, padT = 28, chartH = 148, padB = 34;
+      const colStep = 84;
+      const svgW = Math.max(520, padL + padR + totalBars * colStep);
+      const svgH = padT + chartH + padB;
+      const barW = 42;
+
+      const gridLines = [0, 0.5, 1].map(frac => {
+        const y = padT + chartH - frac * chartH;
+        return `<line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="${frac === 0 ? '0' : '3 3'}"/>`;
+      }).join('');
+
+      const bars = audienceItems.map((item, idx) => {
+        const cx = padL + idx * colStep + colStep / 2;
+        const x = cx - barW / 2;
+        const val = item.count;
+        const isSelected = selectedRole !== 'ALL' && selectedRole.toLowerCase() === item.role.toLowerCase();
+        const isDimmed = selectedRole !== 'ALL' && !isSelected;
+
+        if (val <= 0) {
+          return `
+            <g class="cursor-pointer" onclick="selectDashAudienceFromChart('${escapeHtml(item.role)}')" opacity="${isDimmed ? '0.45' : '1'}">
+              <line x1="${x}" y1="${padT + chartH}" x2="${x + barW}" y2="${padT + chartH}" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+              <text x="${cx}" y="${padT + chartH - 8}" text-anchor="middle" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace" fill="#94A3B8">0</text>
+              <text x="${cx}" y="${padT + chartH + 18}" text-anchor="middle" font-size="11" font-weight="700" fill="#64748B">${escapeHtml(item.role)}</text>
+            </g>
+          `;
+        }
+
+        const barH = Math.max(14, Math.round((val / maxVal) * (chartH - 12)));
+        const y = padT + chartH - barH;
+        const fillCol = isSelected ? '#1A64FF' : '#090D16';
+        const sideCol = isSelected ? '#1554D6' : '#334155';
+
+        return `
+          <g class="cursor-pointer transition-opacity" onclick="selectDashAudienceFromChart('${escapeHtml(item.role)}')" opacity="${isDimmed ? '0.4' : '1'}">
+            <title>${escapeHtml(item.role)}: ${val} ${val === 1 ? 'participante' : 'participantes'} (clic para filtrar)</title>
+            <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="6" fill="${fillCol}"/>
+            <polygon points="${x + barW},${y + 3} ${x + barW + 6},${y - 3} ${x + barW + 6},${y + barH - 4} ${x + barW},${y + barH}" fill="${sideCol}" opacity="0.45"/>
+            <text x="${cx}" y="${y - 8}" text-anchor="middle" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace" fill="#0F172A">${val}</text>
+            <text x="${cx}" y="${padT + chartH + 18}" text-anchor="middle" font-size="11" font-weight="${isSelected ? '800' : '700'}" fill="${isSelected ? '#1A64FF' : '#334155'}">${escapeHtml(item.role)}</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg width="100%" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="max-w-full">
+          ${gridLines}
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function renderSvgIndependentMasteryChart(moduleItems) {
+      if (!moduleItems || !moduleItems.length) {
+        return '<div class="p-8 text-center text-xs text-slate-400">No hay módulos regulares asignados para esta selección.</div>';
+      }
+      const total = moduleItems.length;
+      const padL = 42, padR = 24, padT = 26, chartH = 165, padB = 46;
+      const colStep = total <= 4 ? 135 : 108;
+      const svgW = Math.max(660, padL + padR + total * colStep);
+      const svgH = padT + chartH + padB;
+      const barW = total <= 4 ? 52 : 42;
+
+      const gridLines = [0, 25, 50, 75, 100].map(tick => {
+        const y = padT + chartH - (tick / 100) * chartH;
+        return `
+          <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="${tick === 0 ? '0' : '3 3'}"/>
+          <text x="${padL - 8}" y="${y + 3.5}" text-anchor="end" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace" fill="#94A3B8">${tick}%</text>
+        `;
+      }).join('');
+
+      const bars = moduleItems.map((m, idx) => {
+        const cx = padL + idx * colStep + colStep / 2;
+        const x = cx - barW / 2;
+        const pct = m.evaluatedCount > 0 ? m.avgInitialScore : 0;
+        const hasData = m.evaluatedCount > 0;
+        const barH = hasData ? Math.max(8, (pct / 100) * chartH) : 4;
+        const y = padT + chartH - barH;
+        const color = !hasData ? '#CBD5E1' : (pct >= 80 ? '#10B981' : (pct >= 60 ? '#F59E0B' : '#EF4444'));
+        const valText = hasData ? `${formatExactPctVal(pct)}%` : '—';
+
+        return `
+          <g>
+            <title>${escapeHtml(m.code)} • ${escapeHtml(m.title)}: ${hasData ? formatExactPctVal(pct) + '% promedio inicial (' + m.evaluatedCount + ' evaluados)' : 'Sin evaluaciones iniciales aún'}</title>
+            <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="6" fill="${color}"/>
+            <text x="${cx}" y="${y - 8}" text-anchor="middle" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="${hasData ? '#0F172A' : '#94A3B8'}">${valText}</text>
+            <text x="${cx}" y="${padT + chartH + 18}" text-anchor="middle" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace" fill="#0F172A">${escapeHtml(m.code)}</text>
+            <text x="${cx}" y="${padT + chartH + 33}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748B">${m.evaluatedCount}/${m.assignedCount} eval.</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg width="100%" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="min-w-[640px]">
+          ${gridLines}
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function renderSvgCompetenceDonut(l3Count, l2Count, l1Count) {
+      const total = l3Count + l2Count + l1Count;
+      const size = 176;
+      const cx = 88, cy = 88, r = 64, strokeW = 16;
+      const circ = 2 * Math.PI * r;
+
+      if (total === 0) {
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="${strokeW}"></circle>
+            <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="20" font-weight="800" font-family="JetBrains Mono, monospace" fill="#64748B">—</text>
+            <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="9" font-weight="700" fill="#94A3B8">SIN EVALUAR</text>
+          </svg>
+        `;
+      }
+
+      const l3Pct = Math.round((l3Count / total) * 1000) / 10;
+      const d3 = (l3Count / total) * circ;
+      const d2 = (l2Count / total) * circ;
+      const d1 = (l1Count / total) * circ;
+
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#F1F5F9" stroke-width="${strokeW}"></circle>
+          ${d3 > 0 ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#10B981" stroke-width="${strokeW}" stroke-dasharray="${d3} ${circ}" transform="rotate(-90 ${cx} ${cy})"></circle>` : ''}
+          ${d2 > 0 ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#F59E0B" stroke-width="${strokeW}" stroke-dasharray="${d2} ${circ}" stroke-dashoffset="${-d3}" transform="rotate(-90 ${cx} ${cy})"></circle>` : ''}
+          ${d1 > 0 ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#EF4444" stroke-width="${strokeW}" stroke-dasharray="${d1} ${circ}" stroke-dashoffset="${-(d3 + d2)}" transform="rotate(-90 ${cx} ${cy})"></circle>` : ''}
+          <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="21" font-weight="800" font-family="JetBrains Mono, monospace" fill="#0F172A">${formatExactPctVal(l3Pct)}%</text>
+          <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="9" font-weight="800" fill="#64748B">SATISFACTORIO</text>
+        </svg>
+      `;
+    }
+
+    function classifyInitialScoreCompetence(initPct) {
+      if (initPct === null || initPct === undefined || isNaN(initPct)) {
+        return { code: 'PENDING', label: 'Sin evaluar', pillCls: 'bg-slate-100 text-slate-500' };
+      }
+      const n = Number(initPct);
+      if (n >= 80) {
+        return { code: 'L3', label: 'Nivel 3: Satisfactorio', pillCls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' };
+      }
+      if (n >= 60) {
+        return { code: 'L2', label: 'Nivel 2: En Desarrollo', pillCls: 'bg-amber-50 text-amber-800 border border-amber-200' };
+      }
+      return { code: 'L1', label: 'Nivel 1: Insuficiente', pillCls: 'bg-rose-50 text-rose-700 border border-rose-200' };
+    }
+
+    function classifyActionPlanBy70Rule(initPct) {
+      if (initPct === null || initPct === undefined || isNaN(initPct)) {
+        return { code: 'PENDING', label: 'Pendiente de evaluación', pillCls: 'bg-slate-100 text-slate-500' };
+      }
+      const n = Number(initPct);
+      if (n >= 70) {
+        return { code: 'NONE', label: 'Sin plan de acción requerido', pillCls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' };
+      }
+      return { code: 'REINF', label: 'Requiere Refuerzo (<70%)', pillCls: 'bg-amber-50 text-amber-800 border border-amber-200' };
     }
 
     function renderRealtimeDashboardCharts() {
@@ -6613,6 +6807,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const dateFrom = document.getElementById('dashDateFrom')?.value || '';
       const dateTo = document.getElementById('dashDateTo')?.value || '';
       const includeAdminAccounts = Boolean(document.getElementById('dashIncludeAdminTests')?.checked);
+      const tableCompFilter = document.getElementById('dashTableCompFilter')?.value || 'ALL';
+      const tableActionFilter = document.getElementById('dashTableActionFilter')?.value || 'ALL';
 
       const adminEmailSet = new Set(
         (Array.isArray(cachedAdminRows) ? cachedAdminRows : [])
@@ -6626,14 +6822,12 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const fromTs = dateFrom ? new Date(`${dateFrom}T00:00:00`).getTime() : null;
       const toTs = dateTo ? new Date(`${dateTo}T23:59:59`).getTime() : null;
 
-      // Filter participants coherently (excluding admin/audit accounts by default unless toggled)
-      const filteredUsers = realtimeParticipantsList.filter(u => {
+      // Base cohort (filtered by admin-exclusion, module, date, and search — BEFORE audience filter so Audience Volume Chart shows all roles!)
+      const baseFilteredUsers = realtimeParticipantsList.filter(u => {
         const cleanEm = String(u.email || '').trim().toLowerCase();
         if (!includeAdminAccounts && (adminEmailSet.has(cleanEm) || String(u.code || '').toUpperCase() === 'ADMIN-AUDIT')) {
           return false;
         }
-        if (audFilter !== 'ALL' && String(u.role || '').toLowerCase() !== audFilter.toLowerCase()) return false;
-
         const userMods = getUserRoleModules(u.role);
         if (modFilter !== 'ALL' && !userMods.some(m => m.id === modFilter)) return false;
 
@@ -6652,328 +6846,383 @@ const DEFAULT_AUDIENCE_CATALOG = [
         return true;
       });
 
-      const totalUsers = filteredUsers.length;
-      let startedUsersCount = 0;
-      let notStartedUsersCount = 0;
-      let certifiedUsersCount = 0;
-      let reinforcementUsersCount = 0;
-      let cohortProgressSum = 0;
-      let cohortGradeSum = 0;
-      let cohortGradedUsersCount = 0;
+      // Audience-scoped cohort (when a specific role is selected, EVERYTHING below shows ONLY that role!)
+      const scopedUsers = audFilter === 'ALL'
+        ? baseFilteredUsers
+        : baseFilteredUsers.filter(u => String(u.role || '').toLowerCase() === audFilter.toLowerCase());
 
-      // Regular modules ONLY (exclude M8 / Reinforcement from regular module bottleneck chart)
-      const regularModules = ALL_MODULES_MASTER.filter(m =>
+      // Determine regular modules relevant to the selected role (exclude M8 Reinforcement)
+      const allRegularModules = ALL_MODULES_MASTER.filter(m =>
         m && !m.hidden && !m.isReinforcement &&
         String(m.id || '').toUpperCase() !== 'M8' &&
         !String(m.title || '').toLowerCase().startsWith('refuerzo')
       );
+      const roleRelevantModules = audFilter === 'ALL'
+        ? allRegularModules
+        : getUserRoleModules(audFilter).filter(m =>
+            m && !m.hidden && !m.isReinforcement &&
+            String(m.id || '').toUpperCase() !== 'M8' &&
+            !String(m.title || '').toLowerCase().startsWith('refuerzo')
+          );
+      const activeModulesList = modFilter === 'ALL'
+        ? roleRelevantModules
+        : roleRelevantModules.filter(m => m.id === modFilter);
 
       const perModuleStats = {};
-      regularModules.forEach(m => {
-        perModuleStats[m.id] = { id: m.id, code: m.code, title: m.title, assigned: 0, s1: 0, s2: 0, s3: 0, scoreSum: 0, scoreCnt: 0 };
+      activeModulesList.forEach(m => {
+        perModuleStats[m.id] = {
+          id: m.id,
+          code: m.code,
+          title: m.title,
+          assignedCount: 0,
+          evaluatedCount: 0,
+          initialScoreSum: 0
+        };
       });
 
-      const personSummaries = [];
+      let totalScopedUsers = scopedUsers.length;
+      let evaluatedUsersCount = 0;
+      let cohortProgressSum = 0;
+      let cohortInitGradeSum = 0;
 
-      filteredUsers.forEach(u => {
+      // Competence levels (Initial scores: >=80 L3, 60-79.9 L2, <60 L1)
+      let l3Count = 0, l2Count = 0, l1Count = 0, pendingCompCount = 0;
+      // Action Plan (>=70% No Action Needed vs <70% Reinforcement Required)
+      let actNoneCount = 0, actReinfCount = 0, actPendingCount = 0;
+
+      const diagnosticRows = [];
+
+      scopedUsers.forEach(u => {
         const audObj = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(u.role || '').toLowerCase()) || AUDIENCE_CATALOG[0];
         const strictM = computeStrictParticipantMetrics(u, audObj);
-        const userMods = strictM.assignedMods;
+        const userMods = strictM.assignedMods.filter(m => String(m.id || '').toUpperCase() !== 'M8');
         const targetMods = modFilter === 'ALL' ? userMods : userMods.filter(m => m.id === modFilter);
 
-        let uS1 = 0, uS2 = 0, uS3 = 0, uScoreSum = 0, uScoreCnt = 0, uNeedsReinf = false;
+        let uS1 = 0, uS2 = 0, uS3 = 0;
+        let uInitSum = 0, uInitCnt = 0;
+        let hasAnyUnder70 = false;
+        const modInitialScores = {};
 
         targetMods.forEach(mObj => {
           const mId = mObj.id;
-          const st = strictM.perModule[mId] || { step1: false, step2: false, step3: false, score: 0, hasScore: false, modMin: 70 };
+          const st = strictM.perModule[mId] || { step1: false, step2: false, step3: false, score: 0, hasScore: false, initialScore: null };
           if (st.step1) uS1++;
           if (st.step2) uS2++;
           if (st.step3) uS3++;
-          if (st.hasScore) {
-            uScoreSum += Number(st.score || 0);
-            uScoreCnt++;
-            if (Number(st.score || 0) < Number(st.modMin || 70) && !st.wasReinforced) {
-              uNeedsReinf = true;
-            }
-          }
 
           if (perModuleStats[mId]) {
-            perModuleStats[mId].assigned++;
-            if (st.step1) perModuleStats[mId].s1++;
-            if (st.step2) perModuleStats[mId].s2++;
-            if (st.step3) perModuleStats[mId].s3++;
-            if (st.hasScore) {
-              perModuleStats[mId].scoreSum += Number(st.score || 0);
-              perModuleStats[mId].scoreCnt++;
+            perModuleStats[mId].assignedCount++;
+          }
+
+          const initVal = (st.initialScore !== null && st.initialScore !== undefined)
+            ? Number(st.initialScore)
+            : (st.hasScore ? Number(st.score) : null);
+
+          if (initVal !== null && !isNaN(initVal)) {
+            modInitialScores[mId] = formatExactPctVal(initVal);
+            uInitSum += initVal;
+            uInitCnt++;
+            if (initVal < 70) hasAnyUnder70 = true;
+
+            if (perModuleStats[mId]) {
+              perModuleStats[mId].evaluatedCount++;
+              perModuleStats[mId].initialScoreSum += initVal;
             }
+          } else {
+            modInitialScores[mId] = null;
           }
         });
 
         const denom = targetMods.length || 1;
-        const computedPct = targetMods.length
+        const computedProgressPct = targetMods.length
           ? Math.round(((uS1 + uS2 + uS3) / (denom * 3)) * 100)
           : 0;
+        cohortProgressSum += computedProgressPct;
 
-        cohortProgressSum += computedPct;
-
-        if (uS1 > 0 || uS2 > 0 || uS3 > 0) startedUsersCount++;
-        else notStartedUsersCount++;
-
-        if (strictM.isCertified && modFilter === 'ALL') certifiedUsersCount++;
-        else if (modFilter !== 'ALL' && targetMods.length > 0 && uS3 === targetMods.length && !uNeedsReinf) certifiedUsersCount++;
-
-        if (uNeedsReinf || strictM.needsReinforcementCount > 0) reinforcementUsersCount++;
-
-        const personAvgScore = uScoreCnt ? Math.round((uScoreSum / uScoreCnt) * 10) / 10 : null;
-        if (personAvgScore !== null) {
-          cohortGradeSum += personAvgScore;
-          cohortGradedUsersCount++;
+        const avgInitialPct = uInitCnt > 0 ? Math.round((uInitSum / uInitCnt) * 10) / 10 : null;
+        if (avgInitialPct !== null) {
+          evaluatedUsersCount++;
+          cohortInitGradeSum += avgInitialPct;
         }
 
-        let currentStageLabel = 'Sin iniciar';
-        let currentStageTone = 'bg-slate-100 text-slate-600';
-        if (uNeedsReinf || strictM.needsReinforcementCount > 0) {
-          currentStageLabel = 'En Refuerzo (<70%)';
-          currentStageTone = 'bg-amber-50 text-amber-800 border border-amber-200';
-        } else if (targetMods.length > 0 && uS3 === targetMods.length) {
-          currentStageLabel = 'Acreditado ✓';
-          currentStageTone = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
-        } else if (uS2 > uS3) {
-          currentStageLabel = 'Pendiente de Quiz';
-          currentStageTone = 'bg-blue-50 text-[#1A64FF] border border-blue-200';
-        } else if (uS1 > uS2) {
-          currentStageLabel = 'En Práctica';
-          currentStageTone = 'bg-slate-100 text-slate-800 border border-slate-200';
-        } else if (uS1 > 0) {
-          currentStageLabel = 'En Material';
-          currentStageTone = 'bg-sky-50 text-sky-700 border border-sky-200';
+        const compObj = classifyInitialScoreCompetence(avgInitialPct);
+        if (compObj.code === 'L3') l3Count++;
+        else if (compObj.code === 'L2') l2Count++;
+        else if (compObj.code === 'L1') l1Count++;
+        else pendingCompCount++;
+
+        // Action plan: if evaluated, >=70% (and no failed modules) => No Action Plan Needed; <70% => Reinforcement
+        let actionObj;
+        if (avgInitialPct === null) {
+          actionObj = classifyActionPlanBy70Rule(null);
+          actPendingCount++;
+        } else if (avgInitialPct >= 70 && !hasAnyUnder70) {
+          actionObj = classifyActionPlanBy70Rule(avgInitialPct);
+          actNoneCount++;
+        } else {
+          actionObj = classifyActionPlanBy70Rule(65);
+          actReinfCount++;
         }
 
-        personSummaries.push({
+        diagnosticRows.push({
           user: u,
-          totalMods: targetMods.length,
-          uS1, uS2, uS3,
-          computedPct,
-          avgScore: personAvgScore,
-          needsReinf: uNeedsReinf || strictM.needsReinforcementCount > 0,
-          isCertified: strictM.isCertified,
-          currentStageLabel,
-          currentStageTone,
-          updatedTs: u.updated_at ? new Date(u.updated_at).getTime() : 0
+          computedProgressPct,
+          avgInitialPct,
+          modInitialScores,
+          compObj,
+          actionObj
         });
       });
 
-      // TIER 1 KPI UPDATES (100% Person-Centric & Coherent)
-      const avgCohortProgress = totalUsers ? Math.round(cohortProgressSum / totalUsers) : 0;
-      const certRatePct = totalUsers ? Math.round((certifiedUsersCount / totalUsers) * 100) : 0;
-      const avgCohortGrade = cohortGradedUsersCount ? `${Math.round((cohortGradeSum / cohortGradedUsersCount) * 10) / 10}%` : '—';
+      // 1) UPDATE TOP 4 KPI CARDS
+      const avgCohortProgress = totalScopedUsers ? Math.round(cohortProgressSum / totalScopedUsers) : 0;
+      const globalInitialAvg = evaluatedUsersCount ? `${formatExactPctVal(cohortInitGradeSum / evaluatedUsersCount)}%` : '—';
+      const compliantPct = evaluatedUsersCount ? Math.round((actNoneCount / evaluatedUsersCount) * 1000) / 10 : 0;
 
-      document.getElementById('dashKpiTotalUsers').textContent = totalUsers;
-      document.getElementById('dashKpiUsersSub').textContent = `${startedUsersCount} iniciados • ${notStartedUsersCount} sin iniciar`;
+      document.getElementById('dashKpiTotalUsers').textContent = `${evaluatedUsersCount} / ${totalScopedUsers}`;
+      document.getElementById('dashKpiUsersSub').textContent = audFilter === 'ALL'
+        ? 'Evaluados / Total en todas las audiencias'
+        : `Evaluados / Total en rol ${audFilter}`;
 
       document.getElementById('dashKpiAvgProgressPct').textContent = `${avgCohortProgress}%`;
-      document.getElementById('dashKpiAvgProgressSub').textContent = modFilter === 'ALL'
-        ? 'Promedio global de la ruta asignada'
-        : `Avance promedio en ${modFilter}`;
+      document.getElementById('dashKpiAvgProgressSub').textContent = audFilter === 'ALL'
+        ? 'Avance promedio de ruta curricular'
+        : `Ruta asignada a ${audFilter} (${roleRelevantModules.length} módulos)`;
 
-      document.getElementById('dashKpiCertRatePct').textContent = `${certRatePct}%`;
-      document.getElementById('dashKpiCertifiedSub').textContent = `${certifiedUsersCount} acreditados • ${reinforcementUsersCount} en refuerzo`;
+      document.getElementById('dashKpiAvgGradeVal').textContent = globalInitialAvg;
+      document.getElementById('dashKpiAvgGradeSub').textContent = evaluatedUsersCount
+        ? `Promedio inicial (${evaluatedUsersCount} evaluados)`
+        : 'Sin evaluaciones iniciales aún';
 
-      document.getElementById('dashKpiAvgGradeVal').textContent = avgCohortGrade;
-      document.getElementById('dashKpiAvgGradeSub').textContent = cohortGradedUsersCount
-        ? `Basado en ${cohortGradedUsersCount} ${cohortGradedUsersCount === 1 ? 'participante evaluado' : 'participantes evaluados'}`
-        : 'Sin evaluaciones enviadas aún';
+      document.getElementById('dashKpiCertRatePct').textContent = `${actNoneCount} (${formatExactPctVal(compliantPct)}%)`;
+      document.getElementById('dashKpiCertifiedSub').textContent = `${actReinfCount} requieren refuerzo (<70%)`;
 
-      // TIER 2A: AVANCE POR AUDIENCIA / ROL
-      const audBox = document.getElementById('chartAudienceBreakdownBox');
-      const audItems = AUDIENCE_CATALOG.map(aud => {
-        const roleMods = getUserRoleModules(aud.role);
-        const modCount = roleMods.length;
-        const group = filteredUsers.filter(u => String(u.role || '').toLowerCase() === aud.role.toLowerCase());
-        const cnt = group.length;
+      // 2) ROW 1A: CANTIDAD DE PERSONAS POR ROL (SVG COLUMN CHART)
+      const audScopeBadge = document.getElementById('dashAudienceScopeBadge');
+      if (audScopeBadge) {
+        audScopeBadge.textContent = audFilter === 'ALL' ? 'Todos los Roles' : `Filtro: ${audFilter}`;
+      }
+      const audienceCountsList = AUDIENCE_CATALOG.map(aud => {
+        const cnt = baseFilteredUsers.filter(u => String(u.role || '').toLowerCase() === aud.role.toLowerCase()).length;
+        return { role: aud.role, count: cnt };
+      });
+      const audChartBox = document.getElementById('svgAudienceVolumeChartBox');
+      if (audChartBox) {
+        audChartBox.innerHTML = renderSvgAudienceVolumeChart(audienceCountsList, audFilter);
+      }
 
-        let rSlots = 0, rS1 = 0, rS2 = 0, rS3 = 0;
-        group.forEach(u => {
-          const target = modFilter === 'ALL' ? roleMods : roleMods.filter(m => m.id === modFilter);
-          target.forEach(mObj => {
-            rSlots++;
-            const st = u.modBreakdown?.[mObj.id] || {};
-            if (st.step1) rS1++;
-            if (st.step2) rS2++;
-            if (st.step3) rS3++;
-          });
-        });
-
-        const p1 = rSlots ? Math.round((rS1 / rSlots) * 100) : 0;
-        const p2 = rSlots ? Math.round((rS2 / rSlots) * 100) : 0;
-        const p3 = rSlots ? Math.round((rS3 / rSlots) * 100) : 0;
-        const globalAudPct = rSlots ? Math.round(((rS1 + rS2 + rS3) / (rSlots * 3)) * 100) : 0;
-
-        return { aud, modCount, cnt, p1, p2, p3, globalAudPct };
+      // 3) ROW 1B: ÁREAS PRIORITARIAS A REFORZAR Y BRECHAS (ORDERED BY GAP DESCENDING)
+      const moduleMasteryList = activeModulesList.map(m => {
+        const st = perModuleStats[m.id] || { assignedCount: 0, evaluatedCount: 0, initialScoreSum: 0 };
+        const avgInit = st.evaluatedCount > 0 ? Math.round((st.initialScoreSum / st.evaluatedCount) * 10) / 10 : 0;
+        const gap = st.evaluatedCount > 0 ? Math.max(0, Math.round((100 - avgInit) * 10) / 10) : 0;
+        return {
+          id: m.id,
+          code: m.code,
+          title: m.title,
+          assignedCount: st.assignedCount,
+          evaluatedCount: st.evaluatedCount,
+          avgInitialScore: avgInit,
+          gapPct: gap
+        };
       });
 
-      const visibleAuds = showEmptyDashAudiences ? audItems : audItems.filter(x => x.cnt > 0 || audFilter.toLowerCase() === x.aud.role.toLowerCase());
-      const renderAudList = visibleAuds.length ? visibleAuds : audItems;
+      const gapsSorted = [...moduleMasteryList].sort((a, b) => {
+        if (a.evaluatedCount === 0 && b.evaluatedCount === 0) return 0;
+        if (a.evaluatedCount === 0) return 1;
+        if (b.evaluatedCount === 0) return -1;
+        return b.gapPct - a.gapPct;
+      });
 
-      audBox.innerHTML = renderAudList.map(({ aud, modCount, cnt, p1, p2, p3, globalAudPct }) => {
-        const isSelected = audFilter.toLowerCase() === aud.role.toLowerCase();
-        return `
-          <div onclick="selectDashAudienceFromCard('${escapeHtml(aud.role)}')"
-               class="p-3.5 rounded-xl border transition cursor-pointer space-y-2.5 ${isSelected ? 'bg-blue-50/50 border-[#1A64FF] shadow-2xs' : 'bg-slate-50/90 border-slate-200/80 hover:border-slate-300 hover:bg-white'}">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div class="flex items-center gap-2.5">
-                <span class="w-7 h-7 rounded-lg ${isSelected ? 'bg-[#1A64FF]' : 'bg-[#090D16]'} text-white flex items-center justify-center text-[11px] shrink-0">
-                  <i class="fa-solid ${escapeHtml(aud.icon || 'fa-users')}"></i>
-                </span>
-                <div>
-                  <span class="font-extrabold text-slate-900">${escapeHtml(aud.role)}</span>
-                  <span class="ml-2 font-mono text-[10.5px] px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${modCount} módulos</span>
-                </div>
-              </div>
-              <div class="flex items-center gap-2 font-mono text-[11px]">
-                <span class="font-bold text-slate-700">${cnt} ${cnt === 1 ? 'persona' : 'personas'}</span>
-                <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-extrabold">${globalAudPct}%</span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-3 text-[11px]">
-              <div>
-                <div class="flex justify-between text-slate-500 mb-1"><span>Material</span><span class="font-mono font-bold text-[#1A64FF]">${p1}%</span></div>
-                <div class="h-1.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-[#1A64FF] rounded-full transition-all duration-300" style="width:${p1}%"></div></div>
-              </div>
-              <div>
-                <div class="flex justify-between text-slate-500 mb-1"><span>Práctica</span><span class="font-mono font-bold text-slate-700">${p2}%</span></div>
-                <div class="h-1.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-slate-600 rounded-full transition-all duration-300" style="width:${p2}%"></div></div>
-              </div>
-              <div>
-                <div class="flex justify-between text-slate-500 mb-1"><span>Quiz</span><span class="font-mono font-bold text-emerald-600">${p3}%</span></div>
-                <div class="h-1.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width:${p3}%"></div></div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      // TIER 2B: CUELLOS DE BOTELLA POR MÓDULO REGULAR (M1..M7, SIN M8)
-      const modsToShow = regularModules.filter(m => modFilter === 'ALL' || m.id === modFilter);
-      const bottleneckBox = document.getElementById('chartModuleBottlenecksBox');
-      const alertBanner = document.getElementById('dashBottleneckAlertBanner');
-
-      let worstMod = null;
-      let worstDrop = 0;
-
-      const modRowsHtml = modsToShow.map(m => {
-        const st = perModuleStats[m.id] || { assigned: 0, s1: 0, s2: 0, s3: 0, scoreSum: 0, scoreCnt: 0 };
-        const denom = st.assigned || 1;
-        const p1 = st.assigned ? Math.round((st.s1 / denom) * 100) : 0;
-        const p2 = st.assigned ? Math.round((st.s2 / denom) * 100) : 0;
-        const p3 = st.assigned ? Math.round((st.s3 / denom) * 100) : 0;
-        const avgModGrade = st.scoreCnt ? Math.round(st.scoreSum / st.scoreCnt) : null;
-
-        // Detect bottleneck: largest drop between Material -> Quiz or low average score
-        const drop = p1 - p3;
-        if (st.assigned > 0 && drop > worstDrop) {
-          worstDrop = drop;
-          worstMod = { code: m.code, title: m.title, p1, p2, p3, drop };
-        }
-
-        return `
-          <div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-1.5">
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="px-2 py-0.5 rounded-md bg-[#090D16] text-white font-mono text-[10.5px] font-extrabold shrink-0">${escapeHtml(m.code)}</span>
-                <span class="font-bold text-slate-800 truncate">${escapeHtml(m.title)}</span>
-              </div>
-              <div class="flex items-center gap-2 shrink-0 font-mono text-[10.5px]">
-                ${avgModGrade !== null ? `<span class="px-1.5 py-0.5 rounded ${avgModGrade >= 70 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'} font-bold">Nota: ${avgModGrade}%</span>` : ''}
-                <span class="text-slate-500">${st.s3}/${st.assigned} aprob.</span>
-              </div>
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div class="h-1.5 bg-slate-200 rounded-full overflow-hidden" title="Material: ${p1}%"><div class="h-full bg-[#1A64FF] rounded-full" style="width:${p1}%"></div></div>
-              <div class="h-1.5 bg-slate-200 rounded-full overflow-hidden" title="Práctica: ${p2}%"><div class="h-full bg-slate-700 rounded-full" style="width:${p2}%"></div></div>
-              <div class="h-1.5 bg-slate-200 rounded-full overflow-hidden" title="Quiz: ${p3}%"><div class="h-full bg-emerald-600 rounded-full" style="width:${p3}%"></div></div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      if (alertBanner) {
-        if (worstMod && worstDrop >= 15) {
-          alertBanner.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2.5';
-          alertBanner.innerHTML = `
-            <i class="fa-solid fa-triangle-exclamation text-amber-600 shrink-0"></i>
-            <span><strong>Mayor caída en ${escapeHtml(worstMod.code)} (${escapeHtml(worstMod.title)}):</strong> ${worstMod.p1}% revisó material pero solo ${worstMod.p3}% aprobó el quiz.</span>
-          `;
+      const gapsBox = document.getElementById('chartModuleGapsListBox');
+      if (gapsBox) {
+        if (!gapsSorted.length) {
+          gapsBox.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Sin módulos asignados para analizar brechas.</div>';
         } else {
-          alertBanner.className = 'hidden';
-        }
-      }
-      if (bottleneckBox) {
-        bottleneckBox.innerHTML = modRowsHtml || '<div class="p-6 text-center text-xs text-slate-400">Sin módulos regulares para mostrar.</div>';
-      }
-
-      // TIER 3A: REQUIEREN ATENCIÓN O REFUERZO (Top 6 actionable)
-      const attentionUsers = personSummaries
-        .filter(ps => ps.needsReinf || ps.computedPct < 100)
-        .sort((a, b) => {
-          if (a.needsReinf !== b.needsReinf) return a.needsReinf ? -1 : 1;
-          return a.computedPct - b.computedPct;
-        });
-
-      const attBadge = document.getElementById('dashAttentionCountBadge');
-      const attBox = document.getElementById('dashAttentionListBox');
-      if (attBadge) attBadge.textContent = `${attentionUsers.length}`;
-      if (attBox) {
-        if (!attentionUsers.length) {
-          attBox.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Todos los participantes filtrados están al día o acreditados.</div>';
-        } else {
-          attBox.innerHTML = attentionUsers.slice(0, 6).map(ps => {
-            const u = ps.user;
+          gapsBox.innerHTML = gapsSorted.map(item => {
+            const hasEval = item.evaluatedCount > 0;
+            const barColor = !hasEval ? 'bg-slate-300' : (item.gapPct >= 40 ? 'bg-rose-500' : (item.gapPct >= 20 ? 'bg-amber-500' : 'bg-emerald-500'));
+            const gapTextColor = !hasEval ? 'text-slate-400' : (item.gapPct >= 40 ? 'text-rose-600' : (item.gapPct >= 20 ? 'text-amber-700' : 'text-emerald-700'));
             return `
-              <div class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(u.name || u.email)}</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ps.currentStageTone}">${ps.currentStageLabel}</span>
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="px-2 py-0.5 rounded bg-[#090D16] text-white font-mono text-[10px] font-extrabold shrink-0">${escapeHtml(item.code)}</span>
+                    <span class="font-bold text-slate-800 truncate">${escapeHtml(item.title)}</span>
                   </div>
-                  <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(u.role)} • Avance ${ps.computedPct}%${ps.avgScore !== null ? ` • Nota ${ps.avgScore}%` : ''}</div>
+                  <div class="font-mono text-[11px] shrink-0">
+                    ${hasEval
+                      ? `<span class="font-bold text-slate-900">${formatExactPctVal(item.avgInitialScore)}% Dominio</span> <span class="text-slate-300">—</span> <span class="font-extrabold ${gapTextColor}">${formatExactPctVal(item.gapPct)}% Brecha</span>`
+                      : `<span class="text-slate-400">Sin evaluaciones</span>`}
+                  </div>
                 </div>
-                <button type="button" onclick="openParticipantDetailModal('${escapeHtml(u.email)}')" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-[#090D16] hover:text-white text-[11px] font-bold text-slate-700 transition shrink-0 cursor-pointer">
-                  Ver Ficha
-                </button>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width:${hasEval ? item.gapPct : 0}%"></div>
+                </div>
               </div>
             `;
           }).join('');
         }
       }
 
-      // TIER 3B: ACTIVIDAD RECENTE (Top 6 by updated_at)
-      const recentUsers = [...personSummaries].sort((a, b) => b.updatedTs - a.updatedTs);
-      const recBox = document.getElementById('dashRecentActivityListBox');
-      if (recBox) {
-        if (!recentUsers.length) {
-          recBox.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Sin actividad registrada en el rango seleccionado.</div>';
+      // 4) ROW 2: INDEPENDENT MODULE MASTERY (SVG COLUMN CHART)
+      const masteryTitleEl = document.getElementById('lblIndependentMasteryTitle');
+      const masterySubEl = document.getElementById('lblIndependentMasterySub');
+      if (masteryTitleEl) {
+        masteryTitleEl.textContent = audFilter === 'ALL'
+          ? 'Dominio Independiente por Módulo (Independent Module Mastery)'
+          : `Dominio Independiente por Módulo — Rol: ${audFilter}`;
+      }
+      if (masterySubEl) {
+        masterySubEl.textContent = audFilter === 'ALL'
+          ? 'Promedio de calificación inicial por módulo regular (M1–M7).'
+          : `Mostrando únicamente los ${activeModulesList.length} módulos asignados a ${audFilter}.`;
+      }
+      const masteryChartBox = document.getElementById('svgIndependentMasteryChartBox');
+      if (masteryChartBox) {
+        masteryChartBox.innerHTML = renderSvgIndependentMasteryChart(moduleMasteryList);
+      }
+
+      // 5) ROW 3A: COMPETENCE LEVEL DISTRIBUTION (DONUT — INITIAL SCORES)
+      const compTotalEval = l3Count + l2Count + l1Count;
+      const l3Pct = compTotalEval ? Math.round((l3Count / compTotalEval) * 1000) / 10 : 0;
+      const l2Pct = compTotalEval ? Math.round((l2Count / compTotalEval) * 1000) / 10 : 0;
+      const l1Pct = compTotalEval ? Math.round((l1Count / compTotalEval) * 1000) / 10 : 0;
+
+      const donutBox = document.getElementById('svgCompetenceDonutBox');
+      if (donutBox) {
+        donutBox.innerHTML = renderSvgCompetenceDonut(l3Count, l2Count, l1Count);
+      }
+      const compLegendBox = document.getElementById('chartCompetenceLegendBox');
+      if (compLegendBox) {
+        compLegendBox.innerHTML = `
+          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+            <span class="font-bold text-slate-800 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Nivel 3: Satisfactorio (≥80%)</span>
+            <span class="font-mono font-extrabold text-slate-900">${l3Count} (${formatExactPctVal(l3Pct)}%)</span>
+          </div>
+          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+            <span class="font-bold text-slate-800 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Nivel 2: En Desarrollo (60–79.9%)</span>
+            <span class="font-mono font-extrabold text-slate-900">${l2Count} (${formatExactPctVal(l2Pct)}%)</span>
+          </div>
+          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+            <span class="font-bold text-slate-800 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Nivel 1: Insuficiente (&lt;60%)</span>
+            <span class="font-mono font-extrabold text-slate-900">${l1Count} (${formatExactPctVal(l1Pct)}%)</span>
+          </div>
+          ${pendingCompCount > 0 ? `<div class="text-[11px] text-slate-400 px-1 font-medium">* ${pendingCompCount} ${pendingCompCount === 1 ? 'participante aún sin evaluaciones iniciales' : 'participantes aún sin evaluaciones iniciales'}.</div>` : ''}
+        `;
+      }
+
+      // 6) ROW 3B: ACTION PLAN RECOMMENDATIONS (>=70% No Action Plan Needed vs <70% Reinforcement)
+      const actDenom = actNoneCount + actReinfCount;
+      const actNonePct = actDenom ? Math.round((actNoneCount / actDenom) * 1000) / 10 : 0;
+      const actReinfPct = actDenom ? Math.round((actReinfCount / actDenom) * 1000) / 10 : 0;
+      const actionBox = document.getElementById('chartActionPlanBox');
+      if (actionBox) {
+        actionBox.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-800 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Sin Plan de Acción Requerido (≥70%)</span>
+              <span class="font-mono font-extrabold text-slate-900">${actNoneCount} ${actNoneCount === 1 ? 'participante' : 'participantes'} (${formatExactPctVal(actNonePct)}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width:${actNonePct}%"></div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-800 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Requiere Refuerzo (&lt;70%)</span>
+              <span class="font-mono font-extrabold text-slate-900">${actReinfCount} ${actReinfCount === 1 ? 'participante' : 'participantes'} (${formatExactPctVal(actReinfPct)}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:${actReinfPct}%"></div>
+            </div>
+          </div>
+
+          ${actPendingCount > 0 ? `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs text-slate-600">
+              <span>Pendientes de presentar evaluación inicial</span>
+              <span class="font-mono font-bold text-slate-800">${actPendingCount}</span>
+            </div>
+          ` : ''}
+        `;
+      }
+
+      // 7) ROW 4: DIAGNOSTIC EXPLORER TABLE (FILTERED BY ROLE + COMPETENCE + ACTION PLAN)
+      const rolePillEl = document.getElementById('dashMicroRolePill');
+      if (rolePillEl) {
+        rolePillEl.textContent = audFilter === 'ALL' ? 'Todas las Audiencias' : `Rol: ${audFilter}`;
+      }
+
+      const filteredDiagRows = diagnosticRows.filter(r => {
+        if (tableCompFilter !== 'ALL' && r.compObj.code !== tableCompFilter) return false;
+        if (tableActionFilter !== 'ALL' && r.actionObj.code !== tableActionFilter) return false;
+        return true;
+      });
+
+      const countBadgeEl = document.getElementById('dashPersonCountBadge');
+      if (countBadgeEl) {
+        countBadgeEl.textContent = `${filteredDiagRows.length} ${filteredDiagRows.length === 1 ? 'participante' : 'participantes'}`;
+      }
+
+      const theadEl = document.getElementById('dashDiagnosticTableHead');
+      const tbodyEl = document.getElementById('dashDiagnosticTableBody');
+      if (theadEl && tbodyEl) {
+        theadEl.innerHTML = `
+          <tr>
+            <th class="px-5 py-3.5">Participante</th>
+            <th class="px-3 py-3.5">Rol</th>
+            ${activeModulesList.map(m => `<th class="px-2.5 py-3.5 text-center">${escapeHtml(m.code)}</th>`).join('')}
+            <th class="px-3.5 py-3.5 text-center">Prom. Inicial</th>
+            <th class="px-3.5 py-3.5">Nivel de Competencia</th>
+            <th class="px-3.5 py-3.5">Plan de Acción</th>
+            <th class="px-5 py-3.5 text-right">Ficha</th>
+          </tr>
+        `;
+
+        if (!filteredDiagRows.length) {
+          tbodyEl.innerHTML = `<tr><td colspan="${activeModulesList.length + 6}" class="px-5 py-8 text-center text-slate-400">No hay participantes que coincidan con los filtros activos.</td></tr>`;
         } else {
-          recBox.innerHTML = recentUsers.slice(0, 6).map(ps => {
-            const u = ps.user;
-            const dateTxt = ps.updatedTs ? new Date(ps.updatedTs).toLocaleDateString('es-SV', { day: '2-digit', month: 'short' }) : 'Reciente';
+          filteredDiagRows.sort((a, b) => (b.avgInitialPct ?? -1) - (a.avgInitialPct ?? -1));
+          tbodyEl.innerHTML = filteredDiagRows.map(r => {
+            const u = r.user;
+            const userRoleModIds = new Set(getUserRoleModules(u.role).map(m => m.id));
+            const modCells = activeModulesList.map(m => {
+              if (!userRoleModIds.has(m.id)) {
+                return `<td class="px-2.5 py-3.5 text-center text-slate-300 font-mono">—</td>`;
+              }
+              const sc = r.modInitialScores[m.id];
+              if (sc === null || sc === undefined) {
+                return `<td class="px-2.5 py-3.5 text-center text-slate-400 font-mono text-[11px]">Pend.</td>`;
+              }
+              const colCls = sc >= 80 ? 'text-emerald-700' : (sc >= 60 ? 'text-amber-700' : 'text-rose-600');
+              return `<td class="px-2.5 py-3.5 text-center font-mono font-extrabold ${colCls}">${sc}%</td>`;
+            }).join('');
+
+            const avgDisp = r.avgInitialPct !== null ? `${formatExactPctVal(r.avgInitialPct)}%` : '—';
             return `
-              <div class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(u.name || u.email)}</span>
-                    <span class="font-mono text-[10px] text-slate-400">${dateTxt}</span>
-                  </div>
-                  <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(u.last_event || 'Registrado')} • ${ps.uS3}/${ps.totalMods} quizzes</div>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="font-mono text-xs font-extrabold text-slate-800">${ps.computedPct}%</span>
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="px-5 py-3.5">
+                  <div class="font-bold text-slate-900">${escapeHtml(u.name || u.email)}</div>
+                  <div class="font-mono text-[10.5px] text-slate-500">${escapeHtml(u.email)}</div>
+                </td>
+                <td class="px-3 py-3.5">
+                  <span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10.5px] font-bold">${escapeHtml(u.role)}</span>
+                </td>
+                ${modCells}
+                <td class="px-3.5 py-3.5 text-center font-mono font-extrabold text-slate-900">${avgDisp}</td>
+                <td class="px-3.5 py-3.5">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${r.compObj.pillCls}">${r.compObj.label}</span>
+                </td>
+                <td class="px-3.5 py-3.5">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${r.actionObj.pillCls}">${r.actionObj.label}</span>
+                </td>
+                <td class="px-5 py-3.5 text-right">
                   <button type="button" onclick="openParticipantDetailModal('${escapeHtml(u.email)}')" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-[#090D16] hover:text-white text-[11px] font-bold text-slate-700 transition cursor-pointer">
                     Ver Ficha
                   </button>
-                </div>
-              </div>
+                </td>
+              </tr>
             `;
           }).join('');
         }
