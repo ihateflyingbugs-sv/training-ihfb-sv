@@ -515,7 +515,7 @@
       resBox.classList.add('hidden');
 
       // 0. Strict sequential chain lock: Step 1 (Manuales/Videos) AND Step 2 (Práctica) MUST be completed before Quiz!
-      if (!p.materialConfirmed || !p.practiceCompleted) {
+      if (!isReviewerFreeAccessUser() && (!p.materialConfirmed || !p.practiceCompleted)) {
         quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
         formEl.classList.add('hidden');
         resBox.classList.remove('hidden');
@@ -531,8 +531,8 @@
         return;
       }
 
-      // 2. Already submitted (no retries allowed regardless of score!)
-      if (p.score !== null) {
+      // 2. Already submitted (no retries allowed regardless of score, except Admin Reviewer Sandbox!)
+      if (!isReviewerFreeAccessUser() && p.score !== null) {
         quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
         formEl.classList.add('hidden');
         resBox.classList.remove('hidden');
@@ -1977,6 +1977,7 @@
     }
 
     function syncToGoogleSheetsWebhook(user, eventType) {
+      if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) return;
       if (!user || !user.email) return;
       const roleMods = getRoleModulesList(user.role);
       sanitizeAndEnforceIntegrity(user.email, user.role);
