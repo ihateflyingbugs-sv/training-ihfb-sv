@@ -116,13 +116,16 @@
     }
 
     function resetPracticeSession(modId) {
+      window.__aidtSession = {};
+      simMaxPctByModule = {};
       const m = modId || currentSelectedModuleId;
-      if (!m) return;
-      window.__aidtSession[m] = { completedStepIds: new Set(), maxPct: 0, reached100: false };
-      simMaxPctByModule[m] = 0;
+      if (m) {
+        window.__aidtSession[m] = { completedStepIds: new Set(), maxPct: 0, reached100: false };
+        simMaxPctByModule[m] = 0;
+      }
       if (typeof m2SimState !== 'undefined' && m2SimState) {
         m2SimState.rtSelectedStudentId = null;
-        m2SimState.rtSelectedStudentIds = []; m2SimState.rtSelectedStudentId = null;
+        m2SimState.rtSelectedStudentIds = [];
       }
     }
 
@@ -182,21 +185,22 @@
 
     function resetAllPracticeStatesForModule(modId) {
       if (window.__aidtAiToastTimer) { clearTimeout(window.__aidtAiToastTimer); window.__aidtAiToastTimer = null; }
-      m2SimState.aiToastVisible = false;
-      m2SimState.rtRefToastType = null;
-      m2SimState.classroomYear = '2026';
-      m2SimState.classDropdownOpen = false;
-      m2SimState.profileMenuOpen = false;
-      m2SimState.openConfigDropdown = null;
-      m2SimState.openRowStatusMenu = null;
-      m2SimState.calendarOpen = false;
-      m2SimState.rtRollCallModalOpen = false;
-      m2SimState.rtRollCallOpenMenuId = null;
-      if (modId === "M1") {
-        m1SimStep = 1;
-        m2SimState.activeClassId = '6A-math';
+      if (typeof m3StudentTimerInterval !== 'undefined' && m3StudentTimerInterval) {
+        clearInterval(m3StudentTimerInterval);
+        m3StudentTimerInterval = null;
       }
-      if (modId === "M2") { m3SimState.m2StuInitialized = false; m3SimState.stuInListaAulas = false; m3SimState.stuView = 'lista_clases'; m2SimState = {
+      window.__aidtSession = {};
+      simMaxPctByModule = {};
+      if (modId) {
+        window.__aidtSession[modId] = { completedStepIds: new Set(), maxPct: 0, reached100: false };
+        simMaxPctByModule[modId] = 0;
+      }
+
+      // 1. Reset M1 unconditionally
+      m1SimStep = 1;
+
+      // 2. Reset M2 shared baseline unconditionally
+      m2SimState = {
         step: 1, classroomYear: '2026', activeClassId: '6A-lang', classDropdownOpen: false, activeNav: 'hoy', sidebarCollapsed: false, profileMenuOpen: false, visitedHoy: false,
         lowestScatterClicked: false, continuedPrevClassClicked: false, editarClaseFromEmptyClicked: false, viewedClass1InRealtime: false, selectedObsTab: 'revisión', lowestEvalStudentClicked: false,
         realtimeLessonNum: 1, realtimeSlideIdx: 1, rtStage1Open: true, rtStage2Open: true, rtStage3Open: true, rtStage4Open: true,
@@ -256,12 +260,10 @@
           ]
         },
         attendanceDownloadedFile: ''
-      }; }
-      if (modId === "M3") {
-        if (m3StudentTimerInterval) { clearInterval(m3StudentTimerInterval); m3StudentTimerInterval = null; }
-        m2SimState.activeClassId = '6A-math';
-        m2SimState.lessonVisibility = { u1l1: 'Privado', u1l2: 'Privado', u2l1: 'Privado', u2l2: 'Privado', u1l5: 'Privado' };
-        m2SimState.openConfigDropdown = null;
+      };
+
+      // 3. Reset M3 unconditionally
+      {
         m3SimState = {
           step: 1, activeNav: 'hoy', sidebarCollapsed: false, rtLessonNum: 2, rtSlideIdx: 1, rtStageOpen: true,
           attendanceModalOpen: false, attendanceOn: false, attendanceHasStarted: false, attendanceTurnedOffAfterOn: false, attendanceClosedAfterOn: false,
@@ -286,11 +288,8 @@
           stuActiveFalloId: null
         };
       }
-      if (modId === "M4") {
-        m2SimState.activeClassId = '6A-lang';
-        m2SimState.lessonVisibility = { u1l1: 'En público', u1l2: 'En público', u2l1: 'Privado', u2l2: 'Privado' };
-        m2SimState.realtimeLessonNum = 1;
-        m2SimState.realtimeSlideIdx = 1;
+      // 4. Reset M4 unconditionally
+      {
         m4SimState = {
           step: 1, activeNav: 'hoy', sidebarCollapsed: false, confirmModalOpen: false, browserTab: 'modo_clase',
           syncOn: false, syncActivatedOnce: false, syncDeactivatedAfterSlide3: false,
@@ -305,12 +304,40 @@
           stuSlideNum: 1, stuRefOpen: false, stuRefDownloadedToast: false, stuWbOpen: false, stuTutorAiOpen: false, stuTab: 'lista_clases'
         };
       }
-      if (modId === "M5") {
-        if (typeof m5Store !== 'undefined' && m5Store && typeof m5Store.reset === 'function') {
-          m5IsolatedState = m5Store.reset();
-        } else if (typeof createInitialM5IsolatedState === 'function') {
-          m5IsolatedState = createInitialM5IsolatedState();
-        }
+      // 5. Reset M5, M6, M7 isolated stores unconditionally
+      if (typeof m5Store !== 'undefined' && m5Store && typeof m5Store.reset === 'function') {
+        m5IsolatedState = m5Store.reset();
+      } else if (typeof createInitialM5IsolatedState === 'function') {
+        m5IsolatedState = createInitialM5IsolatedState();
+      }
+      if (typeof m6Store !== 'undefined' && m6Store && typeof m6Store.reset === 'function') {
+        m6IsolatedState = m6Store.reset();
+      } else if (typeof createInitialM6IsolatedState === 'function') {
+        m6IsolatedState = createInitialM6IsolatedState();
+      }
+      if (typeof m7Store !== 'undefined' && m7Store && typeof m7Store.reset === 'function') {
+        m7IsolatedState = m7Store.reset();
+      } else if (typeof createInitialM7IsolatedState === 'function') {
+        m7IsolatedState = createInitialM7IsolatedState();
+      }
+
+      // 6. Apply module-specific initial scene preset ONLY after full clean slate above
+      if (modId === "M1") {
+        m2SimState.activeClassId = '6A-math';
+      } else if (modId === "M2") {
+        m3SimState.m2StuInitialized = false;
+        m3SimState.stuInListaAulas = false;
+        m3SimState.stuView = 'lista_clases';
+      } else if (modId === "M3") {
+        m2SimState.activeClassId = '6A-math';
+        m2SimState.lessonVisibility = { u1l1: 'Privado', u1l2: 'Privado', u2l1: 'Privado', u2l2: 'Privado', u1l5: 'Privado' };
+        m2SimState.openConfigDropdown = null;
+      } else if (modId === "M4") {
+        m2SimState.activeClassId = '6A-lang';
+        m2SimState.lessonVisibility = { u1l1: 'En público', u1l2: 'En público', u2l1: 'Privado', u2l2: 'Privado' };
+        m2SimState.realtimeLessonNum = 1;
+        m2SimState.realtimeSlideIdx = 1;
+      } else if (modId === "M5") {
         m2SimState.activeClassId = '6A-lang';
         m2SimState.activeNav = 'hoy';
         m2SimState.lessonVisibility = { u1l1: 'En público', u1l2: 'En público', u2l1: 'En público', u2l2: 'En público' };
@@ -319,7 +346,7 @@
         m2SimState.rtStudentDetailOpen = true;
         m2SimState.rtRefMaterialOpen = false;
         m2SimState.rtSelectedStudentId = null;
-        m2SimState.rtSelectedStudentIds = []; m2SimState.rtSelectedStudentId = null;
+        m2SimState.rtSelectedStudentIds = [];
         m2SimState.progressStudentFilter = 'Toda la clase';
         m2SimState.progressLesson1Open = false;
         m2SimState.progressLesson2Open = false;
@@ -340,13 +367,7 @@
           stuWhiteboardOpen: false,
           stuProfileMenuOpen: false
         });
-      }
-      if (modId === "M6") {
-        if (typeof m6Store !== 'undefined' && m6Store && typeof m6Store.reset === 'function') {
-          m6IsolatedState = m6Store.reset();
-        } else if (typeof createInitialM6IsolatedState === 'function') {
-          m6IsolatedState = createInitialM6IsolatedState();
-        }
+      } else if (modId === "M6") {
         m2SimState.activeClassId = '6A-math';
         m2SimState.activeNav = 'hoy';
         m2SimState.lessonVisibility = { u1l1: 'Privado', u1l2: 'Privado', u1l3: 'Privado', u1l4: 'Privado', u1l5: 'Privado', u2l1: 'Privado', u2l2: 'Privado' };
@@ -364,25 +385,6 @@
         m2SimState.rtRollCallFilter = 'todo';
         m2SimState.rtRollCallNote = '';
         m2SimState.attendanceDate = '2026-11-29';
-        m2SimState.attendanceByDate['2026-11-29'] = [
-          { id: 'hernandez', status: 'Comprobar', deviceIssue: false },
-          { id: 'alvarado', status: 'Comprobar', deviceIssue: false },
-          { id: 'bonilla', status: 'Comprobar', deviceIssue: false },
-          { id: 'cruz', status: 'Comprobar', deviceIssue: false },
-          { id: 'escobar', status: 'Comprobar', deviceIssue: false },
-          { id: 'flores', status: 'Comprobar', deviceIssue: false },
-          { id: 'garcia', status: 'Comprobar', deviceIssue: false },
-          { id: 'henriquez', status: 'Comprobar', deviceIssue: false },
-          { id: 'iraheta', status: 'Comprobar', deviceIssue: false },
-          { id: 'juarez', status: 'Comprobar', deviceIssue: false }
-        ];
-      }
-      if (modId === "M7") {
-        if (typeof m7Store !== 'undefined' && m7Store && typeof m7Store.reset === 'function') {
-          m7IsolatedState = m7Store.reset();
-        } else if (typeof createInitialM7IsolatedState === 'function') {
-          m7IsolatedState = createInitialM7IsolatedState();
-        }
       }
     }
 
@@ -713,6 +715,8 @@ function formatInstructionVisualHTML(rawText, explicitRole) {
       const p = ensureProgressEntry(mod.id);
       document.getElementById('practiceStepTrackerBanner').innerHTML = renderStepTrackerHTML(mod.id, 2);
 
+      resetPracticeSession(mod.id);
+      resetAllPracticeStatesForModule(mod.id);
       const container = document.getElementById('practiceContentContainer');
 
       if (!p.materialConfirmed) {
