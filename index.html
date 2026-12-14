@@ -486,10 +486,20 @@
             <h3 id="audModulesHeaderTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">Módulos para Docente</h3>
             <p class="text-xs text-slate-500">Haz clic sobre un módulo habilitado para iniciar o continuar.</p>
           </div>
-          <button type="button" onclick="enterWorkspaceFromRoadmap()" class="px-5 py-2.5 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-2 shrink-0 cursor-pointer self-start sm:self-center">
-            <span>Entrar al Portal</span>
-            <i class="fa-solid fa-arrow-right"></i>
-          </button>
+          <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
+            <div id="audAdminModeSwitcherWrap" class="hidden items-center p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs">
+              <button type="button" id="btnAudSelectAdminMode" onclick="setPortalViewModeFromRoadmap('admin')" class="px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">
+                <i class="fa-solid fa-eye mr-1"></i>Modo Admin
+              </button>
+              <button type="button" id="btnAudSelectUserMode" onclick="setPortalViewModeFromRoadmap('user')" class="px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">
+                <i class="fa-solid fa-user-check mr-1"></i>Modo Usuario
+              </button>
+            </div>
+            <button type="button" onclick="enterWorkspaceFromRoadmap()" class="px-5 py-2.5 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+              <span>Entrar al Portal</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
         </div>
 
         <div id="audienceCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
