@@ -1829,6 +1829,41 @@
       localStorage.setItem('ihfb_participants_db_v4', JSON.stringify(db));
       localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
 
+      if (typeof isReviewerFreeAccessUser !== 'function' || !isReviewerFreeAccessUser()) {
+        (async () => {
+          try {
+            await refreshSupabaseAuthSession();
+            const cleanEm = currentUser.email.trim().toLowerCase();
+            const profPayload = {
+              email: cleanEm,
+              full_name: currentUser.name,
+              role: currentUser.role,
+              school_code: isDoc ? currentUser.schoolCode : '',
+              school_name: isDoc ? currentUser.schoolName : '',
+              municipality: isDoc ? currentUser.municipality : '',
+              role_changed_once: Boolean(currentUser.roleChangedOnce),
+              updated_at: new Date().toISOString()
+            };
+            const profRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?on_conflict=email`, {
+              method: 'POST',
+              headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+              body: JSON.stringify(profPayload)
+            });
+            if (!profRes.ok) {
+              await invokeProtectedEdgeFunction('sync-progress', {
+                email: cleanEm,
+                name: currentUser.name,
+                role: currentUser.role,
+                code: isDoc ? currentUser.schoolCode : '',
+                org: isDoc ? currentUser.schoolName : '',
+                region: isDoc ? currentUser.municipality : '',
+                last_event: `Perfil Actualizado: ${oldRole} -> ${newRole}`
+              }).catch(() => {});
+            }
+          } catch (err) {}
+        })();
+      }
+
       closeProfileEditModal();
       syncToGoogleSheetsWebhook(currentUser, `Perfil Actualizado: ${oldRole} -> ${newRole}`);
 
