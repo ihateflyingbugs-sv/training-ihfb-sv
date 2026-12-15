@@ -13,7 +13,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     function getSbHeaders(extra) {
       const token = sbAuthAccessToken || TRAINING_SUPABASE_KEY;
       const h = Object.assign({
-        "Content-Type": "application/json",
+        "Content-Type": "application/json", 
         "apikey": TRAINING_SUPABASE_KEY
       }, extra || {});
       if (token) {
