@@ -3369,6 +3369,113 @@ function formatVideoEmbedUrl(rawUrl) {
       };
     }
 
+    const DEFAULT_PORTAL_RULES_CONFIG = {
+      kicker: 'Metodología Secuencial',
+      heading: 'Reglas de Acreditación',
+      ctaText: 'Ir a Manuales y Videos',
+      steps: [
+        {
+          num: '01',
+          title: 'Estudio de Manuales y Videos',
+          desc: 'Revisa el material audiovisual y los manuales PDF de cada módulo y confirma tu lectura.'
+        },
+        {
+          num: '02',
+          title: 'Práctica Interactiva al 100%',
+          desc: 'Ejecuta cada acción en el simulador en vivo hasta completar el 100%.'
+        },
+        {
+          num: '03',
+          title: 'Evaluación y Refuerzo',
+          desc: 'Aprueba con ≥80%. Si obtienes menos de 60%, se habilitará un Módulo de Refuerzo obligatorio.'
+        }
+      ]
+    };
+
+    const DEFAULT_PORTAL_FAQ_ITEMS = [
+      {
+        q: '¿Cómo estudio los videos y manuales PDF en cada módulo?',
+        a: 'Ingresa a Manuales y Videos. A la izquierda puedes reproducir el video tutorial y a la derecha encontrarás la lista de Manuales Relacionados. Al hacer clic en cualquier manual se desplegará el PDF completo a la par sin detener el video. Al finalizar, presiona Confirmar Lectura → Paso 2.'
+      },
+      {
+        q: '¿Qué ocurre si obtengo menos de 60% en un Quiz?',
+        a: 'Los quizzes son de intento único. Si tu calificación es menor al 60%, se activará automáticamente un Módulo de Refuerzo obligatorio donde deberás repasar los puntos clave y confirmar su dominio para desbloquear el siguiente módulo.'
+      },
+      {
+        q: '¿Cuándo se habilita y cómo descargo mi Diploma Oficial?',
+        a: 'El diploma vertical y el boletín oficial de notas se desbloquean automáticamente en la sección Progreso al alcanzar al menos el 80% de avance en los módulos asignados a tu rol. Haz clic en la barra del diploma para desplegarlo o presiona Descargar PDF.'
+      },
+      {
+        q: '¿Puedo cambiar mi rol o audiencia después de registrarme?',
+        a: 'Sí, puedes modificar tu rol una única vez (1/1) haciendo clic en Mi Perfil (o en Editar Perfil dentro de tu expediente). Una vez confirmado el cambio, tu ruta curricular se actualizará automáticamente y el rol quedará fijado.'
+      },
+      {
+        q: '¿Mi avance queda guardado si cierro sesión o cambio de computadora?',
+        a: 'Sí. Cada paso completado (lectura de manuales, práctica interactiva y calificación de quiz) se guarda en tiempo real y se vincula a tu correo institucional de Google para que continúes desde cualquier equipo.'
+      }
+    ];
+
+    function syncPortalAccreditationRulesUI() {
+      const cfg = (typeof quizzesBank !== 'undefined' && quizzesBank && quizzesBank.__accreditationRules && typeof quizzesBank.__accreditationRules === 'object')
+        ? quizzesBank.__accreditationRules
+        : DEFAULT_PORTAL_RULES_CONFIG;
+      const kickerEl = document.getElementById('portalRulesKicker');
+      const headEl = document.getElementById('portalRulesHeading');
+      const ctaEl = document.getElementById('portalRulesCtaText');
+      const listEl = document.getElementById('portalAccreditationRulesList');
+      if (kickerEl) kickerEl.textContent = cfg.kicker || DEFAULT_PORTAL_RULES_CONFIG.kicker;
+      if (headEl) headEl.textContent = cfg.heading || DEFAULT_PORTAL_RULES_CONFIG.heading;
+      if (ctaEl) ctaEl.textContent = cfg.ctaText || DEFAULT_PORTAL_RULES_CONFIG.ctaText;
+      if (listEl && Array.isArray(cfg.steps) && cfg.steps.length > 0) {
+        const palettes = [
+          { wrap: 'bg-blue-50/70 border-blue-200/80', badge: 'bg-[#1A64FF]', iconBox: 'border-blue-200/80 text-[#1A64FF]', icon: 'fa-photo-film' },
+          { wrap: 'bg-pink-50/70 border-pink-200/80', badge: 'bg-[#EC4899]', iconBox: 'border-pink-200/80 text-[#EC4899]', icon: 'fa-laptop-code' },
+          { wrap: 'bg-emerald-50/70 border-emerald-200/80', badge: 'bg-[#10B981]', iconBox: 'border-emerald-200/80 text-[#10B981]', icon: 'fa-award' }
+        ];
+        listEl.innerHTML = cfg.steps.map((st, idx) => {
+          const pal = palettes[idx % palettes.length];
+          const numStr = String(st.num || String(idx + 1).padStart(2, '0'));
+          return `
+            <div class="p-4 rounded-xl ${pal.wrap} border flex items-center justify-between gap-3.5 flex-1">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-8 h-8 rounded-xl ${pal.badge} text-white font-mono text-xs font-extrabold flex items-center justify-center shrink-0 shadow-2xs">${escapePortalHtmlSafe(numStr)}</span>
+                <div class="text-xs">
+                  <div class="font-extrabold text-slate-900">${escapePortalHtmlSafe(st.title || '')}</div>
+                  <p class="text-[11.5px] text-slate-600 mt-0.5 leading-relaxed">${escapePortalHtmlSafe(st.desc || '')}</p>
+                </div>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-white border ${pal.iconBox} flex items-center justify-center text-base shrink-0 shadow-2xs">
+                <i class="fa-solid ${pal.icon}"></i>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderPortalFaqList() {
+      const box = document.getElementById('faqAccordionContainer');
+      if (!box) return;
+      const items = (typeof quizzesBank !== 'undefined' && quizzesBank && Array.isArray(quizzesBank.__faqItems) && quizzesBank.__faqItems.length > 0)
+        ? quizzesBank.__faqItems
+        : DEFAULT_PORTAL_FAQ_ITEMS;
+      box.innerHTML = items.map((item, idx) => {
+        const numLabel = String(idx + 1).padStart(2, '0');
+        return `
+          <div class="pro-card overflow-hidden">
+            <button type="button" onclick="toggleFaqItem(${idx})" class="w-full px-5 py-4 bg-white hover:bg-slate-50 flex items-center justify-between gap-3 text-left transition cursor-pointer">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-blue-50 text-[#1A64FF] font-mono text-xs font-extrabold flex items-center justify-center shrink-0">${numLabel}</span>
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapePortalHtmlSafe(item.q || '')}</span>
+              </div>
+              <i id="faqIcon-${idx}" class="fa-solid fa-chevron-down text-xs text-slate-500 shrink-0 transition-transform"></i>
+            </button>
+            <div id="faqBody-${idx}" class="hidden px-5 pb-4 pt-3 border-t border-slate-100 bg-slate-50/60 text-xs sm:text-[13px] text-slate-700 leading-relaxed whitespace-pre-line">${escapePortalHtmlSafe(item.a || '')}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function syncPortalIntroDurationUI() {
       const cfg = getPortalIntroVideoConfig();
       const titleEl = document.getElementById('portalIntroTitleHeading');
@@ -3381,6 +3488,8 @@ function formatVideoEmbedUrl(rawUrl) {
       if (thumbEl) {
         thumbEl.src = cfg.thumbUrl || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1000&auto=format&fit=crop';
       }
+      syncPortalAccreditationRulesUI();
+      renderPortalFaqList();
     }
 
     function escapePortalHtmlSafe(str) {
@@ -3395,17 +3504,26 @@ function formatVideoEmbedUrl(rawUrl) {
       window.escapeHtml = escapePortalHtmlSafe;
     }
 
+    // Preload YouTube IFrame API early so videos start faster without sacrificing 1080p HD quality
+    try {
+      setTimeout(() => {
+        if (typeof ensureYouTubeIframeApiLoaded === 'function') ensureYouTubeIframeApiLoaded(() => {});
+      }, 600);
+    } catch (_) {}
+
     function restoreInlineIntroThumbnail() {
       const container = document.getElementById('inlineIntroPlayerContainer');
       if (!container) return;
       const cfg = getPortalIntroVideoConfig();
       const thumbSrc = cfg.thumbUrl || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1000&auto=format&fit=crop';
       container.innerHTML = `
-        <img id="inlineIntroThumbImg" src="${escapePortalHtmlSafe(thumbSrc)}" alt="Inducción" class="absolute inset-0 w-full h-full object-cover opacity-60">
-        <button type="button" onclick="playInlineIntroVideo()" class="relative z-10 w-14 h-14 rounded-full bg-[#1A64FF] hover:bg-blue-500 text-white flex items-center justify-center shadow-xl transition transform hover:scale-105 cursor-pointer">
-          <i class="fa-solid fa-play text-lg ml-0.5"></i>
-        </button>
-        <div class="absolute bottom-3 left-3 right-3 bg-[#0B0F17]/90 backdrop-blur-sm px-3.5 py-2 rounded-xl text-white text-xs flex items-center justify-between">
+        <img id="inlineIntroThumbImg" src="${escapePortalHtmlSafe(thumbSrc)}" alt="Inducción" class="absolute inset-0 w-full h-full object-cover">
+        <div class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute inset-0 bg-slate-950/25 flex items-center justify-center z-10">
+          <button type="button" onclick="event.stopPropagation(); playInlineIntroVideo()" class="w-14 h-14 rounded-full bg-[#0B0F17]/90 hover:bg-[#1A64FF] text-white flex items-center justify-center shadow-2xl border border-white/20 transition transform group-hover:scale-105 cursor-pointer">
+            <i class="fa-solid fa-play text-lg ml-0.5"></i>
+          </button>
+        </div>
+        <div class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute bottom-3 left-3 right-3 bg-[#0B0F17]/90 backdrop-blur-sm px-3.5 py-2 rounded-xl text-white text-xs flex items-center justify-between z-10 pointer-events-none">
           <span class="font-medium">Guía rápida de navegación del portal</span>
           <span class="text-[#34D399] font-semibold">Reproducir</span>
         </div>
