@@ -1613,6 +1613,16 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       }
     }
 
+    function clearStaleSupabaseAuthStorage() {
+      try {
+        Object.keys(localStorage).forEach(k => {
+          if (k.startsWith('sb-') && k.endsWith('-auth-token')) {
+            localStorage.removeItem(k);
+          }
+        });
+      } catch (e) {}
+    }
+
     async function launchFullWindowGoogleAuth(mode) {
       if (mode === 'register') {
         const draftReg = {
@@ -1628,6 +1638,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         sessionStorage.removeItem('ihfb_pending_reg_draft');
       }
       sessionStorage.setItem('ihfb_oauth_mode', mode);
+      clearStaleSupabaseAuthStorage();
       const redirectUri = window.location.origin + window.location.pathname;
 
       if (sbClient && sbClient.auth) {
@@ -1650,30 +1661,43 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     async function handleOAuthRedirectCallbackIfPresent() {
       // 1. Check Supabase Auth session callback (PKCE ?code= exchange + hash session)
       if (sbClient && sbClient.auth) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const authCode = urlParams.get('code');
+        const oauthErrorDesc = urlParams.get('error_description') || urlParams.get('error');
+        const hasAuthHash = window.location.hash && (window.location.hash.includes('access_token=') || window.location.hash.includes('refresh_token='));
+        const hasAuthCode = Boolean(authCode);
+        const pendingMode = sessionStorage.getItem('ihfb_oauth_mode');
+        const draftRaw = sessionStorage.getItem('ihfb_pending_reg_draft');
+
         try {
-          const urlParams = new URLSearchParams(window.location.search);
-          const authCode = urlParams.get('code');
           if (authCode && typeof sbClient.auth.exchangeCodeForSession === 'function') {
             try {
               await sbClient.auth.exchangeCodeForSession(authCode);
             } catch (exErr) {}
           }
 
+          let activeSession = null;
           const { data } = await sbClient.auth.getSession();
-          const hasAuthHash = window.location.hash && (window.location.hash.includes('access_token=') || window.location.hash.includes('refresh_token='));
-          const hasAuthCode = Boolean(authCode);
-          const pendingMode = sessionStorage.getItem('ihfb_oauth_mode');
+          if (data && data.session && data.session.user) {
+            activeSession = data.session;
+          } else if (hasAuthCode || hasAuthHash) {
+            // Brief retry in case Supabase client finishes storing the session asynchronously
+            await new Promise(r => setTimeout(r, 250));
+            const retryRes = await sbClient.auth.getSession();
+            if (retryRes && retryRes.data && retryRes.data.session && retryRes.data.session.user) {
+              activeSession = retryRes.data.session;
+            }
+          }
 
-          if (data && data.session && data.session.user && (hasAuthHash || hasAuthCode || pendingMode)) {
-            sbAuthAccessToken = data.session.access_token || null;
-            sbAuthUserId = data.session.user.id || null;
-            if (hasAuthHash || hasAuthCode) {
+          if (activeSession && activeSession.user && (hasAuthHash || hasAuthCode || pendingMode)) {
+            sbAuthAccessToken = activeSession.access_token || null;
+            sbAuthUserId = activeSession.user.id || null;
+            if (hasAuthHash || hasAuthCode || oauthErrorDesc) {
               history.replaceState(null, '', window.location.pathname);
             }
-            const googleEmail = String(data.session.user.email || '').trim().toLowerCase();
-            const displayName = (data.session.user.user_metadata && (data.session.user.user_metadata.full_name || data.session.user.user_metadata.name)) || '';
+            const googleEmail = String(activeSession.user.email || '').trim().toLowerCase();
+            const displayName = (activeSession.user.user_metadata && (activeSession.user.user_metadata.full_name || activeSession.user.user_metadata.name)) || '';
             const mode = pendingMode || 'login';
-            const draftRaw = sessionStorage.getItem('ihfb_pending_reg_draft');
             sessionStorage.removeItem('ihfb_oauth_mode');
             sessionStorage.removeItem('ihfb_pending_reg_draft');
 
@@ -1681,6 +1705,39 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
               await finalizeAuthenticatedGoogleEmail(googleEmail, displayName, mode, draftRaw ? JSON.parse(draftRaw) : null);
               return true;
             }
+          }
+
+          // If OAuth returned with ?code= or ?error= but session could not be established, restore draft & inform user instead of silent bounce
+          if (hasAuthCode || hasAuthHash || oauthErrorDesc) {
+            history.replaceState(null, '', window.location.pathname);
+            sessionStorage.removeItem('ihfb_oauth_mode');
+            sessionStorage.removeItem('ihfb_pending_reg_draft');
+            clearStaleSupabaseAuthStorage();
+            document.getElementById('authGateScreen').classList.remove('hidden');
+            if (pendingMode === 'register') {
+              setAuthTab('register');
+              if (draftRaw) {
+                try {
+                  const d = JSON.parse(draftRaw);
+                  if (d.name) document.getElementById('regUserName').value = d.name;
+                  if (d.email) document.getElementById('regUserEmail').value = d.email;
+                  if (d.role) document.getElementById('regUserRole').value = d.role;
+                  onRegRoleChange();
+                  if (d.schoolCode) document.getElementById('regSchoolCode').value = d.schoolCode;
+                  if (d.schoolName) document.getElementById('regSchoolName').value = d.schoolName;
+                  if (d.municipality) document.getElementById('regSchoolMunicipality').value = d.municipality;
+                  validateRegistrationForm();
+                } catch (parseErr) {}
+              }
+            }
+            showProAlert(
+              "Reintenta la Validación con Google",
+              oauthErrorDesc
+                ? `Google devolvió: ${decodeURIComponent(oauthErrorDesc)}. Haz clic nuevamente en el botón de Google para completar tu acceso.`
+                : "La sesión anterior había expirado al regresar de Google. Tus datos del formulario se conservaron; haz clic nuevamente en el botón de Google para entrar.",
+              false
+            );
+            return true;
           }
         } catch (e) {}
       }
