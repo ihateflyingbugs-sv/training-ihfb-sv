@@ -3379,19 +3379,31 @@ function formatVideoEmbedUrl(rawUrl) {
       }
     }
 
+    function escapePortalHtmlSafe(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+    if (typeof window.escapeHtml !== 'function') {
+      window.escapeHtml = escapePortalHtmlSafe;
+    }
+
     function playInlineIntroVideo() {
       const container = document.getElementById('inlineIntroPlayerContainer');
       if (!container) return;
       const cfg = getPortalIntroVideoConfig();
       const raw = cfg.url;
       if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(raw)) {
-        container.innerHTML = `<video class="w-full h-full object-contain bg-black" src="${escapeHtml(raw)}" controls autoplay playsinline></video>`;
+        container.innerHTML = `<video class="w-full h-full object-contain bg-black" src="${escapePortalHtmlSafe(raw)}" controls autoplay playsinline></video>`;
         return;
       }
       const embedUrl = typeof formatVideoEmbedUrl === 'function' ? formatVideoEmbedUrl(raw) : raw;
       const sep = embedUrl.includes('?') ? '&' : '?';
       const finalSrc = embedUrl.includes('autoplay=') ? embedUrl : `${embedUrl}${sep}autoplay=1`;
-      container.innerHTML = `<iframe class="w-full h-full" src="${escapeHtml(finalSrc)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      container.innerHTML = `<iframe class="w-full h-full" src="${escapePortalHtmlSafe(finalSrc)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
     }
 
     function closeProVideoModal() {
