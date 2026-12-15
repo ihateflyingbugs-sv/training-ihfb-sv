@@ -8404,8 +8404,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         ].map(v => `"${String(v).replace(/"/g, '""')}"`);
         csvRows.push(row.join(','));
       });
-      const blob = new Blob(["﻿" + csvRows.join('
-')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
