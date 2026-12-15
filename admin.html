@@ -1040,6 +1040,11 @@
                   <button type="button" onclick="setDashDatePreset('30D')" id="dashPreset-30D" class="dash-preset-btn px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">30 días</button>
                 </div>
 
+                <button type="button" onclick="exportGoogleFormsResponsesCSV('DASHBOARD')" title="Descarga todas las preguntas, respuestas y notas estilo Google Forms según los filtros del Dashboard"
+                        class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-900 text-slate-800 hover:text-white text-xs font-bold shadow-2xs transition flex items-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-file-excel text-[11px] text-emerald-600"></i>
+                  <span>Respuestas + Notas (Forms)</span>
+                </button>
                 <button type="button" onclick="syncAllRealtimeData(true)" class="px-4 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-semibold shadow-2xs transition flex items-center gap-2 cursor-pointer">
                   <i class="fa-solid fa-rotate text-[11px]"></i>
                   <span>Sincronizar</span>
@@ -8819,6 +8824,16 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(u.role || '').toLowerCase()) || AUDIENCE_CATALOG[0];
           targetEntries.push({ aud, user: u, metrics: computeStrictParticipantMetrics(u, aud) });
         }
+      } else if (scope === 'DASHBOARD') {
+        const dashAud = document.getElementById('dashAudienceFilter')?.value || 'ALL';
+        const targetAudiences = dashAud === 'ALL'
+          ? AUDIENCE_CATALOG
+          : AUDIENCE_CATALOG.filter(a => a.role.toLowerCase() === dashAud.toLowerCase());
+        targetAudiences.forEach(aud => {
+          getFilteredGeneralRowsByAudience(aud).forEach(entry => {
+            targetEntries.push({ aud, user: entry.user, metrics: entry.metrics });
+          });
+        });
       } else {
         const targetAudiences = selectedInfoAudienceTab === 'ALL'
           ? AUDIENCE_CATALOG
@@ -8987,8 +9002,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             ? 'Todas_las_Audiencias'
             : selectedInfoAudienceTab.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, '_'));
 
-      const csvText = "﻿" + [[...baseHeaders, ...qHeaders].join(','), ...csvRows].join('
-');
+      const csvText = "\uFEFF" + [[...baseHeaders, ...qHeaders].join(','), ...csvRows].join('\n');
       const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
