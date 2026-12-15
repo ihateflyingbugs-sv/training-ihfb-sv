@@ -1234,6 +1234,17 @@
       saveProgressMap();
       refreshAllWorkspaceUI();
       syncToGoogleSheetsWebhook(currentUser, `Quiz ${modId} (Intento Único): ${score}%`);
+      if (typeof persistModuleProgressToCloud === 'function') {
+        persistModuleProgressToCloud(
+          modId,
+          `Quiz ${modId} Completado: ${score}%`,
+          Object.assign({}, p.quizAttempt, { attemptType: 'INITIAL' })
+        ).then(ok => {
+          if (!ok) {
+            showProAlert("Aviso de Sincronización", "Tu calificación quedó guardada localmente, pero no se pudo confirmar con el servidor. Verifica tu conexión y recarga la página para sincronizar.", false);
+          }
+        });
+      }
 
       // Server-authoritative grading & immutable persistence via Edge Function `submit-module-quiz`
       if (typeof invokeProtectedEdgeFunction === 'function' && currentUser && currentUser.email) {
@@ -1425,6 +1436,13 @@
       saveProgressMap();
       refreshAllWorkspaceUI();
       syncToGoogleSheetsWebhook(currentUser, `Quiz ${modId} (Cierre automático tras 3 salidas): ${score}%`);
+      if (typeof persistModuleProgressToCloud === 'function') {
+        persistModuleProgressToCloud(
+          modId,
+          `Quiz ${modId} (Cierre automático): ${score}%`,
+          Object.assign({}, p.quizAttempt, { attemptType: 'INITIAL' })
+        );
+      }
       loadQuizByModule(modId);
       showProAlert(
         "Evaluación Cerrada y Calificada",
@@ -1830,12 +1848,17 @@
       localStorage.setItem('ihfb_participants_db_v4', JSON.stringify(db));
       localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
 
+      let syncedOk = true;
       if (typeof persistUserProfileToSupabase === 'function') {
-        await persistUserProfileToSupabase(
+        syncedOk = await persistUserProfileToSupabase(
           currentUser,
           oldRole !== newRole ? `Cambio de Rol: ${oldRole} -> ${newRole}` : 'Perfil Institucional Actualizado',
           oldRole
         );
+      }
+      if (!syncedOk) {
+        showProAlert("Error al Sincronizar Perfil", "No se pudo confirmar la actualización en la base de datos. Verifica tu conexión a internet e intenta guardar nuevamente.", false);
+        return;
       }
 
       closeProfileEditModal();
@@ -2313,6 +2336,19 @@
         saveProgressMap();
         refreshAllWorkspaceUI();
         syncToGoogleSheetsWebhook(currentUser, `Quiz Refuerzo ${targetMod.code} Aprobado: ${recoveryPct}% (Final: ${finalLeveled}%)`);
+        if (typeof persistModuleProgressToCloud === 'function') {
+          persistModuleProgressToCloud(
+            targetMod.id,
+            `Quiz Refuerzo ${targetMod.code} Aprobado: ${recoveryPct}%`,
+            {
+              attemptType: 'REINFORCEMENT',
+              score: recoveryPct,
+              earnedPts: earnedPts,
+              totalPts: totalPts,
+              answers: evalRes.attemptAnswers || []
+            }
+          );
+        }
 
         if (typeof invokeProtectedEdgeFunction === 'function' && currentUser && currentUser.email) {
           const reinfUserAnswers = reinfQuizQuestionsCache.map((qItem, idx) => {
