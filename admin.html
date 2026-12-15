@@ -72,7 +72,8 @@
     html[data-adm-tab="evaluaciones"] #viewAdm-evaluaciones,
     html[data-adm-tab="dashboard"] #viewAdm-dashboard,
     html[data-adm-tab="informacion"] #viewAdm-informacion,
-    html[data-adm-tab="reglas"] #viewAdm-reglas {
+    html[data-adm-tab="reglas"] #viewAdm-reglas,
+    html[data-adm-tab="historial"] #viewAdm-historial {
       display: block !important;
     }
     html[data-adm-tab="accesos"] #navAdm-accesos,
@@ -80,7 +81,8 @@
     html[data-adm-tab="modulos"] #navAdm-modulos,
     html[data-adm-tab="evaluaciones"] #navAdm-evaluaciones,
     html[data-adm-tab="dashboard"] #navAdm-dashboard,
-    html[data-adm-tab="informacion"] #navAdm-informacion {
+    html[data-adm-tab="informacion"] #navAdm-informacion,
+    html[data-adm-tab="historial"] #navAdm-historial {
       background-color: #1A64FF !important;
       color: #FFFFFF !important;
     }
@@ -633,6 +635,16 @@
                 </button>
                 <div class="sb-balloon pointer-events-none opacity-0 invisible -translate-x-1 transition-all duration-150 fixed left-[5.25rem] -mt-9 z-50 px-3 py-1.5 rounded-xl bg-[#090D16] text-white text-xs font-bold shadow-xl border border-slate-700 whitespace-nowrap">
                   7. Dashboard
+                </div>
+              </div>
+
+              <div class="nav-item-wrap relative">
+                <button type="button" onclick="switchAdminTab('historial')" id="navAdm-historial" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer">
+                  <span class="w-7 h-7 rounded-lg bg-white/[0.06] text-slate-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-clock-rotate-left text-xs"></i></span>
+                  <span class="sb-hide truncate">8. Historial / Respaldo</span>
+                </button>
+                <div class="sb-balloon pointer-events-none opacity-0 invisible -translate-x-1 transition-all duration-150 fixed left-[5.25rem] -mt-9 z-50 px-3 py-1.5 rounded-xl bg-[#090D16] text-white text-xs font-bold shadow-xl border border-slate-700 whitespace-nowrap">
+                  8. Historial / Respaldo
                 </div>
               </div>
 
@@ -1216,11 +1228,98 @@
             </div>
           </div>
 
+          <!-- Bulk Selection Action Bar -->
+          <div id="infoBulkActionBar" class="hidden exec-card px-5 py-3.5 bg-rose-50/90 border border-rose-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center text-xs font-bold">
+                <i class="fa-solid fa-trash-can"></i>
+              </span>
+              <div>
+                <div id="infoBulkSelectedLabel" class="text-xs font-extrabold text-rose-950">0 participantes seleccionados</div>
+                <div class="text-[11px] text-rose-700">Se guardará copia completa en <strong>8. Historial / Respaldo</strong> antes de eliminarlos de las tablas activas y Authentication.</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearInfoBulkSelection()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer">
+                Deseleccionar
+              </button>
+              <button type="button" onclick="deleteSelectedParticipantsBulk()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-trash-can text-[11px]"></i>
+                <span>Eliminar Seleccionados</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Audience Sub-Tabs Pill Bar -->
           <div id="infoAudienceTabsBar" class="flex flex-wrap gap-2"></div>
 
           <!-- Dynamic Audience Tables Container -->
           <div id="infoAudienceTablesContainer" class="space-y-6"></div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- SECTION 8: HISTORIAL Y RESPALDO DE USUARIOS ELIMINADOS           -->
+        <!-- ================================================================ -->
+        <section id="viewAdm-historial" class="adm-section hidden space-y-5">
+          <div class="exec-card px-6 py-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Auditoría y Trazabilidad Permanente</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Historial y Respaldo de Bajas</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Respaldo automático de participantes eliminados (individual o masivamente) y administradores revocados, incluyendo su avance y notas al momento de la baja.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="relative">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="histSearchInput" name="adm_hist_filter_q" autocomplete="off" oninput="renderDeletedHistoryTable()" placeholder="Buscar nombre, correo o motivo..." class="exec-input pl-9 pr-3.5 py-2 text-xs w-64">
+              </div>
+              <select id="histRoleFilter" onchange="renderDeletedHistoryTable()" class="exec-input px-3.5 py-2 text-xs font-semibold text-slate-900">
+                <option value="ALL">Todos los Roles</option>
+                <option value="Docente">Docente</option>
+                <option value="Tutor">Tutor</option>
+                <option value="Facilitador">Facilitador</option>
+                <option value="Monitor">Monitor</option>
+                <option value="Supervisor">Supervisor</option>
+                <option value="Auditor">Auditor</option>
+                <option value="Admin">Admin Revocado</option>
+              </select>
+              <button type="button" onclick="exportDeletedHistoryCSV()" class="px-4 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-semibold shadow-sm transition flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-file-csv text-[11px]"></i>
+                <span>Exportar Historial CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="exec-card overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs">
+                  <i class="fa-solid fa-box-archive"></i>
+                </span>
+                <span class="text-xs font-extrabold text-slate-900">Registros Archivados en Respaldo</span>
+              </div>
+              <span id="histArchiveCountBadge" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700">0 registros</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs text-slate-700">
+                <thead class="bg-white text-slate-500 uppercase font-bold text-[10.5px] tracking-wider border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Usuario / Correo</th>
+                    <th class="px-3 py-3">Rol Anterior</th>
+                    <th class="px-3 py-3">Centro / Institución</th>
+                    <th class="px-3 py-3 text-center">Progreso</th>
+                    <th class="px-3 py-3 text-center">Prom. Notas</th>
+                    <th class="px-3 py-3">Motivo de Baja</th>
+                    <th class="px-3 py-3">Ejecutado por / Fecha</th>
+                    <th class="px-4 py-3 text-right">Respaldo</th>
+                  </tr>
+                </thead>
+                <tbody id="histArchiveTableBody" class="divide-y divide-slate-100">
+                  <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No hay registros archivados en el historial.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
   
@@ -1361,6 +1460,67 @@
     </div>
   </div>
 
+
+  <!-- ======================================================================== -->
+  <!-- MODAL: EDITAR DATOS Y ROL DE PARTICIPANTE (ADMINISTRACIÓN GLOBAL)        -->
+  <!-- ======================================================================== -->
+  <div id="adminEditParticipantModal" onclick="if(event.target===this) closeAdminEditParticipantModal()" class="fixed inset-0 bg-slate-950/70 modal-glass z-[65] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+      <div class="px-6 py-4 bg-[#090D16] text-white flex items-center justify-between">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-[#60A5FA]">Actualización Global y Migración</div>
+          <h4 class="text-base font-extrabold">Editar Expediente del Participante</h4>
+        </div>
+        <button type="button" onclick="closeAdminEditParticipantModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="saveAdminEditedParticipant(event)" class="p-6 space-y-4 text-xs">
+        <input type="hidden" id="admEditPartOrigEmail">
+        <input type="hidden" id="admEditPartOrigRole">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Correo Institucional (Solo lectura)</label>
+          <input type="text" id="admEditPartEmailDisplay" readonly class="exec-input w-full px-3.5 py-2 bg-slate-100 text-slate-500 font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nombre Completo *</label>
+          <input type="text" id="admEditPartName" required class="exec-input w-full px-3.5 py-2">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Audiencia / Rol Oficial *</label>
+          <select id="admEditPartRole" onchange="toggleAdmEditPartDocenteFields()" class="exec-input w-full px-3.5 py-2 font-semibold">
+            <option value="Docente">Docente</option>
+            <option value="Tutor">Tutor</option>
+            <option value="Facilitador">Facilitador</option>
+            <option value="Monitor">Monitor</option>
+            <option value="Supervisor">Supervisor</option>
+            <option value="Auditor">Auditor</option>
+          </select>
+          <p class="text-[11px] text-slate-500 mt-1">Si cambias el rol, el expediente se migrará automáticamente de su tabla anterior a la nueva tabla de audiencia.</p>
+        </div>
+        <div id="admEditPartDocenteBox" class="space-y-3 pt-2 border-t border-slate-100">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Código de Centro Escolar *</label>
+              <input type="text" id="admEditPartCode" class="exec-input w-full px-3.5 py-2 font-mono">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Municipio / Región *</label>
+              <input type="text" id="admEditPartRegion" class="exec-input w-full px-3.5 py-2">
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nombre del Centro Escolar *</label>
+            <input type="text" id="admEditPartOrg" class="exec-input w-full px-3.5 py-2">
+          </div>
+        </div>
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2.5">
+          <button type="button" onclick="closeAdminEditParticipantModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 font-semibold cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white font-bold shadow-sm transition cursor-pointer">Guardar y Migrar Datos</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- ======================================================================== -->
   <!-- MODAL: VISTA PREVIA DEL QUIZ (ESTILO GOOGLE FORMS + SIMULADOR DE NOTA)   -->
@@ -1715,6 +1875,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
     let quizzesBank = {};
     let currentAdminUser = null;
     let realtimeParticipantsList = [];
+    let deletedUsersArchiveList = [];
+    let selectedInfoUserEmails = new Set();
     let selectedInfoAudienceTab = "ALL";
     let autoRefreshTimer = null;
     let localCmsUpdatedAt = "";
@@ -1806,7 +1968,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const prevMod = preserveSelection ? (document.getElementById('admModSelect')?.value || '') : '';
       const prevQuizMod = preserveSelection ? (document.getElementById('admQuizModSelect')?.value || '') : '';
 
-      ['admAccessSearchInput', 'dashSearchInput', 'infoSearchInput'].forEach(inpId => {
+      ['admAccessSearchInput', 'dashSearchInput', 'infoSearchInput', 'histSearchInput'].forEach(inpId => {
         const el = document.getElementById(inpId);
         if (el) el.value = '';
       });
@@ -2376,7 +2538,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         sessionStorage.setItem('ihfb_adm_active_tab_v1', tab);
         localStorage.setItem('ihfb_adm_active_tab_v1', tab);
       } catch (e) {}
-      const tabs = ['accesos', 'asignaciones', 'modulos', 'evaluaciones', 'dashboard', 'informacion', 'reglas'];
+      const tabs = ['accesos', 'asignaciones', 'modulos', 'evaluaciones', 'dashboard', 'informacion', 'reglas', 'historial'];
       tabs.forEach(k => {
         const sec = document.getElementById(`viewAdm-${k}`);
         if (sec) sec.classList.toggle('hidden', k !== tab);
@@ -2401,6 +2563,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
         syncAllRealtimeData(false);
       }
       if (tab === 'reglas') renderAdminRoleRulesEditor();
+      if (tab === 'historial') {
+        renderDeletedHistoryTable();
+        syncAllRealtimeData(false);
+      }
       requestDynamicUiTranslation();
     }
 
@@ -2585,7 +2751,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
             const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/revoke_admin_access_completely`, {
               method: 'POST',
               headers: getSbHeaders(),
-              body: JSON.stringify({ target_email: targetEmail })
+              body: JSON.stringify({
+                target_email: targetEmail,
+                deleted_by_email: (currentAdminUser && currentAdminUser.email) ? currentAdminUser.email : 'admin'
+              })
             });
             if (rpcRes.ok) deletedOk = true;
           } catch (rpcErr) {}
@@ -6548,6 +6717,9 @@ const DEFAULT_AUDIENCE_CATALOG = [
               profileRows = Array.isArray(rpcData.profiles) ? rpcData.profiles : [];
               modProgRows = Array.isArray(rpcData.module_progress) ? rpcData.module_progress : [];
               mainRows = Array.isArray(rpcData.training_progress) ? rpcData.training_progress : [];
+              if (Array.isArray(rpcData.deleted_archive)) {
+                deletedUsersArchiveList = rpcData.deleted_archive;
+              }
               fetchedViaRpc = true;
             }
           }
@@ -6642,8 +6814,19 @@ const DEFAULT_AUDIENCE_CATALOG = [
         const tsEl = document.getElementById('dashLiveSyncTimestamp');
         if (tsEl) tsEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span> Actualizado ${nowStr}`;
 
+        if (!fetchedViaRpc || !Array.isArray(deletedUsersArchiveList)) {
+          try {
+            const archRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/deleted_users_archive?select=*&order=deleted_at.desc`, { headers: getSbHeaders() });
+            if (archRes.ok) {
+              const archData = await archRes.json();
+              if (Array.isArray(archData)) deletedUsersArchiveList = archData;
+            }
+          } catch (e) {}
+        }
+
         renderRealtimeDashboardCharts();
         renderGeneralInformationTables();
+        renderDeletedHistoryTable();
         if (notify) showAdmToast(`Datos sincronizados (${realtimeParticipantsList.length} participantes)`);
       } catch (err) {
         if (notify) showAdmToast("Error al sincronizar datos en tiempo real", true);
@@ -7552,7 +7735,13 @@ const DEFAULT_AUDIENCE_CATALOG = [
                 <table class="w-full text-left text-xs text-slate-700">
                   <thead class="bg-white text-slate-500 uppercase font-bold text-[10.5px] tracking-wider border-b border-slate-200">
                     <tr>
-                      <th class="px-4 py-3">Participante</th>
+                      <th class="pl-4 pr-2 py-3 w-9">
+                        <input type="checkbox" onchange="toggleSelectAllInfoAudience('${escapeHtml(aud.role)}', this.checked)"
+                               ${rows.length > 0 && rows.every(r => selectedInfoUserEmails.has(r.user.email)) ? 'checked' : ''}
+                               title="Seleccionar todos en ${escapeHtml(aud.role)}"
+                               class="w-4 h-4 rounded border-slate-300 text-[#1A64FF] cursor-pointer">
+                      </th>
+                      <th class="px-3 py-3">Participante</th>
                       <th class="px-3 py-3">Centro / Institución</th>
                       ${assignedMods.map(m => `<th class="px-2.5 py-3 text-center font-mono">${escapeHtml(m.code)}</th>`).join('')}
                       <th class="px-3 py-3 text-center">Progreso</th>
@@ -7563,7 +7752,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                   </thead>
                   <tbody class="divide-y divide-slate-100">
                     ${rows.length === 0
-                      ? `<tr><td colspan="${assignedMods.length + 6}" class="px-4 py-6 text-center text-slate-400">No hay participantes registrados en ${escapeHtml(aud.role)} con los filtros actuales.</td></tr>`
+                      ? `<tr><td colspan="${assignedMods.length + 7}" class="px-4 py-6 text-center text-slate-400">No hay participantes registrados en ${escapeHtml(aud.role)} con los filtros actuales.</td></tr>`
                       : rows.map(({ user: u, metrics }) => {
                         const statusBadge = metrics.statusKey === 'CERTIFIED'
                           ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10.5px] whitespace-nowrap">Acreditado ✓</span>'
@@ -7572,8 +7761,13 @@ const DEFAULT_AUDIENCE_CATALOG = [
                             : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 font-bold text-[10.5px] whitespace-nowrap">Sin Iniciar</span>');
 
                         return `
-                          <tr class="hover:bg-slate-50/80 transition">
-                            <td class="px-4 py-3">
+                          <tr class="hover:bg-slate-50/80 transition ${selectedInfoUserEmails.has(u.email) ? 'bg-rose-50/40' : ''}">
+                            <td class="pl-4 pr-2 py-3">
+                              <input type="checkbox" onchange="toggleSelectInfoParticipant('${escapeHtml(u.email)}', this.checked)"
+                                     ${selectedInfoUserEmails.has(u.email) ? 'checked' : ''}
+                                     class="w-4 h-4 rounded border-slate-300 text-[#1A64FF] cursor-pointer">
+                            </td>
+                            <td class="px-3 py-3">
                               <div class="font-bold text-slate-900">${escapeHtml(u.name || 'Participante')}</div>
                               <div class="font-mono text-[10.5px] text-slate-500">${escapeHtml(u.email)}</div>
                             </td>
@@ -7602,12 +7796,18 @@ const DEFAULT_AUDIENCE_CATALOG = [
                               ${metrics.avgGradePct}%
                             </td>
                             <td class="px-3 py-3">${statusBadge}</td>
-                            <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                            <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
                               <button type="button" onclick="openParticipantDetailModal('${escapeHtml(u.email)}')" class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-[#1A64FF] text-[#1A64FF] hover:text-white font-bold text-[11px] transition cursor-pointer">
                                 Ver Detalle
                               </button>
-                              <button type="button" onclick="resetSingleUserProgress('${escapeHtml(u.email)}', '${escapeHtml(u.role)}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-bold text-[11px] transition cursor-pointer">
+                              <button type="button" onclick="openEditParticipantModal('${escapeHtml(u.email)}')" title="Editar datos o migrar rol" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-900 text-slate-700 hover:text-white font-bold text-[11px] transition cursor-pointer">
+                                Editar
+                              </button>
+                              <button type="button" onclick="resetSingleUserProgress('${escapeHtml(u.email)}', '${escapeHtml(u.role)}')" class="px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-600 text-amber-700 hover:text-white font-bold text-[11px] transition cursor-pointer">
                                 Reiniciar
+                              </button>
+                              <button type="button" onclick="deleteSingleParticipantWithArchive('${escapeHtml(u.email)}', '${escapeHtml(u.role)}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-bold text-[11px] transition cursor-pointer">
+                                Eliminar
                               </button>
                             </td>
                           </tr>
@@ -7623,6 +7823,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (realtimeParticipantsList.length > 0) {
         infoAccordionsAutoOpened = true;
       }
+      updateInfoBulkActionBar();
     }
 
     function toggleAdminDetailQuizAccordion(modId) {
@@ -7894,6 +8095,326 @@ const DEFAULT_AUDIENCE_CATALOG = [
           syncAllRealtimeData(false);
         }
       });
+    }
+
+
+    // ==================== BULK SELECTION, ARCHIVE DELETION & ADMIN EDIT ====================
+    function updateInfoBulkActionBar() {
+      const activeSet = new Set(realtimeParticipantsList.map(u => u.email));
+      Array.from(selectedInfoUserEmails).forEach(em => {
+        if (!activeSet.has(em)) selectedInfoUserEmails.delete(em);
+      });
+      const bar = document.getElementById('infoBulkActionBar');
+      const lbl = document.getElementById('infoBulkSelectedLabel');
+      if (!bar || !lbl) return;
+      const count = selectedInfoUserEmails.size;
+      if (count > 0) {
+        bar.classList.remove('hidden');
+        lbl.textContent = `${count} participante${count === 1 ? '' : 's'} seleccionado${count === 1 ? '' : 's'}`;
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function toggleSelectInfoParticipant(email, checked) {
+      const clean = String(email || '').trim().toLowerCase();
+      if (!clean) return;
+      if (checked) selectedInfoUserEmails.add(clean);
+      else selectedInfoUserEmails.delete(clean);
+      updateInfoBulkActionBar();
+    }
+
+    function toggleSelectAllInfoAudience(roleName, checked) {
+      const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(roleName || '').toLowerCase());
+      if (!aud) return;
+      const rows = getFilteredGeneralRowsByAudience(aud);
+      rows.forEach(({ user }) => {
+        if (checked) selectedInfoUserEmails.add(user.email);
+        else selectedInfoUserEmails.delete(user.email);
+      });
+      renderGeneralInformationTables();
+    }
+
+    function clearInfoBulkSelection() {
+      selectedInfoUserEmails.clear();
+      renderGeneralInformationTables();
+    }
+
+    function buildArchiveSnapshotForUser(email, reasonLabel) {
+      const clean = String(email || '').trim().toLowerCase();
+      const u = realtimeParticipantsList.find(item => item.email === clean) || { email: clean, name: clean.split('@')[0], role: 'Docente' };
+      const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(u.role || 'Docente').toLowerCase()) || AUDIENCE_CATALOG[0];
+      const metrics = computeStrictParticipantMetrics(u, aud);
+      return {
+        email: clean,
+        full_name: u.name || clean.split('@')[0],
+        role: u.role || 'Docente',
+        school_code: u.code || '',
+        school_name: u.org || '',
+        municipality: u.region || '',
+        progress_pct: metrics.progressPct || 0,
+        avg_grade_pct: metrics.avgGradePct || 0,
+        status_label: metrics.isCertified ? 'Acreditado' : (metrics.statusKey === 'IN_PROGRESS' ? 'En Progreso' : 'Sin Iniciar'),
+        reason: reasonLabel,
+        deleted_by: (currentAdminUser && currentAdminUser.email) ? currentAdminUser.email : 'admin',
+        snapshot_json: {
+          user: u,
+          metrics: metrics
+        }
+      };
+    }
+
+    async function executeArchiveAndPurgeUsers(emailsList, reasonLabel) {
+      const cleanEmails = Array.from(new Set(emailsList.map(e => String(e || '').trim().toLowerCase()).filter(Boolean)));
+      if (!cleanEmails.length) return false;
+      const snapshots = cleanEmails.map(em => buildArchiveSnapshotForUser(em, reasonLabel));
+      const adminBy = (currentAdminUser && currentAdminUser.email) ? currentAdminUser.email : 'admin';
+
+      // 1. Atomic SECURITY DEFINER RPC: archives into `deleted_users_archive`, purges all 10 tables, and deletes from `auth.users`
+      try {
+        const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/archive_and_delete_participants`, {
+          method: 'POST',
+          headers: getSbHeaders(),
+          body: JSON.stringify({
+            p_snapshots: snapshots,
+            p_reason: reasonLabel,
+            p_deleted_by: adminBy
+          })
+        });
+        if (rpcRes.ok) {
+          cleanEmails.forEach(em => {
+            selectedInfoUserEmails.delete(em);
+            localStorage.removeItem(`ihfb_prog_v4_${em}`);
+            localStorage.removeItem(`ihfb_quiz_attempts_v1_${em}`);
+          });
+          await syncAllRealtimeData(false);
+          return true;
+        }
+      } catch (e) {}
+
+      // 2. Direct REST Fallback if RPC hasn't been installed yet
+      await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/deleted_users_archive`, {
+        method: 'POST',
+        headers: getSbHeaders(),
+        body: JSON.stringify(snapshots)
+      }).catch(() => {});
+
+      const tablesToPurge = [
+        'user_profiles', 'module_progress', 'quiz_attempts', 'training_progress',
+        'progress_docente', 'progress_tutor', 'progress_facilitador',
+        'progress_monitor', 'progress_supervisor', 'progress_auditor'
+      ];
+      for (const em of cleanEmails) {
+        await Promise.all(tablesToPurge.map(tbl =>
+          fetch(`${TRAINING_SUPABASE_URL}/rest/v1/${tbl}?email=ilike.${encodeURIComponent(em)}`, {
+            method: 'DELETE',
+            headers: getSbHeaders()
+          }).catch(() => {})
+        ));
+        selectedInfoUserEmails.delete(em);
+      }
+      await syncAllRealtimeData(false);
+      return true;
+    }
+
+    function deleteSingleParticipantWithArchive(email, role) {
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      openExecConfirmModal({
+        title: "Eliminar Participante y Archivar Respaldo",
+        message: `¿Eliminar definitivamente a ${cleanEmail} (${role}) de todas las tablas activas y Authentication? Sus datos y notas quedarán respaldados en "8. Historial / Respaldo" y podrá volver a registrarse desde cero si lo necesita.`,
+        confirmText: "Sí, Eliminar y Respaldar",
+        variant: "danger",
+        onConfirm: async () => {
+          const ok = await executeArchiveAndPurgeUsers([cleanEmail], 'Baja Individual por Administrador');
+          if (ok) showAdmToast(`Participante ${cleanEmail} eliminado y guardado en Historial / Respaldo`);
+        }
+      });
+    }
+
+    function deleteSelectedParticipantsBulk() {
+      const targets = Array.from(selectedInfoUserEmails);
+      if (!targets.length) return;
+      openExecConfirmModal({
+        title: `Eliminar ${targets.length} Participante${targets.length === 1 ? '' : 's'} Seleccionado${targets.length === 1 ? '' : 's'}`,
+        message: `¿Confirmas dar de baja a los ${targets.length} participantes seleccionados? Se guardará una copia completa en "8. Historial / Respaldo" y se eliminarán de todas las tablas activas y Authentication.`,
+        confirmText: `Sí, Eliminar (${targets.length})`,
+        variant: "danger",
+        onConfirm: async () => {
+          const ok = await executeArchiveAndPurgeUsers(targets, 'Baja Masiva por Administrador');
+          if (ok) showAdmToast(`${targets.length} participantes eliminados y archivados en Historial / Respaldo`);
+        }
+      });
+    }
+
+    function toggleAdmEditPartDocenteFields() {
+      const r = document.getElementById('admEditPartRole')?.value || 'Docente';
+      const box = document.getElementById('admEditPartDocenteBox');
+      if (box) box.classList.toggle('hidden', r !== 'Docente');
+    }
+
+    function openEditParticipantModal(email) {
+      const clean = String(email || '').trim().toLowerCase();
+      const u = realtimeParticipantsList.find(item => item.email === clean);
+      if (!u) return;
+      document.getElementById('admEditPartOrigEmail').value = clean;
+      document.getElementById('admEditPartOrigRole').value = u.role || 'Docente';
+      document.getElementById('admEditPartEmailDisplay').value = clean;
+      document.getElementById('admEditPartName').value = u.name || '';
+      document.getElementById('admEditPartRole').value = u.role || 'Docente';
+      document.getElementById('admEditPartCode').value = u.code || '';
+      document.getElementById('admEditPartOrg').value = u.org || '';
+      document.getElementById('admEditPartRegion').value = u.region || '';
+      toggleAdmEditPartDocenteFields();
+      const m = document.getElementById('adminEditParticipantModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAdminEditParticipantModal() {
+      const m = document.getElementById('adminEditParticipantModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    async function saveAdminEditedParticipant(e) {
+      e.preventDefault();
+      const cleanEmail = document.getElementById('admEditPartOrigEmail').value.trim().toLowerCase();
+      const oldRole = document.getElementById('admEditPartOrigRole').value.trim() || 'Docente';
+      const newName = document.getElementById('admEditPartName').value.trim();
+      const newRole = document.getElementById('admEditPartRole').value.trim() || 'Docente';
+      const isDoc = newRole === 'Docente';
+      const newCode = isDoc ? document.getElementById('admEditPartCode').value.trim() : '';
+      const newOrg = isDoc ? document.getElementById('admEditPartOrg').value.trim() : '';
+      const newRegion = isDoc ? document.getElementById('admEditPartRegion').value.trim() : '';
+
+      const existing = realtimeParticipantsList.find(item => item.email === cleanEmail) || { email: cleanEmail, role: newRole };
+      const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === newRole.toLowerCase()) || AUDIENCE_CATALOG[0];
+      const metrics = computeStrictParticipantMetrics(Object.assign({}, existing, { role: newRole }), aud);
+
+      await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/sync_user_profile_and_migrate_role`, {
+        method: 'POST',
+        headers: getSbHeaders(),
+        body: JSON.stringify({
+          p_email: cleanEmail,
+          p_full_name: newName,
+          p_new_role: newRole,
+          p_old_role: oldRole,
+          p_school_code: newCode,
+          p_school_name: newOrg,
+          p_municipality: newRegion,
+          p_role_changed_once: oldRole !== newRole,
+          p_progress: metrics.progressPct || 0,
+          p_completed_modules: `${metrics.approvedCount}/${metrics.totalMods}`,
+          p_modules_detail: '',
+          p_last_event: oldRole !== newRole ? `Rol Migrado por Admin: ${oldRole} -> ${newRole}` : 'Expediente Editado por Admin'
+        })
+      }).catch(() => {});
+
+      closeAdminEditParticipantModal();
+      await syncAllRealtimeData(false);
+      showAdmToast(oldRole !== newRole
+        ? `Expediente actualizado y migrado de ${oldRole} a ${newRole}`
+        : `Datos institucionales de ${newName} actualizados globalmente`);
+    }
+
+    function renderDeletedHistoryTable() {
+      const tbody = document.getElementById('histArchiveTableBody');
+      const badge = document.getElementById('histArchiveCountBadge');
+      if (!tbody) return;
+
+      const q = (document.getElementById('histSearchInput')?.value || '').toLowerCase().trim();
+      const roleFilter = document.getElementById('histRoleFilter')?.value || 'ALL';
+
+      const rows = (Array.isArray(deletedUsersArchiveList) ? deletedUsersArchiveList : []).filter(item => {
+        if (roleFilter !== 'ALL' && String(item.role || '').toLowerCase() !== roleFilter.toLowerCase()) return false;
+        if (q) {
+          const hay = `${item.full_name || ''} ${item.email || ''} ${item.school_name || ''} ${item.reason || ''} ${item.deleted_by || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (badge) badge.textContent = `${rows.length} registro${rows.length === 1 ? '' : 's'}`;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No hay registros archivados con los filtros actuales.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const dt = r.deleted_at ? new Date(r.deleted_at).toLocaleString('es-SV', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3">
+              <div class="font-bold text-slate-900">${escapeHtml(r.full_name || 'Usuario')}</div>
+              <div class="font-mono text-[10.5px] text-slate-500">${escapeHtml(r.email || '')}</div>
+            </td>
+            <td class="px-3 py-3">
+              <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 font-bold text-[11px]">${escapeHtml(r.role || 'Docente')}</span>
+            </td>
+            <td class="px-3 py-3 text-[11.5px] text-slate-600">
+              ${r.school_name ? `<div class="font-semibold text-slate-800">${escapeHtml(r.school_name)}</div><div class="font-mono text-[10px] text-slate-400">${escapeHtml(r.school_code || '')} ${r.municipality ? '• ' + escapeHtml(r.municipality) : ''}</div>` : '<span class="text-slate-400">—</span>'}
+            </td>
+            <td class="px-3 py-3 text-center font-mono font-extrabold text-slate-900">${Number(r.progress_pct || 0)}%</td>
+            <td class="px-3 py-3 text-center font-mono font-extrabold text-slate-700">${Number(r.avg_grade_pct || 0)}%</td>
+            <td class="px-3 py-3">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[10.5px]">${escapeHtml(r.reason || 'Baja')}</span>
+            </td>
+            <td class="px-3 py-3 text-[11px] text-slate-500">
+              <div class="font-mono text-slate-700">${escapeHtml(r.deleted_by || 'admin')}</div>
+              <div class="text-[10px] text-slate-400">${escapeHtml(dt)}</div>
+            </td>
+            <td class="px-4 py-3 text-right">
+              <button type="button" onclick="inspectArchivedUserSnapshot(${idx})" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-[#090D16] text-slate-700 hover:text-white font-bold text-[11px] transition cursor-pointer">
+                Ver Respaldo
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function inspectArchivedUserSnapshot(idx) {
+      const r = deletedUsersArchiveList[idx];
+      if (!r) return;
+      const snap = r.snapshot_json || {};
+      const m = snap.metrics || {};
+      const perMod = m.perModule || {};
+      const modLines = Object.keys(perMod).map(mId => {
+        const st = perMod[mId];
+        return `${mId}: ${st.hasScore ? st.score + '%' : (st.step2 ? 'Práctica' : (st.step1 ? 'Material' : 'Sin iniciar'))}`;
+      }).join(' | ') || 'Sin actividad registrada';
+
+      openExecConfirmModal({
+        title: `Respaldo de ${r.full_name || r.email}`,
+        message: `Correo: ${r.email} • Rol: ${r.role} • Centro: ${r.school_name || 'N/A'} (${r.school_code || '—'}) • Progreso: ${r.progress_pct || 0}% • Promedio: ${r.avg_grade_pct || 0}% • Motivo: ${r.reason} • Módulos: ${modLines}`,
+        confirmText: "Cerrar Respaldo",
+        variant: "primary",
+        onConfirm: () => {}
+      });
+    }
+
+    function exportDeletedHistoryCSV() {
+      const headers = ['Correo', 'Nombre', 'Rol Anterior', 'Codigo Centro', 'Centro Escolar', 'Municipio', 'Progreso %', 'Promedio Notas %', 'Estado', 'Motivo de Baja', 'Eliminado Por', 'Fecha Eliminacion'];
+      const csvRows = [headers.join(',')];
+      (deletedUsersArchiveList || []).forEach(r => {
+        const row = [
+          r.email || '', r.full_name || '', r.role || '', r.school_code || '', r.school_name || '', r.municipality || '',
+          r.progress_pct || 0, r.avg_grade_pct || 0, r.status_label || '', r.reason || '', r.deleted_by || '', r.deleted_at || ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+        csvRows.push(row.join(','));
+      });
+      const blob = new Blob(["﻿" + csvRows.join('
+')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `IHFB_Historial_Respaldo_Bajas_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showAdmToast(`CSV de historial exportado (${deletedUsersArchiveList.length} registros)`);
     }
 
     function exportGeneralInformationCSV() {
