@@ -2011,6 +2011,62 @@
       }
     }
 
+
+
+    function renderUserSupportHistory() {
+      const box = document.getElementById('userSupportHistoryBox');
+      const listEl = document.getElementById('userSupportHistoryList');
+      const countEl = document.getElementById('userSupportHistoryCount');
+      if (!box || !listEl || typeof currentUser === 'undefined' || !currentUser || !currentUser.email) return;
+
+      const myEmail = String(currentUser.email || '').trim().toLowerCase();
+      const allInq = (typeof quizzesBank !== 'undefined' && quizzesBank && Array.isArray(quizzesBank.__supportInquiries))
+        ? quizzesBank.__supportInquiries
+        : [];
+      const mine = allInq.filter(x => String(x.email || '').trim().toLowerCase() === myEmail);
+
+      if (!mine.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      if (countEl) countEl.textContent = String(mine.length);
+
+      listEl.innerHTML = mine.map(item => {
+        const hasReply = Boolean(item.adminReply && String(item.adminReply).trim());
+        const dt = item.createdAt ? new Date(item.createdAt).toLocaleString('es-SV', { dateStyle: 'short', timeStyle: 'short' }) : '';
+        const atts = Array.isArray(item.attachments) ? item.attachments : [];
+        return `
+          <div class="p-3 rounded-xl border ${hasReply ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50/80 border-slate-200'} space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[10px] text-slate-400">${escapeQuizHtml(dt)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${hasReply ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${hasReply ? 'Respondida ✓' : 'En revisión'}
+              </span>
+            </div>
+            <p class="text-slate-700 leading-relaxed whitespace-pre-line">${escapeQuizHtml(item.message || '')}</p>
+            ${atts.length ? `
+              <div class="flex flex-wrap gap-1.5 pt-0.5">
+                ${atts.map(a => a.isImage
+                  ? `<a href="${a.dataUrl}" target="_blank" class="block w-12 h-12 rounded-lg overflow-hidden border border-slate-200"><img src="${a.dataUrl}" alt="${escapeQuizHtml(a.name)}" class="w-full h-full object-cover"></a>`
+                  : `<a href="${a.dataUrl}" download="${escapeQuizHtml(a.name)}" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10.5px] font-bold text-[#1A64FF] hover:underline flex items-center gap-1"><i class="fa-solid fa-file-arrow-down"></i><span>${escapeQuizHtml(a.name)}</span></a>`
+                ).join('')}
+              </div>
+            ` : ''}
+            ${hasReply ? `
+              <div class="p-2.5 rounded-lg bg-white border border-emerald-200/90 space-y-1">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
+                  <i class="fa-solid fa-reply"></i>
+                  <span>Respuesta del Equipo IHFB</span>
+                </div>
+                <p class="text-slate-800 leading-relaxed whitespace-pre-line">${escapeQuizHtml(item.adminReply)}</p>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
     async function handleSupportSubmit(e) {
       e.preventDefault();
       const nameVal = (document.getElementById('supName')?.value || (currentUser && currentUser.name) || 'Participante').trim();
@@ -2029,6 +2085,9 @@
         org: (currentUser && (currentUser.schoolName || currentUser.org)) ? (currentUser.schoolName || currentUser.org) : '',
         message: msgVal,
         status: 'PENDIENTE',
+        adminReply: '',
+        repliedAt: '',
+        repliedBy: '',
         createdAt: new Date().toISOString()
       };
 
@@ -2063,6 +2122,7 @@
         if (btn) { btn.disabled = false; btn.textContent = 'Enviar Consulta'; }
       }
 
+      renderUserSupportHistory();
       document.getElementById('supSuccessMsg').classList.remove('hidden');
       document.getElementById('supMsg').value = "";
       setTimeout(() => document.getElementById('supSuccessMsg').classList.add('hidden'), 4500);
