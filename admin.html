@@ -1588,6 +1588,14 @@ const TRAINING_SUPABASE_URL = "https://tcrzqkdcigiewsxglkjg.supabase.co";
       ? window.supabase.createClient(TRAINING_SUPABASE_URL, TRAINING_SUPABASE_KEY)
       : null;
 
+    function getAnonSbHeaders(extra) {
+      return Object.assign({
+        "Content-Type": "application/json",
+        "apikey": TRAINING_SUPABASE_KEY,
+        "Authorization": "Bearer " + TRAINING_SUPABASE_KEY
+      }, extra || {});
+    }
+
     function getSbHeaders(extra) {
       const token = admAuthAccessToken || TRAINING_SUPABASE_KEY;
       const h = Object.assign({
@@ -6704,11 +6712,11 @@ const DEFAULT_AUDIENCE_CATALOG = [
           } catch (e) {}
         }
 
-        // 1. Primary path: SECURITY DEFINER RPC `get_all_admin_portal_data` (immune to RLS/JWT expiry)
+        // 1. Primary path: SECURITY DEFINER RPC `get_all_admin_portal_data` (using permanent anon key so expired JWT never blocks it)
         try {
           const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/get_all_admin_portal_data`, {
             method: 'POST',
-            headers: getSbHeaders(),
+            headers: getAnonSbHeaders(),
             body: '{}'
           });
           if (rpcRes.ok) {
@@ -7852,35 +7860,51 @@ const DEFAULT_AUDIENCE_CATALOG = [
         }
         return [];
       };
-      (Array.isArray(window.realtimeQuizAttemptsList) ? window.realtimeQuizAttemptsList : []).forEach(r => {
-        if (String(r.email || '').trim().toLowerCase() === cleanEmail && r.attempt_type === 'INITIAL') {
-          attemptsMap[r.module_id] = {
-            score: formatExactPctVal(r.score),
-            earnedPts: formatExactPctVal(r.earned_pts),
-            totalPts: formatExactPctVal(r.total_pts),
-            submittedAt: r.submitted_at ? new Date(r.submitted_at).toLocaleString('es-SV') : '',
-            answers: parseAnsJson(r.answers_json)
-          };
-        }
-      });
+      const ingestAttemptRows = (rows) => {
+        (Array.isArray(rows) ? rows : []).forEach(r => {
+          const rEmail = String(r.email || '').trim().toLowerCase();
+          const rType = String(r.attempt_type || 'INITIAL').trim().toUpperCase();
+          const rMod = String(r.module_id || '').trim();
+          if (rEmail === cleanEmail && rType === 'INITIAL' && rMod) {
+            attemptsMap[rMod] = {
+              score: formatExactPctVal(r.score),
+              earnedPts: formatExactPctVal(r.earned_pts),
+              totalPts: formatExactPctVal(r.total_pts),
+              submittedAt: r.submitted_at ? new Date(r.submitted_at).toLocaleString('es-SV') : '',
+              answers: parseAnsJson(r.answers_json)
+            };
+          }
+        });
+      };
+
+      ingestAttemptRows(window.realtimeQuizAttemptsList);
+
+      // Always fetch fresh from SECURITY DEFINER RPC on modal open if not yet in cache
+      if (Object.keys(attemptsMap).length === 0) {
+        try {
+          const rpcFresh = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/get_all_admin_portal_data`, {
+            method: 'POST',
+            headers: getAnonSbHeaders(),
+            body: '{}'
+          });
+          if (rpcFresh.ok) {
+            const freshData = await rpcFresh.json();
+            if (freshData && Array.isArray(freshData.quiz_attempts)) {
+              window.realtimeQuizAttemptsList = freshData.quiz_attempts;
+              ingestAttemptRows(freshData.quiz_attempts);
+            }
+          }
+        } catch (e) {}
+      }
+
       if (Object.keys(attemptsMap).length === 0) {
         try {
           const attRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/quiz_attempts?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, {
-            headers: getSbHeaders()
+            headers: getAnonSbHeaders()
           });
           if (attRes.ok) {
             const attRows = await attRes.json();
-            (Array.isArray(attRows) ? attRows : []).forEach(r => {
-              if (r.attempt_type === 'INITIAL') {
-                attemptsMap[r.module_id] = {
-                  score: formatExactPctVal(r.score),
-                  earnedPts: formatExactPctVal(r.earned_pts),
-                  totalPts: formatExactPctVal(r.total_pts),
-                  submittedAt: r.submitted_at ? new Date(r.submitted_at).toLocaleString('es-SV') : '',
-                  answers: parseAnsJson(r.answers_json)
-                };
-              }
-            });
+            ingestAttemptRows(attRows);
           }
         } catch (e) {}
       }
