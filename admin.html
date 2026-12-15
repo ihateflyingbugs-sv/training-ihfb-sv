@@ -6,7 +6,7 @@
   <title>IHFB Training Studio • Consola Ejecutiva de Administración</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script> 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -549,10 +549,10 @@
     <div id="mobileAdmBackdrop" onclick="toggleMobileAdmSidebar(false)" class="fixed inset-0 bg-slate-950/60 z-30 hidden lg:hidden"></div>
 
     <!-- LEFT OBSIDIAN LATERAL SIDEBAR (MONOCHROME + COBALT ACCENT) -->
-    <aside id="admSidebar" class="fixed lg:sticky top-0 left-0 h-screen w-64 bg-[#090D16] text-slate-400 flex flex-col justify-between shrink-0 border-r border-slate-800/80 z-40 -translate-x-full lg:translate-x-0">
-      <div>
+    <aside id="admSidebar" class="fixed lg:sticky top-0 left-0 h-screen max-h-screen w-64 bg-[#090D16] text-slate-400 flex flex-col justify-between shrink-0 border-r border-slate-800/80 z-40 -translate-x-full lg:translate-x-0 overflow-hidden">
+      <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
         <!-- Brand Header -->
-        <div class="h-16 px-4 flex items-center justify-between gap-2 border-b border-white/[0.08] sb-center">
+        <div class="h-14 sm:h-16 px-4 flex items-center justify-between gap-2 border-b border-white/[0.08] sb-center shrink-0">
           <div onclick="switchAdminTab('dashboard')" class="flex items-center gap-3 min-w-0 cursor-pointer">
             <div class="w-8 h-8 rounded-lg bg-white p-1 flex items-center justify-center shrink-0">
               <img src="https://media.licdn.com/dms/image/v2/D560BAQHrsJvCS4HReg/company-logo_200_200/B56ZZeRENuHsAI-/0/1745338254638/i_hate_flying_bugs_el_salvador_logo?e=2147483647&v=beta&t=VUkNwS3viEJLgTmRFggDn68u7IFRo8Xt_Gew89SP9x0" alt="IHFB" class="max-w-full max-h-full object-contain">
@@ -567,8 +567,8 @@
           </button>
         </div>
 
-        <!-- Lateral Menu (Exact 6 Sections Requested — Refined Neutral Palette) -->
-        <div class="px-3 py-5 space-y-5">
+        <!-- Lateral Menu (Scrollable on Compact Screens so Bottom Footer Never Clips) -->
+        <div class="flex-1 min-h-0 overflow-y-auto custom-scroll px-3 py-3.5 space-y-4">
           <div>
             <div class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500 sb-hide">Navegación</div>
             <nav class="space-y-1 text-[13px] font-medium">
@@ -625,7 +625,7 @@
 
               <div class="nav-item-wrap relative">
                 <button type="button" onclick="switchAdminTab('reglas')" id="navAdm-reglas" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer">
-                  <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-sliders text-xs"></i></span>
+                  <span class="w-7 h-7 rounded-lg bg-white/[0.06] text-slate-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-sliders text-xs"></i></span>
                   <span class="sb-hide truncate">5. Porcentajes y Refuerzo</span>
                 </button>
                 <div class="sb-balloon pointer-events-none opacity-0 invisible -translate-x-1 transition-all duration-150 fixed left-[5.25rem] -mt-9 z-50 px-3 py-1.5 rounded-xl bg-[#090D16] text-white text-xs font-bold shadow-xl border border-slate-700 whitespace-nowrap">
@@ -693,7 +693,7 @@
       </div>
 
       <!-- Bottom Language Selector + Admin Dossier (Cleanly Docked, Zero Overlap) -->
-      <div class="border-t border-white/[0.08] bg-black/25">
+      <div class="border-t border-white/[0.08] bg-black/30 shrink-0">
         <div class="px-3.5 pt-2.5 pb-1 sb-hide">
           <div class="flex items-center justify-between gap-2 bg-white/[0.05] border border-white/10 rounded-xl px-2.5 py-1.5">
             <span class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
@@ -9399,6 +9399,15 @@ const DEFAULT_AUDIENCE_CATALOG = [
       }
     ];
 
+    let openAdminFaqIndexes = new Set();
+
+    function toggleAdminFaqAccordion(idx) {
+      flushAdminFaqDomToMemory();
+      if (openAdminFaqIndexes.has(idx)) openAdminFaqIndexes.delete(idx);
+      else openAdminFaqIndexes.add(idx);
+      renderAdminFaqAndInquiries();
+    }
+
     function getAdminFaqList() {
       if (quizzesBank && Array.isArray(quizzesBank.__faqItems) && quizzesBank.__faqItems.length > 0) {
         return quizzesBank.__faqItems;
@@ -9424,24 +9433,39 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (countBadge) countBadge.textContent = `${faqs.length} FAQ${faqs.length === 1 ? '' : 's'}`;
 
       if (faqBox) {
-        faqBox.innerHTML = faqs.map((item, idx) => `
-          <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="px-2.5 py-0.5 rounded-lg bg-[#090D16] text-white font-mono text-[11px] font-extrabold">#${String(idx + 1).padStart(2, '0')}</span>
-              <button type="button" onclick="deleteAdminFaqItem(${idx})" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
-                <i class="fa-solid fa-trash-can mr-1"></i>Eliminar
-              </button>
+        faqBox.innerHTML = faqs.map((item, idx) => {
+          const isOpen = openAdminFaqIndexes.has(idx);
+          return `
+            <div class="rounded-2xl bg-slate-50/90 border border-slate-200 overflow-hidden">
+              <div onclick="toggleAdminFaqAccordion(${idx})"
+                   class="px-4 py-3 bg-white hover:bg-slate-50 flex items-center justify-between gap-2.5 cursor-pointer select-none transition">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="px-2 py-0.5 rounded-lg bg-[#090D16] text-white font-mono text-[11px] font-extrabold shrink-0">#${String(idx + 1).padStart(2, '0')}</span>
+                  <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(item.q || 'Sin título')}</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0" onclick="event.stopPropagation()">
+                  <button type="button" onclick="deleteAdminFaqItem(${idx})" title="Eliminar pregunta" class="px-2 py-1 rounded-lg text-[11px] font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                  <button type="button" onclick="toggleAdminFaqAccordion(${idx})" class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid ${isOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px]"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="${isOpen ? '' : 'hidden'} p-4 border-t border-slate-200/80 bg-slate-50/90 space-y-2.5">
+                <div>
+                  <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Pregunta</label>
+                  <input type="text" data-faq-q="${idx}" value="${escapeHtml(item.q || '')}" class="exec-input w-full px-3 py-1.5 text-xs font-bold">
+                </div>
+                <div>
+                  <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Respuesta</label>
+                  <textarea data-faq-a="${idx}" rows="3" class="exec-input w-full px-3 py-2 text-xs leading-relaxed">${escapeHtml(item.a || '')}</textarea>
+                </div>
+              </div>
             </div>
-            <div>
-              <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Pregunta</label>
-              <input type="text" data-faq-q="${idx}" value="${escapeHtml(item.q || '')}" class="exec-input w-full px-3 py-1.5 text-xs font-bold">
-            </div>
-            <div>
-              <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Respuesta</label>
-              <textarea data-faq-a="${idx}" rows="3" class="exec-input w-full px-3 py-2 text-xs leading-relaxed">${escapeHtml(item.a || '')}</textarea>
-            </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
 
       const inqBox = document.getElementById('admSupportInquiriesList');
@@ -9459,22 +9483,26 @@ const DEFAULT_AUDIENCE_CATALOG = [
           inqBox.innerHTML = filtered.map(item => {
             const isPending = String(item.status || 'PENDIENTE').toUpperCase() === 'PENDIENTE';
             const dt = item.createdAt ? new Date(item.createdAt).toLocaleString('es-SV', { dateStyle: 'short', timeStyle: 'short' }) : '';
+            const atts = Array.isArray(item.attachments) ? item.attachments : [];
+            const hasReply = Boolean(item.adminReply && String(item.adminReply).trim());
+            const replyDt = item.repliedAt ? new Date(item.repliedAt).toLocaleString('es-SV', { dateStyle: 'short', timeStyle: 'short' }) : '';
+
             return `
-              <div class="p-4 rounded-2xl border ${isPending ? 'bg-amber-50/40 border-amber-200' : 'bg-white border-slate-200'} space-y-2.5">
+              <div class="p-4 rounded-2xl border ${isPending ? 'bg-amber-50/40 border-amber-200' : 'bg-white border-slate-200'} space-y-3">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div class="flex items-center gap-2 flex-wrap">
                       <span class="font-bold text-xs text-slate-900">${escapeHtml(item.name || 'Participante')}</span>
                       <span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">${escapeHtml(item.role || 'Rol')}</span>
                       <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPending ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
-                        ${isPending ? 'Pendiente' : 'Atendida ✓'}
+                        ${isPending ? 'Pendiente' : 'Respondida ✓'}
                       </span>
                     </div>
                     <div class="font-mono text-[10.5px] text-slate-500 mt-0.5">${escapeHtml(item.email || '')} ${item.org ? '• ' + escapeHtml(item.org) : ''} ${dt ? '• ' + escapeHtml(dt) : ''}</div>
                   </div>
                   <div class="flex items-center gap-1.5">
                     <button type="button" onclick="toggleSupportInquiryStatus('${escapeHtml(item.id)}')"
-                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${isPending ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${isPending ? 'bg-slate-800 hover:bg-slate-900 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
                       ${isPending ? 'Marcar Atendida' : 'Reabrir'}
                     </button>
                     <button type="button" onclick="deleteSupportInquiry('${escapeHtml(item.id)}')" title="Eliminar consulta"
@@ -9483,7 +9511,44 @@ const DEFAULT_AUDIENCE_CATALOG = [
                     </button>
                   </div>
                 </div>
+
                 <div class="p-3 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(item.message || '')}</div>
+
+                ${atts.length ? `
+                  <div class="space-y-1.5">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Archivos y Capturas Adjuntas (${atts.length})</div>
+                    <div class="flex flex-wrap gap-2">
+                      ${atts.map(a => a.isImage
+                        ? `<a href="${a.dataUrl}" target="_blank" title="Ver imagen completa (${escapeHtml(a.name)})" class="group relative block w-20 h-14 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-2xs">
+                             <img src="${a.dataUrl}" alt="${escapeHtml(a.name)}" class="w-full h-full object-cover group-hover:scale-105 transition">
+                           </a>`
+                        : `<a href="${a.dataUrl}" download="${escapeHtml(a.name)}" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#1A64FF] text-xs font-bold text-slate-800 hover:text-[#1A64FF] flex items-center gap-2 transition shadow-2xs">
+                             <i class="fa-solid fa-file-arrow-down text-[#1A64FF]"></i>
+                             <span class="truncate max-w-[180px]">${escapeHtml(a.name)}</span>
+                           </a>`
+                      ).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+
+                <!-- Direct Admin Reply Composer -->
+                <div class="p-3 rounded-xl ${hasReply ? 'bg-emerald-50/60 border border-emerald-200' : 'bg-slate-50 border border-slate-200/90'} space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10.5px] font-extrabold uppercase tracking-wider ${hasReply ? 'text-emerald-800' : 'text-slate-600'}">
+                      <i class="fa-solid fa-reply mr-1"></i>${hasReply ? 'Respuesta Enviada al Usuario' : 'Responder al Usuario'}
+                    </span>
+                    ${replyDt ? `<span class="font-mono text-[10px] text-slate-400">${escapeHtml(replyDt)}</span>` : ''}
+                  </div>
+                  <textarea id="admReplyInput_${escapeHtml(item.id)}" rows="2" placeholder="Escribe aquí tu respuesta oficial (el usuario la verá en su sección FAQ → Mis Consultas)..."
+                            class="exec-input w-full px-3 py-2 text-xs leading-relaxed bg-white">${escapeHtml(item.adminReply || '')}</textarea>
+                  <div class="flex items-center justify-end gap-2">
+                    <button type="button" onclick="sendAdminReplyToInquiry('${escapeHtml(item.id)}')"
+                            class="px-3.5 py-1.5 rounded-xl bg-[#1A64FF] hover:bg-blue-600 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                      <i class="fa-solid fa-paper-plane text-[10px]"></i>
+                      <span>${hasReply ? 'Actualizar Respuesta' : 'Enviar Respuesta'}</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             `;
           }).join('');
@@ -9492,26 +9557,27 @@ const DEFAULT_AUDIENCE_CATALOG = [
     }
 
     function flushAdminFaqDomToMemory() {
+      const baseList = getAdminFaqList();
       const qInputs = document.querySelectorAll('[data-faq-q]');
-      if (!qInputs.length) return getAdminFaqList();
-      const list = [];
+      if (!qInputs.length) return baseList;
       qInputs.forEach(qEl => {
         const idx = Number(qEl.getAttribute('data-faq-q'));
         const aEl = document.querySelector(`[data-faq-a="${idx}"]`);
-        list.push({
-          q: qEl.value.trim(),
-          a: aEl ? aEl.value.trim() : ''
-        });
+        if (baseList[idx]) {
+          baseList[idx].q = qEl.value.trim();
+          if (aEl) baseList[idx].a = aEl.value.trim();
+        }
       });
       if (!quizzesBank || typeof quizzesBank !== 'object') quizzesBank = {};
-      quizzesBank.__faqItems = list;
-      return list;
+      quizzesBank.__faqItems = baseList;
+      return baseList;
     }
 
     function addAdminFaqItem() {
       const list = flushAdminFaqDomToMemory();
       list.push({ q: 'Nueva pregunta frecuente', a: 'Escribe aquí la respuesta detallada para los participantes.' });
       quizzesBank.__faqItems = list;
+      openAdminFaqIndexes.add(list.length - 1);
       renderAdminFaqAndInquiries();
     }
 
@@ -9558,6 +9624,24 @@ const DEFAULT_AUDIENCE_CATALOG = [
       item.status = String(item.status || 'PENDIENTE').toUpperCase() === 'PENDIENTE' ? 'ATENDIDA' : 'PENDIENTE';
       saveCmsState(false, true);
       renderAdminFaqAndInquiries();
+    }
+
+    function sendAdminReplyToInquiry(inqId) {
+      if (!quizzesBank || !Array.isArray(quizzesBank.__supportInquiries)) return;
+      const item = quizzesBank.__supportInquiries.find(x => x.id === inqId);
+      if (!item) return;
+      const replyText = (document.getElementById(`admReplyInput_${inqId}`)?.value || '').trim();
+      if (!replyText) {
+        showAdmToast('Escribe una respuesta antes de enviar.', true);
+        return;
+      }
+      item.adminReply = replyText;
+      item.status = 'ATENDIDA';
+      item.repliedAt = new Date().toISOString();
+      item.repliedBy = (currentAdminUser && currentAdminUser.email) ? currentAdminUser.email : 'admin';
+      saveCmsState(false, true);
+      renderAdminFaqAndInquiries();
+      showAdmToast(`Respuesta guardada y enviada a ${item.name || item.email}.`);
     }
 
     function deleteSupportInquiry(inqId) {
