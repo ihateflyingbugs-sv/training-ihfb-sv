@@ -2011,11 +2011,61 @@
       }
     }
 
-    function handleSupportSubmit(e) {
+    async function handleSupportSubmit(e) {
       e.preventDefault();
+      const nameVal = (document.getElementById('supName')?.value || (currentUser && currentUser.name) || 'Participante').trim();
+      const emailVal = (document.getElementById('supEmail')?.value || (currentUser && currentUser.email) || '').trim().toLowerCase();
+      const msgVal = (document.getElementById('supMsg')?.value || '').trim();
+      if (!msgVal) return;
+
+      const btn = e.target ? e.target.querySelector('button[type="submit"]') : null;
+      if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+
+      const newTicket = {
+        id: 'INQ-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(),
+        name: nameVal,
+        email: emailVal,
+        role: (currentUser && currentUser.role) ? currentUser.role : 'Participante',
+        org: (currentUser && (currentUser.schoolName || currentUser.org)) ? (currentUser.schoolName || currentUser.org) : '',
+        message: msgVal,
+        status: 'PENDIENTE',
+        createdAt: new Date().toISOString()
+      };
+
+      try {
+        if (typeof TRAINING_SUPABASE_URL !== 'undefined' && typeof getSbHeaders === 'function') {
+          const getRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/portal_cms_config?id=eq.global&select=quizzes,updated_at`, {
+            headers: getSbHeaders()
+          });
+          if (getRes.ok) {
+            const rows = await getRes.json();
+            const remoteQuizzes = (Array.isArray(rows) && rows[0] && rows[0].quizzes && typeof rows[0].quizzes === 'object')
+              ? rows[0].quizzes
+              : (typeof quizzesBank === 'object' && quizzesBank ? quizzesBank : {});
+            const prevList = Array.isArray(remoteQuizzes.__supportInquiries) ? remoteQuizzes.__supportInquiries : [];
+            remoteQuizzes.__supportInquiries = [newTicket, ...prevList].slice(0, 250);
+            if (typeof quizzesBank === 'object' && quizzesBank) {
+              quizzesBank.__supportInquiries = remoteQuizzes.__supportInquiries;
+            }
+            await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/portal_cms_config?id=eq.global`, {
+              method: 'PATCH',
+              headers: getSbHeaders({ 'Prefer': 'return=minimal' }),
+              body: JSON.stringify({
+                quizzes: remoteQuizzes,
+                updated_at: new Date().toISOString()
+              })
+            });
+          }
+        }
+      } catch (err) {
+        console.warn('Error enviando consulta de soporte:', err);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Enviar Consulta'; }
+      }
+
       document.getElementById('supSuccessMsg').classList.remove('hidden');
       document.getElementById('supMsg').value = "";
-      setTimeout(() => document.getElementById('supSuccessMsg').classList.add('hidden'), 4000);
+      setTimeout(() => document.getElementById('supSuccessMsg').classList.add('hidden'), 4500);
     }
 
     function syncToGoogleSheetsWebhook(user, eventType) {
