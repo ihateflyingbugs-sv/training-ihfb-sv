@@ -2566,6 +2566,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
       if (typeof renderAdminSubtleModePill === 'function') renderAdminSubtleModePill();
 
+      if (typeof syncPortalIntroDurationUI === 'function') syncPortalIntroDurationUI();
       const savedTab = sessionStorage.getItem('ihfb_active_tab') || 'dashboard';
       refreshAllWorkspaceUI();
       switchTab(savedTab);
@@ -3361,14 +3362,20 @@ function formatVideoEmbedUrl(rawUrl) {
         : {};
       return {
         url: String(meta.url || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ').trim(),
-        duration: String(meta.duration || '2 min 40s').trim()
+        duration: String(meta.duration || '2 min 40s').trim(),
+        thumbUrl: String(meta.thumbUrl || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1000&auto=format&fit=crop').trim()
       };
     }
 
     function syncPortalIntroDurationUI() {
+      const cfg = getPortalIntroVideoConfig();
       const badge = document.getElementById('portalIntroDurationBadge');
       if (badge) {
-        badge.textContent = getPortalIntroVideoConfig().duration || '2 min 40s';
+        badge.textContent = cfg.duration || '2 min 40s';
+      }
+      const thumbEl = document.getElementById('inlineIntroThumbImg');
+      if (thumbEl && cfg.thumbUrl) {
+        thumbEl.src = cfg.thumbUrl;
       }
     }
 
@@ -3381,10 +3388,10 @@ function formatVideoEmbedUrl(rawUrl) {
         container.innerHTML = `<video class="w-full h-full object-contain bg-black" src="${escapeHtml(raw)}" controls autoplay playsinline></video>`;
         return;
       }
-      const embedUrl = typeof normalizeVideoEmbedUrl === 'function' ? normalizeVideoEmbedUrl(raw) : raw;
+      const embedUrl = typeof formatVideoEmbedUrl === 'function' ? formatVideoEmbedUrl(raw) : raw;
       const sep = embedUrl.includes('?') ? '&' : '?';
       const finalSrc = embedUrl.includes('autoplay=') ? embedUrl : `${embedUrl}${sep}autoplay=1`;
-      container.innerHTML = `<iframe class="w-full h-full" src="${escapeHtml(finalSrc)}" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+      container.innerHTML = `<iframe class="w-full h-full" src="${escapeHtml(finalSrc)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
     }
 
     function closeProVideoModal() {
