@@ -57,7 +57,7 @@
         if (!loggedOut && ((s && s.email) || hasSbToken || hasOAuthParams)) {
           document.documentElement.classList.add('ihfb-has-session');
         }
-        var t = sessionStorage.getItem('ihfb_adm_active_tab_v1') || localStorage.getItem('ihfb_adm_active_tab_v1') || 'accesos';
+        var t = sessionStorage.getItem('ihfb_adm_active_tab_v1') || localStorage.getItem('ihfb_adm_active_tab_v1') || 'inicio';
         document.documentElement.setAttribute('data-adm-tab', t);
       } catch (e) {}
     })();
@@ -66,6 +66,7 @@
     html.ihfb-has-session #adminLoginGate { display: none !important; }
     html.ihfb-has-session #adminConsoleApp { display: flex !important; }
     .adm-section { display: none; }
+    html[data-adm-tab="inicio"] #viewAdm-inicio,
     html[data-adm-tab="accesos"] #viewAdm-accesos,
     html[data-adm-tab="asignaciones"] #viewAdm-asignaciones,
     html[data-adm-tab="modulos"] #viewAdm-modulos,
@@ -73,16 +74,20 @@
     html[data-adm-tab="dashboard"] #viewAdm-dashboard,
     html[data-adm-tab="informacion"] #viewAdm-informacion,
     html[data-adm-tab="reglas"] #viewAdm-reglas,
-    html[data-adm-tab="historial"] #viewAdm-historial {
+    html[data-adm-tab="historial"] #viewAdm-historial,
+    html[data-adm-tab="faq"] #viewAdm-faq {
       display: block !important;
     }
+    html[data-adm-tab="inicio"] #navAdm-inicio,
     html[data-adm-tab="accesos"] #navAdm-accesos,
     html[data-adm-tab="asignaciones"] #navAdm-asignaciones,
     html[data-adm-tab="modulos"] #navAdm-modulos,
     html[data-adm-tab="evaluaciones"] #navAdm-evaluaciones,
     html[data-adm-tab="dashboard"] #navAdm-dashboard,
     html[data-adm-tab="informacion"] #navAdm-informacion,
-    html[data-adm-tab="historial"] #navAdm-historial {
+    html[data-adm-tab="reglas"] #navAdm-reglas,
+    html[data-adm-tab="historial"] #navAdm-historial,
+    html[data-adm-tab="faq"] #navAdm-faq {
       background-color: #1A64FF !important;
       color: #FFFFFF !important;
     }
@@ -569,6 +574,16 @@
             <nav class="space-y-1 text-[13px] font-medium">
 
               <div class="nav-item-wrap relative">
+                <button type="button" onclick="switchAdminTab('inicio')" id="navAdm-inicio" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer">
+                  <span class="w-7 h-7 rounded-lg bg-white/[0.06] text-slate-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-house text-xs"></i></span>
+                  <span class="sb-hide truncate">0. Inicio</span>
+                </button>
+                <div class="sb-balloon pointer-events-none opacity-0 invisible -translate-x-1 transition-all duration-150 fixed left-[5.25rem] -mt-9 z-50 px-3 py-1.5 rounded-xl bg-[#090D16] text-white text-xs font-bold shadow-xl border border-slate-700 whitespace-nowrap">
+                  0. Inicio
+                </div>
+              </div>
+
+              <div class="nav-item-wrap relative">
                 <button type="button" onclick="switchAdminTab('accesos')" id="navAdm-accesos" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer">
                   <span class="w-7 h-7 rounded-lg bg-white/[0.06] text-slate-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-key text-xs"></i></span>
                   <span class="sb-hide truncate">1. Accesos</span>
@@ -648,6 +663,19 @@
                 </div>
               </div>
 
+              <div class="nav-item-wrap relative">
+                <button type="button" onclick="switchAdminTab('faq')" id="navAdm-faq" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-400 hover:bg-white/[0.06] hover:text-white transition cursor-pointer">
+                  <span class="flex items-center gap-3 min-w-0">
+                    <span class="w-7 h-7 rounded-lg bg-white/[0.06] text-slate-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-circle-question text-xs"></i></span>
+                    <span class="sb-hide truncate">9. FAQ y Consultas</span>
+                  </span>
+                  <span id="navAdmFaqPendingBadge" class="hidden sb-hide px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-mono text-[10px] font-extrabold shrink-0">0</span>
+                </button>
+                <div class="sb-balloon pointer-events-none opacity-0 invisible -translate-x-1 transition-all duration-150 fixed left-[5.25rem] -mt-9 z-50 px-3 py-1.5 rounded-xl bg-[#090D16] text-white text-xs font-bold shadow-xl border border-slate-700 whitespace-nowrap">
+                  9. FAQ y Consultas
+                </div>
+              </div>
+
             </nav>
           </div>
 
@@ -704,6 +732,123 @@
       </div>
 
       <main class="flex-1 p-4 sm:p-6 lg:p-8 w-full max-w-[1760px] mx-auto space-y-6">
+
+        <!-- ================================================================ -->
+        <!-- SECTION 0: INICIO DE CONSOLA EJECUTIVA (GUÍA Y ACCESO RÁPIDO)    -->
+        <!-- ================================================================ -->
+        <section id="viewAdm-inicio" class="adm-section hidden space-y-6">
+          <div class="exec-card bg-[#090D16] text-white p-6 sm:p-8 border-slate-800 relative overflow-hidden">
+            <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#1A64FF]/20 blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 left-1/3 w-80 h-80 rounded-full bg-[#EC4899]/15 blur-3xl pointer-events-none"></div>
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div class="space-y-2.5 max-w-3xl">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-[#60A5FA]">
+                  <i class="fa-solid fa-sparkles"></i>
+                  <span>Centro de Control • IHFB Admin Studio</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                  Bienvenido a la Consola Ejecutiva de Capacitación
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  <strong>¿Qué es y para qué sirve esta consola?</strong> Es el panel central de administración del portal <em>IHFB Self-Learning</em>. Desde aquí gobiernas en tiempo real los permisos de administradores, la asignación curricular por audiencia, los contenidos multimedia (videos, manuales, introducción y reglas de acreditación), las evaluaciones, los umbrales de aprobación/refuerzo, el seguimiento individual y grupal de participantes y las consultas técnicas.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button type="button" onclick="switchAdminTab('dashboard')" class="px-4 py-2.5 rounded-xl bg-[#1A64FF] hover:bg-blue-500 text-white text-xs font-bold shadow-lg transition flex items-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-chart-pie"></i>
+                  <span>Ir al Dashboard</span>
+                </button>
+                <button type="button" onclick="switchAdminTab('informacion')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 transition flex items-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-table-list"></i>
+                  <span>Ver Participantes</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div onclick="switchAdminTab('accesos')" class="exec-card p-5 hover:border-[#1A64FF] transition cursor-pointer group space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="w-9 h-9 rounded-xl bg-blue-50 text-[#1A64FF] flex items-center justify-center text-sm"><i class="fa-solid fa-key"></i></span>
+                <span class="text-[11px] font-bold text-slate-400 group-hover:text-[#1A64FF] transition">Abrir <i class="fa-solid fa-arrow-right ml-1"></i></span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900">1. Accesos y Permisos</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">Autoriza o revoca cuentas de Google que pueden ingresar a esta consola administrativa y audita su estado activo.</p>
+            </div>
+
+            <div onclick="switchAdminTab('asignaciones')" class="exec-card p-5 hover:border-[#1A64FF] transition cursor-pointer group space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm"><i class="fa-solid fa-users-gear"></i></span>
+                <span class="text-[11px] font-bold text-slate-400 group-hover:text-[#1A64FF] transition">Abrir <i class="fa-solid fa-arrow-right ml-1"></i></span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900">2. Asignaciones por Audiencia</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">Define qué módulos cursa cada rol (Docente, Tutor, Facilitador, Monitor, Supervisor y Auditor).</p>
+            </div>
+
+            <div onclick="switchAdminTab('modulos')" class="exec-card p-5 hover:border-[#1A64FF] transition cursor-pointer group space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-sm"><i class="fa-solid fa-layer-group"></i></span>
+                <span class="text-[11px] font-bold text-slate-400 group-hover:text-[#1A64FF] transition">Abrir <i class="fa-solid fa-arrow-right ml-1"></i></span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900">3. Módulos e Introducción</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">Edita el video introductorio, las Reglas de Acreditación, miniaturas HD, lecciones y manuales PDF de cada módulo.</p>
+            </div>
+
+            <div onclick="switchAdminTab('evaluaciones')" class="exec-card p-5 hover:border-[#1A64FF] transition cursor-pointer group space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"><i class="fa-solid fa-file-circle-check"></i></span>
+                <span class="text-[11px] font-bold text-slate-400 group-hover:text-[#1A64FF] transition">Abrir <i class="fa-solid fa-arrow-right ml-1"></i></span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900">4. Evaluaciones Modulares</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">Crea, importa desde documento o edita los cuestionarios de cada módulo, sus puntajes y respuestas oficiales.</p>
+            </div>
+
+            <div onclick="switchAdminTab('reglas')" class="exec-card p-5 hover:border-[#1A64FF] transition cursor-pointer group space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm"><i class="fa-solid fa-sliders"></i></span>
+                <span class="text-[11px] font-bold text-slate-400 group-hover:text-[#1A64FF] transition">Abrir <i class="fa-solid fa-arrow-right ml-1"></i></span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900">5. Porcentajes y Refuerzo</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">Configura las notas mínimas de aprobación por módulo, promedio para diploma y reglas de nivelación por refuerzo.</p>
+            </div>
+
+            <div onclick="switchAdminTab('informacion')" class="exec-card p-5 hover:border-[#1A64FF] transition cursor-pointer group space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="w-9 h-9 rounded-xl bg-blue-50 text-[#1A64FF] flex items-center justify-center text-sm"><i class="fa-solid fa-table-list"></i></span>
+                <span class="text-[11px] font-bold text-slate-400 group-hover:text-[#1A64FF] transition">Abrir <i class="fa-solid fa-arrow-right ml-1"></i></span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900">6. Información General</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">Consulta el expediente consolidado por audiencia, respuestas exactas de quiz, refuerzos y exportaciones CSV/Forms.</p>
+            </div>
+
+            <div onclick="switchAdminTab('dashboard')" class="exec-card p-5 hover:border-[#1A64FF] transition cursor-pointer group space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center text-sm"><i class="fa-solid fa-chart-pie"></i></span>
+                <span class="text-[11px] font-bold text-slate-400 group-hover:text-[#1A64FF] transition">Abrir <i class="fa-solid fa-arrow-right ml-1"></i></span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900">7. Dashboard Ejecutivo</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">Analiza indicadores globales, dominio por módulo, brechas prioritarias y diagnóstico individual en tiempo real.</p>
+            </div>
+
+            <div onclick="switchAdminTab('historial')" class="exec-card p-5 hover:border-[#1A64FF] transition cursor-pointer group space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-sm"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                <span class="text-[11px] font-bold text-slate-400 group-hover:text-[#1A64FF] transition">Abrir <i class="fa-solid fa-arrow-right ml-1"></i></span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900">8. Historial y Respaldo</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">Revisa el archivo permanente de participantes dados de baja o administradores revocados con su respaldo íntegro.</p>
+            </div>
+
+            <div onclick="switchAdminTab('faq')" class="exec-card p-5 hover:border-[#1A64FF] transition cursor-pointer group space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm"><i class="fa-solid fa-circle-question"></i></span>
+                <span class="text-[11px] font-bold text-slate-400 group-hover:text-[#1A64FF] transition">Abrir <i class="fa-solid fa-arrow-right ml-1"></i></span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900">9. FAQ y Consultas</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">Administra las Preguntas Frecuentes del portal y atiende las consultas técnicas enviadas por los participantes.</p>
+            </div>
+          </div>
+        </section>
 
         <!-- ================================================================ -->
         <!-- SECTION 1: ACCESOS (REFINED PROPORTIONAL DIRECTORY & PILL SWITCH)-->
@@ -1362,6 +1507,62 @@
 
         <div id="admRoleRulesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </section>
+
+        <!-- ================================================================ -->
+        <!-- SECTION 9: GESTIÓN DE FAQ Y BANDEJA DE CONSULTAS DE USUARIOS     -->
+        <!-- ================================================================ -->
+        <section id="viewAdm-faq" class="adm-section hidden space-y-6">
+          <div class="exec-card px-6 py-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#1A64FF]">Soporte y Centro de Ayuda</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Preguntas Frecuentes (FAQ) y Consultas</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Edita las preguntas frecuentes visibles en el portal y gestiona las consultas técnicas enviadas por los participantes.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" onclick="addAdminFaqItem()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-900 text-slate-800 hover:text-white text-xs font-bold transition flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-plus text-[11px]"></i>
+                <span>Nueva Pregunta FAQ</span>
+              </button>
+              <button type="button" onclick="saveAdminFaqChanges()" class="px-4 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-floppy-disk text-[11px]"></i>
+                <span>Guardar FAQ en Portal</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <div class="xl:col-span-6 exec-card p-5 space-y-4 border-t-4 border-t-[#090D16]">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#1A64FF]">Contenido Público</span>
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Editor de Preguntas Frecuentes</h3>
+                </div>
+                <span id="admFaqCountBadge" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">0 FAQs</span>
+              </div>
+              <div id="admFaqEditorList" class="space-y-3.5"></div>
+            </div>
+
+            <div class="xl:col-span-6 exec-card p-5 space-y-4 border-t-4 border-t-[#1A64FF]">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-rose-600">Bandeja en Tiempo Real</span>
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Consultas Enviadas por Usuarios</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  <select id="admInquiriesFilter" onchange="renderAdminFaqAndInquiries()" class="exec-input px-3 py-1.5 text-xs font-semibold text-slate-800">
+                    <option value="ALL">Todas</option>
+                    <option value="PENDIENTE">Pendientes</option>
+                    <option value="ATENDIDA">Atendidas</option>
+                  </select>
+                  <button type="button" onclick="refreshAdminInquiriesFromCloud()" title="Actualizar bandeja" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-[#090D16] text-slate-700 hover:text-white text-xs font-bold transition cursor-pointer">
+                    <i class="fa-solid fa-rotate"></i>
+                  </button>
+                </div>
+              </div>
+              <div id="admSupportInquiriesList" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
 
     </main>
     </div>
@@ -2083,6 +2284,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             ALL_MODULES_MASTER = norm.modules;
             quizzesBank = (remote.quizzes && typeof remote.quizzes === 'object') ? remote.quizzes : quizzesBank;
             localCmsUpdatedAt = remote.updated_at || new Date().toISOString();
+            if (typeof updateFaqPendingBadge === 'function') updateFaqPendingBadge();
             localStorage.setItem('ihfb_cms_data_v6', JSON.stringify({
               audiences: AUDIENCE_CATALOG,
               modules: ALL_MODULES_MASTER,
@@ -2524,7 +2726,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       populateAdmSelectors();
 
       // Restore previously selected Module & Quiz Module BEFORE rendering tabs so there is zero empty flash!
-      const savedTab = sessionStorage.getItem('ihfb_adm_active_tab_v1') || localStorage.getItem('ihfb_adm_active_tab_v1') || 'accesos';
+      const savedTab = sessionStorage.getItem('ihfb_adm_active_tab_v1') || localStorage.getItem('ihfb_adm_active_tab_v1') || 'inicio';
       const savedModId = sessionStorage.getItem('ihfb_adm_active_mod_v1') || localStorage.getItem('ihfb_adm_active_mod_v1') || '';
       const savedQuizModId = sessionStorage.getItem('ihfb_adm_active_quiz_mod_v1') || localStorage.getItem('ihfb_adm_active_quiz_mod_v1') || '';
 
@@ -2568,7 +2770,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         sessionStorage.setItem('ihfb_adm_active_tab_v1', tab);
         localStorage.setItem('ihfb_adm_active_tab_v1', tab);
       } catch (e) {}
-      const tabs = ['accesos', 'asignaciones', 'modulos', 'evaluaciones', 'dashboard', 'informacion', 'reglas', 'historial'];
+      const tabs = ['inicio', 'accesos', 'asignaciones', 'modulos', 'evaluaciones', 'dashboard', 'informacion', 'reglas', 'historial', 'faq'];
       tabs.forEach(k => {
         const sec = document.getElementById(`viewAdm-${k}`);
         if (sec) sec.classList.toggle('hidden', k !== tab);
@@ -2596,6 +2798,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (tab === 'historial') {
         renderDeletedHistoryTable();
         syncAllRealtimeData(false);
+      }
+      if (tab === 'faq') {
+        renderAdminFaqAndInquiries();
+        refreshAdminInquiriesFromCloud();
       }
       requestDynamicUiTranslation();
     }
@@ -3246,6 +3452,47 @@ const DEFAULT_AUDIENCE_CATALOG = [
       showAdmToast('Miniatura personalizada eliminada.');
     }
 
+    function getAdminAccreditationRulesMeta() {
+      const defRules = {
+        kicker: 'Metodología Secuencial',
+        heading: 'Reglas de Acreditación',
+        ctaText: 'Ir a Manuales y Videos',
+        steps: [
+          { num: '01', title: 'Estudio de Manuales y Videos', desc: 'Revisa el material audiovisual y los manuales PDF de cada módulo y confirma tu lectura.' },
+          { num: '02', title: 'Práctica Interactiva al 100%', desc: 'Ejecuta cada acción en el simulador en vivo hasta completar el 100%.' },
+          { num: '03', title: 'Evaluación y Refuerzo', desc: 'Aprueba con ≥80%. Si obtienes menos de 60%, se habilitará un Módulo de Refuerzo obligatorio.' }
+        ]
+      };
+      const raw = (quizzesBank && quizzesBank.__accreditationRules && typeof quizzesBank.__accreditationRules === 'object')
+        ? quizzesBank.__accreditationRules
+        : defRules;
+      return {
+        kicker: String(raw.kicker || defRules.kicker),
+        heading: String(raw.heading || defRules.heading),
+        ctaText: String(raw.ctaText || defRules.ctaText),
+        steps: (Array.isArray(raw.steps) && raw.steps.length === 3) ? raw.steps : defRules.steps
+      };
+    }
+
+    function savePortalAccreditationRulesConfig() {
+      const cur = getAdminAccreditationRulesMeta();
+      const updatedSteps = [0, 1, 2].map(idx => ({
+        num: String(idx + 1).padStart(2, '0'),
+        title: (document.getElementById(`admRuleStepTitle_${idx}`)?.value || cur.steps[idx].title || '').trim(),
+        desc: (document.getElementById(`admRuleStepDesc_${idx}`)?.value || cur.steps[idx].desc || '').trim()
+      }));
+      if (!quizzesBank || typeof quizzesBank !== 'object') quizzesBank = {};
+      quizzesBank.__accreditationRules = {
+        kicker: (document.getElementById('admRulesKickerInput')?.value || cur.kicker).trim(),
+        heading: (document.getElementById('admRulesHeadingInput')?.value || cur.heading).trim(),
+        ctaText: (document.getElementById('admRulesCtaInput')?.value || cur.ctaText).trim(),
+        steps: updatedSteps,
+        updatedAt: new Date().toISOString()
+      };
+      saveCmsState(true, true);
+      showAdmToast('Reglas de Acreditación guardadas y sincronizadas con el portal.');
+    }
+
     function savePortalIntroVideoConfig() {
       const rawUrl = (document.getElementById('admIntroVideoUrlInput')?.value || '').trim();
       const rawTitle = (document.getElementById('admIntroVideoTitleInput')?.value || '').trim() || '¿Cómo funciona este portal?';
@@ -3290,6 +3537,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         if (visBtn) visBtn.classList.add('hidden');
         if (delBtn) delBtn.classList.add('hidden');
         const intro = getAdminIntroVideoMeta();
+        const rulesCfg = getAdminAccreditationRulesMeta();
         const container = document.getElementById('admModuleEditorContainer');
         container.innerHTML = `
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
@@ -3366,9 +3614,58 @@ const DEFAULT_AUDIENCE_CATALOG = [
               <div class="flex justify-end pt-3 border-t border-slate-100">
                 <button type="button" onclick="savePortalIntroVideoConfig()" class="px-5 py-2.5 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-md transition flex items-center gap-2 cursor-pointer">
                   <i class="fa-solid fa-floppy-disk"></i>
-                  <span>Guardar y Sincronizar Introducción</span>
+                  <span>Guardar Video Introductorio</span>
                 </button>
               </div>
+            </div>
+          </div>
+
+          <!-- Editable Reglas de Acreditación (Pantalla Inicio e Inducción) -->
+          <div class="exec-card p-5 sm:p-6 border-t-4 border-t-[#EC4899] space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[10.5px] font-bold uppercase tracking-wider text-[#EC4899]">Panel Izquierdo • Inicio e Inducción</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-0.5">Reglas de Acreditación del Portal</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Personaliza los 3 pasos secuenciales que ven los participantes junto al video introductorio.</p>
+              </div>
+              <button type="button" onclick="savePortalAccreditationRulesConfig()" class="px-5 py-2.5 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>Guardar Reglas de Acreditación</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Etiqueta Superior</label>
+                <input type="text" id="admRulesKickerInput" value="${escapeHtml(rulesCfg.kicker)}" class="exec-input w-full px-3 py-1.5 text-xs font-semibold">
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Título Principal</label>
+                <input type="text" id="admRulesHeadingInput" value="${escapeHtml(rulesCfg.heading)}" class="exec-input w-full px-3 py-1.5 text-xs font-extrabold">
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Texto del Botón Inferior</label>
+                <input type="text" id="admRulesCtaInput" value="${escapeHtml(rulesCfg.ctaText)}" class="exec-input w-full px-3 py-1.5 text-xs font-semibold">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
+              ${rulesCfg.steps.map((st, sIdx) => `
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-[#090D16] text-white font-mono text-xs font-extrabold">Paso ${escapeHtml(st.num || String(sIdx + 1).padStart(2, '0'))}</span>
+                    <span class="text-xs font-bold text-slate-600">Tarjeta #${sIdx + 1}</span>
+                  </div>
+                  <div>
+                    <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Título del Paso</label>
+                    <input type="text" id="admRuleStepTitle_${sIdx}" value="${escapeHtml(st.title || '')}" class="exec-input w-full px-3 py-1.5 text-xs font-bold">
+                  </div>
+                  <div>
+                    <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Descripción</label>
+                    <textarea id="admRuleStepDesc_${sIdx}" rows="3" class="exec-input w-full px-3 py-2 text-xs leading-relaxed">${escapeHtml(st.desc || '')}</textarea>
+                  </div>
+                </div>
+              `).join('')}
             </div>
           </div>
         `;
@@ -9076,6 +9373,199 @@ const DEFAULT_AUDIENCE_CATALOG = [
       a.click();
       URL.revokeObjectURL(url);
       showAdmToast(`Descargado formato Forms (${records.length} filas • ${maxQuestions} preguntas detalladas)`);
+    }
+
+    // ==================== 9. GESTIÓN DE FAQ Y BANDEJA DE CONSULTAS ====================
+    const DEFAULT_ADMIN_FAQ_ITEMS = [
+      {
+        q: '¿Cómo estudio los videos y manuales PDF en cada módulo?',
+        a: 'Ingresa a Manuales y Videos. A la izquierda puedes reproducir el video tutorial y a la derecha encontrarás la lista de Manuales Relacionados. Al hacer clic en cualquier manual se desplegará el PDF completo a la par sin detener el video. Al finalizar, presiona Confirmar Lectura → Paso 2.'
+      },
+      {
+        q: '¿Qué ocurre si obtengo menos de 60% en un Quiz?',
+        a: 'Los quizzes son de intento único. Si tu calificación es menor al 60%, se activará automáticamente un Módulo de Refuerzo obligatorio donde deberás repasar los puntos clave y confirmar su dominio para desbloquear el siguiente módulo.'
+      },
+      {
+        q: '¿Cuándo se habilita y cómo descargo mi Diploma Oficial?',
+        a: 'El diploma vertical y el boletín oficial de notas se desbloquean automáticamente en la sección Progreso al alcanzar al menos el 80% de avance en los módulos asignados a tu rol. Haz clic en la barra del diploma para desplegarlo o presiona Descargar PDF.'
+      },
+      {
+        q: '¿Puedo cambiar mi rol o audiencia después de registrarme?',
+        a: 'Sí, puedes modificar tu rol una única vez (1/1) haciendo clic en Mi Perfil (o en Editar Perfil dentro de tu expediente). Una vez confirmado el cambio, tu ruta curricular se actualizará automáticamente y el rol quedará fijado.'
+      },
+      {
+        q: '¿Mi avance queda guardado si cierro sesión o cambio de computadora?',
+        a: 'Sí. Cada paso completado (lectura de manuales, práctica interactiva y calificación de quiz) se guarda en tiempo real y se vincula a tu correo institucional de Google para que continúes desde cualquier equipo.'
+      }
+    ];
+
+    function getAdminFaqList() {
+      if (quizzesBank && Array.isArray(quizzesBank.__faqItems) && quizzesBank.__faqItems.length > 0) {
+        return quizzesBank.__faqItems;
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_ADMIN_FAQ_ITEMS));
+    }
+
+    function updateFaqPendingBadge() {
+      const list = (quizzesBank && Array.isArray(quizzesBank.__supportInquiries)) ? quizzesBank.__supportInquiries : [];
+      const pending = list.filter(x => String(x.status || 'PENDIENTE').toUpperCase() === 'PENDIENTE').length;
+      const badge = document.getElementById('navAdmFaqPendingBadge');
+      if (badge) {
+        badge.textContent = String(pending);
+        badge.classList.toggle('hidden', pending === 0);
+      }
+    }
+
+    function renderAdminFaqAndInquiries() {
+      updateFaqPendingBadge();
+      const faqBox = document.getElementById('admFaqEditorList');
+      const countBadge = document.getElementById('admFaqCountBadge');
+      const faqs = getAdminFaqList();
+      if (countBadge) countBadge.textContent = `${faqs.length} FAQ${faqs.length === 1 ? '' : 's'}`;
+
+      if (faqBox) {
+        faqBox.innerHTML = faqs.map((item, idx) => `
+          <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-[#090D16] text-white font-mono text-[11px] font-extrabold">#${String(idx + 1).padStart(2, '0')}</span>
+              <button type="button" onclick="deleteAdminFaqItem(${idx})" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
+                <i class="fa-solid fa-trash-can mr-1"></i>Eliminar
+              </button>
+            </div>
+            <div>
+              <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Pregunta</label>
+              <input type="text" data-faq-q="${idx}" value="${escapeHtml(item.q || '')}" class="exec-input w-full px-3 py-1.5 text-xs font-bold">
+            </div>
+            <div>
+              <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Respuesta</label>
+              <textarea data-faq-a="${idx}" rows="3" class="exec-input w-full px-3 py-2 text-xs leading-relaxed">${escapeHtml(item.a || '')}</textarea>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const inqBox = document.getElementById('admSupportInquiriesList');
+      if (inqBox) {
+        const filterVal = document.getElementById('admInquiriesFilter')?.value || 'ALL';
+        const allInq = (quizzesBank && Array.isArray(quizzesBank.__supportInquiries)) ? quizzesBank.__supportInquiries : [];
+        const filtered = allInq.filter(item => {
+          const st = String(item.status || 'PENDIENTE').toUpperCase();
+          return filterVal === 'ALL' || st === filterVal;
+        });
+
+        if (!filtered.length) {
+          inqBox.innerHTML = `<div class="p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-400">No hay consultas de participantes en esta vista.</div>`;
+        } else {
+          inqBox.innerHTML = filtered.map(item => {
+            const isPending = String(item.status || 'PENDIENTE').toUpperCase() === 'PENDIENTE';
+            const dt = item.createdAt ? new Date(item.createdAt).toLocaleString('es-SV', { dateStyle: 'short', timeStyle: 'short' }) : '';
+            return `
+              <div class="p-4 rounded-2xl border ${isPending ? 'bg-amber-50/40 border-amber-200' : 'bg-white border-slate-200'} space-y-2.5">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-bold text-xs text-slate-900">${escapeHtml(item.name || 'Participante')}</span>
+                      <span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">${escapeHtml(item.role || 'Rol')}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPending ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                        ${isPending ? 'Pendiente' : 'Atendida ✓'}
+                      </span>
+                    </div>
+                    <div class="font-mono text-[10.5px] text-slate-500 mt-0.5">${escapeHtml(item.email || '')} ${item.org ? '• ' + escapeHtml(item.org) : ''} ${dt ? '• ' + escapeHtml(dt) : ''}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="toggleSupportInquiryStatus('${escapeHtml(item.id)}')"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${isPending ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+                      ${isPending ? 'Marcar Atendida' : 'Reabrir'}
+                    </button>
+                    <button type="button" onclick="deleteSupportInquiry('${escapeHtml(item.id)}')" title="Eliminar consulta"
+                            class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white text-[11px] font-bold transition cursor-pointer">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="p-3 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(item.message || '')}</div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    function flushAdminFaqDomToMemory() {
+      const qInputs = document.querySelectorAll('[data-faq-q]');
+      if (!qInputs.length) return getAdminFaqList();
+      const list = [];
+      qInputs.forEach(qEl => {
+        const idx = Number(qEl.getAttribute('data-faq-q'));
+        const aEl = document.querySelector(`[data-faq-a="${idx}"]`);
+        list.push({
+          q: qEl.value.trim(),
+          a: aEl ? aEl.value.trim() : ''
+        });
+      });
+      if (!quizzesBank || typeof quizzesBank !== 'object') quizzesBank = {};
+      quizzesBank.__faqItems = list;
+      return list;
+    }
+
+    function addAdminFaqItem() {
+      const list = flushAdminFaqDomToMemory();
+      list.push({ q: 'Nueva pregunta frecuente', a: 'Escribe aquí la respuesta detallada para los participantes.' });
+      quizzesBank.__faqItems = list;
+      renderAdminFaqAndInquiries();
+    }
+
+    function deleteAdminFaqItem(idx) {
+      const list = flushAdminFaqDomToMemory();
+      if (list.length <= 1) {
+        showAdmToast('Debe haber al menos una pregunta frecuente.', true);
+        return;
+      }
+      list.splice(idx, 1);
+      quizzesBank.__faqItems = list;
+      renderAdminFaqAndInquiries();
+    }
+
+    function saveAdminFaqChanges() {
+      const list = flushAdminFaqDomToMemory().filter(x => x.q && x.a);
+      if (!quizzesBank || typeof quizzesBank !== 'object') quizzesBank = {};
+      quizzesBank.__faqItems = list;
+      saveCmsState(true, true);
+      renderAdminFaqAndInquiries();
+      showAdmToast(`Preguntas Frecuentes guardadas (${list.length} activas en el portal).`);
+    }
+
+    async function refreshAdminInquiriesFromCloud() {
+      try {
+        const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/portal_cms_config?id=eq.global&select=quizzes`, {
+          headers: getSbHeaders()
+        });
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows[0] && rows[0].quizzes && Array.isArray(rows[0].quizzes.__supportInquiries)) {
+            if (!quizzesBank || typeof quizzesBank !== 'object') quizzesBank = {};
+            quizzesBank.__supportInquiries = rows[0].quizzes.__supportInquiries;
+            renderAdminFaqAndInquiries();
+          }
+        }
+      } catch (e) {}
+    }
+
+    function toggleSupportInquiryStatus(inqId) {
+      if (!quizzesBank || !Array.isArray(quizzesBank.__supportInquiries)) return;
+      const item = quizzesBank.__supportInquiries.find(x => x.id === inqId);
+      if (!item) return;
+      item.status = String(item.status || 'PENDIENTE').toUpperCase() === 'PENDIENTE' ? 'ATENDIDA' : 'PENDIENTE';
+      saveCmsState(false, true);
+      renderAdminFaqAndInquiries();
+    }
+
+    function deleteSupportInquiry(inqId) {
+      if (!quizzesBank || !Array.isArray(quizzesBank.__supportInquiries)) return;
+      quizzesBank.__supportInquiries = quizzesBank.__supportInquiries.filter(x => x.id !== inqId);
+      saveCmsState(false, true);
+      renderAdminFaqAndInquiries();
+      showAdmToast('Consulta eliminada de la bandeja.');
     }
   </script>
 </body>
