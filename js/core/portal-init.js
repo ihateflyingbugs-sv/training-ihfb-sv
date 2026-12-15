@@ -13,7 +13,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     function getSbHeaders(extra) {
       const token = sbAuthAccessToken || TRAINING_SUPABASE_KEY;
       const h = Object.assign({
-        "Content-Type": "application/json", 
+        "Content-Type": "application/json",
         "apikey": TRAINING_SUPABASE_KEY
       }, extra || {});
       if (token) {
@@ -389,6 +389,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         ? savedCms.quizzes
         : JSON.parse(JSON.stringify(DEFAULT_QUIZZES_BANK));
       if (savedCms.updatedAt) lastAppliedCmsTimestamp = savedCms.updatedAt;
+      if (typeof syncPortalIntroDurationUI === 'function') syncPortalIntroDurationUI();
       return true;
     }
 
@@ -968,6 +969,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     async function persistModuleProgressToCloud(modId, eventLabel = 'Actualización de Progreso', attemptObj = null) {
       if (!currentUser || !currentUser.email || !modId) return false;
       if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) return false;
+      if (typeof isEphemeralAdminSession === 'function' && isEphemeralAdminSession()) return false;
       if (!TRAINING_SUPABASE_URL || !TRAINING_SUPABASE_KEY) return false;
 
       const cleanEmail = String(currentUser.email || '').trim().toLowerCase();
@@ -1103,6 +1105,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     async function flushLocalProgressToCloudIfAhead(email, roleName) {
       if (!email || !currentUser) return;
       if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) return;
+      if (typeof isEphemeralAdminSession === 'function' && isEphemeralAdminSession()) return;
       const cleanEmail = String(email).trim().toLowerCase();
       const savedAtts = JSON.parse(localStorage.getItem(`ihfb_quiz_attempts_v1_${cleanEmail}`) || '{}');
       const roleMods = typeof getRoleModulesList === 'function' ? getRoleModulesList(roleName) : [];
@@ -1124,6 +1127,11 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) return;
       const cleanEmail = currentUser.email.toLowerCase();
       sanitizeAndEnforceIntegrity(cleanEmail, currentUser.role);
+      if (typeof isEphemeralAdminSession === 'function' && isEphemeralAdminSession()) {
+        // Ephemeral sandbox for admins in "Modo Usuario": keeps progress in memory during the current session
+        // so grades, progress bar, and diploma update live, without writing to localStorage, Supabase, or Sheets.
+        return;
+      }
       localStorage.setItem(`ihfb_prog_v4_${cleanEmail}`, JSON.stringify(moduleProgressMap));
       try {
         syncToGoogleSheetsWebhook(currentUser, "Actualización de Progreso");
@@ -1135,6 +1143,11 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
     function loadProgressMap(email, roleName) {
       const cleanEmail = String(email || '').trim().toLowerCase();
+      if (typeof isEphemeralAdminSession === 'function' && isEphemeralAdminSession()) {
+        moduleProgressMap = {};
+        ALL_MODULES_MASTER.forEach(m => ensureProgressEntry(m.id));
+        return;
+      }
       try {
         const raw = localStorage.getItem(`ihfb_prog_v4_${cleanEmail}`);
         moduleProgressMap = raw ? JSON.parse(raw) : {};
@@ -1173,7 +1186,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const nextMode = mode === 'user' ? 'user' : 'admin';
       try { sessionStorage.setItem('ihfb_portal_view_mode', nextMode); } catch (e) {}
       moduleProgressMap = {};
-      if (nextMode === 'user' && currentUser && currentUser.email && !currentUser.isAdminReviewer) {
+      if (nextMode === 'user' && currentUser && currentUser.email) {
         loadProgressMap(currentUser.email, currentUser.role);
       }
       if (typeof quizActiveLock !== 'undefined') quizActiveLock = false;
@@ -1219,7 +1232,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const nextMode = mode === 'user' ? 'user' : 'admin';
       try { sessionStorage.setItem('ihfb_portal_view_mode', nextMode); } catch (e) {}
       moduleProgressMap = {};
-      if (nextMode === 'user' && currentUser && currentUser.email && !currentUser.isAdminReviewer) {
+      if (nextMode === 'user' && currentUser && currentUser.email) {
         loadProgressMap(currentUser.email, currentUser.role);
       }
       if (typeof quizActiveLock !== 'undefined') quizActiveLock = false;
@@ -1240,6 +1253,12 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         return getActivePortalViewMode() !== 'user';
       }
       return !!(currentUser.isReviewer || em === REVIEWER_QA_EMAIL);
+    }
+
+    function isEphemeralAdminSession() {
+      if (!currentUser) return false;
+      const em = String(currentUser.email || '').trim().toLowerCase();
+      return !!(currentUser.isAdminReviewer || currentUser.isReviewer || em === REVIEWER_QA_EMAIL);
     }
 
     async function checkAdminReviewerPrivilegeFromSupabase(email) {
@@ -3336,8 +3355,36 @@ function formatVideoEmbedUrl(rawUrl) {
       return rawUrl;
     }
 
+    function getPortalIntroVideoConfig() {
+      const meta = (typeof quizzesBank !== 'undefined' && quizzesBank && quizzesBank.__introVideo && typeof quizzesBank.__introVideo === 'object')
+        ? quizzesBank.__introVideo
+        : {};
+      return {
+        url: String(meta.url || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ').trim(),
+        duration: String(meta.duration || '2 min 40s').trim()
+      };
+    }
+
+    function syncPortalIntroDurationUI() {
+      const badge = document.getElementById('portalIntroDurationBadge');
+      if (badge) {
+        badge.textContent = getPortalIntroVideoConfig().duration || '2 min 40s';
+      }
+    }
+
     function playInlineIntroVideo() {
-      document.getElementById('inlineIntroPlayerContainer').innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1" frameborder="0" allowfullscreen></iframe>`;
+      const container = document.getElementById('inlineIntroPlayerContainer');
+      if (!container) return;
+      const cfg = getPortalIntroVideoConfig();
+      const raw = cfg.url;
+      if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(raw)) {
+        container.innerHTML = `<video class="w-full h-full object-contain bg-black" src="${escapeHtml(raw)}" controls autoplay playsinline></video>`;
+        return;
+      }
+      const embedUrl = typeof normalizeVideoEmbedUrl === 'function' ? normalizeVideoEmbedUrl(raw) : raw;
+      const sep = embedUrl.includes('?') ? '&' : '?';
+      const finalSrc = embedUrl.includes('autoplay=') ? embedUrl : `${embedUrl}${sep}autoplay=1`;
+      container.innerHTML = `<iframe class="w-full h-full" src="${escapeHtml(finalSrc)}" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
     }
 
     function closeProVideoModal() {
