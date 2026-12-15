@@ -3474,6 +3474,7 @@ function formatVideoEmbedUrl(rawUrl) {
           </div>
         `;
       }).join('');
+      if (typeof renderUserSupportHistory === 'function') renderUserSupportHistory();
     }
 
     function syncPortalIntroDurationUI() {
