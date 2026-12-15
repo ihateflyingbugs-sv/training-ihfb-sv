@@ -6717,6 +6717,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
               profileRows = Array.isArray(rpcData.profiles) ? rpcData.profiles : [];
               modProgRows = Array.isArray(rpcData.module_progress) ? rpcData.module_progress : [];
               mainRows = Array.isArray(rpcData.training_progress) ? rpcData.training_progress : [];
+              window.realtimeQuizAttemptsList = Array.isArray(rpcData.quiz_attempts) ? rpcData.quiz_attempts : [];
               if (Array.isArray(rpcData.deleted_archive)) {
                 deletedUsersArchiveList = rpcData.deleted_archive;
               }
@@ -7844,25 +7845,45 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const assignedMods = metrics.assignedMods;
 
       let attemptsMap = {};
-      try {
-        const attRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/quiz_attempts?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, {
-          headers: getSbHeaders()
-        });
-        if (attRes.ok) {
-          const attRows = await attRes.json();
-          (Array.isArray(attRows) ? attRows : []).forEach(r => {
-            if (r.attempt_type === 'INITIAL') {
-              attemptsMap[r.module_id] = {
-                score: formatExactPctVal(r.score),
-                earnedPts: formatExactPctVal(r.earned_pts),
-                totalPts: formatExactPctVal(r.total_pts),
-                submittedAt: r.submitted_at ? new Date(r.submitted_at).toLocaleString('es-SV') : '',
-                answers: Array.isArray(r.answers_json) ? r.answers_json : []
-              };
-            }
-          });
+      const parseAnsJson = (raw) => {
+        if (Array.isArray(raw)) return raw;
+        if (typeof raw === 'string' && raw.trim()) {
+          try { const p = JSON.parse(raw); return Array.isArray(p) ? p : []; } catch (e) {}
         }
-      } catch (e) {}
+        return [];
+      };
+      (Array.isArray(window.realtimeQuizAttemptsList) ? window.realtimeQuizAttemptsList : []).forEach(r => {
+        if (String(r.email || '').trim().toLowerCase() === cleanEmail && r.attempt_type === 'INITIAL') {
+          attemptsMap[r.module_id] = {
+            score: formatExactPctVal(r.score),
+            earnedPts: formatExactPctVal(r.earned_pts),
+            totalPts: formatExactPctVal(r.total_pts),
+            submittedAt: r.submitted_at ? new Date(r.submitted_at).toLocaleString('es-SV') : '',
+            answers: parseAnsJson(r.answers_json)
+          };
+        }
+      });
+      if (Object.keys(attemptsMap).length === 0) {
+        try {
+          const attRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/quiz_attempts?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, {
+            headers: getSbHeaders()
+          });
+          if (attRes.ok) {
+            const attRows = await attRes.json();
+            (Array.isArray(attRows) ? attRows : []).forEach(r => {
+              if (r.attempt_type === 'INITIAL') {
+                attemptsMap[r.module_id] = {
+                  score: formatExactPctVal(r.score),
+                  earnedPts: formatExactPctVal(r.earned_pts),
+                  totalPts: formatExactPctVal(r.total_pts),
+                  submittedAt: r.submitted_at ? new Date(r.submitted_at).toLocaleString('es-SV') : '',
+                  answers: parseAnsJson(r.answers_json)
+                };
+              }
+            });
+          }
+        } catch (e) {}
+      }
       try {
         const localAtts = JSON.parse(localStorage.getItem(`ihfb_quiz_attempts_v1_${cleanEmail}`) || '{}') || {};
         Object.keys(localAtts).forEach(k => {
