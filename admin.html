@@ -858,48 +858,6 @@
         <!-- SECTION 3: MÓDULOS (ARCHITECTURAL 2-COLUMN STUDIO WORKSPACE)     -->
         <!-- ================================================================ -->
         <section id="viewAdm-modulos" class="adm-section hidden space-y-5">
-          <!-- Introducción al Portal (Video de Bienvenida + Miniatura Global) -->
-          <div class="exec-card p-5 sm:p-6 border-l-4 border-l-[#1A64FF] space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="space-y-1">
-                <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-md bg-blue-50 text-[#1A64FF] font-mono text-[10.5px] font-extrabold uppercase tracking-wider">Introducción</span>
-                  <span class="text-[11px] font-semibold text-slate-400">Visible arriba de los módulos en «Inicio e Inducción»</span>
-                </div>
-                <h3 class="text-base font-extrabold text-slate-900">Video Introductorio y Miniatura del Portal</h3>
-              </div>
-              <button type="button" onclick="savePortalIntroVideoConfig()"
-                      class="px-4 py-2.5 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
-                <i class="fa-solid fa-floppy-disk text-[11px]"></i>
-                <span>Guardar Introducción</span>
-              </button>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
-              <div class="md:col-span-5 space-y-1">
-                <label class="block text-[11px] font-bold text-slate-600">Enlace del Video (YouTube, Google Drive o MP4)</label>
-                <input type="text" id="admIntroVideoUrlInput" placeholder="https://www.youtube.com/watch?v=... o enlace Drive"
-                       class="exec-input px-3.5 py-2 text-xs w-full font-mono">
-              </div>
-              <div class="md:col-span-5 space-y-1">
-                <label class="block text-[11px] font-bold text-slate-600">URL de Miniatura / Portada (JPG, PNG, WebP o Google Drive)</label>
-                <input type="text" id="admIntroVideoThumbInput" oninput="previewIntroThumbLive()" placeholder="https://... (imagen de portada antes de dar Play)"
-                       class="exec-input px-3.5 py-2 text-xs w-full font-mono">
-              </div>
-              <div class="md:col-span-2 space-y-1">
-                <label class="block text-[11px] font-bold text-slate-600">Duración</label>
-                <input type="text" id="admIntroVideoDurationInput" placeholder="2 min 40s"
-                       class="exec-input px-3 py-2 text-xs w-full font-mono text-center">
-              </div>
-            </div>
-            <div class="flex items-center gap-3 pt-1">
-              <img id="admIntroThumbPreview" src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1000&auto=format&fit=crop"
-                   alt="Vista previa miniatura" class="w-24 h-14 rounded-xl object-cover border border-slate-200 bg-slate-900 shrink-0">
-              <p class="text-[11px] text-slate-500 leading-relaxed">
-                Esta miniatura se mostrará en la tarjeta <strong>«¿Cómo funciona este portal?»</strong> antes de que el participante presione el botón de reproducción.
-              </p>
-            </div>
-          </div>
-
           <div class="exec-card px-6 py-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
             <div>
               <span class="text-[11px] font-bold uppercase tracking-wider text-[#1A64FF]">Arquitectura de Contenidos</span>
@@ -2046,7 +2004,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       });
       populateAdmSelectors();
 
-      if (prevMod && ALL_MODULES_MASTER.some(m => m.id === prevMod)) {
+      if (prevMod && (prevMod === '__INTRO__' || ALL_MODULES_MASTER.some(m => m.id === prevMod))) {
         document.getElementById('admModSelect').value = prevMod;
       }
       if (prevQuizMod && ALL_MODULES_MASTER.some(m => m.id === prevQuizMod)) {
@@ -2570,7 +2528,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const savedModId = sessionStorage.getItem('ihfb_adm_active_mod_v1') || localStorage.getItem('ihfb_adm_active_mod_v1') || '';
       const savedQuizModId = sessionStorage.getItem('ihfb_adm_active_quiz_mod_v1') || localStorage.getItem('ihfb_adm_active_quiz_mod_v1') || '';
 
-      if (savedModId && ALL_MODULES_MASTER.some(m => m.id === savedModId) && document.getElementById('admModSelect')) {
+      if (savedModId && (savedModId === '__INTRO__' || ALL_MODULES_MASTER.some(m => m.id === savedModId)) && document.getElementById('admModSelect')) {
         document.getElementById('admModSelect').value = savedModId;
       }
       if (savedQuizModId && ALL_MODULES_MASTER.some(m => m.id === savedQuizModId) && document.getElementById('admQuizModSelect')) {
@@ -2653,9 +2611,10 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const allModFilterOpts = `<option value="ALL">Todos los Módulos</option>` + ALL_MODULES_MASTER.map(m => `<option value="${m.id}">${escapeHtml(m.code)}: ${escapeHtml(m.title)}</option>`).join('');
       const allAudFilterOpts = `<option value="ALL">Todas las Audiencias</option>` + AUDIENCE_CATALOG.map(a => `<option value="${escapeHtml(a.role)}">${escapeHtml(a.role)}</option>`).join('');
 
+      const introOpt = `<option value="__INTRO__">INTRO: Introducción al Portal (Video de Bienvenida)</option>`;
       const s1 = document.getElementById('admModSelect');
       const s2 = document.getElementById('admQuizModSelect');
-      if (s1) s1.innerHTML = opts;
+      if (s1) s1.innerHTML = introOpt + opts;
       if (s2) s2.innerHTML = allModOpts;
 
       ['asigModuleFilter', 'dashModuleFilter', 'infoModuleFilter'].forEach(selId => {
@@ -3243,79 +3202,185 @@ const DEFAULT_AUDIENCE_CATALOG = [
       renderAdminModuleEditor();
     }
 
-    function normalizeIntroThumbUrl(raw) {
-      const u = String(raw || '').trim();
-      if (!u) return 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1000&auto=format&fit=crop';
-      if (u.includes('drive.google.com/file/d/')) {
-        const fid = u.split('/file/d/')[1].split('/')[0];
-        return `https://lh3.googleusercontent.com/d/${fid}=w1200`;
-      }
-      if (u.includes('drive.google.com/open?id=')) {
-        const fid = u.split('open?id=')[1].split('&')[0];
-        return `https://lh3.googleusercontent.com/d/${fid}=w1200`;
-      }
-      return u;
-    }
-
-    function previewIntroThumbLive() {
-      const thumbInp = document.getElementById('admIntroVideoThumbInput');
-      const prevImg = document.getElementById('admIntroThumbPreview');
-      if (thumbInp && prevImg) {
-        prevImg.src = normalizeIntroThumbUrl(thumbInp.value);
-      }
-    }
-
-    function populateIntroVideoFields() {
-      const urlInp = document.getElementById('admIntroVideoUrlInput');
-      const thumbInp = document.getElementById('admIntroVideoThumbInput');
-      const durInp = document.getElementById('admIntroVideoDurationInput');
-      const prevImg = document.getElementById('admIntroThumbPreview');
-      const introMeta = (quizzesBank && quizzesBank.__introVideo && typeof quizzesBank.__introVideo === 'object')
+    function getAdminIntroVideoMeta() {
+      const meta = (quizzesBank && quizzesBank.__introVideo && typeof quizzesBank.__introVideo === 'object')
         ? quizzesBank.__introVideo
-        : {
-            url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-            thumbUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1000&auto=format&fit=crop',
-            duration: '2 min 40s'
-          };
-      if (urlInp && document.activeElement !== urlInp) urlInp.value = introMeta.url || '';
-      if (thumbInp && document.activeElement !== thumbInp) thumbInp.value = introMeta.thumbUrl || '';
-      if (durInp && document.activeElement !== durInp) durInp.value = introMeta.duration || '2 min 40s';
-      if (prevImg) prevImg.src = normalizeIntroThumbUrl(introMeta.thumbUrl);
+        : {};
+      return {
+        title: String(meta.title || '¿Cómo funciona este portal?').trim(),
+        subtitle: String(meta.subtitle || 'Conoce cómo navegar por los módulos, completar tus prácticas y obtener tu diploma oficial.').trim(),
+        url: String(meta.url || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ').trim(),
+        thumbUrl: String(meta.thumbUrl || '').trim(),
+        duration: String(meta.duration || '2 min 40s').trim()
+      };
+    }
+
+    function uploadIntroVideoThumbnailFromPC(inputEl) {
+      if (typeof handleImageFileToDataUrl !== 'function') return;
+      handleImageFileToDataUrl(inputEl, (dataUrl) => {
+        if (!quizzesBank || typeof quizzesBank !== 'object') quizzesBank = {};
+        const cur = getAdminIntroVideoMeta();
+        quizzesBank.__introVideo = Object.assign({}, cur, {
+          url: (document.getElementById('admIntroVideoUrlInput')?.value || cur.url || '').trim(),
+          title: (document.getElementById('admIntroVideoTitleInput')?.value || cur.title || '').trim(),
+          subtitle: (document.getElementById('admIntroVideoSubInput')?.value || cur.subtitle || '').trim(),
+          duration: (document.getElementById('admIntroVideoDurationInput')?.value || cur.duration || '2 min 40s').trim(),
+          thumbUrl: dataUrl,
+          updatedAt: new Date().toISOString()
+        });
+        saveCmsState(true, true);
+        renderAdminModuleEditor();
+        showAdmToast('Miniatura cargada desde tu PC y guardada.');
+      });
+    }
+
+    function removeIntroVideoThumbnail() {
+      if (!quizzesBank || typeof quizzesBank !== 'object') quizzesBank = {};
+      const cur = getAdminIntroVideoMeta();
+      quizzesBank.__introVideo = Object.assign({}, cur, {
+        thumbUrl: '',
+        updatedAt: new Date().toISOString()
+      });
+      saveCmsState(true, true);
+      renderAdminModuleEditor();
+      showAdmToast('Miniatura personalizada eliminada.');
     }
 
     function savePortalIntroVideoConfig() {
       const rawUrl = (document.getElementById('admIntroVideoUrlInput')?.value || '').trim();
-      const rawThumb = normalizeIntroThumbUrl(document.getElementById('admIntroVideoThumbInput')?.value || '');
+      const rawTitle = (document.getElementById('admIntroVideoTitleInput')?.value || '').trim() || '¿Cómo funciona este portal?';
+      const rawSub = (document.getElementById('admIntroVideoSubInput')?.value || '').trim() || 'Conoce cómo navegar por los módulos, completar tus prácticas y obtener tu diploma oficial.';
       const rawDur = (document.getElementById('admIntroVideoDurationInput')?.value || '').trim() || '2 min 40s';
       if (!rawUrl) {
-        showAdmToast('Ingresa un enlace válido de YouTube, Drive o video MP4 para la Introducción.', true);
+        showAdmToast('Ingresa un enlace válido de YouTube, Google Drive (archivo de video) o MP4.', true);
+        return;
+      }
+      if (rawUrl.includes('drive.google.com/drive/folders/')) {
+        showAdmToast('Pegaste el enlace de una CARPETA de Google Drive. Abre el archivo de video dentro de Drive, pulsa Compartir → Copiar enlace (/file/d/...) y pégalo aquí.', true);
         return;
       }
       if (!quizzesBank || typeof quizzesBank !== 'object') quizzesBank = {};
+      const cur = getAdminIntroVideoMeta();
       quizzesBank.__introVideo = {
+        title: rawTitle,
+        subtitle: rawSub,
         url: rawUrl,
-        thumbUrl: rawThumb,
+        thumbUrl: cur.thumbUrl || '',
         duration: rawDur,
         updatedAt: new Date().toISOString()
       };
       saveCmsState(true, true);
-      showAdmToast('Video introductorio y miniatura guardados y sincronizados.');
+      showAdmToast('Introducción del portal guardada y sincronizada.');
     }
 
     function renderAdminModuleEditor() {
-      populateIntroVideoFields();
       const sel = document.getElementById('admModSelect');
-      if (!sel || !ALL_MODULES_MASTER.length) return;
-      const modId = sel.value || ALL_MODULES_MASTER[0].id;
+      if (!sel) return;
+      const modId = sel.value || (ALL_MODULES_MASTER[0] ? ALL_MODULES_MASTER[0].id : '__INTRO__');
       sel.value = modId;
       try {
         sessionStorage.setItem('ihfb_adm_active_mod_v1', modId);
         localStorage.setItem('ihfb_adm_active_mod_v1', modId);
       } catch (e) {}
+
+      const visBtn = document.getElementById('btnToggleModVisibility');
+      const delBtn = document.querySelector('button[onclick="deleteSelectedModule()"]');
+
+      if (modId === '__INTRO__') {
+        if (visBtn) visBtn.classList.add('hidden');
+        if (delBtn) delBtn.classList.add('hidden');
+        const intro = getAdminIntroVideoMeta();
+        const container = document.getElementById('admModuleEditorContainer');
+        container.innerHTML = `
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <div class="xl:col-span-5 exec-card p-5 space-y-4 border-t-4 border-t-[#090D16]">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#1A64FF]">Pantalla Inicial • Inducción</span>
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Identidad de la Introducción</h3>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Visible en Inicio</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <div class="sm:col-span-3">
+                  <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Título de la Tarjeta</label>
+                  <input type="text" id="admIntroVideoTitleInput" value="${escapeHtml(intro.title)}" class="exec-input w-full px-3 py-1.5 text-xs font-display font-bold text-slate-900">
+                </div>
+                <div>
+                  <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Duración</label>
+                  <input type="text" id="admIntroVideoDurationInput" value="${escapeHtml(intro.duration)}" placeholder="2 min 40s" class="exec-input w-full px-2.5 py-1.5 text-xs font-mono font-bold text-center">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Descripción Breve</label>
+                <textarea id="admIntroVideoSubInput" rows="2" class="exec-input w-full px-3 py-2 text-xs leading-relaxed">${escapeHtml(intro.subtitle)}</textarea>
+              </div>
+
+              <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200/90 text-[11px] text-amber-950 space-y-1">
+                <div class="font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-circle-info text-amber-600"></i>¿Usas Google Drive?</div>
+                <p class="leading-relaxed text-amber-900/90">
+                  Usa el enlace directo del <strong>archivo de video</strong> (<code class="font-mono bg-white/80 px-1 rounded">drive.google.com/file/d/...</code>) con acceso <em>«Cualquier persona con el enlace»</em>, o un enlace de <strong>YouTube</strong>. No pegues enlaces de carpetas (<code class="font-mono">/drive/folders/</code>) porque Google bloquea su reproducción incrustada.
+                </p>
+              </div>
+            </div>
+
+            <div class="xl:col-span-7 exec-card p-5 flex flex-col justify-between space-y-4 border-t-4 border-t-[#1A64FF]">
+              <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                  <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#1A64FF]">Contenido Multimedia</span>
+                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Video Introductorio y Miniatura HD</h3>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  <div class="lg:col-span-7 space-y-3">
+                    <div>
+                      <label class="block text-[10.5px] font-bold text-slate-700 mb-1">Enlace del Video (YouTube, archivo de Google Drive o MP4)</label>
+                      <input type="url" id="admIntroVideoUrlInput" value="${escapeHtml(intro.url)}" placeholder="https://www.youtube.com/watch?v=... o https://drive.google.com/file/d/.../view"
+                             class="exec-input w-full px-3 py-2 text-xs font-mono">
+                    </div>
+                  </div>
+
+                  <div class="lg:col-span-5 p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[10.5px] font-bold text-slate-700">Miniatura HD (16:9)</span>
+                      ${intro.thumbUrl ? `<button type="button" onclick="removeIntroVideoThumbnail()" class="text-[10px] text-rose-600 font-bold hover:underline cursor-pointer">Quitar</button>` : ''}
+                    </div>
+                    <div class="aspect-video w-full rounded-lg bg-slate-100 border border-dashed border-slate-300 overflow-hidden flex items-center justify-center">
+                      ${intro.thumbUrl
+                        ? `<img src="${intro.thumbUrl}" alt="Miniatura Introducción" class="w-full h-full object-cover">`
+                        : `<div class="text-center text-slate-400 p-2"><i class="fa-regular fa-image text-lg"></i><div class="text-[9.5px] mt-0.5">1280×720 px recomendado</div></div>`}
+                    </div>
+                    <label class="w-full py-1.5 px-3 rounded-lg bg-[#090D16] hover:bg-[#1A64FF] text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                      <i class="fa-solid fa-image text-[10px]"></i>
+                      <span>Subir Miniatura desde PC</span>
+                      <input type="file" accept="image/*" onchange="uploadIntroVideoThumbnailFromPC(this)" class="hidden">
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-3 border-t border-slate-100">
+                <button type="button" onclick="savePortalIntroVideoConfig()" class="px-5 py-2.5 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-md transition flex items-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-floppy-disk"></i>
+                  <span>Guardar y Sincronizar Introducción</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (visBtn) visBtn.classList.remove('hidden');
+      if (delBtn) delBtn.classList.remove('hidden');
+      if (!ALL_MODULES_MASTER.length) return;
       const mod = ALL_MODULES_MASTER.find(m => m.id === modId);
       if (!mod) return;
 
-      const visBtn = document.getElementById('btnToggleModVisibility');
       visBtn.textContent = mod.hidden ? 'Mostrar al Público' : 'Ocultar Módulo';
 
       const container = document.getElementById('admModuleEditorContainer');
