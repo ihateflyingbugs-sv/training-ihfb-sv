@@ -1533,8 +1533,13 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           }
           if (remoteRec && remoteRec.last_event === 'Progreso Reiniciado por Administrador') {
             resetLocalProgressMapClean(currentUser.email);
-          } else if (remoteRec && remoteRec._modulesDetail) {
-            mergeRemoteModulesDetailIntoLocal(currentUser.email, remoteRec._modulesDetail, false);
+          } else {
+            if (remoteRec && remoteRec._modulesDetail) {
+              mergeRemoteModulesDetailIntoLocal(currentUser.email, remoteRec._modulesDetail, false);
+            }
+            if (!restoredAdminReviewer) {
+              await flushLocalProgressToCloudIfAhead(currentUser.email, currentUser.role);
+            }
           }
         } catch (e) {}
         if (savedSession.audienceConfirmed) {
@@ -2256,7 +2261,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         }
         const restoredProtected = await syncProtectedCloudTablesIntoLocal(currentUser.email, currentUser.role);
         if (!restoredProtected) {
-          if (remoteRecord && (remoteRecord.last_event === 'Progreso Reiniciado por Administrador' || (Number(remoteRecord.progress || 0) === 0 && remoteRecord._modulesDetail === ''))) {
+          if (remoteRecord && remoteRecord.last_event === 'Progreso Reiniciado por Administrador') {
             resetLocalProgressMapClean(currentUser.email);
           } else if (remoteRecord && remoteRecord._modulesDetail) {
             mergeRemoteModulesDetailIntoLocal(currentUser.email, remoteRecord._modulesDetail, false, currentUser.role);
