@@ -1361,12 +1361,16 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         try {
           const remoteRec = await hydrateUserFromSupabase(currentUser.email);
           if (!remoteRec && !restoredAdminReviewer) {
+            const delEm = currentUser.email.toLowerCase();
+            resetLocalProgressMapClean(delEm);
             localStorage.removeItem('ihfb_user_session_v4');
-            localStorage.removeItem(`ihfb_prog_v4_${currentUser.email.toLowerCase()}`);
+            localStorage.removeItem(`ihfb_prog_v4_${delEm}`);
             const db = JSON.parse(localStorage.getItem('ihfb_participants_db_v4') || '[]');
-            localStorage.setItem('ihfb_participants_db_v4', JSON.stringify(db.filter(u => String(u.email || '').toLowerCase() !== currentUser.email.toLowerCase())));
-            if (sbClient && sbClient.auth) { try { await sbClient.auth.signOut(); } catch (e) {} }
+            localStorage.setItem('ihfb_participants_db_v4', JSON.stringify(db.filter(u => String(u.email || '').toLowerCase() !== delEm)));
+            currentUser = null;
             document.getElementById('authGateScreen').classList.remove('hidden');
+            setAuthTab('register');
+            document.getElementById('regUserEmail').value = delEm;
             hideBoot();
             return;
           }
@@ -1978,9 +1982,12 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         };
         if (draft.email && draft.email !== googleEmail) {
           document.getElementById('authGateScreen').classList.remove('hidden');
+          setAuthTab('register');
           showProAlert("Correo Institucional No Coincide", `Digitaste "${draft.email}" en el formulario, pero seleccionaste "${googleEmail}" en Google. Ambos correos deben coincidir.`, false);
           return;
         }
+        // Always start clean from 0% on a fresh registration so deleted users/admins never carry old progress
+        resetLocalProgressMapClean(googleEmail);
         if (existing) {
           const chosenRole = normalizeParticipantRole(draft.role || existing.role, 'Docente');
           const chosenIsDoc = chosenRole === 'Docente';
