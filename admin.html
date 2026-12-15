@@ -8291,24 +8291,51 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === newRole.toLowerCase()) || AUDIENCE_CATALOG[0];
       const metrics = computeStrictParticipantMetrics(Object.assign({}, existing, { role: newRole }), aud);
 
-      await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/sync_user_profile_and_migrate_role`, {
-        method: 'POST',
-        headers: getSbHeaders(),
-        body: JSON.stringify({
-          p_email: cleanEmail,
-          p_full_name: newName,
-          p_new_role: newRole,
-          p_old_role: oldRole,
-          p_school_code: newCode,
-          p_school_name: newOrg,
-          p_municipality: newRegion,
-          p_role_changed_once: oldRole !== newRole,
-          p_progress: metrics.progressPct || 0,
-          p_completed_modules: `${metrics.approvedCount}/${metrics.totalMods}`,
-          p_modules_detail: '',
-          p_last_event: oldRole !== newRole ? `Rol Migrado por Admin: ${oldRole} -> ${newRole}` : 'Expediente Editado por Admin'
-        })
-      }).catch(() => {});
+      let savedOk = false;
+      try {
+        const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/sync_user_profile_and_migrate_role`, {
+          method: 'POST',
+          headers: getSbHeaders(),
+          body: JSON.stringify({
+            p_email: cleanEmail,
+            p_full_name: newName,
+            p_new_role: newRole,
+            p_old_role: oldRole,
+            p_school_code: newCode,
+            p_school_name: newOrg,
+            p_municipality: newRegion,
+            p_role_changed_once: oldRole !== newRole,
+            p_progress: metrics.progressPct || 0,
+            p_completed_modules: `${metrics.approvedCount}/${metrics.totalMods}`,
+            p_modules_detail: '',
+            p_last_event: oldRole !== newRole ? `Rol Migrado por Admin: ${oldRole} -> ${newRole}` : 'Expediente Editado por Admin'
+          })
+        });
+        if (rpcRes.ok) savedOk = true;
+      } catch (err) {}
+
+      if (!savedOk) {
+        const nowIso = new Date().toISOString();
+        const patchProf = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?email=ilike.${encodeURIComponent(cleanEmail)}`, {
+          method: 'PATCH',
+          headers: getSbHeaders(),
+          body: JSON.stringify({
+            full_name: newName,
+            role: newRole,
+            school_code: newCode,
+            school_name: newOrg,
+            municipality: newRegion,
+            role_changed_once: oldRole !== newRole,
+            updated_at: nowIso
+          })
+        }).catch(() => ({ ok: false }));
+        if (patchProf && patchProf.ok) savedOk = true;
+      }
+
+      if (!savedOk) {
+        showAdmToast("Error: No se pudo guardar la actualización en Supabase", true);
+        return;
+      }
 
       closeAdminEditParticipantModal();
       await syncAllRealtimeData(false);
