@@ -858,26 +858,45 @@
         <!-- SECTION 3: MÓDULOS (ARCHITECTURAL 2-COLUMN STUDIO WORKSPACE)     -->
         <!-- ================================================================ -->
         <section id="viewAdm-modulos" class="adm-section hidden space-y-5">
-          <!-- Introducción al Portal (Video de Bienvenida Global) -->
-          <div class="exec-card p-5 sm:p-6 border-l-4 border-l-[#1A64FF] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="space-y-1 max-w-xl">
-              <div class="flex items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-md bg-blue-50 text-[#1A64FF] font-mono text-[10.5px] font-extrabold uppercase tracking-wider">Introducción</span>
-                <span class="text-[11px] font-semibold text-slate-400">Visible antes de los módulos en Inicio e Inducción</span>
+          <!-- Introducción al Portal (Video de Bienvenida + Miniatura Global) -->
+          <div class="exec-card p-5 sm:p-6 border-l-4 border-l-[#1A64FF] space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-md bg-blue-50 text-[#1A64FF] font-mono text-[10.5px] font-extrabold uppercase tracking-wider">Introducción</span>
+                  <span class="text-[11px] font-semibold text-slate-400">Visible arriba de los módulos en «Inicio e Inducción»</span>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900">Video Introductorio y Miniatura del Portal</h3>
               </div>
-              <h3 class="text-base font-extrabold text-slate-900">Video Introductorio del Portal</h3>
-              <p class="text-xs text-slate-500">Configura el enlace de YouTube, Google Drive, Vimeo o MP4 que se reproduce en la pantalla inicial «¿Cómo funciona este portal?».</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2.5 flex-1 lg:justify-end">
-              <input type="text" id="admIntroVideoUrlInput" placeholder="https://www.youtube.com/watch?v=... o enlace Drive"
-                     class="exec-input px-3.5 py-2 text-xs w-full sm:w-80 font-mono">
-              <input type="text" id="admIntroVideoDurationInput" placeholder="Ej: 2 min 40s"
-                     class="exec-input px-3 py-2 text-xs w-28 font-mono text-center">
               <button type="button" onclick="savePortalIntroVideoConfig()"
-                      class="px-4 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
-                <i class="fa-solid fa-video text-[11px]"></i>
+                      class="px-4 py-2.5 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-floppy-disk text-[11px]"></i>
                 <span>Guardar Introducción</span>
               </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+              <div class="md:col-span-5 space-y-1">
+                <label class="block text-[11px] font-bold text-slate-600">Enlace del Video (YouTube, Google Drive o MP4)</label>
+                <input type="text" id="admIntroVideoUrlInput" placeholder="https://www.youtube.com/watch?v=... o enlace Drive"
+                       class="exec-input px-3.5 py-2 text-xs w-full font-mono">
+              </div>
+              <div class="md:col-span-5 space-y-1">
+                <label class="block text-[11px] font-bold text-slate-600">URL de Miniatura / Portada (JPG, PNG, WebP o Google Drive)</label>
+                <input type="text" id="admIntroVideoThumbInput" oninput="previewIntroThumbLive()" placeholder="https://... (imagen de portada antes de dar Play)"
+                       class="exec-input px-3.5 py-2 text-xs w-full font-mono">
+              </div>
+              <div class="md:col-span-2 space-y-1">
+                <label class="block text-[11px] font-bold text-slate-600">Duración</label>
+                <input type="text" id="admIntroVideoDurationInput" placeholder="2 min 40s"
+                       class="exec-input px-3 py-2 text-xs w-full font-mono text-center">
+              </div>
+            </div>
+            <div class="flex items-center gap-3 pt-1">
+              <img id="admIntroThumbPreview" src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1000&auto=format&fit=crop"
+                   alt="Vista previa miniatura" class="w-24 h-14 rounded-xl object-cover border border-slate-200 bg-slate-900 shrink-0">
+              <p class="text-[11px] text-slate-500 leading-relaxed">
+                Esta miniatura se mostrará en la tarjeta <strong>«¿Cómo funciona este portal?»</strong> antes de que el participante presione el botón de reproducción.
+              </p>
             </div>
           </div>
 
@@ -1244,9 +1263,14 @@
                 <option value="IN_PROGRESS">En Progreso (1% - 69%)</option>
                 <option value="NOT_STARTED">Sin Iniciar (0%)</option>
               </select>
-              <button type="button" onclick="exportGeneralInformationCSV()" class="px-4 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-semibold shadow-sm transition flex items-center gap-2 cursor-pointer">
-                <i class="fa-solid fa-file-csv text-[11px]"></i>
-                <span>Exportar CSV</span>
+              <button type="button" onclick="exportGeneralInformationCSV()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-900 text-slate-800 hover:text-white text-xs font-semibold shadow-2xs transition flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-table text-[11px]"></i>
+                <span>Resumen CSV</span>
+              </button>
+              <button type="button" onclick="exportGoogleFormsResponsesCSV('FILTERED')" title="Descarga todas las preguntas, respuestas y notas estilo Google Forms para la audiencia o filtro actual"
+                      class="px-4 py-2 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white text-xs font-bold shadow-sm transition flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-file-excel text-[11px] text-emerald-400"></i>
+                <span>Respuestas + Notas (Forms)</span>
               </button>
             </div>
           </div>
@@ -3214,18 +3238,49 @@ const DEFAULT_AUDIENCE_CATALOG = [
       renderAdminModuleEditor();
     }
 
+    function normalizeIntroThumbUrl(raw) {
+      const u = String(raw || '').trim();
+      if (!u) return 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1000&auto=format&fit=crop';
+      if (u.includes('drive.google.com/file/d/')) {
+        const fid = u.split('/file/d/')[1].split('/')[0];
+        return `https://lh3.googleusercontent.com/d/${fid}=w1200`;
+      }
+      if (u.includes('drive.google.com/open?id=')) {
+        const fid = u.split('open?id=')[1].split('&')[0];
+        return `https://lh3.googleusercontent.com/d/${fid}=w1200`;
+      }
+      return u;
+    }
+
+    function previewIntroThumbLive() {
+      const thumbInp = document.getElementById('admIntroVideoThumbInput');
+      const prevImg = document.getElementById('admIntroThumbPreview');
+      if (thumbInp && prevImg) {
+        prevImg.src = normalizeIntroThumbUrl(thumbInp.value);
+      }
+    }
+
     function populateIntroVideoFields() {
       const urlInp = document.getElementById('admIntroVideoUrlInput');
+      const thumbInp = document.getElementById('admIntroVideoThumbInput');
       const durInp = document.getElementById('admIntroVideoDurationInput');
+      const prevImg = document.getElementById('admIntroThumbPreview');
       const introMeta = (quizzesBank && quizzesBank.__introVideo && typeof quizzesBank.__introVideo === 'object')
         ? quizzesBank.__introVideo
-        : { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', duration: '2 min 40s' };
+        : {
+            url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            thumbUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1000&auto=format&fit=crop',
+            duration: '2 min 40s'
+          };
       if (urlInp && document.activeElement !== urlInp) urlInp.value = introMeta.url || '';
+      if (thumbInp && document.activeElement !== thumbInp) thumbInp.value = introMeta.thumbUrl || '';
       if (durInp && document.activeElement !== durInp) durInp.value = introMeta.duration || '2 min 40s';
+      if (prevImg) prevImg.src = normalizeIntroThumbUrl(introMeta.thumbUrl);
     }
 
     function savePortalIntroVideoConfig() {
       const rawUrl = (document.getElementById('admIntroVideoUrlInput')?.value || '').trim();
+      const rawThumb = normalizeIntroThumbUrl(document.getElementById('admIntroVideoThumbInput')?.value || '');
       const rawDur = (document.getElementById('admIntroVideoDurationInput')?.value || '').trim() || '2 min 40s';
       if (!rawUrl) {
         showAdmToast('Ingresa un enlace válido de YouTube, Drive o video MP4 para la Introducción.', true);
@@ -3234,11 +3289,12 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (!quizzesBank || typeof quizzesBank !== 'object') quizzesBank = {};
       quizzesBank.__introVideo = {
         url: rawUrl,
+        thumbUrl: rawThumb,
         duration: rawDur,
         updatedAt: new Date().toISOString()
       };
       saveCmsState(true, true);
-      showAdmToast('Video introductorio del portal guardado y sincronizado.');
+      showAdmToast('Video introductorio y miniatura guardados y sincronizados.');
     }
 
     function renderAdminModuleEditor() {
@@ -7572,7 +7628,9 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
             const avgDisp = r.avgInitialPct !== null ? `${formatExactPctVal(r.avgInitialPct)}%` : '—';
             return `
-              <tr class="hover:bg-slate-50/80 transition">
+              <tr onclick="openParticipantDetailModal('${escapeHtml(u.email)}')"
+                  title="Haz clic en la fila para abrir el expediente completo del participante"
+                  class="hover:bg-blue-50/40 transition cursor-pointer">
                 <td class="px-5 py-3.5">
                   <div class="font-bold text-slate-900">${escapeHtml(u.name || u.email)}</div>
                   <div class="font-mono text-[10.5px] text-slate-500">${escapeHtml(u.email)}</div>
@@ -8014,27 +8072,32 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
       document.getElementById('modalPartTitle').textContent = `${u.name || u.email} • Audiencia: ${u.role}`;
       document.getElementById('modalPartBody').innerHTML = `
-        <!-- Quick Actions Bar (All Row Actions Consolidated) -->
+        <!-- Quick Actions Bar (All Row Actions + Individual Google Forms Download) -->
         <div class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 text-xs">
             <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono font-bold">${escapeHtml(u.role)}</span>
-            <span class="text-slate-500">Acciones rápidas sobre este expediente:</span>
+            <span class="text-slate-500">Acciones y exportación individual:</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportGoogleFormsResponsesCSV('SINGLE', '${escapeHtml(u.email)}')"
+                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-file-excel text-[11px]"></i>
+              <span>Descargar Respuestas + Notas (CSV)</span>
+            </button>
             <button type="button" onclick="closeParticipantModal(); openEditParticipantModal('${escapeHtml(u.email)}')"
                     class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-900 text-slate-700 hover:text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
               <i class="fa-solid fa-pen-to-square text-[11px]"></i>
-              <span>Editar Datos / Migrar Rol</span>
+              <span>Editar</span>
             </button>
             <button type="button" onclick="closeParticipantModal(); resetSingleUserProgress('${escapeHtml(u.email)}', '${escapeHtml(u.role)}')"
                     class="px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
               <i class="fa-solid fa-rotate-left text-[11px]"></i>
-              <span>Reiniciar a 0%</span>
+              <span>Reiniciar</span>
             </button>
             <button type="button" onclick="closeParticipantModal(); deleteSingleParticipantWithArchive('${escapeHtml(u.email)}', '${escapeHtml(u.role)}')"
                     class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
               <i class="fa-solid fa-trash-can text-[11px]"></i>
-              <span>Eliminar y Archivar</span>
+              <span>Eliminar</span>
             </button>
           </div>
         </div>
@@ -8062,40 +8125,52 @@ const DEFAULT_AUDIENCE_CATALOG = [
           </div>
         </div>
 
-        <!-- Visual Module Performance Bar Chart -->
-        <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Clear Horizontal Comparative Progress & Grade Chart -->
+        <div class="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
-              <div class="text-[10.5px] font-bold uppercase tracking-wider text-[#1A64FF]">Analítica Visual de Calificaciones</div>
-              <h5 class="text-sm font-extrabold text-slate-900">Rendimiento por Módulo Asignado</h5>
+              <div class="text-[10.5px] font-bold uppercase tracking-wider text-[#1A64FF]">Gráfica Comparativa por Módulo</div>
+              <h5 class="text-sm font-extrabold text-slate-900">Calificaciones Obtenidas vs. Meta de Aprobación (${metrics.minDipPass}%)</h5>
             </div>
-            <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-500">
-              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#10B981]"></span> Aprobado (≥${metrics.minDipPass}%)</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#1A64FF]"></span> Nivelado con Refuerzo ★</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span> Bajo Mínimo</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-200"></span> Pendiente</span>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span> Aprobado</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#1A64FF]"></span> Nivelado con Refuerzo ★</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Bajo Mínimo</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span> Sin Evaluar</span>
             </div>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-${Math.min(assignedMods.length, 7)} gap-3 pt-2">
+          <div class="space-y-3">
             ${assignedMods.map(m => {
               const st = metrics.perModule[m.id] || { step1: false, step2: false, step3: false, score: 0, hasScore: false, modMin: 70 };
               const pctVal = st.hasScore ? Math.max(0, Math.min(100, Number(st.score || 0))) : 0;
-              const barColor = !st.hasScore
+              const fillCls = !st.hasScore
                 ? 'bg-slate-200'
                 : (st.wasReinforced ? 'bg-[#1A64FF]' : (st.score >= st.modMin ? 'bg-[#10B981]' : 'bg-amber-500'));
+              const statusPill = !st.hasScore
+                ? (st.step2 ? '<span class="text-[10.5px] font-bold text-slate-500">Práctica lista</span>' : (st.step1 ? '<span class="text-[10.5px] font-bold text-[#1A64FF]">Material leído</span>' : '<span class="text-[10.5px] text-slate-400">Pendiente</span>'))
+                : (st.wasReinforced
+                    ? `<span class="px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] font-mono text-[10.5px] font-bold">Inicial ${st.initialScore}% → ${st.score}% ★</span>`
+                    : (st.score >= st.modMin
+                        ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-mono text-[10.5px] font-bold">Aprobado</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-mono text-[10.5px] font-bold">Requiere Refuerzo</span>`));
               return `
-                <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 flex flex-col justify-between gap-2">
-                  <div class="flex items-center justify-between">
-                    <span class="font-mono text-xs font-extrabold text-slate-900">${escapeHtml(m.code)}</span>
-                    <span class="font-mono text-xs font-extrabold ${st.hasScore ? (st.wasReinforced ? 'text-[#1A64FF]' : (st.score >= st.modMin ? 'text-emerald-700' : 'text-amber-700')) : 'text-slate-400'}">
-                      ${st.hasScore ? st.score + '%' : '—'}
+                <div class="grid grid-cols-12 items-center gap-3 text-xs">
+                  <div class="col-span-12 sm:col-span-4 flex items-center gap-2 min-w-0">
+                    <span class="px-2 py-0.5 rounded-md bg-[#090D16] text-white font-mono text-[11px] font-extrabold shrink-0">${escapeHtml(m.code)}</span>
+                    <span class="font-bold text-slate-800 truncate" title="${escapeHtml(m.title)}">${escapeHtml(m.title)}</span>
+                  </div>
+                  <div class="col-span-8 sm:col-span-5">
+                    <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden relative border border-slate-200/70">
+                      <div style="left: ${st.modMin}%" class="absolute top-0 bottom-0 w-0.5 bg-slate-900/40 z-10" title="Meta mínima: ${st.modMin}%"></div>
+                      <div style="width: ${st.hasScore ? Math.max(pctVal, 3) : 0}%" class="h-full rounded-full ${fillCls} transition-all duration-300"></div>
+                    </div>
+                  </div>
+                  <div class="col-span-4 sm:col-span-3 flex items-center justify-end gap-2 whitespace-nowrap">
+                    ${statusPill}
+                    <span class="font-mono text-xs font-extrabold w-14 text-right ${st.hasScore ? (st.wasReinforced ? 'text-[#1A64FF]' : (st.score >= st.modMin ? 'text-emerald-700' : 'text-amber-700')) : 'text-slate-400'}">
+                      ${st.hasScore ? st.score + '%' : '0%'}
                     </span>
                   </div>
-                  <div class="h-24 w-full bg-white rounded-lg border border-slate-200/80 p-1.5 flex items-end relative overflow-hidden">
-                    <div style="bottom: ${st.modMin}%" class="absolute left-0 right-0 border-t border-dashed border-slate-400/70 pointer-events-none" title="Nota mínima: ${st.modMin}%"></div>
-                    <div style="height: ${st.hasScore ? Math.max(pctVal, 8) : 6}%" class="w-full rounded-md ${barColor} transition-all duration-300"></div>
-                  </div>
-                  <div class="text-[10.5px] font-semibold text-slate-600 truncate" title="${escapeHtml(m.title)}">${escapeHtml(m.title)}</div>
                 </div>
               `;
             }).join('')}
@@ -8707,6 +8782,221 @@ const DEFAULT_AUDIENCE_CATALOG = [
       a.click();
       URL.revokeObjectURL(url);
       showAdmToast(`CSV exportado (${filteredEntries.length} registros • ${selectedInfoAudienceTab === 'ALL' ? 'Todas las Audiencias' : selectedInfoAudienceTab})`);
+    }
+
+    async function exportGoogleFormsResponsesCSV(scope = 'FILTERED', singleEmail = '') {
+      // Ensure `quiz_attempts` cache is populated from SECURITY DEFINER RPC
+      if (!Array.isArray(window.realtimeQuizAttemptsList) || window.realtimeQuizAttemptsList.length === 0) {
+        try {
+          const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/get_all_admin_portal_data`, {
+            method: 'POST',
+            headers: getAnonSbHeaders(),
+            body: '{}'
+          });
+          if (rpcRes.ok) {
+            const fresh = await rpcRes.json();
+            if (fresh && Array.isArray(fresh.quiz_attempts)) {
+              window.realtimeQuizAttemptsList = fresh.quiz_attempts;
+            }
+          }
+        } catch (e) {}
+      }
+
+      const parseAns = (raw) => {
+        if (Array.isArray(raw)) return raw;
+        if (typeof raw === 'string' && raw.trim()) {
+          try { const p = JSON.parse(raw); return Array.isArray(p) ? p : []; } catch (e) {}
+        }
+        return [];
+      };
+
+      // Collect target participants
+      let targetEntries = [];
+      if (scope === 'SINGLE' && singleEmail) {
+        const clean = String(singleEmail).trim().toLowerCase();
+        const u = realtimeParticipantsList.find(x => x.email === clean);
+        if (u) {
+          const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(u.role || '').toLowerCase()) || AUDIENCE_CATALOG[0];
+          targetEntries.push({ aud, user: u, metrics: computeStrictParticipantMetrics(u, aud) });
+        }
+      } else {
+        const targetAudiences = selectedInfoAudienceTab === 'ALL'
+          ? AUDIENCE_CATALOG
+          : AUDIENCE_CATALOG.filter(a => a.role.toLowerCase() === selectedInfoAudienceTab.toLowerCase());
+        targetAudiences.forEach(aud => {
+          getFilteredGeneralRowsByAudience(aud).forEach(entry => {
+            targetEntries.push({ aud, user: entry.user, metrics: entry.metrics });
+          });
+        });
+      }
+
+      if (!targetEntries.length) {
+        showAdmToast("No hay participantes en la selección actual para descargar.", true);
+        return;
+      }
+
+      // Index all attempts by email + module_id
+      const allAttempts = Array.isArray(window.realtimeQuizAttemptsList) ? window.realtimeQuizAttemptsList : [];
+      const attemptsByEmailMod = {};
+      allAttempts.forEach(r => {
+        const em = String(r.email || '').trim().toLowerCase();
+        const mod = String(r.module_id || '').trim();
+        const tp = String(r.attempt_type || 'INITIAL').trim().toUpperCase();
+        if (!em || !mod) return;
+        const key = `${em}__${mod}`;
+        if (!attemptsByEmailMod[key]) attemptsByEmailMod[key] = {};
+        attemptsByEmailMod[key][tp] = {
+          score: formatExactPctVal(r.score),
+          earnedPts: formatExactPctVal(r.earned_pts),
+          totalPts: formatExactPctVal(r.total_pts),
+          submittedAt: r.submitted_at ? new Date(r.submitted_at).toLocaleString('es-SV') : '',
+          answers: parseAns(r.answers_json)
+        };
+      });
+
+      // Build Google Forms-style rows (one row per evaluated module or participant summary, with dynamic Question/Response/Status columns)
+      const records = [];
+      let maxQuestions = 0;
+
+      targetEntries.forEach(({ user: u, metrics }) => {
+        const em = u.email.toLowerCase();
+        const assigned = metrics.assignedMods || [];
+        let userHadAnyModuleRow = false;
+
+        assigned.forEach(m => {
+          const st = metrics.perModule[m.id] || {};
+          const attPair = attemptsByEmailMod[`${em}__${m.id}`] || {};
+          const initAtt = attPair.INITIAL || null;
+          const reinfAtt = attPair.REINFORCEMENT || null;
+          const hasActivity = Boolean(initAtt || reinfAtt || st.step1 || st.step2 || st.step3);
+          if (!hasActivity && scope !== 'SINGLE') return;
+
+          userHadAnyModuleRow = true;
+          const answersList = (initAtt && Array.isArray(initAtt.answers)) ? initAtt.answers : [];
+          if (answersList.length > maxQuestions) maxQuestions = answersList.length;
+
+          const estadoMod = st.wasReinforced
+            ? 'Nivelado con Refuerzo'
+            : (st.hasScore ? (st.score >= st.modMin ? 'Aprobado' : 'Requiere Refuerzo') : (st.step2 ? 'Practica Completada' : (st.step1 ? 'Material Leido' : 'Pendiente')));
+
+          records.push({
+            timestamp: (initAtt && initAtt.submittedAt) || (u.updated_at ? new Date(u.updated_at).toLocaleString('es-SV') : ''),
+            name: u.name || '',
+            email: u.email || '',
+            role: u.role || '',
+            org: u.org || '',
+            code: u.code || '',
+            region: u.region || '',
+            moduleCode: m.code,
+            moduleTitle: m.title,
+            initialScore: st.initialScore !== null && st.initialScore !== undefined ? `${st.initialScore}%` : (initAtt ? `${initAtt.score}%` : '—'),
+            reinfScore: st.reinfScore !== null && st.reinfScore !== undefined ? `${st.reinfScore}%` : (reinfAtt ? `${reinfAtt.score}%` : 'No aplica'),
+            finalScore: st.hasScore ? `${st.score}%` : 'Pendiente',
+            pointsSummary: initAtt ? `${initAtt.earnedPts}/${initAtt.totalPts}` : '—',
+            globalAvg: `${metrics.avgGradePct}%`,
+            globalProgress: `${metrics.progressPct}%`,
+            status: estadoMod,
+            answers: answersList
+          });
+        });
+
+        if (!userHadAnyModuleRow) {
+          records.push({
+            timestamp: u.updated_at ? new Date(u.updated_at).toLocaleString('es-SV') : '',
+            name: u.name || '',
+            email: u.email || '',
+            role: u.role || '',
+            org: u.org || '',
+            code: u.code || '',
+            region: u.region || '',
+            moduleCode: '—',
+            moduleTitle: 'Sin módulos iniciados',
+            initialScore: '—',
+            reinfScore: 'No aplica',
+            finalScore: '0%',
+            pointsSummary: '—',
+            globalAvg: `${metrics.avgGradePct}%`,
+            globalProgress: `${metrics.progressPct}%`,
+            status: 'Sin Iniciar',
+            answers: []
+          });
+        }
+      });
+
+      const baseHeaders = [
+        "Marca Temporal",
+        "Nombre Completo",
+        "Correo Electronico",
+        "Audiencia / Rol",
+        "Centro Escolar",
+        "Codigo",
+        "Municipio",
+        "Modulo",
+        "Titulo del Modulo",
+        "Nota Inicial (%)",
+        "Nota Refuerzo (%)",
+        "Nota Nivelada Final (%)",
+        "Puntaje Obtenido",
+        "Promedio General (%)",
+        "Avance Ruta (%)",
+        "Estado"
+      ];
+      const qHeaders = [];
+      for (let idx = 1; idx <= maxQuestions; idx++) {
+        qHeaders.push(`P${idx} - Pregunta`, `P${idx} - Respuesta Seleccionada`, `P${idx} - Resultado`);
+      }
+
+      const csvRows = records.map(rec => {
+        const baseCols = [
+          rec.timestamp,
+          rec.name,
+          rec.email,
+          rec.role,
+          rec.org,
+          rec.code,
+          rec.region,
+          rec.moduleCode,
+          rec.moduleTitle,
+          rec.initialScore,
+          rec.reinfScore,
+          rec.finalScore,
+          rec.pointsSummary,
+          rec.globalAvg,
+          rec.globalProgress,
+          rec.status
+        ];
+        const qCols = [];
+        for (let idx = 0; idx < maxQuestions; idx++) {
+          const ans = rec.answers[idx];
+          if (ans) {
+            qCols.push(
+              ans.q || '',
+              ans.userAnswer || 'Sin responder',
+              ans.isCorrect ? 'Correcta' : `Incorrecta (Oficial: ${ans.correctAnswer || ''})`
+            );
+          } else {
+            qCols.push('', '', '');
+          }
+        }
+        return [...baseCols, ...qCols].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+      });
+
+      const fileLabel = scope === 'SINGLE'
+        ? singleEmail.split('@')[0].replace(/[^a-zA-Z0-9_-]+/g, '_')
+        : (selectedInfoAudienceTab === 'ALL'
+            ? 'Todas_las_Audiencias'
+            : selectedInfoAudienceTab.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, '_'));
+
+      const csvText = "﻿" + [[...baseHeaders, ...qHeaders].join(','), ...csvRows].join('
+');
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `IHFB_Respuestas_Notas_${fileLabel}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showAdmToast(`Descargado formato Forms (${records.length} filas • ${maxQuestions} preguntas detalladas)`);
     }
   </script>
 </body>
