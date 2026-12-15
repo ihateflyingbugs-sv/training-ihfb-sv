@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IHFB Self-Learning Training Portal</title> 
+  <title>IHFB Self-Learning Training Portal</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -38,7 +38,7 @@
   </script>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="assets/css/styles.css?v=216">
+  <link rel="stylesheet" href="assets/css/styles.css?v=218">
 
   <div id="google_translate_element" style="display:none !important;"></div>
   <script type="text/javascript">
@@ -1158,20 +1158,37 @@
               </div>
             </div>
 
-            <!-- Right 5 Cols: Technical Support Contact Card -->
-            <div class="lg:col-span-5 pro-card p-6">
-              <h3 class="text-sm font-bold text-slate-900 mb-1">Enviar Consulta Técnica</h3>
-              <p class="text-xs text-slate-500 mb-4">¿No encontraste tu respuesta arriba? Escríbenos directamente.</p>
-              <form onsubmit="handleSupportSubmit(event)" class="space-y-3">
-                <input type="text" id="supName" required placeholder="Nombre Completo" class="pro-input w-full px-3.5 py-2 text-xs">
-                <input type="email" id="supEmail" required placeholder="Correo institucional" class="pro-input w-full px-3.5 py-2 text-xs">
-                <textarea id="supMsg" required rows="3" placeholder="Describe tu consulta..." class="pro-input w-full px-3.5 py-2 text-xs"></textarea>
-                <button type="submit" class="w-full py-2.5 bg-[#0B0F17] hover:bg-[#1A64FF] text-white font-bold text-xs rounded-xl transition cursor-pointer">
-                  Enviar Consulta
-                </button>
-              </form>
-              <div id="supSuccessMsg" class="hidden mt-3 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl">
-                Consulta enviada con éxito al equipo de soporte.
+            <!-- Right 5 Cols: Technical Support Contact Card + User Replies History -->
+            <div class="lg:col-span-5 space-y-4">
+              <div class="pro-card p-6">
+                <h3 class="text-sm font-bold text-slate-900 mb-1">Enviar Consulta Técnica</h3>
+                <p class="text-xs text-slate-500 mb-4">¿No encontraste tu respuesta arriba? Escríbenos tu comentario o consulta directamente.</p>
+                <form onsubmit="handleSupportSubmit(event)" class="space-y-3">
+                  <input type="text" id="supName" required placeholder="Nombre Completo" class="pro-input w-full px-3.5 py-2 text-xs">
+                  <input type="email" id="supEmail" required placeholder="Correo institucional" class="pro-input w-full px-3.5 py-2 text-xs">
+                  <textarea id="supMsg" required rows="3" placeholder="Describe tu consulta..." class="pro-input w-full px-3.5 py-2 text-xs"></textarea>
+
+
+
+                  <button type="submit" class="w-full py-2.5 bg-[#0B0F17] hover:bg-[#1A64FF] text-white font-bold text-xs rounded-xl transition cursor-pointer">
+                    Enviar Consulta
+                  </button>
+                </form>
+                <div id="supSuccessMsg" class="hidden mt-3 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl">
+                  Consulta enviada con éxito al equipo de soporte.
+                </div>
+              </div>
+
+              <!-- User's Own Inquiries & Admin Replies -->
+              <div id="userSupportHistoryBox" class="hidden pro-card p-5 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                  <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-lg bg-blue-50 text-[#1A64FF] flex items-center justify-center text-[11px]"><i class="fa-solid fa-comments"></i></span>
+                    <span class="text-xs font-extrabold text-slate-900">Mis Consultas y Respuestas</span>
+                  </div>
+                  <span id="userSupportHistoryCount" class="font-mono text-[10.5px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">0</span>
+                </div>
+                <div id="userSupportHistoryList" class="space-y-2.5 max-h-80 overflow-y-auto custom-scroll pr-0.5"></div>
               </div>
             </div>
           </div>
@@ -1489,18 +1506,18 @@
   <!-- ======================================================================== -->
   <!-- JAVASCRIPT ENGINE                                                        -->
   <!-- ======================================================================== -->
-  <script src="js/core/portal-init.js?v=216"></script>
-  <script src="js/core/aidt-ui-kit.js?v=216"></script>
-  <script src="js/core/aidt-scene-builder.js?v=216"></script>
-  <script src="js/core/practice-engine.js?v=216"></script>
-  <script src="js/practices/practice-m1.js?v=216"></script>
-  <script src="js/practices/practice-m2.js?v=216"></script>
-  <script src="js/practices/practice-m3.js?v=216"></script>
-  <script src="js/practices/practice-m4.js?v=216"></script>
-  <script src="js/practices/practice-m5.js?v=216"></script>
-  <script src="js/practices/practice-m6.js?v=216"></script>
-  <script src="js/practices/practice-m7.js?v=216"></script>
-  <script src="js/core/quizzes-progress.js?v=216"></script>
+  <script src="js/core/portal-init.js?v=218"></script>
+  <script src="js/core/aidt-ui-kit.js?v=218"></script>
+  <script src="js/core/aidt-scene-builder.js?v=218"></script>
+  <script src="js/core/practice-engine.js?v=218"></script>
+  <script src="js/practices/practice-m1.js?v=218"></script>
+  <script src="js/practices/practice-m2.js?v=218"></script>
+  <script src="js/practices/practice-m3.js?v=218"></script>
+  <script src="js/practices/practice-m4.js?v=218"></script>
+  <script src="js/practices/practice-m5.js?v=218"></script>
+  <script src="js/practices/practice-m6.js?v=218"></script>
+  <script src="js/practices/practice-m7.js?v=218"></script>
+  <script src="js/core/quizzes-progress.js?v=218"></script>
 
 
   <!-- Discreet QA / Reviewer Access Modal (triggered via Ctrl+Alt+R or subtle footer gear) -->
