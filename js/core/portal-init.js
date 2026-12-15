@@ -3361,6 +3361,8 @@ function formatVideoEmbedUrl(rawUrl) {
         ? quizzesBank.__introVideo
         : {};
       return {
+        title: String(meta.title || '¿Cómo funciona este portal?').trim(),
+        subtitle: String(meta.subtitle || 'Conoce cómo navegar por los módulos, completar tus prácticas y obtener tu diploma oficial.').trim(),
         url: String(meta.url || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ').trim(),
         duration: String(meta.duration || '2 min 40s').trim(),
         thumbUrl: String(meta.thumbUrl || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1000&auto=format&fit=crop').trim()
@@ -3369,13 +3371,15 @@ function formatVideoEmbedUrl(rawUrl) {
 
     function syncPortalIntroDurationUI() {
       const cfg = getPortalIntroVideoConfig();
+      const titleEl = document.getElementById('portalIntroTitleHeading');
+      if (titleEl && cfg.title) titleEl.textContent = cfg.title;
+      const subEl = document.getElementById('portalIntroSubtitleText');
+      if (subEl && cfg.subtitle) subEl.textContent = cfg.subtitle;
       const badge = document.getElementById('portalIntroDurationBadge');
-      if (badge) {
-        badge.textContent = cfg.duration || '2 min 40s';
-      }
+      if (badge) badge.textContent = cfg.duration || '2 min 40s';
       const thumbEl = document.getElementById('inlineIntroThumbImg');
-      if (thumbEl && cfg.thumbUrl) {
-        thumbEl.src = cfg.thumbUrl;
+      if (thumbEl) {
+        thumbEl.src = cfg.thumbUrl || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1000&auto=format&fit=crop';
       }
     }
 
@@ -3391,16 +3395,74 @@ function formatVideoEmbedUrl(rawUrl) {
       window.escapeHtml = escapePortalHtmlSafe;
     }
 
+    function restoreInlineIntroThumbnail() {
+      const container = document.getElementById('inlineIntroPlayerContainer');
+      if (!container) return;
+      const cfg = getPortalIntroVideoConfig();
+      const thumbSrc = cfg.thumbUrl || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1000&auto=format&fit=crop';
+      container.innerHTML = `
+        <img id="inlineIntroThumbImg" src="${escapePortalHtmlSafe(thumbSrc)}" alt="Inducción" class="absolute inset-0 w-full h-full object-cover opacity-60">
+        <button type="button" onclick="playInlineIntroVideo()" class="relative z-10 w-14 h-14 rounded-full bg-[#1A64FF] hover:bg-blue-500 text-white flex items-center justify-center shadow-xl transition transform hover:scale-105 cursor-pointer">
+          <i class="fa-solid fa-play text-lg ml-0.5"></i>
+        </button>
+        <div class="absolute bottom-3 left-3 right-3 bg-[#0B0F17]/90 backdrop-blur-sm px-3.5 py-2 rounded-xl text-white text-xs flex items-center justify-between">
+          <span class="font-medium">Guía rápida de navegación del portal</span>
+          <span class="text-[#34D399] font-semibold">Reproducir</span>
+        </div>
+      `;
+    }
+
     function playInlineIntroVideo() {
       const container = document.getElementById('inlineIntroPlayerContainer');
       if (!container) return;
       const cfg = getPortalIntroVideoConfig();
       const raw = cfg.url;
+      if (!raw) return;
+
+      // 1. Direct MP4 / WebM / OGG video
       if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(raw)) {
         container.innerHTML = `<video class="w-full h-full object-contain bg-black" src="${escapePortalHtmlSafe(raw)}" controls autoplay playsinline></video>`;
         return;
       }
+
+      // 2. Same embed & YT.Player engine used by all module lesson videos
       const embedUrl = typeof formatVideoEmbedUrl === 'function' ? formatVideoEmbedUrl(raw) : raw;
+      const ytMatch = embedUrl.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]{6,})/);
+      if (ytMatch && ytMatch[1] && typeof ensureYouTubeIframeApiLoaded === 'function') {
+        const videoId = ytMatch[1];
+        container.innerHTML = '<div id="inlineIntroYtPlayerDiv" class="w-full h-full"></div>';
+        ensureYouTubeIframeApiLoaded(() => {
+          try {
+            if (window._activeIntroYtPlayer && typeof window._activeIntroYtPlayer.destroy === 'function') {
+              window._activeIntroYtPlayer.destroy();
+            }
+          } catch (_) {}
+          window._activeIntroYtPlayer = new YT.Player('inlineIntroYtPlayerDiv', {
+            width: '100%',
+            height: '100%',
+            videoId: videoId,
+            playerVars: {
+              autoplay: 1,
+              rel: 0,
+              modestbranding: 1,
+              playsinline: 1
+            },
+            events: {
+              onReady: function(ev) {
+                try { ev.target.playVideo(); } catch (_) {}
+              },
+              onStateChange: function(ev) {
+                if (ev.data === 0) {
+                  restoreInlineIntroThumbnail();
+                }
+              }
+            }
+          });
+        });
+        return;
+      }
+
+      // 3. Google Drive file / Vimeo / other iframe embed
       const sep = embedUrl.includes('?') ? '&' : '?';
       const finalSrc = embedUrl.includes('autoplay=') ? embedUrl : `${embedUrl}${sep}autoplay=1`;
       container.innerHTML = `<iframe class="w-full h-full" src="${escapePortalHtmlSafe(finalSrc)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
