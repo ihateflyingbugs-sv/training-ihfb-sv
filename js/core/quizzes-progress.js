@@ -1904,10 +1904,14 @@
         nav.classList.remove('text-slate-400');
       }
 
-      if (tabKey === 'modulos') { renderModuleSquareCards(); renderActiveModuleView(currentSelectedModuleId); }
-      if (tabKey === 'practicas') loadPracticeByModule(currentSelectedModuleId);
-      if (tabKey === 'quizzes') loadQuizByModule(currentSelectedModuleId);
-      toggleMobileSidebar(false);
+      try {
+        if (tabKey === 'modulos') { renderModuleSquareCards(); renderActiveModuleView(currentSelectedModuleId); }
+        if (tabKey === 'practicas') loadPracticeByModule(currentSelectedModuleId);
+        if (tabKey === 'quizzes') loadQuizByModule(currentSelectedModuleId);
+      } catch (tabRenderErr) {
+        console.error('Error renderizando vista:', tabKey, tabRenderErr);
+      }
+      try { toggleMobileSidebar(false); } catch (e) {}
     }
 
     function toggleDesktopSidebar() {
