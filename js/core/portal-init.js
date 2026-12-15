@@ -1,6 +1,6 @@
 const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.googleusercontent.com";
     const APPS_SCRIPT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwQyPLb1RWKTsa9Zl7GJUgKxOKSXhUQSTVL_ClPCA4-Jj4ZVgiLzAQaYNhaDb5Sx01ivg/exec";
-    const OFFICIAL_GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1w_6bR1rGZ2pNWapXuqdzTG3Wjo4_U4nGxrAeG3RojvQ/edit?gid=0#gid=0";  
+    const OFFICIAL_GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1w_6bR1rGZ2pNWapXuqdzTG3Wjo4_U4nGxrAeG3RojvQ/edit?gid=0#gid=0";
 
     const TRAINING_SUPABASE_URL = "https://tcrzqkdcigiewsxglkjg.supabase.co";
     const TRAINING_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjcnpxa2RjaWdpZXdzeGdsa2pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NDY1NDAsImV4cCI6MjExMTEyMjU0MH0.6r0R6_yplAzAY_NPtbGH85zFkOqEvDHDfiG82pHOHI4";
@@ -965,6 +965,160 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       return moduleProgressMap;
     }
 
+    async function persistModuleProgressToCloud(modId, eventLabel = 'Actualización de Progreso', attemptObj = null) {
+      if (!currentUser || !currentUser.email || !modId) return false;
+      if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) return false;
+      if (!TRAINING_SUPABASE_URL || !TRAINING_SUPABASE_KEY) return false;
+
+      const cleanEmail = String(currentUser.email || '').trim().toLowerCase();
+      const roleName = normalizeParticipantRole(currentUser.role, 'Docente');
+      const isDoc = roleName === 'Docente';
+      const fullName = currentUser.name || cleanEmail.split('@')[0];
+      const schoolCode = isDoc ? (currentUser.schoolCode || currentUser.code || '') : '';
+      const schoolName = isDoc ? (currentUser.schoolName || currentUser.org || '') : '';
+      const municipality = isDoc ? (currentUser.municipality || currentUser.region || '') : '';
+
+      sanitizeAndEnforceIntegrity(cleanEmail, roleName);
+      const mp = ensureProgressEntry(modId);
+      const roleMods = typeof getRoleModulesList === 'function' ? getRoleModulesList(roleName) : [];
+      const doneCount = typeof isModuleApprovedForRole === 'function'
+        ? roleMods.filter(m => isModuleApprovedForRole(m.id, roleName)).length
+        : 0;
+      const progPct = roleMods.length ? Math.round((doneCount / roleMods.length) * 100) : 0;
+      const modulesDetailStr = typeof buildModulesDetailSummaryForCloud === 'function'
+        ? buildModulesDetailSummaryForCloud(cleanEmail, roleName)
+        : '';
+
+      const initSc = mp.initialScore !== null && mp.initialScore !== undefined ? Number(mp.initialScore) : null;
+      const reinfSc = mp.reinforcementFinalScore !== null && mp.reinforcementFinalScore !== undefined ? Number(mp.reinforcementFinalScore) : null;
+      const effSc = typeof getModuleEffectiveFinalScore === 'function' ? getModuleEffectiveFinalScore(modId, roleName) : initSc;
+      const finalSc = effSc !== null && effSc !== undefined ? Number(effSc) : initSc;
+
+      try {
+        await refreshSupabaseAuthSession();
+
+        // Primary Contract 2 RPC: `save_module_progress_atomic`
+        try {
+          const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/save_module_progress_atomic`, {
+            method: 'POST',
+            headers: getSbHeaders(),
+            body: JSON.stringify({
+              p_email: cleanEmail,
+              p_full_name: fullName,
+              p_role: roleName,
+              p_school_code: schoolCode,
+              p_school_name: schoolName,
+              p_municipality: municipality,
+              p_module_id: modId,
+              p_material_confirmed: Boolean(mp.materialConfirmed),
+              p_practice_completed: Boolean(mp.practiceCompleted),
+              p_quiz_completed: Boolean(mp.quizCompleted),
+              p_initial_score: initSc,
+              p_final_score: finalSc,
+              p_was_reinforced: Boolean(mp.wasReinforced),
+              p_reinforcement_score: reinfSc,
+              p_attempt_type: attemptObj ? (attemptObj.attemptType || 'INITIAL') : null,
+              p_earned_pts: attemptObj && attemptObj.earnedPts !== undefined ? Number(attemptObj.earnedPts) : null,
+              p_total_pts: attemptObj && attemptObj.totalPts !== undefined ? Number(attemptObj.totalPts) : null,
+              p_answers_json: attemptObj && Array.isArray(attemptObj.answers) ? attemptObj.answers : null,
+              p_progress: progPct,
+              p_completed_modules: `${doneCount}/${roleMods.length}`,
+              p_modules_detail: modulesDetailStr,
+              p_last_event: eventLabel
+            })
+          });
+          if (rpcRes.ok) return true;
+        } catch (rpcErr) {}
+
+        // Direct REST Fallback across `module_progress`, `quiz_attempts`, `training_progress`, and `progress_<rol>`
+        const nowIso = new Date().toISOString();
+        const modPayload = {
+          email: cleanEmail,
+          module_id: modId,
+          material_confirmed: Boolean(mp.materialConfirmed),
+          practice_completed: Boolean(mp.practiceCompleted),
+          quiz_completed: Boolean(mp.quizCompleted),
+          initial_score: initSc,
+          final_score: finalSc,
+          was_reinforced: Boolean(mp.wasReinforced),
+          reinforcement_score: reinfSc,
+          updated_at: nowIso
+        };
+
+        const mpRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/module_progress?on_conflict=email,module_id`, {
+          method: 'POST',
+          headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates' }),
+          body: JSON.stringify(modPayload)
+        }).catch(() => ({ ok: false }));
+
+        if (attemptObj) {
+          await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/quiz_attempts`, {
+            method: 'POST',
+            headers: getSbHeaders(),
+            body: JSON.stringify({
+              email: cleanEmail,
+              module_id: modId,
+              attempt_type: attemptObj.attemptType || 'INITIAL',
+              score: Number(attemptObj.score || 0),
+              earned_pts: Number(attemptObj.earnedPts || 0),
+              total_pts: Number(attemptObj.totalPts || 100),
+              answers_json: Array.isArray(attemptObj.answers) ? attemptObj.answers : [],
+              submitted_at: nowIso
+            })
+          }).catch(() => {});
+        }
+
+        const progPayload = {
+          email: cleanEmail,
+          name: fullName,
+          role: roleName,
+          code: schoolCode,
+          org: schoolName,
+          region: municipality,
+          progress: progPct,
+          completed_modules: `${doneCount}/${roleMods.length}`,
+          last_event: eventLabel,
+          updated_at: nowIso
+        };
+
+        await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?on_conflict=email`, {
+          method: 'POST',
+          headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates' }),
+          body: JSON.stringify(progPayload)
+        }).catch(() => {});
+
+        const roleSlug = getRoleTableSlug(roleName);
+        await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/progress_${roleSlug}?on_conflict=email`, {
+          method: 'POST',
+          headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates' }),
+          body: JSON.stringify(Object.assign({}, progPayload, { modules_detail: modulesDetailStr }))
+        }).catch(() => {});
+
+        return Boolean(mpRes && mpRes.ok);
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function flushLocalProgressToCloudIfAhead(email, roleName) {
+      if (!email || !currentUser) return;
+      if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) return;
+      const cleanEmail = String(email).trim().toLowerCase();
+      const savedAtts = JSON.parse(localStorage.getItem(`ihfb_quiz_attempts_v1_${cleanEmail}`) || '{}');
+      const roleMods = typeof getRoleModulesList === 'function' ? getRoleModulesList(roleName) : [];
+      for (const m of roleMods) {
+        const entry = moduleProgressMap[m.id];
+        if (entry && (entry.materialConfirmed || entry.practiceCompleted || entry.quizCompleted)) {
+          const att = entry.quizAttempt || savedAtts[m.id] || null;
+          await persistModuleProgressToCloud(
+            m.id,
+            entry.quizCompleted ? `Quiz ${m.id} Sincronizado` : 'Progreso Sincronizado',
+            att ? Object.assign({}, att, { attemptType: 'INITIAL' }) : null
+          );
+        }
+      }
+    }
+
     function saveProgressMap() {
       if (!currentUser || !currentUser.email) return;
       if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) return;
@@ -974,6 +1128,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       try {
         syncToGoogleSheetsWebhook(currentUser, "Actualización de Progreso");
       } catch (e) {}
+      if (currentSelectedModuleId) {
+        persistModuleProgressToCloud(currentSelectedModuleId, "Actualización de Progreso", null);
+      }
     }
 
     function loadProgressMap(email, roleName) {
@@ -2109,6 +2266,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         }
         localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
         await persistUserProfileToSupabase(currentUser, 'Inicio de Sesión');
+        await flushLocalProgressToCloudIfAhead(currentUser.email, currentUser.role);
         syncToGoogleSheetsWebhook(currentUser, "Inicio de Sesión");
         enterAudienceGate();
       }
