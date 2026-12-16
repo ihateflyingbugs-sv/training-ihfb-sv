@@ -283,6 +283,68 @@ const M7_DATE_SNAPSHOTS = {
   }
 };
 
+
+function renderAidtCircleCross(val) {
+  if (val === '○') {
+    return `<span class="inline-flex items-center justify-center w-5 h-5" title="Sí / Activo"><svg class="w-3.5 h-3.5 text-[#3B82F6]" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="2"/></svg></span>`;
+  }
+  return `<span class="inline-flex items-center justify-center w-5 h-5" title="No / Pendiente"><svg class="w-3.5 h-3.5 text-[#F43F5E]" viewBox="0 0 20 20" fill="none"><path d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>`;
+}
+
+
+function renderM7CalendarPopoverHTML(curYear, curMonth, curDay, monthNamesOnly) {
+  const totalD = new Date(curYear, curMonth, 0).getDate();
+  const firstW = new Date(curYear, curMonth - 1, 1).getDay();
+  const prevTotal = new Date(curYear, curMonth - 1, 0).getDate();
+  const cells = [];
+  for (let k = firstW - 1; k >= 0; k--) cells.push({ d: prevTotal - k, muted: true });
+  for (let d = 1; d <= totalD; d++) cells.push({ d, muted: false });
+  let nxt = 1;
+  while (cells.length < 42) cells.push({ d: nxt++, muted: true });
+  const weeks = [];
+  for (let w = 0; w < 42; w += 7) weeks.push(cells.slice(w, w + 7));
+  return `
+    <div onclick="event.stopPropagation()" style="background-color:#FFFFFF;" class="absolute left-0 top-9 z-50 w-68 bg-white rounded-2xl border border-slate-200 shadow-2xl p-3.5 space-y-2.5 text-[11px]">
+      <div class="flex items-center justify-between gap-1.5 font-bold text-slate-800">
+        <div class="flex items-center gap-1">
+          <select onchange="m7IsolatedState.selectedMonth=Number(this.value); rerenderM7()" class="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[11px] font-bold text-slate-800 cursor-pointer">
+            ${Object.entries(monthNamesOnly).map(([mVal, mLbl]) => `<option value="${mVal}" ${Number(mVal)===curMonth?'selected':''}>${mLbl}</option>`).join('')}
+          </select>
+          <select onchange="m7IsolatedState.selectedYear=Number(this.value); rerenderM7()" class="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[11px] font-bold text-slate-800 cursor-pointer">
+            ${[2024, 2025, 2026, 2027, 2028].map(yVal => `<option value="${yVal}" ${yVal===curYear?'selected':''}>${yVal}</option>`).join('')}
+          </select>
+        </div>
+        <div class="flex items-center gap-1 text-slate-500">
+          <button type="button" onclick="m7ShiftMonth(-1)" class="hover:text-slate-900 cursor-pointer px-1">↑</button>
+          <button type="button" onclick="m7ShiftMonth(1)" class="hover:text-slate-900 cursor-pointer px-1">↓</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-7 text-center text-[9.5px] font-bold text-slate-400">
+        <span>DO</span><span>LU</span><span>MA</span><span>MI</span><span>JU</span><span>VI</span><span>SA</span>
+      </div>
+      <div class="space-y-1">
+        ${weeks.map(wk => `
+          <div class="grid grid-cols-7 text-center gap-0.5">
+            ${wk.map(c => {
+              const isSel = !c.muted && c.d === curDay;
+              return `
+                <button type="button" onclick="if(!${c.muted}){m7IsolatedState.selectedDay=${c.d}; m7IsolatedState.datePickerOpen=false; rerenderM7();}"
+                        class="py-1 rounded-md cursor-pointer ${isSel ? 'bg-[#2563EB] text-white font-extrabold' : (c.muted ? 'text-slate-300' : 'text-slate-700 hover:bg-slate-100 font-medium')}">
+                  ${c.d}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `).join('')}
+      </div>
+      <div class="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[10.5px] font-semibold text-[#2563EB]">
+        <button type="button" onclick="m7IsolatedState.selectedYear=2026; m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; m7IsolatedState.datePickerOpen=false; rerenderM7()" class="cursor-pointer hover:underline">Borrar</button>
+        <button type="button" onclick="m7IsolatedState.selectedYear=2026; m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; m7IsolatedState.datePickerOpen=false; rerenderM7()" class="cursor-pointer hover:underline">Hoy</button>
+      </div>
+    </div>
+  `;
+}
+
 function renderM7SupervisorSimulator(container) {
   const st = ensureM7IsolatedState();
   const mod = ALL_MODULES_MASTER.find(m => m.id === 'M7');
@@ -545,12 +607,15 @@ function renderM7SupervisorSimulator(container) {
             ` : ''}
           </div>
 
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <div class="flex items-center gap-3">
-              <span class="w-9 h-9 rounded-xl bg-[#65A30D] text-white flex items-center justify-center text-xs font-mono font-extrabold shadow-2xs">○=<br>×≡</span>
-              <h4 class="text-lg font-extrabold text-slate-900">Tablero de Clase de Lenguaje</h4>
+          <div class="flex items-center justify-between flex-wrap gap-3">
+            <div class="inline-flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-[#65A30D] text-white flex flex-col items-center justify-center shrink-0 shadow-2xs leading-none gap-0.5">
+                <div class="flex items-center gap-0.5 text-[9px] font-bold"><span>○</span><span>≡</span></div>
+                <div class="flex items-center gap-0.5 text-[9px] font-bold"><span>×</span><span>≡</span></div>
+              </div>
+              <h4 class="text-lg font-extrabold text-slate-900 leading-none m-0">Tablero de Clase de Lenguaje</h4>
               <select onchange="m7HandleSelectPanelStudent(this.value)"
-                      class="px-3.5 py-1.5 rounded-xl border-2 border-[#2563EB] bg-white text-xs font-bold text-[#1D4ED8] cursor-pointer">
+                      class="ml-1 px-3.5 py-1.5 rounded-xl border-2 border-[#2563EB] bg-white text-xs font-bold text-[#1D4ED8] cursor-pointer">
                 <option value="Toda la clase" ${!isStudentView ? 'selected' : ''}>Toda la clase</option>
                 ${all10GroupStudents.map(s => `<option value="${s.name}" ${st.panelStudent === s.name ? 'selected' : ''}>${s.name}</option>`).join('')}
               </select>
@@ -842,8 +907,31 @@ function renderM7SupervisorSimulator(container) {
           `}
         </div>
       `;
-    } else if (st.selectedGroup === '3A') {
-      const groupStudents = [
+    } else if (st.selectedGroup) {
+      const is1B = st.selectedGroup === '1B-L';
+      const groupTitle = is1B ? '1B Clase de Lenguaje' : '3A Clase de Lenguaje';
+      const groupMeta = is1B
+        ? '26.05.26 (6 m desde el inicio) | A Coruña | 10011 | 1° / B / Lenguaje / Clase regular / Mañana'
+        : '26.05.26 (6 m desde el inicio) | A Coruña | 10011 | 3° / A / Lenguaje / Clase regular / Mañana';
+      const groupTeachers = is1B ? [
+        { nip: 'ninguno', dui: 'ninguno', name: 'Docente', email: '10011-1b@aidt.app', phone: '-', uso: '○', att: '○' },
+        { nip: '1995839', dui: '28398686', name: 'Moreno Torres, Carmen', email: 'carmen.moreno@aidt.app', phone: '7313 7689', uso: '○', att: '○' }
+      ] : [
+        { nip: 'ninguno', dui: 'ninguno', name: 'Docente', email: '10011-3a@aidt.app', phone: '-', uso: '×', att: '×' },
+        { nip: '1238718', dui: '26731626', name: 'López Vázquez, Paula', email: 'paula.lopez@aidt.app', phone: '6648 5132', uso: '×', att: '×' }
+      ];
+      const groupStudents = is1B ? [
+        { id: 'alvarez_a', name: 'Álvarez Hernández, Álvaro', code: '10974448@aidt.app', att: '○', usage: '○', dev: '×' },
+        { id: 'alvarez_p', name: 'Álvarez Torres, Pablo', code: '10578078@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'diaz_d', name: 'Díaz Navarro, Daniel', code: '10303771@aidt.app', att: '×', usage: '×', dev: '×' },
+        { id: 'diaz_c', name: 'Díaz Sánchez, Carmen', code: '10548452@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'fernandez_s', name: 'Fernández Álvarez, Sergio', code: '10399537@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'fernandez_el', name: 'Fernández Moreno, Elena', code: '10437764@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'garcia_m', name: 'García Jiménez, Mateo', code: '11052940@aidt.app', att: '×', usage: '×', dev: '○' },
+        { id: 'gil_c', name: 'Gil Álvarez, Carmen', code: '10727946@aidt.app', att: '×', usage: '×', dev: '×' },
+        { id: 'lopez_l', name: 'López Jiménez, Lucía', code: '10994629@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'munoz_p', name: 'Muñoz Álvarez, Pablo', code: '10027032@aidt.app', att: '×', usage: '○', dev: '×' }
+      ] : [
         { id: 'diaz', name: 'Díaz García, Julia', code: '10110668@aidt.app', att: '○', usage: '×', dev: '○' },
         { id: 'dominguez', name: 'Domínguez Navarro, Mateo', code: '11089384@aidt.app', att: '○', usage: '×', dev: '×' },
         { id: 'fernandez_e', name: 'Fernández Pérez, Elena', code: '10446574@aidt.app', att: '×', usage: '×', dev: '×' },
@@ -864,84 +952,159 @@ function renderM7SupervisorSimulator(container) {
         { id: 'ramos_s', name: 'Ramos Gómez, Sara', code: '10282036@aidt.app', att: '○', usage: '×', dev: '○' },
         { id: 'vazquez_e', name: 'Vázquez López, Elena', code: '10599952@aidt.app', att: '×', usage: '×', dev: '×' }
       ];
+      const stuQuery = (st.groupStudentSearch || '').toLowerCase().trim();
+      const filteredGroupStudents = stuQuery
+        ? groupStudents.filter(gs => gs.name.toLowerCase().includes(stuQuery) || gs.code.toLowerCase().includes(stuQuery))
+        : groupStudents;
+
       rightBodyHTML = `
-        <div class="space-y-4 text-xs pb-10">
+        <div onclick="if(m7IsolatedState.datePickerOpen){m7IsolatedState.datePickerOpen=false; rerenderM7();}" class="space-y-4 text-xs pb-10 relative">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div>
               <button type="button" onclick="m7IsolatedState.selectedGroup=null; rerenderM7()" class="text-slate-500 hover:text-slate-900 font-bold cursor-pointer">‹ Volver a CEIP Rosalía de Castro</button>
               <div class="flex items-center gap-2 mt-1">
                 <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px]">Categoría A</span>
                 <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 font-bold text-[10px]">Nueva</span>
-                <span class="text-[11px] text-slate-400">26.05.26 (6 m desde el inicio) | A Coruña | 10011 | 3° / A / Lenguaje / Clase regular / Mañana</span>
+                <span class="text-[11px] text-slate-400">${groupMeta}</span>
               </div>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-semibold">Toma de asistencia</span>
-              <span class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-semibold">Sincronizar pantalla</span>
-              <span class="px-3 py-1.5 rounded-xl bg-[#18181B] text-white font-bold">Retroalimentación</span>
+          </div>
+
+          <!-- Barra de Fecha interactiva + Botones derechos (clon exacto de image_1a9766.png) -->
+          <div class="flex items-center justify-between flex-wrap gap-2 relative">
+            <div class="flex items-center gap-3 relative">
+              <button type="button" onclick="event.stopPropagation(); m7IsolatedState.datePickerOpen=!m7IsolatedState.datePickerOpen; rerenderM7()"
+                      class="text-base font-extrabold text-slate-900 hover:text-[#2563EB] cursor-pointer">
+                ${dateDisplayLabel}
+              </button>
+              <div class="flex items-center gap-1.5 text-slate-500">
+                <button type="button" onclick="event.stopPropagation(); m7ShiftDay(-1)" class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
+                <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedYear=2026; m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; rerenderM7()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">Hoy</button>
+                <button type="button" onclick="event.stopPropagation(); m7ShiftDay(1)" class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+              </div>
+              ${st.datePickerOpen ? renderM7CalendarPopoverHTML(curYear, curMonth, curDay, monthNamesOnly) : ''}
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-400 font-semibold text-[11px]">Pantalla completa, zoom</span>
+              <span class="px-3 py-1.5 rounded-xl bg-[#18181B] text-white font-bold text-[11px] inline-flex items-center gap-1.5"><i class="fa-solid fa-pen text-[10px]"></i> Retroalimentación</span>
               <button type="button" onclick="m7HandleOpenGroupPanel()"
-                      class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-blue-50 text-slate-800 hover:text-[#2563EB] font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                      class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-blue-50 text-slate-800 hover:text-[#2563EB] font-bold shadow-2xs flex items-center gap-1.5 cursor-pointer text-[11px]">
                 <i class="fa-solid fa-chart-column"></i>
                 <span>Panel</span>
               </button>
             </div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
-            <div class="font-extrabold text-slate-900">Estado de docentes</div>
-            <div class="grid grid-cols-3 text-[11px] text-slate-500 pt-1">
-              <div>Docentes: <strong class="text-slate-900 ml-1">2</strong></div>
-              <div>Uso de plataforma (docentes): <strong class="text-rose-500 ml-1">×</strong></div>
-              <div>Asistencia tomada (docentes): <strong class="text-rose-500 ml-1">×</strong></div>
-            </div>
+          <!-- Estado de docentes (tabla exacta de image_1a9766.png) -->
+          <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2 overflow-x-auto">
+            <div class="font-extrabold text-slate-900 text-sm">Estado de docentes</div>
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-[10.5px] font-semibold text-slate-500">
+                  <th class="py-2 pr-4 w-24">Docentes</th>
+                  <th class="py-2 px-4 text-center">Uso de plataforma (docentes)</th>
+                  <th class="py-2 px-4 text-center">Asistencia tomada (docentes)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="py-3 pr-4 font-mono font-bold text-slate-900">2</td>
+                  <td class="py-3 px-4 text-center">${renderAidtCircleCross(is1B ? '○' : '×')}</td>
+                  <td class="py-3 px-4 text-center">${renderAidtCircleCross(is1B ? '○' : '×')}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
-          <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
-            <div class="font-extrabold text-slate-900">Lista de docentes</div>
-            <div class="divide-y divide-slate-100">
-              <div class="grid grid-cols-12 py-2 items-center">
-                <div class="col-span-2 text-slate-400">ninguno</div>
-                <div class="col-span-3 font-bold text-slate-800">Docente</div>
-                <div class="col-span-4 text-slate-500 font-mono">10011-3a@aidt.app</div>
-                <div class="col-span-3 text-right">Uso: <strong class="text-rose-500">×</strong> · Asistencia: <strong class="text-rose-500">×</strong></div>
+          <!-- Lista de docentes (tabla con NIP, DUI, Docente, Correo, Teléfono, Uso, Asistencia) -->
+          <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2 overflow-x-auto">
+            <div class="font-extrabold text-slate-900 text-sm">Lista de docentes</div>
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-[10.5px] font-semibold text-slate-500">
+                  <th class="py-2 px-2">NIP</th>
+                  <th class="py-2 px-2">DUI</th>
+                  <th class="py-2 px-2">Docente</th>
+                  <th class="py-2 px-2">Correo</th>
+                  <th class="py-2 px-2">Teléfono</th>
+                  <th class="py-2 px-2 text-center">Uso de plataforma</th>
+                  <th class="py-2 px-2 text-center">Asistencia tomada</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${groupTeachers.map(t => `
+                  <tr>
+                    <td class="py-2.5 px-2 font-mono text-slate-600">${t.nip}</td>
+                    <td class="py-2.5 px-2 font-mono text-slate-600">${t.dui}</td>
+                    <td class="py-2.5 px-2 font-bold text-slate-900">${t.name}</td>
+                    <td class="py-2.5 px-2 font-mono text-slate-600">${t.email}</td>
+                    <td class="py-2.5 px-2 font-mono text-slate-600">${t.phone}</td>
+                    <td class="py-2.5 px-2 text-center">${renderAidtCircleCross(t.uso)}</td>
+                    <td class="py-2.5 px-2 text-center">${renderAidtCircleCross(t.att)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Estado de estudiantes (tabla exacta de image_1a9766.png) -->
+          <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2 overflow-x-auto">
+            <div class="font-extrabold text-slate-900 text-sm">Estado de estudiantes</div>
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-[10.5px] font-semibold text-slate-500">
+                  <th class="py-2 pr-4 w-24">Estudiantes</th>
+                  <th class="py-2 px-4 text-center">Asistencia de estudiantes</th>
+                  <th class="py-2 px-4 text-center">Uso de plataforma (estudiantes)</th>
+                  <th class="py-2 px-4 text-center">Problemas de dispositivo (estudiantes)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="py-3 pr-4 font-mono font-bold text-slate-900">${is1B ? '18' : '19'}</td>
+                  <td class="py-3 px-4 text-center"><div class="font-bold text-slate-900">${is1B ? '61%' : '89%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${is1B ? '11/18' : '17/19'}</div></td>
+                  <td class="py-3 px-4 text-center"><div class="font-bold text-slate-900">${is1B ? '11%' : '32%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${is1B ? '2/18' : '6/19'}</div></td>
+                  <td class="py-3 px-4 text-center"><div class="font-bold text-slate-900">${is1B ? '11%' : '16%'}</div><div class="text-[9.5px] text-slate-400 font-mono">${is1B ? '2/18' : '3/19'}</div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Lista de estudiantes (clon exacto de image_1a9766.png y image_1a9786.png) -->
+          <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-3 overflow-x-auto">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <div class="font-extrabold text-slate-900 text-sm">Lista de estudiantes</div>
+              <div class="relative w-64">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="m7GroupStudentSearchInput" type="text" value="${st.groupStudentSearch || ''}" oninput="m7IsolatedState.groupStudentSearch=this.value; rerenderM7()"
+                       placeholder="Buscar por nombre o cuenta" class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#2563EB]">
               </div>
-              <div class="grid grid-cols-12 py-2 items-center">
-                <div class="col-span-2 font-mono text-slate-500">1238718</div>
-                <div class="col-span-3 font-bold text-slate-800">López Vázquez, Paula</div>
-                <div class="col-span-4 text-slate-500 font-mono">paula.lopez@aidt.app</div>
-                <div class="col-span-3 text-right">Uso: <strong class="text-rose-500">×</strong> · Asistencia: <strong class="text-rose-500">×</strong></div>
-              </div>
             </div>
-          </div>
-
-          <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
-            <div class="font-extrabold text-slate-900">Estado de estudiantes</div>
-            <div class="grid grid-cols-4 text-[11px] text-slate-500 pt-1">
-              <div>Estudiantes: <strong class="text-slate-900 ml-1">19</strong></div>
-              <div>Asistencia: <strong class="text-slate-900 ml-1">89% (17/19)</strong></div>
-              <div>Uso de plataforma: <strong class="text-slate-900 ml-1">32% (6/19)</strong></div>
-              <div>Problemas de dispositivo: <strong class="text-slate-900 ml-1">16% (3/19)</strong></div>
-            </div>
-          </div>
-
-          <div class="rounded-2xl bg-white border border-slate-200 overflow-hidden">
-            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 font-extrabold text-slate-800">Lista de estudiantes (19)</div>
-            <div class="divide-y divide-slate-100">
-              ${groupStudents.map(gs => `
-                <div onclick="m7HandleClickStudentInList('${gs.id}')"
-                     class="px-4 py-2.5 flex items-center justify-between cursor-pointer transition ${st.clickedElenaInList && gs.id === 'gil' ? 'bg-blue-50/80 font-bold text-[#1D4ED8]' : 'hover:bg-slate-50'}">
-                  <div>
-                    <div class="font-bold text-slate-900">${gs.name}</div>
-                    <div class="text-[10.5px] text-slate-400 font-mono">${gs.code}</div>
-                  </div>
-                  <div class="flex items-center gap-6 font-mono">
-                    <span>Asistencia: <strong class="${gs.att==='○'?'text-[#2563EB]':'text-rose-500'}">${gs.att}</strong></span>
-                    <span>Uso: <strong class="${gs.usage==='○'?'text-[#2563EB]':'text-rose-500'}">${gs.usage}</strong></span>
-                    <span>Dispositivo: <strong class="${gs.dev==='○'?'text-[#2563EB]':'text-rose-500'}">${gs.dev}</strong></span>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-[10.5px] font-semibold text-slate-500">
+                  <th class="py-2.5 px-2">Estudiante</th>
+                  <th class="py-2.5 px-4 text-center w-28">Asistencia</th>
+                  <th class="py-2.5 px-4 text-center w-28">Uso de plataforma</th>
+                  <th class="py-2.5 px-4 text-center w-28">Problema de dispositivo</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${filteredGroupStudents.map(gs => `
+                  <tr onclick="m7HandleClickStudentInList('${gs.id}')"
+                      class="cursor-pointer transition ${st.clickedElenaInList && gs.id === 'gil' ? 'bg-blue-50/80 font-bold text-[#1D4ED8]' : 'hover:bg-slate-50'}">
+                    <td class="py-2.5 px-2">
+                      <div class="font-bold text-slate-900">${gs.name}</div>
+                      <div class="text-[10px] text-slate-400 font-mono">${gs.code}</div>
+                    </td>
+                    <td class="py-2.5 px-4 text-center">${renderAidtCircleCross(gs.att)}</td>
+                    <td class="py-2.5 px-4 text-center">${renderAidtCircleCross(gs.usage)}</td>
+                    <td class="py-2.5 px-4 text-center">${renderAidtCircleCross(gs.dev)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
           </div>
         </div>
       `;
@@ -1069,7 +1232,7 @@ function renderM7SupervisorSimulator(container) {
       `;
 
       rightBodyHTML = `
-        <div onclick="if(m7IsolatedState.openFilterMenu||m7IsolatedState.schoolPageSizeOpen){m7IsolatedState.openFilterMenu=null; m7IsolatedState.schoolPageSizeOpen=false; rerenderM7();}" class="space-y-4 text-xs pb-10">
+        <div onclick="if(m7IsolatedState.openFilterMenu||m7IsolatedState.schoolPageSizeOpen||m7IsolatedState.datePickerOpen){m7IsolatedState.openFilterMenu=null; m7IsolatedState.schoolPageSizeOpen=false; m7IsolatedState.datePickerOpen=false; rerenderM7();}" class="space-y-4 text-xs pb-10 relative">
           <!-- Encabezado metadatos de la escuela (image_08371d.png) -->
           <div class="flex items-center gap-2 flex-wrap">
             <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px]">Categoría ${schoolObj.cat.charAt(0)}</span>
@@ -1077,14 +1240,18 @@ function renderM7SupervisorSimulator(container) {
             <span class="text-[11px] text-slate-400">${schoolObj.since} | ${schoolObj.region} | ${schoolObj.code}</span>
           </div>
 
-          <!-- Fecha + < Hoy > -->
-          <div class="flex items-center gap-3">
-            <span class="text-base font-extrabold text-slate-900">${isCervantes ? '7 oct 2026' : dateDisplayLabel}</span>
+          <!-- Fecha + < Hoy > + Popover calendario interactivo (image_1a905f.png) -->
+          <div class="flex items-center gap-3 relative">
+            <button type="button" onclick="event.stopPropagation(); m7IsolatedState.datePickerOpen=!m7IsolatedState.datePickerOpen; m7IsolatedState.openFilterMenu=null; rerenderM7()"
+                    class="text-base font-extrabold text-slate-900 hover:text-[#2563EB] cursor-pointer">
+              ${isCervantes ? '7 oct 2026' : dateDisplayLabel}
+            </button>
             <div class="flex items-center gap-1.5 text-slate-500">
-              <span class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center"><i class="fa-solid fa-chevron-left text-[10px]"></i></span>
-              <span class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700">Hoy</span>
-              <span class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center"><i class="fa-solid fa-chevron-right text-[10px]"></i></span>
+              <button type="button" onclick="event.stopPropagation(); m7ShiftDay(-1)" class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
+              <button type="button" onclick="event.stopPropagation(); m7IsolatedState.selectedYear=2026; m7IsolatedState.selectedMonth=12; m7IsolatedState.selectedDay=9; rerenderM7()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">Hoy</button>
+              <button type="button" onclick="event.stopPropagation(); m7ShiftDay(1)" class="w-6 h-6 rounded hover:bg-slate-200/60 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-chevron-right text-[10px]"></i></button>
             </div>
+            ${st.datePickerOpen ? renderM7CalendarPopoverHTML(curYear, curMonth, curDay, monthNamesOnly) : ''}
           </div>
 
           <!-- Pestañas Escuelas en operación / Estado de aprendizaje (image_08371d.png vs image_083a01.png) -->
@@ -1199,8 +1366,8 @@ function renderM7SupervisorSimulator(container) {
                           <div class="font-bold text-slate-900">${g.name}</div>
                           <div class="text-[10px] text-slate-400">${g.meta}</div>
                         </td>
-                        <td class="py-3 px-2 text-center font-extrabold text-base leading-none ${g.usoIcon==='○'?'text-[#2563EB]':'text-rose-500'}">${g.usoIcon}</td>
-                        <td class="py-3 px-2 text-center font-extrabold text-base leading-none ${g.attIcon==='○'?'text-[#2563EB]':'text-rose-500'}">${g.attIcon}</td>
+                        <td class="py-3 px-2 text-center">${renderAidtCircleCross(g.usoIcon)}</td>
+                        <td class="py-3 px-2 text-center">${renderAidtCircleCross(g.attIcon)}</td>
                         <td class="py-3 px-2 text-center font-mono text-slate-800">${g.students}</td>
                         <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${g.att}</div><div class="text-[9.5px] text-slate-400 font-mono">${g.attFrac}</div></td>
                         <td class="py-3 px-2 text-center"><div class="font-bold text-slate-900">${g.usage}</div><div class="text-[9.5px] text-slate-400 font-mono">${g.usageFrac}</div></td>
@@ -1733,7 +1900,9 @@ function renderM7SupervisorSimulator(container) {
     if (st.selectedSchool) {
       const bSchool = resolvedSchools.find(x => x.code === st.selectedSchool) || { name: 'CEIP Rosalía de Castro' };
       breadcrumbHTML = `<button type="button" onclick="m7IsolatedState.selectedSchool=null; m7IsolatedState.selectedGroup=null; m7IsolatedState.inGroupPanel=false; rerenderM7()" class="hover:text-slate-900 cursor-pointer">Gestión diaria</button> / Gestión de clases / <strong class="text-slate-900">${bSchool.name}</strong>`;
-      if (st.selectedGroup === '3A') {
+      if (st.selectedGroup === '1B-L') {
+        breadcrumbHTML += ` / <strong class="text-slate-900">1B Clase de Lenguaje</strong> <span class="ml-2 text-[#2563EB] font-semibold"><i class="fa-regular fa-user mr-1"></i>Moreno Torres, Carmen +1</span>`;
+      } else if (st.selectedGroup) {
         breadcrumbHTML += ` / <strong class="text-slate-900">3A Clase de Lenguaje</strong> <span class="ml-2 text-[#2563EB] font-semibold"><i class="fa-regular fa-user mr-1"></i>López Vázquez, Paula +1</span>`;
       }
     }
@@ -1926,15 +2095,14 @@ function m7HandleSearchClass(val) {
 
 function m7HandleSelectGroup(groupId) {
   const st = ensureM7IsolatedState();
-  if (!isPracticeAt100('M7')) {
-    if (groupId !== '3A') {
-      showSimMistakeToast('Ingresa únicamente al grupo «3A Clase de Lenguaje».');
-      return;
-    }
-    st.searchedGroup3A = true;
+  if (!isPracticeAt100('M7') && groupId !== '3A' && groupId !== '1B-L') {
+    showSimMistakeToast('Ingresa únicamente al grupo «3A Clase de Lenguaje».');
+    return;
   }
+  if (groupId === '3A') st.searchedGroup3A = true;
   clearSimMistakeToast();
   st.selectedGroup = groupId;
+  st.groupStudentSearch = '';
   rerenderM7();
 }
 
