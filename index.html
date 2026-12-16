@@ -38,7 +38,7 @@
   </script>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="assets/css/styles.css?v=221">
+  <link rel="stylesheet" href="assets/css/styles.css?v=222">
 
   <div id="google_translate_element" style="display:none !important;"></div>
   <script type="text/javascript">
@@ -830,7 +830,7 @@
         </section>
 
         <!-- ================================================================ -->
-        <!-- VIEW 1B: MÓDULO DE REFUERZO AUTOMÁTICO (< 60%)                   -->
+        <!-- VIEW 1B: MÓDULO DE REFUERZO AUTOMÁTICO (< 70%)                   -->
         <!-- ================================================================ -->
         <section id="section-refuerzo" class="tab-content hidden space-y-4">
           <div id="reinforcementStudioContainer" class="space-y-4"></div>
@@ -930,6 +930,21 @@
             </div>
           </div>
 
+          <!-- 2-Tab Sub-Navigation: Flujo de Acreditación vs Módulos Independientes -->
+          <div id="progresoTrackTabsBar" class="pro-card px-5 pt-3 pb-0">
+            <div class="flex items-center gap-6 border-b border-slate-200">
+              <button type="button" onclick="setUserProgresoTrackTab('FLOW')" id="userProgTab-FLOW"
+                      class="pb-2.5 text-xs sm:text-sm font-extrabold text-slate-900 border-b-2 border-slate-900 transition cursor-pointer">
+                Flujo de Acreditación
+              </button>
+              <button type="button" onclick="setUserProgresoTrackTab('INDEPENDENT')" id="userProgTab-INDEPENDENT"
+                      class="pb-2.5 text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900 border-b-2 border-transparent transition cursor-pointer">
+                Módulos Independientes
+              </button>
+            </div>
+          </div>
+
+          <div id="progresoFlowTrackPanel" class="space-y-5">
           <!-- 3 Executive Analytics Summary Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="pro-card p-5 flex items-center justify-between">
@@ -1079,6 +1094,8 @@
               </table>
             </div>
           </div>
+
+          </div><!-- /progresoFlowTrackPanel -->
 
           <!-- INDEPENDENT / EXTRA MODULES KPI & PROGRESS SECTION -->
           <div id="progresoIndependentModulesSection" class="hidden space-y-4">
@@ -1561,18 +1578,18 @@
   <!-- ======================================================================== -->
   <!-- JAVASCRIPT ENGINE                                                        -->
   <!-- ======================================================================== -->
-  <script src="js/core/portal-init.js?v=221"></script>
-  <script src="js/core/aidt-ui-kit.js?v=221"></script>
-  <script src="js/core/aidt-scene-builder.js?v=221"></script>
-  <script src="js/core/practice-engine.js?v=221"></script>
-  <script src="js/practices/practice-m1.js?v=221"></script>
-  <script src="js/practices/practice-m2.js?v=221"></script>
-  <script src="js/practices/practice-m3.js?v=221"></script>
-  <script src="js/practices/practice-m4.js?v=221"></script>
-  <script src="js/practices/practice-m5.js?v=221"></script>
-  <script src="js/practices/practice-m6.js?v=221"></script>
-  <script src="js/practices/practice-m7.js?v=221"></script>
-  <script src="js/core/quizzes-progress.js?v=221"></script>
+  <script src="js/core/portal-init.js?v=222"></script>
+  <script src="js/core/aidt-ui-kit.js?v=222"></script>
+  <script src="js/core/aidt-scene-builder.js?v=222"></script>
+  <script src="js/core/practice-engine.js?v=222"></script>
+  <script src="js/practices/practice-m1.js?v=222"></script>
+  <script src="js/practices/practice-m2.js?v=222"></script>
+  <script src="js/practices/practice-m3.js?v=222"></script>
+  <script src="js/practices/practice-m4.js?v=222"></script>
+  <script src="js/practices/practice-m5.js?v=222"></script>
+  <script src="js/practices/practice-m6.js?v=222"></script>
+  <script src="js/practices/practice-m7.js?v=222"></script>
+  <script src="js/core/quizzes-progress.js?v=222"></script>
 
 
   <!-- Discreet QA / Reviewer Access Modal (triggered via Ctrl+Alt+R or subtle footer gear) -->
