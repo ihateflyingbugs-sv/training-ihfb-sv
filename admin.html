@@ -797,7 +797,7 @@
               <div>
                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bandeja de Consultas</span>
                 <div id="inicioLiveFaqCount" class="font-display text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
-                <div class="text-[11px] text-slate-500">Tickets de soporte</div>
+                <div id="inicioLiveFaqSub" class="text-[11px] text-slate-500">Sin consultas pendientes</div>
               </div>
               <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm"><i class="fa-solid fa-headset"></i></div>
             </div>
@@ -2324,9 +2324,23 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const indCount = ALL_MODULES_MASTER.filter(m => m && !m.hidden && !m.isReinforcement && m.isIndependent).length;
       if (mEl) mEl.textContent = String(regCount + indCount);
       if (mSub) mSub.textContent = `${regCount} flujo • ${indCount} independiente${indCount === 1 ? '' : 's'}`;
-      const tickets = (quizzesBank && Array.isArray(quizzesBank.__supportTickets)) ? quizzesBank.__supportTickets : [];
-      const openTickets = tickets.filter(t => t && t.status !== 'resolved').length;
-      if (fEl) fEl.textContent = String(openTickets);
+      const inquiries = (quizzesBank && Array.isArray(quizzesBank.__supportInquiries)) ? quizzesBank.__supportInquiries : [];
+      const pendingCount = inquiries.filter(x => x && String(x.status || 'PENDIENTE').toUpperCase() === 'PENDIENTE').length;
+      if (fEl) {
+        fEl.textContent = String(pendingCount);
+        fEl.className = pendingCount > 0
+          ? 'font-display text-2xl font-extrabold text-amber-600 mt-0.5'
+          : 'font-display text-2xl font-extrabold text-slate-900 mt-0.5';
+      }
+      const fSub = document.getElementById('inicioLiveFaqSub');
+      if (fSub) {
+        fSub.textContent = pendingCount > 0
+          ? `${pendingCount} consulta${pendingCount === 1 ? '' : 's'} pendiente${pendingCount === 1 ? '' : 's'} por responder`
+          : 'Sin consultas pendientes';
+        fSub.className = pendingCount > 0
+          ? 'text-[11px] font-bold text-amber-700'
+          : 'text-[11px] text-slate-500';
+      }
     }
 
     function normalizeCmsAudiencesAndModules(audList, modList) {
@@ -9667,6 +9681,22 @@ const DEFAULT_AUDIENCE_CATALOG = [
       if (badge) {
         badge.textContent = String(pending);
         badge.classList.toggle('hidden', pending === 0);
+      }
+      const fEl = document.getElementById('inicioLiveFaqCount');
+      if (fEl) {
+        fEl.textContent = String(pending);
+        fEl.className = pending > 0
+          ? 'font-display text-2xl font-extrabold text-amber-600 mt-0.5'
+          : 'font-display text-2xl font-extrabold text-slate-900 mt-0.5';
+      }
+      const fSub = document.getElementById('inicioLiveFaqSub');
+      if (fSub) {
+        fSub.textContent = pending > 0
+          ? `${pending} consulta${pending === 1 ? '' : 's'} pendiente${pending === 1 ? '' : 's'} por responder`
+          : 'Sin consultas pendientes';
+        fSub.className = pending > 0
+          ? 'text-[11px] font-bold text-amber-700'
+          : 'text-[11px] text-slate-500';
       }
     }
 
