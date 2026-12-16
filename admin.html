@@ -764,6 +764,45 @@
             </div>
           </div>
 
+          <!-- Top Executive KPI Summary Bar -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div onclick="switchAdminTab('informacion')" class="exec-card p-4 flex items-center justify-between border-l-4 border-l-[#090D16] hover:border-[#1A64FF] transition cursor-pointer">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Participantes Activos</span>
+                <div id="inicioLiveUsersCount" class="font-display text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+                <div class="text-[11px] text-slate-500">Registrados en nube</div>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-sm"><i class="fa-solid fa-users"></i></div>
+            </div>
+
+            <div onclick="switchAdminTab('modulos')" class="exec-card p-4 flex items-center justify-between border-l-4 border-l-[#1A64FF] hover:border-[#1A64FF] transition cursor-pointer">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Módulos Configurados</span>
+                <div id="inicioLiveModulesCount" class="font-display text-2xl font-extrabold text-slate-900 mt-0.5">7</div>
+                <div id="inicioLiveIndepSub" class="text-[11px] text-slate-500">Flujo + Independientes</div>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1A64FF] flex items-center justify-center text-sm"><i class="fa-solid fa-layer-group"></i></div>
+            </div>
+
+            <div onclick="switchAdminTab('dashboard')" class="exec-card p-4 flex items-center justify-between border-l-4 border-l-emerald-500 hover:border-[#1A64FF] transition cursor-pointer">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Regla de Acreditación</span>
+                <div class="font-display text-2xl font-extrabold text-emerald-700 mt-0.5">≥ 70%</div>
+                <div class="text-[11px] text-slate-500">Refuerzo automático &lt; 70%</div>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"><i class="fa-solid fa-award"></i></div>
+            </div>
+
+            <div onclick="switchAdminTab('faq')" class="exec-card p-4 flex items-center justify-between border-l-4 border-l-amber-500 hover:border-[#1A64FF] transition cursor-pointer">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bandeja de Consultas</span>
+                <div id="inicioLiveFaqCount" class="font-display text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+                <div class="text-[11px] text-slate-500">Tickets de soporte</div>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm"><i class="fa-solid fa-headset"></i></div>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             <div onclick="switchAdminTab('accesos')" class="exec-card p-5 hover:border-[#1A64FF] transition cursor-pointer group space-y-2.5">
               <div class="flex items-center justify-between">
@@ -847,44 +886,7 @@
             </div>
           </div>
 
-          <!-- Executive Bottom Summary Bar (Balances Inicio & Shows Live Platform Snapshot) -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div onclick="switchAdminTab('informacion')" class="exec-card p-4 flex items-center justify-between border-l-4 border-l-[#090D16] hover:border-[#1A64FF] transition cursor-pointer">
-              <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Participantes Activos</span>
-                <div id="inicioLiveUsersCount" class="font-display text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
-                <div class="text-[11px] text-slate-500">Registrados en nube</div>
-              </div>
-              <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-sm"><i class="fa-solid fa-users"></i></div>
-            </div>
 
-            <div onclick="switchAdminTab('modulos')" class="exec-card p-4 flex items-center justify-between border-l-4 border-l-[#1A64FF] hover:border-[#1A64FF] transition cursor-pointer">
-              <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Módulos Configurados</span>
-                <div id="inicioLiveModulesCount" class="font-display text-2xl font-extrabold text-slate-900 mt-0.5">7</div>
-                <div id="inicioLiveIndepSub" class="text-[11px] text-slate-500">Flujo + Independientes</div>
-              </div>
-              <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1A64FF] flex items-center justify-center text-sm"><i class="fa-solid fa-layer-group"></i></div>
-            </div>
-
-            <div onclick="switchAdminTab('dashboard')" class="exec-card p-4 flex items-center justify-between border-l-4 border-l-emerald-500 hover:border-[#1A64FF] transition cursor-pointer">
-              <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Regla de Acreditación</span>
-                <div class="font-display text-2xl font-extrabold text-emerald-700 mt-0.5">≥ 70%</div>
-                <div class="text-[11px] text-slate-500">Refuerzo automático &lt; 70%</div>
-              </div>
-              <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"><i class="fa-solid fa-shield-check"></i></div>
-            </div>
-
-            <div onclick="switchAdminTab('faq')" class="exec-card p-4 flex items-center justify-between border-l-4 border-l-amber-500 hover:border-[#1A64FF] transition cursor-pointer">
-              <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bandeja de Consultas</span>
-                <div id="inicioLiveFaqCount" class="font-display text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
-                <div class="text-[11px] text-slate-500">Tickets de soporte</div>
-              </div>
-              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm"><i class="fa-solid fa-headset"></i></div>
-            </div>
-          </div>
         </section>
 
         <!-- ================================================================ -->
@@ -2304,7 +2306,20 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const mEl = document.getElementById('inicioLiveModulesCount');
       const mSub = document.getElementById('inicioLiveIndepSub');
       const fEl = document.getElementById('inicioLiveFaqCount');
-      if (uEl) uEl.textContent = String(Array.isArray(realtimeParticipantsList) ? realtimeParticipantsList.length : 0);
+      const adminEmailSet = new Set(
+        (Array.isArray(cachedAdminRows) ? cachedAdminRows : [])
+          .filter(a => a && a.active !== false)
+          .map(a => String(a.email || '').trim().toLowerCase())
+          .filter(Boolean)
+      );
+      if (currentAdminUser && currentAdminUser.email) {
+        adminEmailSet.add(String(currentAdminUser.email).trim().toLowerCase());
+      }
+      const activeParticipants = (Array.isArray(realtimeParticipantsList) ? realtimeParticipantsList : []).filter(u => {
+        const em = String(u.email || '').trim().toLowerCase();
+        return em && !adminEmailSet.has(em) && String(u.role || '').trim().toLowerCase() !== 'admin';
+      });
+      if (uEl) uEl.textContent = String(activeParticipants.length);
       const regCount = ALL_MODULES_MASTER.filter(m => m && !m.hidden && !m.isReinforcement && !m.isIndependent).length;
       const indCount = ALL_MODULES_MASTER.filter(m => m && !m.hidden && !m.isReinforcement && m.isIndependent).length;
       if (mEl) mEl.textContent = String(regCount + indCount);
@@ -7465,6 +7480,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         renderRealtimeDashboardCharts();
         renderGeneralInformationTables();
         renderDeletedHistoryTable();
+        if (typeof updateInicioOverviewWidgets === 'function') updateInicioOverviewWidgets();
         if (notify) showAdmToast(`Datos sincronizados (${realtimeParticipantsList.length} participantes)`);
       } catch (err) {
         if (notify) showAdmToast("Error al sincronizar datos en tiempo real", true);
@@ -8415,8 +8431,8 @@ const DEFAULT_AUDIENCE_CATALOG = [
                       ${assignedMods.map((m, mIdx) => {
                         const rCode = `R${String(m.code || '').replace(/[^0-9]/g, '') || (mIdx + 1)}`;
                         return `
-                          <th class="px-1.5 py-2.5 text-center font-mono border-l border-slate-100" title="Nota inicial de ${escapeHtml(m.code)}">${escapeHtml(m.code)}</th>
-                          <th class="px-1.5 py-2.5 text-center font-mono text-blue-600/80" title="Refuerzo y Nota Nivelada Final de ${escapeHtml(m.code)}">${escapeHtml(rCode)}</th>
+                          <th class="px-1 py-2.5 w-[64px] min-w-[64px] max-w-[64px] text-center font-mono border-l border-slate-100" title="Nota inicial de ${escapeHtml(m.code)}">${escapeHtml(m.code)}</th>
+                          <th class="px-1 py-2.5 w-[64px] min-w-[64px] max-w-[64px] text-center font-mono text-blue-600/80" title="Refuerzo y Nota Nivelada Final de ${escapeHtml(m.code)}">${escapeHtml(rCode)}</th>
                         `;
                       }).join('')}
                       <th class="px-2.5 py-2.5 text-center border-l border-slate-100">Progreso</th>
@@ -8455,13 +8471,13 @@ const DEFAULT_AUDIENCE_CATALOG = [
                             ` : ''}
                             ${assignedMods.map(m => {
                               const st = metrics.perModule[m.id] || { step1: false, step2: false, step3: false, score: 0, hasScore: false, initialScore: null, reinfScore: null, wasReinforced: false };
-                              let modCellHtml = `<td class="px-1.5 py-2.5 text-center border-l border-slate-100 text-slate-300 font-mono">—</td>`;
-                              let reinfCellHtml = `<td class="px-1.5 py-2.5 text-center text-slate-300 font-mono">—</td>`;
+                              let modCellHtml = `<td class="px-1 py-2.5 w-[64px] min-w-[64px] max-w-[64px] text-center border-l border-slate-100 text-slate-300 font-mono">—</td>`;
+                              let reinfCellHtml = `<td class="px-1 py-2.5 w-[64px] min-w-[64px] max-w-[64px] text-center text-slate-300 font-mono">—</td>`;
 
                               if (st.hasScore || st.step3) {
                                 const initVal = (st.initialScore !== null && st.initialScore !== undefined) ? st.initialScore : st.score;
                                 const passInit = initVal >= st.modMin;
-                                modCellHtml = `<td class="px-1.5 py-2.5 text-center border-l border-slate-100"><span class="inline-block px-1.5 py-0.5 rounded ${passInit ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'} font-mono font-extrabold text-[10.5px] whitespace-nowrap" title="Nota inicial: ${initVal}%">${initVal}%</span></td>`;
+                                modCellHtml = `<td class="px-1 py-2.5 w-[64px] min-w-[64px] max-w-[64px] text-center border-l border-slate-100"><span class="inline-block px-1.5 py-0.5 rounded ${passInit ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'} font-mono font-extrabold text-[10.5px] whitespace-nowrap" title="Nota inicial: ${initVal}%">${initVal}%</span></td>`;
 
                                 if (st.wasReinforced) {
                                   const rSc = st.reinfScore !== null && st.reinfScore !== undefined ? `${st.reinfScore}%` : '✓';
@@ -8473,7 +8489,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                                       </div>
                                     </td>`;
                                 } else if (initVal < 70) {
-                                  reinfCellHtml = `<td class="px-1.5 py-2.5 text-center"><span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-mono font-bold text-[9.5px]" title="Refuerzo obligatorio pendiente">Pend.</span></td>`;
+                                  reinfCellHtml = `<td class="px-1.5 py-2.5 w-[64px] min-w-[64px] max-w-[64px] text-center"><span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-mono font-bold text-[9.5px]" title="Refuerzo obligatorio pendiente">Pend.</span></td>`;
                                 }
                               } else if (st.step2) {
                                 modCellHtml = `<td class="px-1.5 py-2.5 text-center border-l border-slate-100"><span class="inline-block px-1.5 py-0.5 rounded bg-pink-50 text-slate-700 font-mono font-bold text-[10px]" title="Práctica completada">Práct.</span></td>`;
