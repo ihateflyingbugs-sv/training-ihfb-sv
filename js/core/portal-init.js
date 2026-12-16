@@ -1221,6 +1221,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         loadProgressMap(currentUser.email, currentUser.role);
       }
       if (typeof quizActiveLock !== 'undefined') quizActiveLock = false;
+      if (typeof resetQuizExitMonitor === 'function') resetQuizExitMonitor();
       const qSel = document.getElementById('selectQuizModule');
       if (qSel) qSel.disabled = false;
       enterAudienceGate();
@@ -1267,6 +1268,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         loadProgressMap(currentUser.email, currentUser.role);
       }
       if (typeof quizActiveLock !== 'undefined') quizActiveLock = false;
+      if (typeof resetQuizExitMonitor === 'function') resetQuizExitMonitor();
       const qSel = document.getElementById('selectQuizModule');
       if (qSel) qSel.disabled = false;
       const audScreen = document.getElementById('audienceGateScreen');
