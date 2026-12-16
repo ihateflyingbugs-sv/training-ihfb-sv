@@ -5,11 +5,13 @@
     let quizPendingExitTimer = null;
     let quizExitEpisodeOpen = false;
     let quizLastFocusedAt = Date.now();
+    let quizLastWarningAt = 0;
 
     function resetQuizExitMonitor() {
       quizExitWarnings = 0;
       quizExitEpisodeOpen = false;
       quizLastFocusedAt = Date.now();
+      quizLastWarningAt = 0;
       if (quizPendingExitTimer) {
         clearTimeout(quizPendingExitTimer);
         quizPendingExitTimer = null;
@@ -18,17 +20,26 @@
       if (warnBar) warnBar.classList.add('hidden');
     }
 
+    function isQuizSectionActuallyVisible() {
+      const qSec = document.getElementById('section-quizzes');
+      const ws = document.getElementById('workspaceShell');
+      if (!qSec || qSec.classList.contains('hidden')) return false;
+      if (!ws || ws.classList.contains('hidden')) return false;
+      return true;
+    }
+
     function scheduleQuizExitVerification(reason) {
-      if (!quizActiveLock || quizExitEpisodeOpen || quizPendingExitTimer) return;
-      // Grace period of 1250ms: if the user merely brushed a key or lost focus briefly (<1.25s) and stayed/returned right away, ignore it so accidental key touches are never penalized.
+      if (!quizActiveLock || !isQuizSectionActuallyVisible() || quizExitEpisodeOpen || quizPendingExitTimer) return;
+      if (Date.now() - quizLastWarningAt < 3500) return;
       quizPendingExitTimer = setTimeout(() => {
         quizPendingExitTimer = null;
-        if (!quizActiveLock) return;
+        if (!quizActiveLock || !isQuizSectionActuallyVisible() || quizExitEpisodeOpen) return;
         const genuinelyOutside = document.hidden || !document.hasFocus();
         if (!genuinelyOutside) return;
         quizExitEpisodeOpen = true;
+        quizLastWarningAt = Date.now();
         registerConfirmedQuizExit();
-      }, 1250);
+      }, 1400);
     }
 
     function cancelPendingQuizExitIfReturned() {
@@ -37,13 +48,15 @@
         clearTimeout(quizPendingExitTimer);
         quizPendingExitTimer = null;
       }
-      if (!document.hidden && document.hasFocus()) {
-        quizExitEpisodeOpen = false;
-      }
+      setTimeout(() => {
+        if (!document.hidden && document.hasFocus()) {
+          quizExitEpisodeOpen = false;
+        }
+      }, 600);
     }
 
     function registerConfirmedQuizExit() {
-      if (!quizActiveLock) return;
+      if (!quizActiveLock || !isQuizSectionActuallyVisible()) return;
       quizExitWarnings += 1;
       const warnBar = document.getElementById('quizExitWarningBanner');
       const warnText = document.getElementById('quizExitWarningText');
@@ -69,6 +82,12 @@
           false
         );
       } else if (quizExitWarnings >= 3) {
+        quizActiveLock = false;
+        quizExitEpisodeOpen = false;
+        if (quizPendingExitTimer) {
+          clearTimeout(quizPendingExitTimer);
+          quizPendingExitTimer = null;
+        }
         forceSubmitQuizOnViolation();
       }
     }
@@ -1474,6 +1493,25 @@
       const p = ensureProgressEntry(modId);
       p.score = score;
       p.pendingManualReview = hasManualReviewItems;
+      p.quizAttempt = {
+        submittedAt: new Date().toISOString(),
+        forcedOnExitViolation: true,
+        earnedPts,
+        totalAutoPts,
+        score,
+        pendingManualReview: hasManualReviewItems,
+        items: questions.map((qItem, idx) => ({
+          index: idx,
+          type: qItem.type || 'mcq',
+          question: qItem.question || '',
+          points: Number(qItem.points || 10),
+          userAnswerText: 'Sin respuesta (Cierre automático tras 3 salidas)',
+          correctAnswerText: '',
+          isCorrect: false,
+          earnedPoints: 0,
+          needsManualReview: false
+        }))
+      };
       quizActiveLock = false;
       { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
       resetQuizExitMonitor();
