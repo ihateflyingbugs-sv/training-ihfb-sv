@@ -10,6 +10,14 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       ? window.supabase.createClient(TRAINING_SUPABASE_URL, TRAINING_SUPABASE_KEY)
       : null;
 
+    function getAnonSbHeaders(extra) {
+      return Object.assign({
+        "Content-Type": "application/json",
+        "apikey": TRAINING_SUPABASE_KEY,
+        "Authorization": "Bearer " + TRAINING_SUPABASE_KEY
+      }, extra || {});
+    }
+
     function getSbHeaders(extra) {
       const token = sbAuthAccessToken || TRAINING_SUPABASE_KEY;
       const h = Object.assign({
@@ -20,6 +28,27 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         h["Authorization"] = "Bearer " + token;
       }
       return h;
+    }
+
+    function purgeForeignAccountCache(activeEmail) {
+      const cleanActive = String(activeEmail || '').trim().toLowerCase();
+      try {
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k) continue;
+          if (k.startsWith('ihfb_prog_v4_') || k.startsWith('ihfb_quiz_attempts_v1_')) {
+            if (!cleanActive || !k.endsWith('_' + cleanActive)) {
+              keysToRemove.push(k);
+            }
+          }
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
+        localStorage.removeItem('ihfb_participants_db_v4');
+      } catch (e) {}
+      if (!cleanActive || (moduleProgressMap && moduleProgressMap.__OWNER_EMAIL__ && moduleProgressMap.__OWNER_EMAIL__ !== cleanActive)) {
+        moduleProgressMap = {};
+      }
     }
 
     async function refreshSupabaseAuthSession() {
@@ -818,11 +847,25 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       return ALL_MODULES_MASTER.find(m => isReinforcementConfigModule(m)) || null;
     }
 
+    function isIndependentConfigModule(mod) {
+      if (!mod) return false;
+      return Boolean(mod.isIndependent);
+    }
+
     function getRoleModulesList(roleName) {
       const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(roleName || '').toLowerCase()) || AUDIENCE_CATALOG[0];
-      return aud.modules
+      return (aud.modules || [])
         .map(mId => ALL_MODULES_MASTER.find(m => m.id === mId))
-        .filter(m => m && !m.hidden && !isReinforcementConfigModule(m));
+        .filter(m => m && !m.hidden && !isReinforcementConfigModule(m) && !isIndependentConfigModule(m));
+    }
+
+    function getIndependentModulesList(roleName) {
+      const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(roleName || '').toLowerCase()) || AUDIENCE_CATALOG[0];
+      const assignedIds = new Set(aud.modules || []);
+      return ALL_MODULES_MASTER.filter(m =>
+        m && !m.hidden && !isReinforcementConfigModule(m) && isIndependentConfigModule(m) &&
+        (assignedIds.size === 0 || assignedIds.has(m.id))
+      );
     }
 
     function ensureProgressEntry(modId) {
@@ -997,13 +1040,11 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const finalSc = effSc !== null && effSc !== undefined ? Number(effSc) : initSc;
 
       try {
-        await refreshSupabaseAuthSession();
-
-        // Primary Contract 2 RPC: `save_module_progress_atomic`
+        // Primary Contract 2 RPC: `save_module_progress_atomic` (anon header prevents 401 JWT expired rejections)
         try {
           const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/save_module_progress_atomic`, {
             method: 'POST',
-            headers: getSbHeaders(),
+            headers: getAnonSbHeaders(),
             body: JSON.stringify({
               p_email: cleanEmail,
               p_full_name: fullName,
@@ -1049,14 +1090,14 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
         const mpRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/module_progress?on_conflict=email,module_id`, {
           method: 'POST',
-          headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates' }),
+          headers: getAnonSbHeaders({ 'Prefer': 'resolution=merge-duplicates' }),
           body: JSON.stringify(modPayload)
         }).catch(() => ({ ok: false }));
 
         if (attemptObj) {
           await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/quiz_attempts`, {
             method: 'POST',
-            headers: getSbHeaders(),
+            headers: getAnonSbHeaders(),
             body: JSON.stringify({
               email: cleanEmail,
               module_id: modId,
@@ -1103,23 +1144,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     }
 
     async function flushLocalProgressToCloudIfAhead(email, roleName) {
-      if (!email || !currentUser) return;
-      if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) return;
-      if (typeof isEphemeralAdminSession === 'function' && isEphemeralAdminSession()) return;
-      const cleanEmail = String(email).trim().toLowerCase();
-      const savedAtts = JSON.parse(localStorage.getItem(`ihfb_quiz_attempts_v1_${cleanEmail}`) || '{}');
-      const roleMods = typeof getRoleModulesList === 'function' ? getRoleModulesList(roleName) : [];
-      for (const m of roleMods) {
-        const entry = moduleProgressMap[m.id];
-        if (entry && (entry.materialConfirmed || entry.practiceCompleted || entry.quizCompleted)) {
-          const att = entry.quizAttempt || savedAtts[m.id] || null;
-          await persistModuleProgressToCloud(
-            m.id,
-            entry.quizCompleted ? `Quiz ${m.id} Sincronizado` : 'Progreso Sincronizado',
-            att ? Object.assign({}, att, { attemptType: 'INITIAL' }) : null
-          );
-        }
-      }
+      // Strict Cloud-Authoritative Policy: never push stale browser localStorage over Supabase.
+      if (email) purgeForeignAccountCache(email);
+      return;
     }
 
     function saveProgressMap() {
@@ -1550,14 +1577,13 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
             hideBoot();
             return;
           }
+          purgeForeignAccountCache(currentUser.email);
           if (remoteRec && remoteRec.last_event === 'Progreso Reiniciado por Administrador') {
             resetLocalProgressMapClean(currentUser.email);
-          } else {
-            if (remoteRec && remoteRec._modulesDetail) {
-              mergeRemoteModulesDetailIntoLocal(currentUser.email, remoteRec._modulesDetail, false);
-            }
-            if (!restoredAdminReviewer) {
-              await flushLocalProgressToCloudIfAhead(currentUser.email, currentUser.role);
+          } else if (!restoredAdminReviewer) {
+            const cloudSynced = await syncProtectedCloudTablesIntoLocal(currentUser.email, currentUser.role);
+            if (!cloudSynced && remoteRec && remoteRec._modulesDetail) {
+              mergeRemoteModulesDetailIntoLocal(currentUser.email, remoteRec._modulesDetail, false, currentUser.role);
             }
           }
         } catch (e) {}
@@ -1792,18 +1818,23 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     async function syncProtectedCloudTablesIntoLocal(email, roleName) {
       if (!TRAINING_SUPABASE_URL || !TRAINING_SUPABASE_KEY || !email) return false;
       const cleanEmail = email.toLowerCase();
+      purgeForeignAccountCache(cleanEmail);
       try {
-        await refreshSupabaseAuthSession();
         const [progRes, attRes] = await Promise.all([
-          fetch(`${TRAINING_SUPABASE_URL}/rest/v1/module_progress?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, { headers: getSbHeaders() }),
-          fetch(`${TRAINING_SUPABASE_URL}/rest/v1/quiz_attempts?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, { headers: getSbHeaders() })
+          fetch(`${TRAINING_SUPABASE_URL}/rest/v1/module_progress?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, { headers: getAnonSbHeaders() }),
+          fetch(`${TRAINING_SUPABASE_URL}/rest/v1/quiz_attempts?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, { headers: getAnonSbHeaders() })
         ]);
         if (!progRes.ok) return false;
         const progRows = await progRes.json();
         const attRows = attRes.ok ? await attRes.json() : [];
-        if (!Array.isArray(progRows) || progRows.length === 0) return false;
 
-        loadProgressMap(cleanEmail, roleName);
+        moduleProgressMap = { __OWNER_EMAIL__: cleanEmail };
+        ALL_MODULES_MASTER.forEach(m => ensureProgressEntry(m.id));
+        if (!Array.isArray(progRows) || progRows.length === 0) {
+          localStorage.setItem(`ihfb_prog_v4_${cleanEmail}`, JSON.stringify(moduleProgressMap));
+          localStorage.removeItem(`ihfb_quiz_attempts_v1_${cleanEmail}`);
+          return true;
+        }
         const attByMod = {};
         (Array.isArray(attRows) ? attRows : []).forEach(a => {
           if (a.attempt_type === 'INITIAL') {
@@ -2574,12 +2605,16 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
     function populateRoleModuleSelectors() {
       const roleMods = getRoleModulesList(currentUser.role);
+      const indepMods = typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [];
+      const allSelectable = [...roleMods, ...indepMods];
       const freeAudit = isReviewerFreeAccessUser();
-      const buildOpts = (stepKind) => roleMods.map(m => {
-        const modUnlocked = isModuleUnlockedForRole(m.id, roleMods);
+      const buildOpts = (stepKind) => allSelectable.map(m => {
+        const isInd = Boolean(m.isIndependent);
+        const modUnlocked = isInd ? true : isModuleUnlockedForRole(m.id, roleMods);
         const mp = ensureProgressEntry(m.id);
         const stepReady = freeAudit ? true : (stepKind === 'practice' ? (modUnlocked && mp.materialConfirmed) : (modUnlocked && mp.materialConfirmed && mp.practiceCompleted));
-        return `<option value="${m.id}" ${!stepReady ? 'disabled' : ''}>${m.code}: ${m.title}${!modUnlocked ? ' (Bloqueado)' : (!stepReady ? ' (Completa paso previo)' : '')}</option>`;
+        const tag = isInd ? ' [Independiente]' : '';
+        return `<option value="${m.id}" ${!stepReady ? 'disabled' : ''}>${m.code}: ${m.title}${tag}${!modUnlocked ? ' (Bloqueado)' : (!stepReady ? ' (Completa paso previo)' : '')}</option>`;
       }).join('');
       const pSel = document.getElementById('selectPracticeModule');
       const qSel = document.getElementById('selectQuizModule');
@@ -2818,7 +2853,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     }
 
     function renderModuleSquareCards() {
-      // Populate sidebar hover flyout sub-tab for "Módulos" (Module Names ONLY + automatic "Refuerzo" when < 60%)
+      // Populate sidebar hover flyout sub-tab for "Módulos" (Module Names ONLY + automatic "Refuerzo" when < 70%)
       const flyout = document.getElementById('sidebarModulesFlyoutList');
       if (!flyout || !currentUser) return;
       const roleMods = getRoleModulesList(currentUser.role);
@@ -3387,7 +3422,7 @@ function formatVideoEmbedUrl(rawUrl) {
         {
           num: '03',
           title: 'Evaluación y Refuerzo',
-          desc: 'Aprueba con ≥80%. Si obtienes menos de 60%, se habilitará un Módulo de Refuerzo obligatorio.'
+          desc: 'Aprueba con ≥80%. Si obtienes menos de 70%, se habilitará un Módulo de Refuerzo obligatorio.'
         }
       ]
     };
@@ -3398,7 +3433,7 @@ function formatVideoEmbedUrl(rawUrl) {
         a: 'Ingresa a Manuales y Videos. A la izquierda puedes reproducir el video tutorial y a la derecha encontrarás la lista de Manuales Relacionados. Al hacer clic en cualquier manual se desplegará el PDF completo a la par sin detener el video. Al finalizar, presiona Confirmar Lectura → Paso 2.'
       },
       {
-        q: '¿Qué ocurre si obtengo menos de 60% en un Quiz?',
+        q: '¿Qué ocurre si obtengo menos de 70% en un Quiz?',
         a: 'Los quizzes son de intento único. Si tu calificación es menor al 60%, se activará automáticamente un Módulo de Refuerzo obligatorio donde deberás repasar los puntos clave y confirmar su dominio para desbloquear el siguiente módulo.'
       },
       {
