@@ -429,32 +429,67 @@
       pin.classList.add('flex');
     }
 
-    // File Upload Handler
-    function handleQuizFileSelect(qIdx, inputEl, maxMb, maxFiles, allowedStr) {
+    // Universal File Upload Handler (Accepts ALL image & document formats, uploads to Supabase Storage `quiz-submissions`)
+    async function uploadQuizFileToStorage(file, modId) {
+      if (!file || typeof TRAINING_SUPABASE_URL === 'undefined' || typeof TRAINING_SUPABASE_KEY === 'undefined') return null;
+      const ownerSlug = (currentUser && currentUser.email ? currentUser.email.toLowerCase() : 'anon').replace(/[^a-z0-9@._-]+/g, '_');
+      const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]+/g, '_')}`;
+      const objectPath = `${ownerSlug}/${modId || 'MOD'}/${safeName}`;
+      const uploadUrl = `${TRAINING_SUPABASE_URL}/storage/v1/object/quiz-submissions/${encodeURI(objectPath)}`;
+      try {
+        const res = await fetch(uploadUrl, {
+          method: 'POST',
+          headers: {
+            'apikey': TRAINING_SUPABASE_KEY,
+            'Authorization': 'Bearer ' + TRAINING_SUPABASE_KEY,
+            'Content-Type': file.type || 'application/octet-stream',
+            'x-upsert': 'true'
+          },
+          body: file
+        });
+        if (res.ok) {
+          return `${TRAINING_SUPABASE_URL}/storage/v1/object/public/quiz-submissions/${encodeURI(objectPath)}`;
+        }
+      } catch (err) {
+        console.warn('Storage upload fallback:', err);
+      }
+      return null;
+    }
+
+    async function handleQuizFileSelect(qIdx, inputEl, maxMb, maxFiles) {
       const files = Array.from(inputEl.files || []);
       if (!files.length) return;
       const st = quizRuntimeState[qIdx] || { files: [] };
-      const allowedExts = String(allowedStr || '').toLowerCase().split(',').map(s => s.trim().replace('.', '')).filter(Boolean);
+      const limitMb = Math.max(50, Number(maxMb || 50));
+      const modId = document.getElementById('selectQuizModule')?.value || 'MOD';
 
       for (const f of files) {
         if (st.files.length >= maxFiles) {
           showProAlert("Límite de Archivos", `Solo se permiten hasta ${maxFiles} archivo(s) en esta pregunta.`, false);
           break;
         }
-        const ext = f.name.split('.').pop().toLowerCase();
-        if (allowedExts.length && !allowedExts.includes(ext)) {
-          showProAlert("Formato No Permitido", `El archivo "${f.name}" no cumple con los formatos permitidos (${allowedStr}).`, false);
+        if (f.size > limitMb * 1024 * 1024) {
+          showProAlert("Archivo Muy Pesado", `"${f.name}" supera el límite máximo de ${limitMb} MB.`, false);
           continue;
         }
-        if (f.size > maxMb * 1024 * 1024) {
-          showProAlert("Archivo Muy Pesado", `"${f.name}" supera el límite máximo de ${maxMb} MB.`, false);
-          continue;
-        }
-        st.files.push({ name: f.name, sizeKb: Math.max(1, Math.round(f.size / 1024)) });
+        const entryObj = {
+          name: f.name,
+          sizeKb: Math.max(1, Math.round(f.size / 1024)),
+          mimeType: f.type || 'application/octet-stream',
+          isImage: String(f.type || '').startsWith('image/'),
+          url: '',
+          uploading: true
+        };
+        st.files.push(entryObj);
+        quizRuntimeState[qIdx] = st;
+        rerenderQuizFileList(qIdx);
+
+        const publicUrl = await uploadQuizFileToStorage(f, modId);
+        entryObj.url = publicUrl || '';
+        entryObj.uploading = false;
+        rerenderQuizFileList(qIdx);
       }
-      quizRuntimeState[qIdx] = st;
       inputEl.value = '';
-      rerenderQuizFileList(qIdx);
     }
 
     function removeQuizUploadedFile(qIdx, fIdx) {
@@ -471,9 +506,9 @@
       listEl.innerHTML = files.map((f, idx) => `
         <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between text-xs">
           <div class="flex items-center gap-2 min-w-0">
-            <i class="fa-solid fa-file-circle-check text-emerald-600"></i>
+            <i class="fa-solid ${f.uploading ? 'fa-spinner fa-spin text-[#1A64FF]' : 'fa-file-circle-check text-emerald-600'}"></i>
             <span class="font-semibold text-slate-800 truncate">${escapeQuizHtml(f.name)}</span>
-            <span class="font-mono text-[10.5px] text-slate-400 shrink-0">(${f.sizeKb} KB)</span>
+            <span class="font-mono text-[10.5px] text-slate-400 shrink-0">(${f.sizeKb} KB${f.uploading ? ' • Subiendo...' : ''})</span>
           </div>
           <button type="button" onclick="removeQuizUploadedFile(${qIdx}, ${idx})" class="text-rose-600 hover:underline font-bold text-xs cursor-pointer">Quitar</button>
         </div>
@@ -737,11 +772,10 @@
           `;
         }
 
-        // 7. SUBIR ARCHIVOS
+        // 7. SUBIR ARCHIVOS (TODOS LOS FORMATOS DE IMÁGENES Y ARCHIVOS PERMITIDOS)
         if (t === 'file_upload') {
-          const fmt = qItem.allowedFormats || 'PDF, JPG, PNG';
-          const maxMb = Number(qItem.maxSizeMb || 10);
-          const maxF = Number(qItem.maxFiles || 2);
+          const maxMb = Math.max(50, Number(qItem.maxSizeMb || 50));
+          const maxF = Number(qItem.maxFiles || 5);
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -750,12 +784,12 @@
                 <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">Revisión manual</span>
                 ${ptsBadge}
               </div>
-              <div class="text-[11px] font-mono text-slate-500">Formatos: ${escapeQuizHtml(fmt)} | Máx. ${maxMb} MB | Hasta ${maxF} archivo(s)</div>
+              <div class="text-[11px] font-mono text-slate-500">Todos los formatos de imagen y archivo permitidos • Máx. ${maxMb} MB • Hasta ${maxF} archivo(s)</div>
               <label onmousedown="armQuizFilePickerGrace()" onclick="armQuizFilePickerGrace()" class="p-6 rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#1A64FF] bg-white flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition">
                 <i class="fa-solid fa-cloud-arrow-up text-2xl text-[#1A64FF]"></i>
-                <span class="text-xs font-bold text-slate-800">Haz clic para seleccionar archivo(s) desde tu equipo</span>
-                <span class="text-[11px] text-slate-400">Validación automática de formato y tamaño</span>
-                <input type="file" multiple onfocus="armQuizFilePickerGrace()" onclick="armQuizFilePickerGrace()" onchange="disarmQuizFilePickerGraceSoon(); handleQuizFileSelect(${idx}, this, ${maxMb}, ${maxF}, '${escapeQuizHtml(fmt)}')" class="hidden">
+                <span class="text-xs font-bold text-slate-800">Haz clic para seleccionar cualquier imagen o archivo desde tu equipo</span>
+                <span class="text-[11px] text-slate-400">Sin restricción de extensión (JPG, PNG, WebP, HEIC, PDF, Word, Excel, ZIP, etc.)</span>
+                <input type="file" multiple onfocus="armQuizFilePickerGrace()" onclick="armQuizFilePickerGrace()" onchange="disarmQuizFilePickerGraceSoon(); handleQuizFileSelect(${idx}, this, ${maxMb}, ${maxF})" class="hidden">
               </label>
               <div id="qFileList_${idx}" class="space-y-1.5"></div>
             </div>
@@ -1047,7 +1081,16 @@
             continue;
           }
           hasManualReviewItems = true;
-          attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: files.map(f => f.name).join(', '), correctAnswer: 'Revisión manual de archivo', isCorrect: true, earnedPts: 0, maxPts: qPts });
+          attemptAnswers.push({
+            q: cleanPrompt,
+            type: t,
+            userAnswer: files.map(f => f.name).join(', '),
+            attachments: files.map(f => ({ name: f.name, url: f.url || '', sizeKb: f.sizeKb || 0, isImage: Boolean(f.isImage), mimeType: f.mimeType || '' })),
+            correctAnswer: 'Revisión manual de archivo',
+            isCorrect: true,
+            earnedPts: 0,
+            maxPts: qPts
+          });
 
         } else if (t === 'date_time') {
           const dtMode = qItem.dateTimeMode || 'datetime';
@@ -1222,7 +1265,7 @@
 
       quizActiveLock = false; { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
 
-      if (score < 60) {
+      if (score < 70) {
         p.quizCompleted = true;
         p.needsReinforcement = true;
         p.reinforcementCompleted = false;
@@ -1427,7 +1470,7 @@
       { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
       resetQuizExitMonitor();
 
-      if (score < 60) {
+      if (score < 70) {
         p.quizCompleted = false;
         p.needsReinforcement = true;
         p.reinforcementCompleted = false;
@@ -1655,6 +1698,66 @@
       ` : '';
 
       document.getElementById('progressTableBody').innerHTML = rowsHtml + reinfEvidenceRowHtml;
+
+      // Render Independent Modules KPIs & Table
+      const indepSec = document.getElementById('progresoIndependentModulesSection');
+      const indepBody = document.getElementById('independentProgressTableBody');
+      const indepMods = typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [];
+      if (indepSec && indepBody) {
+        if (!indepMods.length) {
+          indepSec.classList.add('hidden');
+        } else {
+          indepSec.classList.remove('hidden');
+          const countEl = document.getElementById('progIndependentModulesCount');
+          if (countEl) countEl.textContent = `${indepMods.length} módulo${indepMods.length === 1 ? '' : 's'}`;
+          let indepApproved = 0;
+          let indepScoreSum = 0;
+          let indepScoredCount = 0;
+
+          indepBody.innerHTML = indepMods.map(mod => {
+            const p = ensureProgressEntry(mod.id);
+            const modMin = getModuleMinPassForRole(mod.id, currentUser.role);
+            const initSc = getModuleOriginalInitialScore(mod.id);
+            const finalSc = getModuleEffectiveFinalScore(mod.id, currentUser.role);
+            const isApproved = isModuleApprovedForRole(mod.id, currentUser.role);
+            const hasScore = initSc !== null && initSc !== undefined;
+            const modPct = (hasScore || p.quizCompleted) ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
+
+            if (finalSc !== null) {
+              indepScoreSum += Number(finalSc);
+              indepScoredCount++;
+              if (isApproved) indepApproved++;
+            }
+
+            const actionBtn = isApproved
+              ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">Aprobado ✓</span>`
+              : `<button type="button" onclick="currentSelectedModuleId='${mod.id}'; switchTab('modulos');" class="px-3 py-1.5 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white font-bold text-xs transition cursor-pointer">${modPct > 0 ? 'Continuar →' : 'Iniciar →'}</button>`;
+
+            return `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="px-5 py-3.5 font-bold text-slate-900">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-blue-50 text-[#1A64FF] flex items-center justify-center text-xs shrink-0"><i class="fa-solid ${mod.icon || 'fa-puzzle-piece'}"></i></span>
+                    <span>${mod.code}: ${mod.title}</span>
+                  </div>
+                </td>
+                <td class="px-4 py-3.5 font-mono text-xs font-bold text-slate-700">${modPct}%</td>
+                <td class="px-4 py-3.5 font-mono font-bold text-slate-800">${hasScore ? initSc + '%' : '—'}</td>
+                <td class="px-4 py-3.5 font-mono text-xs font-bold text-[#1A64FF]">${(p.wasReinforced && p.reinforcementFinalScore !== null) ? p.reinforcementFinalScore + '% ✓' : '—'}</td>
+                <td class="px-4 py-3.5 font-mono font-extrabold ${finalSc !== null && Number(finalSc) >= modMin ? 'text-emerald-700' : 'text-slate-700'}">${finalSc !== null ? finalSc + '%' : '—'}</td>
+                <td class="px-5 py-3.5 text-right">${actionBtn}</td>
+              </tr>
+            `;
+          }).join('');
+
+          const avgIndepEl = document.getElementById('indepAvgScoreKpi');
+          const ratioIndepEl = document.getElementById('indepCompletedRatioKpi');
+          const statusIndepEl = document.getElementById('indepStatusKpi');
+          if (avgIndepEl) avgIndepEl.textContent = indepScoredCount > 0 ? `${formatExactScoreNumber(indepScoreSum / indepScoredCount)}%` : '—';
+          if (ratioIndepEl) ratioIndepEl.textContent = `${indepApproved} / ${indepMods.length}`;
+          if (statusIndepEl) statusIndepEl.textContent = indepApproved === indepMods.length ? 'Completado ✓' : (indepScoredCount > 0 ? 'En Progreso' : 'Disponible');
+        }
+      }
     }
 
     function updateCertificateState(isUnlocked, pct, roleMods) {
@@ -2188,7 +2291,7 @@
     }
 
     // =====================================================================================
-    // MÓDULO DE REFUERZO AUTOMÁTICO (PROMEDIO GLOBAL < 60%) — INTERFAZ OPTIMIZADA EN 4 PASOS
+    // MÓDULO DE REFUERZO AUTOMÁTICO (PROMEDIO GLOBAL < 70%) — INTERFAZ OPTIMIZADA EN 4 PASOS
     // =====================================================================================
     let activeReinforcementModId = null;
     let reinfVideoIdx = 0;
@@ -2550,7 +2653,7 @@
               <i class="fa-solid fa-circle-check"></i>
             </div>
             <h3 class="text-base font-extrabold text-slate-900">¡Sin módulos pendientes de refuerzo!</h3>
-            <p class="text-xs text-slate-500 max-w-md mx-auto">Tu promedio general es igual o superior al 60%. Puedes continuar con tu ruta principal de aprendizaje.</p>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">Tu promedio general es igual o superior al 70%. Puedes continuar con tu ruta principal de aprendizaje.</p>
             <button type="button" onclick="switchTab('modulos')" class="px-5 py-2.5 rounded-xl bg-[#0B0F17] hover:bg-[#1A64FF] text-white text-xs font-bold cursor-pointer">Ir a Módulos</button>
           </div>
         `;
@@ -2840,7 +2943,7 @@
       host.innerHTML = `
         ${stepperBarHTML}
 
-        <!-- Clean Pill Tabs ONLY for the failed (< 60%) modules -->
+        <!-- Clean Pill Tabs ONLY for the failed (< 70%) modules -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap gap-2">
             ${reinfMods.map(m => {
