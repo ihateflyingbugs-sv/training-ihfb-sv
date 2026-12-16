@@ -776,12 +776,13 @@
         if (t === 'file_upload') {
           const maxMb = Math.max(50, Number(qItem.maxSizeMb || 50));
           const maxF = Number(qItem.maxFiles || 5);
+          const isAutoFile = (qItem.fileGradingMode || 'auto') === 'auto';
           return `
             <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
               <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">${idx + 1}</span>${qItem._sourceModCode ? `<span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1A64FF] border border-blue-200 shrink-0">${escapeQuizHtml(qItem._sourceModCode)}</span>` : ""}
                 <span style="font-family:'${escapeQuizHtml(qItem.fontFamily || 'Plus Jakarta Sans')}', sans-serif; font-size:${escapeQuizHtml(qItem.fontSize || '14px')}; text-align:${escapeQuizHtml(qItem.textAlign || 'left')}; line-height:${escapeQuizHtml(qItem.lineHeight || '1.5')}; display:block; width:100%;">${sanitizeRichQuizHtml(qItem.q)}</span>
-                <span class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0">Revisión manual</span>
+                <span class="px-2 py-0.5 rounded ${isAutoFile ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-amber-50 border border-amber-200 text-amber-800'} text-[10px] font-bold shrink-0">${isAutoFile ? 'Automática' : 'Revisión manual'}</span>
                 ${ptsBadge}
               </div>
               <div class="text-[11px] font-mono text-slate-500">Todos los formatos de imagen y archivo permitidos • Máx. ${maxMb} MB • Hasta ${maxF} archivo(s)</div>
@@ -1075,20 +1076,27 @@
 
         } else if (t === 'file_upload') {
           const files = quizRuntimeState[idx]?.files || [];
+          const isAutoFile = (qItem.fileGradingMode || 'auto') === 'auto';
           if (!files.length) {
             if (isReq) { showProAlert("Archivo Requerido", `Adjunta al menos un archivo en la pregunta #${idx + 1}.`, false); return null; }
-            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin archivo)', correctAnswer: 'Archivo adjunto', isCorrect: true, earnedPts: 0, maxPts: qPts });
+            if (isAutoFile) totalAutoPts += qPts;
+            attemptAnswers.push({ q: cleanPrompt, type: t, userAnswer: '(Sin archivo)', correctAnswer: 'Archivo adjunto', isCorrect: !isAutoFile, earnedPts: 0, maxPts: qPts });
             continue;
           }
-          hasManualReviewItems = true;
+          if (isAutoFile) {
+            totalAutoPts += qPts;
+            earnedPts += qPts;
+          } else {
+            hasManualReviewItems = true;
+          }
           attemptAnswers.push({
             q: cleanPrompt,
             type: t,
             userAnswer: files.map(f => f.name).join(', '),
             attachments: files.map(f => ({ name: f.name, url: f.url || '', sizeKb: f.sizeKb || 0, isImage: Boolean(f.isImage), mimeType: f.mimeType || '' })),
-            correctAnswer: 'Revisión manual de archivo',
+            correctAnswer: isAutoFile ? 'Archivo adjunto válido ✓' : 'Revisión manual de archivo',
             isCorrect: true,
-            earnedPts: 0,
+            earnedPts: isAutoFile ? qPts : 0,
             maxPts: qPts
           });
 
@@ -1722,13 +1730,18 @@
       const indepBody = document.getElementById('independentProgressTableBody');
       const tabsBar = document.getElementById('progresoTrackTabsBar');
       const indepMods = typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [];
-      if (tabsBar) tabsBar.classList.toggle('hidden', indepMods.length === 0);
-      if (!indepMods.length && userProgresoTrackTab === 'INDEPENDENT') {
-        userProgresoTrackTab = 'FLOW';
-      }
+      if (tabsBar) tabsBar.classList.remove('hidden');
       if (indepSec && indepBody) {
+        const countEl = document.getElementById('progIndependentModulesCount');
+        if (countEl) countEl.textContent = `${indepMods.length} módulo${indepMods.length === 1 ? '' : 's'}`;
         if (!indepMods.length) {
-          indepSec.classList.add('hidden');
+          const avgIndepEl = document.getElementById('indepAvgScoreKpi');
+          const ratioIndepEl = document.getElementById('indepCompletedRatioKpi');
+          const statusIndepEl = document.getElementById('indepStatusKpi');
+          if (avgIndepEl) avgIndepEl.textContent = '—';
+          if (ratioIndepEl) ratioIndepEl.textContent = '0 / 0';
+          if (statusIndepEl) statusIndepEl.textContent = 'Sin asignar';
+          indepBody.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-xs text-slate-400">Aún no hay módulos independientes o actualizaciones asignadas a tu rol.</td></tr>`;
         } else {
           const countEl = document.getElementById('progIndependentModulesCount');
           if (countEl) countEl.textContent = `${indepMods.length} módulo${indepMods.length === 1 ? '' : 's'}`;
