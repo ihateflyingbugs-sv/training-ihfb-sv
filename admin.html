@@ -3027,7 +3027,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         const isActive = a.active !== false;
         const isSelf = currentAdminUser && String(a.email || '').toLowerCase() === currentAdminUser.email.toLowerCase();
         return `
-          <tr onclick="inspectArchivedUserSnapshot(${idx})" title="Haz clic para ver el respaldo completo" class="hover:bg-amber-50/40 transition cursor-pointer">
+          <tr onclick="editAdminAccessRow(${idx})" title="Haz clic para editar este acceso administrativo" class="hover:bg-slate-50/90 transition cursor-pointer">
             <td class="px-5 py-3.5">
               <div class="flex items-center gap-3">
                 <span class="w-8 h-8 rounded-xl bg-[#090D16] text-white font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml((a.name || a.email || 'A').charAt(0).toUpperCase())}</span>
@@ -3038,7 +3038,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             </td>
             <td class="px-4 py-3.5 text-slate-700 font-medium">${escapeHtml(a.email)}</td>
             <td class="px-4 py-3.5 text-slate-600">${escapeHtml(a.address || 'Administración General')}</td>
-            <td class="px-4 py-3.5">
+            <td class="px-4 py-3.5" onclick="event.stopPropagation()">
               <button type="button" onclick="toggleAdminActiveStatus(${idx})" class="inline-flex items-center gap-2 cursor-pointer group" title="Cambiar estado de cuenta">
                 <span class="relative inline-flex items-center w-9 h-5 rounded-full transition-colors ${isActive ? 'bg-[#090D16]' : 'bg-slate-300'}">
                   <span class="w-4 h-4 rounded-full bg-white shadow-xs transform transition-transform ${isActive ? 'translate-x-4.5' : 'translate-x-0.5'}"></span>
@@ -3046,7 +3046,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                 <span class="text-[11px] font-bold ${isActive ? 'text-slate-900' : 'text-slate-400'}">${isActive ? 'Activa' : 'Inactiva'}</span>
               </button>
             </td>
-            <td class="px-5 py-3.5 text-right space-x-1.5">
+            <td class="px-5 py-3.5 text-right space-x-1.5" onclick="event.stopPropagation()">
               <button type="button" onclick="editAdminAccessRow(${idx})" title="Editar credenciales" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 hover:text-[#1A64FF] text-slate-600 font-bold text-[11px] cursor-pointer">
                 <i class="fa-solid fa-pen"></i>
               </button>
