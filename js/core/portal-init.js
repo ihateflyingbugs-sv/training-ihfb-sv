@@ -371,13 +371,12 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const reinfModIds = new Set();
       const normMods = (Array.isArray(modList) ? modList : []).map(m => {
         if (!m) return m;
-        const idUp = String(m.id || '').trim().toUpperCase();
         const titleLow = String(m.title || '').trim().toLowerCase();
-        const isReinf = Boolean(m.isReinforcement || idUp === 'M8' || titleLow === 'refuerzo' || titleLow.startsWith('refuerzo'));
+        const isReinf = Boolean(m.isReinforcement || titleLow === 'refuerzo' || titleLow.startsWith('refuerzo'));
         if (isReinf) {
           reinfModIds.add(m.id);
           m.isReinforcement = true;
-          if (String(m.code || '').trim().toUpperCase() === 'M8') {
+          if (!m.code || /^M[0-9]+$/i.test(String(m.code).trim())) {
             m.code = 'REF';
           }
         }
@@ -398,7 +397,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           a._migrated70v179 = true;
         }
         if (Array.isArray(a.modules)) {
-          a.modules = a.modules.filter(id => !reinfModIds.has(id) && String(id || '').toUpperCase() !== 'M8');
+          a.modules = a.modules.filter(id => !reinfModIds.has(id));
         }
         return a;
       });
@@ -861,11 +860,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
 
     function getIndependentModulesList(roleName) {
       const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(roleName || '').toLowerCase()) || AUDIENCE_CATALOG[0];
-      const assignedIds = new Set(aud.modules || []);
-      return ALL_MODULES_MASTER.filter(m =>
-        m && !m.hidden && !isReinforcementConfigModule(m) && isIndependentConfigModule(m) &&
-        (assignedIds.size === 0 || assignedIds.has(m.id))
-      );
+      return (aud.modules || [])
+        .map(mId => ALL_MODULES_MASTER.find(m => m.id === mId))
+        .filter(m => m && !m.hidden && !isReinforcementConfigModule(m) && isIndependentConfigModule(m));
     }
 
     function ensureProgressEntry(modId) {
@@ -2506,7 +2503,46 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         </div>
       ` : '';
 
-      grid.innerHTML = cardsHtml + reinfCardHtml;
+      const indepModsGate = typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [];
+      const indepCardsHtml = indepModsGate.map((mod) => {
+        const p = ensureProgressEntry(mod.id);
+        const isApproved = isModuleApprovedForRole(mod.id, currentUser.role);
+        const hasSubmittedQuiz = (p.score !== null && p.score !== undefined) || p.quizCompleted;
+        const isFailedUnderThreshold = (p.score !== null && p.score !== undefined && Number(p.score) < th.minModulePass && !p.reinforcementCompleted);
+        const modPct = hasSubmittedQuiz ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
+        const mascotSrc = mod.characterImg || MODULE_MASCOT_ART_MAP['M1'];
+        let badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-50 text-[#1A64FF] border border-blue-200 text-[10px] font-bold">Independiente</span>`;
+        let barColor = 'bg-[#1A64FF]';
+        if (isFailedUnderThreshold) {
+          badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">En Refuerzo · ${p.score}%</span>`;
+          barColor = 'bg-amber-400';
+        } else if (isApproved) {
+          badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">Aprobado ✓</span>`;
+          barColor = 'bg-[#10B981]';
+        } else if (modPct > 0) {
+          badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold">${modPct}%</span>`;
+          barColor = 'bg-amber-400';
+        }
+        return `
+        <div onclick="openSpecificModuleFromRoadmap('${mod.id}')"
+             class="relative p-4 rounded-2xl bg-white text-slate-900 border border-blue-200/90 hover:border-[#1A64FF] shadow-2xs hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between min-h-[215px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-[#1A64FF] tracking-wide">${mod.code}</span>
+            ${badgeHtml}
+          </div>
+          <div class="my-2 flex items-center justify-center relative">
+            <img src="${mascotSrc}" alt="${mod.title}" class="w-24 h-24 sm:w-28 sm:h-28 object-contain group-hover:scale-105 transition-transform">
+          </div>
+          <div class="space-y-2.5 pt-1">
+            <h4 class="text-xs sm:text-[13px] font-bold text-slate-800 text-center line-clamp-2 leading-snug">${mod.title}</h4>
+            <div class="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width:${modPct}%"></div>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      grid.innerHTML = cardsHtml + indepCardsHtml + reinfCardHtml;
     }
 
     function openSpecificModuleFromRoadmap(modId) {
@@ -2793,27 +2829,33 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     function getReinforcementModulesForUser() {
       if (!currentUser) return [];
       const roleMods = getRoleModulesList(currentUser.role);
-      if (!roleMods.length) return [];
-      if (isReviewerFreeAccessUser()) {
-        const unreinforced = roleMods.filter(m => {
-          const p = ensureProgressEntry(m.id);
-          return !(p.wasReinforced && p.reinforcementCompleted);
-        });
-        return unreinforced.length > 0 ? unreinforced : roleMods;
-      }
-      const scoredMods = roleMods.filter(m => {
+      const indepMods = typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [];
+      const failedList = [];
+
+      const scoredFlow = roleMods.filter(m => {
         const p = ensureProgressEntry(m.id);
         return p.score !== null && p.score !== undefined && p.quizCompleted;
       });
-      // STRICT RULE: Reinforcement only appears after ALL assigned modules are completed
-      if (scoredMods.length < roleMods.length) return [];
-      return scoredMods.filter(m => {
+      if (roleMods.length > 0 && scoredFlow.length >= roleMods.length) {
+        scoredFlow.forEach(m => {
+          const p = ensureProgressEntry(m.id);
+          if (p.wasReinforced && p.reinforcementCompleted) return;
+          const initSc = getModuleOriginalInitialScore(m.id);
+          const modMin = getModuleMinPassForRole(m.id, currentUser.role);
+          if (initSc !== null && Number(initSc) < modMin) failedList.push(m);
+        });
+      }
+
+      indepMods.forEach(m => {
         const p = ensureProgressEntry(m.id);
-        if (p.wasReinforced && p.reinforcementCompleted) return false;
+        if (!(p.score !== null && p.score !== undefined && p.quizCompleted)) return;
+        if (p.wasReinforced && p.reinforcementCompleted) return;
         const initSc = getModuleOriginalInitialScore(m.id);
         const modMin = getModuleMinPassForRole(m.id, currentUser.role);
-        return initSc !== null && Number(initSc) < modMin;
+        if (initSc !== null && Number(initSc) < modMin) failedList.push(m);
       });
+
+      return failedList;
     }
 
     function getPreloadedReinforcementAssetsForModule(mod) {
@@ -2885,7 +2927,23 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         </div>
       ` : '';
 
-      flyout.innerHTML = modItemsHtml + reinfMenuHtml;
+      const indepModsMenu = typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [];
+      const indepMenuHtml = indepModsMenu.length ? `
+        <div class="pt-1.5 mt-1.5 border-t border-slate-700/80 space-y-1">
+          <div class="px-2.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-blue-300">Módulos Independientes</div>
+          ${indepModsMenu.map(m => {
+            const isCurrent = m.id === currentSelectedModuleId;
+            return `
+              <button type="button" onclick="currentSelectedModuleId='${m.id}'; inlineLessonIdx=0; inlineVideoIdx=0; inlineManualIdx=0; inlineManualExpanded=false; switchTab('modulos'); renderActiveModuleView('${m.id}')"
+                      class="w-full px-3 py-2 rounded-xl text-left text-xs transition truncate block ${isCurrent ? 'bg-[#1A64FF] text-white font-bold' : 'hover:bg-white/10 text-blue-200 font-medium'} cursor-pointer">
+                ${m.code}: ${m.title}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      ` : '';
+
+      flyout.innerHTML = modItemsHtml + indepMenuHtml + reinfMenuHtml;
     }
 
     function selectInlineLesson(idx) {
