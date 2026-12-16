@@ -4,59 +4,78 @@
     let quizExitWarnings = 0;
     let quizPendingExitTimer = null;
     let quizExitEpisodeOpen = false;
-    let quizLastFocusedAt = Date.now();
+    let quizReturnUnlockTimer = null;
     let quizLastWarningAt = 0;
+    let quizViolationSubmitting = false;
+
+    function isQuizProctoringEnforced() {
+      // STRICT: NEVER enforce quiz exit warnings or navigation locks in Modo Admin!
+      if (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) return false;
+      if (!quizActiveLock || quizViolationSubmitting) return false;
+      const qSec = document.getElementById('section-quizzes');
+      const ws = document.getElementById('workspaceShell');
+      if (!qSec || qSec.classList.contains('hidden')) return false;
+      if (!ws || ws.classList.contains('hidden')) return false;
+      const modId = currentSelectedModuleId || document.getElementById('selectQuizModule')?.value;
+      if (modId && typeof ensureProgressEntry === 'function') {
+        const entry = ensureProgressEntry(modId);
+        if (entry && entry.score !== null && entry.score !== undefined) return false;
+      }
+      return true;
+    }
 
     function resetQuizExitMonitor() {
       quizExitWarnings = 0;
       quizExitEpisodeOpen = false;
-      quizLastFocusedAt = Date.now();
       quizLastWarningAt = 0;
+      quizViolationSubmitting = false;
       if (quizPendingExitTimer) {
         clearTimeout(quizPendingExitTimer);
         quizPendingExitTimer = null;
+      }
+      if (quizReturnUnlockTimer) {
+        clearTimeout(quizReturnUnlockTimer);
+        quizReturnUnlockTimer = null;
       }
       const warnBar = document.getElementById('quizExitWarningBanner');
       if (warnBar) warnBar.classList.add('hidden');
     }
 
-    function isQuizSectionActuallyVisible() {
-      const qSec = document.getElementById('section-quizzes');
-      const ws = document.getElementById('workspaceShell');
-      if (!qSec || qSec.classList.contains('hidden')) return false;
-      if (!ws || ws.classList.contains('hidden')) return false;
-      return true;
-    }
-
     function scheduleQuizExitVerification(reason) {
-      if (!quizActiveLock || !isQuizSectionActuallyVisible() || quizExitEpisodeOpen || quizPendingExitTimer) return;
-      if (Date.now() - quizLastWarningAt < 3500) return;
+      if (!isQuizProctoringEnforced()) return;
+      if (window.__aidtQuizFilePickerActive || quizExitEpisodeOpen || quizPendingExitTimer) return;
+      if (Date.now() - quizLastWarningAt < 3000) return;
+
       quizPendingExitTimer = setTimeout(() => {
         quizPendingExitTimer = null;
-        if (!quizActiveLock || !isQuizSectionActuallyVisible() || quizExitEpisodeOpen) return;
-        const genuinelyOutside = document.hidden || !document.hasFocus();
-        if (!genuinelyOutside) return;
+        if (!isQuizProctoringEnforced() || window.__aidtQuizFilePickerActive || quizExitEpisodeOpen) return;
+        // Require the browser tab/window to actually be hidden (switched tab, minimized, or switched app)
+        if (!document.hidden && document.visibilityState !== 'hidden') return;
         quizExitEpisodeOpen = true;
         quizLastWarningAt = Date.now();
         registerConfirmedQuizExit();
-      }, 1400);
+      }, 900);
     }
 
     function cancelPendingQuizExitIfReturned() {
-      quizLastFocusedAt = Date.now();
       if (quizPendingExitTimer) {
         clearTimeout(quizPendingExitTimer);
         quizPendingExitTimer = null;
       }
-      setTimeout(() => {
-        if (!document.hidden && document.hasFocus()) {
+      if (quizReturnUnlockTimer) {
+        clearTimeout(quizReturnUnlockTimer);
+        quizReturnUnlockTimer = null;
+      }
+      quizReturnUnlockTimer = setTimeout(() => {
+        quizReturnUnlockTimer = null;
+        if (!document.hidden && document.visibilityState === 'visible') {
           quizExitEpisodeOpen = false;
         }
-      }, 600);
+      }, 900);
     }
 
     function registerConfirmedQuizExit() {
-      if (!quizActiveLock || !isQuizSectionActuallyVisible()) return;
+      if (!isQuizProctoringEnforced()) return;
       quizExitWarnings += 1;
       const warnBar = document.getElementById('quizExitWarningBanner');
       const warnText = document.getElementById('quizExitWarningText');
@@ -81,12 +100,17 @@
           "Esta es tu segunda advertencia por salir de la evaluación. Si vuelves a cambiar de pestaña o ventana, el quiz se cerrará y calificará automáticamente con las respuestas marcadas.",
           false
         );
-      } else if (quizExitWarnings >= 3) {
+      } else {
+        quizViolationSubmitting = true;
         quizActiveLock = false;
         quizExitEpisodeOpen = false;
         if (quizPendingExitTimer) {
           clearTimeout(quizPendingExitTimer);
           quizPendingExitTimer = null;
+        }
+        if (quizReturnUnlockTimer) {
+          clearTimeout(quizReturnUnlockTimer);
+          quizReturnUnlockTimer = null;
         }
         forceSubmitQuizOnViolation();
       }
@@ -111,17 +135,11 @@
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (!quizActiveLock || window.__aidtQuizFilePickerActive) return;
-      if (document.hidden) {
+      if (document.hidden || document.visibilityState === 'hidden') {
         scheduleQuizExitVerification('visibility');
       } else {
         cancelPendingQuizExitIfReturned();
       }
-    });
-
-    window.addEventListener('blur', () => {
-      if (!quizActiveLock || window.__aidtQuizFilePickerActive) return;
-      scheduleQuizExitVerification('blur');
     });
 
     window.addEventListener('focus', () => {
@@ -535,7 +553,7 @@
     }
 
     function loadQuizByModule(modId) {
-      if (quizActiveLock && currentSelectedModuleId && modId !== currentSelectedModuleId) {
+      if (quizActiveLock && !isReviewerFreeAccessUser() && currentSelectedModuleId && modId !== currentSelectedModuleId) {
         const sel = document.getElementById('selectQuizModule');
         if (sel) sel.value = currentSelectedModuleId;
         showProAlert("Evaluación en Curso", "Finaliza y envía el quiz actual antes de cambiar de módulo.", false);
@@ -1491,24 +1509,28 @@
 
       const score = totalAutoPts > 0 ? Math.round((earnedPts / totalAutoPts) * 100) : 0;
       const p = ensureProgressEntry(modId);
+      if (p.initialScore === undefined || p.initialScore === null) {
+        p.initialScore = score;
+      }
       p.score = score;
       p.pendingManualReview = hasManualReviewItems;
       p.quizAttempt = {
-        submittedAt: new Date().toISOString(),
+        submittedAt: new Date().toLocaleString('es-SV'),
         forcedOnExitViolation: true,
         earnedPts,
+        totalPts: totalAutoPts,
         totalAutoPts,
         score,
         pendingManualReview: hasManualReviewItems,
-        items: questions.map((qItem, idx) => ({
+        answers: questions.map((qItem, idx) => ({
           index: idx,
           type: qItem.type || 'mcq',
           question: qItem.question || '',
           points: Number(qItem.points || 10),
-          userAnswerText: 'Sin respuesta (Cierre automático tras 3 salidas)',
-          correctAnswerText: '',
+          userAnswer: 'Sin respuesta (Cierre automático tras 3 salidas)',
+          correctAnswer: '',
           isCorrect: false,
-          earnedPoints: 0,
+          earnedPts: 0,
           needsManualReview: false
         }))
       };
@@ -1516,12 +1538,11 @@
       { const _s = document.getElementById('selectQuizModule'); if (_s) _s.disabled = false; }
       resetQuizExitMonitor();
 
+      p.quizCompleted = true;
       if (score < 70) {
-        p.quizCompleted = false;
         p.needsReinforcement = true;
         p.reinforcementCompleted = false;
       } else {
-        p.quizCompleted = true;
         p.needsReinforcement = false;
       }
 
@@ -1965,7 +1986,7 @@
 
     function openProfileEditModal() {
       if (!currentUser) return;
-      if (quizActiveLock) {
+      if (quizActiveLock && !isReviewerFreeAccessUser()) {
         showProAlert("No Puedes Salir del Quiz", "Finaliza y envía tu Quiz actual antes de editar tu perfil.", false);
         return;
       }
