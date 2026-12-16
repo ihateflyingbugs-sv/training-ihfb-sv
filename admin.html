@@ -553,7 +553,7 @@
       <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
         <!-- Brand Header -->
         <div class="h-14 px-3.5 flex items-center justify-between gap-2 border-b border-white/[0.08] sb-center shrink-0">
-          <div onclick="switchAdminTab('dashboard')" class="flex items-center gap-3 min-w-0 cursor-pointer">
+          <div onclick="switchAdminTab('inicio')" title="Ir al Inicio" class="flex items-center gap-3 min-w-0 cursor-pointer">
             <div class="w-8 h-8 rounded-lg bg-white p-1 flex items-center justify-center shrink-0">
               <img src="https://media.licdn.com/dms/image/v2/D560BAQHrsJvCS4HReg/company-logo_200_200/B56ZZeRENuHsAI-/0/1745338254638/i_hate_flying_bugs_el_salvador_logo?e=2147483647&v=beta&t=VUkNwS3viEJLgTmRFggDn68u7IFRo8Xt_Gew89SP9x0" alt="IHFB" class="max-w-full max-h-full object-contain">
             </div>
@@ -844,6 +844,45 @@
               </div>
               <h3 class="text-sm font-extrabold text-slate-900">9. FAQ y Consultas</h3>
               <p class="text-xs text-slate-500 leading-relaxed">Administra las Preguntas Frecuentes del portal y atiende las consultas técnicas enviadas por los participantes.</p>
+            </div>
+          </div>
+
+          <!-- Executive Bottom Summary Bar (Balances Inicio & Shows Live Platform Snapshot) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div onclick="switchAdminTab('informacion')" class="exec-card p-4 flex items-center justify-between border-l-4 border-l-[#090D16] hover:border-[#1A64FF] transition cursor-pointer">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Participantes Activos</span>
+                <div id="inicioLiveUsersCount" class="font-display text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+                <div class="text-[11px] text-slate-500">Registrados en nube</div>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-sm"><i class="fa-solid fa-users"></i></div>
+            </div>
+
+            <div onclick="switchAdminTab('modulos')" class="exec-card p-4 flex items-center justify-between border-l-4 border-l-[#1A64FF] hover:border-[#1A64FF] transition cursor-pointer">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Módulos Configurados</span>
+                <div id="inicioLiveModulesCount" class="font-display text-2xl font-extrabold text-slate-900 mt-0.5">7</div>
+                <div id="inicioLiveIndepSub" class="text-[11px] text-slate-500">Flujo + Independientes</div>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1A64FF] flex items-center justify-center text-sm"><i class="fa-solid fa-layer-group"></i></div>
+            </div>
+
+            <div onclick="switchAdminTab('dashboard')" class="exec-card p-4 flex items-center justify-between border-l-4 border-l-emerald-500 hover:border-[#1A64FF] transition cursor-pointer">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Regla de Acreditación</span>
+                <div class="font-display text-2xl font-extrabold text-emerald-700 mt-0.5">≥ 70%</div>
+                <div class="text-[11px] text-slate-500">Refuerzo automático &lt; 70%</div>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"><i class="fa-solid fa-shield-check"></i></div>
+            </div>
+
+            <div onclick="switchAdminTab('faq')" class="exec-card p-4 flex items-center justify-between border-l-4 border-l-amber-500 hover:border-[#1A64FF] transition cursor-pointer">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bandeja de Consultas</span>
+                <div id="inicioLiveFaqCount" class="font-display text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+                <div class="text-[11px] text-slate-500">Tickets de soporte</div>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm"><i class="fa-solid fa-headset"></i></div>
             </div>
           </div>
         </section>
@@ -2213,9 +2252,15 @@ const DEFAULT_AUDIENCE_CATALOG = [
       try {
         const savedCms = JSON.parse(localStorage.getItem('ihfb_cms_data_v6') || 'null');
         if (savedCms && Array.isArray(savedCms.modules) && savedCms.modules.length > 0) {
-          AUDIENCE_CATALOG = savedCms.audiences || JSON.parse(JSON.stringify(DEFAULT_AUDIENCE_CATALOG));
-          ALL_MODULES_MASTER = savedCms.modules;
+          const rawA = savedCms.audiences || JSON.parse(JSON.stringify(DEFAULT_AUDIENCE_CATALOG));
+          const norm = normalizeCmsAudiencesAndModules(rawA, savedCms.modules);
+          AUDIENCE_CATALOG = norm.audiences;
+          ALL_MODULES_MASTER = norm.modules;
           quizzesBank = savedCms.quizzes || JSON.parse(JSON.stringify(DEFAULT_QUIZZES_BANK));
+          if (quizzesBank.M8 && ALL_MODULES_MASTER.some(m => m && m.id === 'REF' && m.isReinforcement) && !ALL_MODULES_MASTER.some(m => m && m.id === 'M8')) {
+            if (!quizzesBank.REF) quizzesBank.REF = quizzesBank.M8;
+            delete quizzesBank.M8;
+          }
           localCmsUpdatedAt = savedCms.updatedAt || "";
           return;
         }
@@ -2251,6 +2296,22 @@ const DEFAULT_AUDIENCE_CATALOG = [
       renderRealtimeDashboardCharts();
       renderGeneralInformationTables();
       if (typeof renderAdminRoleRulesEditor === 'function') renderAdminRoleRulesEditor();
+      updateInicioOverviewWidgets();
+    }
+
+    function updateInicioOverviewWidgets() {
+      const uEl = document.getElementById('inicioLiveUsersCount');
+      const mEl = document.getElementById('inicioLiveModulesCount');
+      const mSub = document.getElementById('inicioLiveIndepSub');
+      const fEl = document.getElementById('inicioLiveFaqCount');
+      if (uEl) uEl.textContent = String(Array.isArray(realtimeParticipantsList) ? realtimeParticipantsList.length : 0);
+      const regCount = ALL_MODULES_MASTER.filter(m => m && !m.hidden && !m.isReinforcement && !m.isIndependent).length;
+      const indCount = ALL_MODULES_MASTER.filter(m => m && !m.hidden && !m.isReinforcement && m.isIndependent).length;
+      if (mEl) mEl.textContent = String(regCount + indCount);
+      if (mSub) mSub.textContent = `${regCount} flujo • ${indCount} independiente${indCount === 1 ? '' : 's'}`;
+      const tickets = (quizzesBank && Array.isArray(quizzesBank.__supportTickets)) ? quizzesBank.__supportTickets : [];
+      const openTickets = tickets.filter(t => t && t.status !== 'resolved').length;
+      if (fEl) fEl.textContent = String(openTickets);
     }
 
     function normalizeCmsAudiencesAndModules(audList, modList) {
@@ -2729,14 +2790,15 @@ const DEFAULT_AUDIENCE_CATALOG = [
 
     async function adminLogout() {
       document.documentElement.classList.remove('ihfb-has-session');
-      document.documentElement.setAttribute('data-adm-tab', 'accesos');
+      document.documentElement.setAttribute('data-adm-tab', 'inicio');
       currentAdminUser = null;
       admAuthAccessToken = null;
       sessionStorage.setItem('ihfb_adm_logged_out', '1');
       sessionStorage.removeItem('ihfb_admin_portal_session');
       try {
-        sessionStorage.setItem('ihfb_adm_active_tab_v1', 'accesos');
-        localStorage.setItem('ihfb_adm_active_tab_v1', 'accesos');
+        sessionStorage.setItem('ihfb_adm_active_tab_v1', 'inicio');
+        localStorage.setItem('ihfb_adm_active_tab_v1', 'inicio');
+        sessionStorage.setItem('ihfb_adm_fresh_login', '1');
         Object.keys(localStorage).forEach(k => {
           if (k.startsWith('sb-') && k.endsWith('-auth-token')) {
             localStorage.removeItem(k);
@@ -2763,7 +2825,12 @@ const DEFAULT_AUDIENCE_CATALOG = [
       populateAdmSelectors();
 
       // Restore previously selected Module & Quiz Module BEFORE rendering tabs so there is zero empty flash!
-      const savedTab = sessionStorage.getItem('ihfb_adm_active_tab_v1') || localStorage.getItem('ihfb_adm_active_tab_v1') || 'inicio';
+      const isFreshAdmLogin = sessionStorage.getItem('ihfb_adm_fresh_login') === '1' || sessionStorage.getItem('ihfb_adm_logged_out') === '1';
+      if (isFreshAdmLogin) {
+        sessionStorage.removeItem('ihfb_adm_fresh_login');
+        sessionStorage.removeItem('ihfb_adm_logged_out');
+      }
+      const savedTab = isFreshAdmLogin ? 'inicio' : (sessionStorage.getItem('ihfb_adm_active_tab_v1') || localStorage.getItem('ihfb_adm_active_tab_v1') || 'inicio');
       const savedModId = sessionStorage.getItem('ihfb_adm_active_mod_v1') || localStorage.getItem('ihfb_adm_active_mod_v1') || '';
       const savedQuizModId = sessionStorage.getItem('ihfb_adm_active_quiz_mod_v1') || localStorage.getItem('ihfb_adm_active_quiz_mod_v1') || '';
 
@@ -4055,7 +4122,13 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const desc = document.getElementById('newModDescInput').value.trim() || 'Descripción operativa del módulo.';
       const isIndep = Boolean(document.getElementById('newModIsIndependentInput')?.checked);
       if (!cleanId || !title) return;
-      if (ALL_MODULES_MASTER.some(m => m.id === cleanId)) {
+      ALL_MODULES_MASTER.forEach(m => {
+        if (m && m.isReinforcement && String(m.id || '').toUpperCase() === cleanId) {
+          m.id = 'REF';
+          m.code = 'REF';
+        }
+      });
+      if (ALL_MODULES_MASTER.some(m => String(m.id || '').toUpperCase() === cleanId || String(m.code || '').toUpperCase() === cleanId)) {
         showAdmToast(`Ya existe un módulo con el código ${cleanId}`, true);
         return;
       }
@@ -4587,24 +4660,30 @@ const DEFAULT_AUDIENCE_CATALOG = [
             </div>
           `;
         } else if (t === 'file_upload') {
+          const gradeMode = qItem.fileGradingMode || 'auto';
           bodyFields = `
             <div class="p-4 rounded-xl bg-slate-50/90 border border-slate-200/90 space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-700">Restricciones de Carga de Archivos</span>
-                <span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10.5px] font-bold">Revisión Manual</span>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-slate-700">Configuración de Carga Universal (Todas las imágenes y archivos)</span>
+                <span class="px-2.5 py-0.5 rounded-full ${gradeMode === 'auto' ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-amber-50 border border-amber-200 text-amber-800'} text-[10.5px] font-bold">
+                  ${gradeMode === 'auto' ? 'Calificación Automática' : 'Revisión Manual'}
+                </span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Formatos Permitidos</label>
-                  <input type="text" data-qidx="${qIdx}" data-gfield="allowedFormats" value="${escapeHtml(qItem.allowedFormats || 'PDF, JPG, PNG')}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-mono">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Tipo de Calificación</label>
+                  <select data-qidx="${qIdx}" data-gfield="fileGradingMode" onchange="saveAdminQuizChanges('${modId}', true); renderAdminQuizEditor();" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold">
+                    <option value="auto" ${gradeMode === 'auto' ? 'selected' : ''}>Automática (al adjuntar archivo)</option>
+                    <option value="manual" ${gradeMode === 'manual' ? 'selected' : ''}>Manual (revisión del instructor)</option>
+                  </select>
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-600 mb-1">Peso Máximo (MB)</label>
-                  <input type="number" data-qidx="${qIdx}" data-gfield="maxSizeMb" min="1" max="100" value="${qItem.maxSizeMb || 10}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold text-center">
+                  <input type="number" data-qidx="${qIdx}" data-gfield="maxSizeMb" min="1" max="50" value="${qItem.maxSizeMb || 50}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold text-center">
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-600 mb-1">Máx. de Archivos</label>
-                  <input type="number" data-qidx="${qIdx}" data-gfield="maxFiles" min="1" max="5" value="${qItem.maxFiles || 2}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold text-center">
+                  <input type="number" data-qidx="${qIdx}" data-gfield="maxFiles" min="1" max="10" value="${qItem.maxFiles || 5}" translate="no" class="notranslate ed-q-gen exec-input w-full px-3 py-1.5 text-xs font-bold text-center">
                 </div>
               </div>
             </div>
