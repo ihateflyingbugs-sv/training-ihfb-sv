@@ -366,30 +366,183 @@ function renderM7SupervisorSimulator(container) {
     const pageRows = filteredSchools.slice((curPage - 1) * pSize, curPage * pSize);
 
     const all10GroupStudents = [
-      { id: 'hernandez', name: 'Hernández Aguilar, Carlos', fin: '47.2%', acc: '61.5%', x: 47.2, y: 38.5 },
-      { id: 'alvarado', name: 'Alvarado Guerrero, Jake Santiago', fin: '61.1%', acc: '72.2%', x: 61.1, y: 27.8 },
-      { id: 'bonilla', name: 'Bonilla Castro, María Fernanda', fin: '50%', acc: '71.4%', x: 50, y: 28.6 },
-      { id: 'cruz', name: 'Cruz Hernández, Diego Alejandro', fin: '69.4%', acc: '71.4%', x: 69.4, y: 28.6 },
-      { id: 'escobar', name: 'Escobar Mejía, Valeria Sofía', fin: '55.6%', acc: '56.3%', x: 55.6, y: 43.7 },
-      { id: 'flores', name: 'Flores Ramírez, José Daniel', fin: '61.1%', acc: '88.9%', x: 61.1, y: 11.1 },
-      { id: 'garcia', name: 'García López, Camila Andrea', fin: '97.2%', acc: '100%', x: 97.2, y: 2 },
-      { id: 'henriquez', name: 'Henríquez Portillo, Luis Fernando', fin: '97.2%', acc: '70%', x: 97.2, y: 30 },
-      { id: 'iraheta', name: 'Iraheta Molina, Ana Gabriela', fin: '77.8%', acc: '100%', x: 77.8, y: 2 },
-      { id: 'juarez', name: 'Juárez Rivas, Carlos Eduardo', fin: '94.4%', acc: '75.9%', x: 94.4, y: 24.1 }
+      {
+        id: 'hernandez', name: 'Hernández Aguilar, Carlos', short: 'Carlos', fin: '47.2%', acc: '61.5%', x: 47.2, y: 38.5,
+        recentUnit: 'Repaso / (1) Construcción - Producto: Un texto instructivo', recentLesson: 'Repaso y anticipación',
+        classCompPct: '16.3', classCompSub: '13 de 80 actividades de aprendizaje completadas', classCompDetail: 'Problemas completados: 8 · Actividades completadas: 5',
+        correctAvgPct: '61.5', correctAvgSub: 'Tasa promedio de respuestas correctas de 2 unidades de lección estudiadas', correctAvgDetail: 'Correctas 5 · Incorrectas 3',
+        qRatePct: '16', qRateSub: '8 de 50 problemas completados', aRatePct: '16.7', aRateSub: '5 completadas de un total de 30 actividades',
+        acqPct: '25', acqSub: 'De un total de 4 conocimientos, 1 adquiridos', acqCountSub: 'Adquisición completada 1 en total',
+        acqList: [{ title: 'Construcción - Producto: Un texto...', date: '2026-10-05', ok: true }],
+        dateRange: '26-09-28 ~ 26-10-05 · 1 aprendidos',
+        dateList: [{ title: 'Construcción - Producto: Un texto...', date: '2026-10-05', ok: true }]
+      },
+      {
+        id: 'alvarado', name: 'Alvarado Guerrero, Jake Santiago', short: 'Jake', fin: '61.1%', acc: '72.2%', x: 61.1, y: 27.8,
+        recentUnit: 'Repaso / (2) Las tablas de doble entrada', recentLesson: 'Repaso y anticipación',
+        classCompPct: '21.3', classCompSub: '17 de 80 actividades de aprendizaje completadas', classCompDetail: 'Problemas completados: 11 · Actividades completadas: 6',
+        correctAvgPct: '72', correctAvgSub: 'Tasa promedio de respuestas correctas de 3 unidades de lección estudiadas', correctAvgDetail: 'Correctas 7 · Incorrectas 4',
+        qRatePct: '22', qRateSub: '11 de 50 problemas completados', aRatePct: '20', aRateSub: '6 completadas de un total de 30 actividades',
+        acqPct: '25', acqSub: 'De un total de 4 conocimientos, 1 adquiridos', acqCountSub: 'Adquisición completada 1 en total',
+        acqList: [{ title: 'Construcción - Producto: Un texto...', date: '2026-10-06', ok: true }],
+        dateRange: '26-09-28 ~ 26-10-06 · 2 aprendidos',
+        dateList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-06', ok: true },
+          { title: 'Lectura - Narrador y punto de vista', date: '2026-09-28', ok: false }
+        ]
+      },
+      {
+        id: 'bonilla', name: 'Bonilla Castro, María Fernanda', short: 'María', fin: '50%', acc: '71.4%', x: 50, y: 28.6,
+        recentUnit: 'Repaso / (2) Las tablas de doble entrada', recentLesson: 'Repaso y anticipación',
+        classCompPct: '17.5', classCompSub: '14 de 80 actividades de aprendizaje completadas', classCompDetail: 'Problemas completados: 9 · Actividades completadas: 5',
+        correctAvgPct: '71.4', correctAvgSub: 'Tasa promedio de respuestas correctas de 2 unidades de lección estudiadas', correctAvgDetail: 'Correctas 6 · Incorrectas 3',
+        qRatePct: '18', qRateSub: '9 de 50 problemas completados', aRatePct: '16.7', aRateSub: '5 completadas de un total de 30 actividades',
+        acqPct: '25', acqSub: 'De un total de 4 conocimientos, 1 adquiridos', acqCountSub: 'Adquisición completada 1 en total',
+        acqList: [{ title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }],
+        dateRange: '26-09-29 ~ 26-10-06 · 1 aprendidos',
+        dateList: [{ title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }]
+      },
+      {
+        id: 'cruz', name: 'Cruz Hernández, Diego Alejandro', short: 'Diego', fin: '69.4%', acc: '71.4%', x: 69.4, y: 28.6,
+        recentUnit: 'Repaso / (2) Las tablas de doble entrada', recentLesson: 'Repaso y anticipación',
+        classCompPct: '25', classCompSub: '20 de 80 actividades de aprendizaje completadas', classCompDetail: 'Problemas completados: 13 · Actividades completadas: 7',
+        correctAvgPct: '71.4', correctAvgSub: 'Tasa promedio de respuestas correctas de 3 unidades de lección estudiadas', correctAvgDetail: 'Correctas 9 · Incorrectas 4',
+        qRatePct: '26', qRateSub: '13 de 50 problemas completados', aRatePct: '23.3', aRateSub: '7 completadas de un total de 30 actividades',
+        acqPct: '50', acqSub: 'De un total de 4 conocimientos, 2 adquiridos', acqCountSub: 'Adquisición completada 2 en total',
+        acqList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-04', ok: true },
+          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+        ],
+        dateRange: '26-09-28 ~ 26-10-06 · 2 aprendidos',
+        dateList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-04', ok: true },
+          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+        ]
+      },
+      {
+        id: 'escobar', name: 'Escobar Mejía, Valeria Sofía', short: 'Valeria', fin: '55.6%', acc: '56.3%', x: 55.6, y: 43.7,
+        recentUnit: 'Repaso / (1) Construcción - Producto: Un texto instructivo', recentLesson: 'Repaso y anticipación',
+        classCompPct: '18.8', classCompSub: '15 de 80 actividades de aprendizaje completadas', classCompDetail: 'Problemas completados: 9 · Actividades completadas: 6',
+        correctAvgPct: '56.3', correctAvgSub: 'Tasa promedio de respuestas correctas de 2 unidades de lección estudiadas', correctAvgDetail: 'Correctas 5 · Incorrectas 4',
+        qRatePct: '18', qRateSub: '9 de 50 problemas completados', aRatePct: '20', aRateSub: '6 completadas de un total de 30 actividades',
+        acqPct: '25', acqSub: 'De un total de 4 conocimientos, 1 adquiridos', acqCountSub: 'Adquisición completada 1 en total',
+        acqList: [{ title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true }],
+        dateRange: '26-09-28 ~ 26-10-03 · 1 aprendidos',
+        dateList: [{ title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true }]
+      },
+      {
+        id: 'flores', name: 'Flores Ramírez, José Daniel', short: 'José', fin: '61.1%', acc: '88.9%', x: 61.1, y: 11.1,
+        recentUnit: 'Repaso / (2) Las tablas de doble entrada', recentLesson: 'Repaso y anticipación',
+        classCompPct: '22.5', classCompSub: '18 de 80 actividades de aprendizaje completadas', classCompDetail: 'Problemas completados: 11 · Actividades completadas: 7',
+        correctAvgPct: '88.9', correctAvgSub: 'Tasa promedio de respuestas correctas de 3 unidades de lección estudiadas', correctAvgDetail: 'Correctas 10 · Incorrectas 1',
+        qRatePct: '22', qRateSub: '11 de 50 problemas completados', aRatePct: '23.3', aRateSub: '7 completadas de un total de 30 actividades',
+        acqPct: '50', acqSub: 'De un total de 4 conocimientos, 2 adquiridos', acqCountSub: 'Adquisición completada 2 en total',
+        acqList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-04', ok: true },
+          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+        ],
+        dateRange: '26-09-28 ~ 26-10-06 · 2 aprendidos',
+        dateList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-04', ok: true },
+          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+        ]
+      },
+      {
+        id: 'garcia', name: 'García López, Camila Andrea', short: 'Camila', fin: '97.2%', acc: '100%', x: 97.2, y: 2,
+        recentUnit: 'Repaso / (2) Las tablas de doble entrada', recentLesson: 'Repaso y anticipación',
+        classCompPct: '47.5', classCompSub: '38 de 80 actividades de aprendizaje completadas', classCompDetail: 'Problemas completados: 24 · Actividades completadas: 14',
+        correctAvgPct: '100', correctAvgSub: 'Tasa promedio de respuestas correctas de 4 unidades de lección estudiadas', correctAvgDetail: 'Correctas 24 · Incorrectas 0',
+        qRatePct: '48', qRateSub: '24 de 50 problemas completados', aRatePct: '46.7', aRateSub: '14 completadas de un total de 30 actividades',
+        acqPct: '75', acqSub: 'De un total de 4 conocimientos, 3 adquiridos', acqCountSub: 'Adquisición completada 3 en total',
+        acqList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-02', ok: true },
+          { title: 'Las tablas de doble entrada', date: '2026-10-05', ok: true },
+          { title: 'Lectura - Personajes y ambiente', date: '2026-10-06', ok: true }
+        ],
+        dateRange: '26-09-28 ~ 26-10-06 · 3 aprendidos',
+        dateList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-02', ok: true },
+          { title: 'Las tablas de doble entrada', date: '2026-10-05', ok: true },
+          { title: 'Lectura - Personajes y ambiente', date: '2026-10-06', ok: true }
+        ]
+      },
+      {
+        id: 'henriquez', name: 'Henríquez Portillo, Luis Fernando', short: 'Luis', fin: '97.2%', acc: '70%', x: 97.2, y: 30,
+        recentUnit: 'Repaso / (2) Las tablas de doble entrada', recentLesson: 'Repaso y anticipación',
+        classCompPct: '45', classCompSub: '36 de 80 actividades de aprendizaje completadas', classCompDetail: 'Problemas completados: 22 · Actividades completadas: 14',
+        correctAvgPct: '70', correctAvgSub: 'Tasa promedio de respuestas correctas de 4 unidades de lección estudiadas', correctAvgDetail: 'Correctas 15 · Incorrectas 7',
+        qRatePct: '44', qRateSub: '22 de 50 problemas completados', aRatePct: '46.7', aRateSub: '14 completadas de un total de 30 actividades',
+        acqPct: '50', acqSub: 'De un total de 4 conocimientos, 2 adquiridos', acqCountSub: 'Adquisición completada 2 en total',
+        acqList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true },
+          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+        ],
+        dateRange: '26-09-28 ~ 26-10-06 · 2 aprendidos',
+        dateList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true },
+          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+        ]
+      },
+      {
+        id: 'iraheta', name: 'Iraheta Molina, Ana Gabriela', short: 'Ana', fin: '77.8%', acc: '100%', x: 77.8, y: 2,
+        recentUnit: 'Repaso / (2) Las tablas de doble entrada', recentLesson: 'Repaso y anticipación',
+        classCompPct: '35', classCompSub: '28 de 80 actividades de aprendizaje completadas', classCompDetail: 'Problemas completados: 18 · Actividades completadas: 10',
+        correctAvgPct: '100', correctAvgSub: 'Tasa promedio de respuestas correctas de 3 unidades de lección estudiadas', correctAvgDetail: 'Correctas 18 · Incorrectas 0',
+        qRatePct: '36', qRateSub: '18 de 50 problemas completados', aRatePct: '33.3', aRateSub: '10 completadas de un total de 30 actividades',
+        acqPct: '50', acqSub: 'De un total de 4 conocimientos, 2 adquiridos', acqCountSub: 'Adquisición completada 2 en total',
+        acqList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true },
+          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+        ],
+        dateRange: '26-09-28 ~ 26-10-06 · 2 aprendidos',
+        dateList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true },
+          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+        ]
+      },
+      {
+        id: 'juarez', name: 'Juárez Rivas, Carlos Eduardo', short: 'Eduardo', fin: '94.4%', acc: '75.9%', x: 94.4, y: 24.1,
+        recentUnit: 'Repaso / (2) Las tablas de doble entrada', recentLesson: 'Repaso y anticipación',
+        classCompPct: '42.5', classCompSub: '34 de 80 actividades de aprendizaje completadas', classCompDetail: 'Problemas completados: 21 · Actividades completadas: 13',
+        correctAvgPct: '75.9', correctAvgSub: 'Tasa promedio de respuestas correctas de 4 unidades de lección estudiadas', correctAvgDetail: 'Correctas 16 · Incorrectas 5',
+        qRatePct: '42', qRateSub: '21 de 50 problemas completados', aRatePct: '43.3', aRateSub: '13 completadas de un total de 30 actividades',
+        acqPct: '50', acqSub: 'De un total de 4 conocimientos, 2 adquiridos', acqCountSub: 'Adquisición completada 2 en total',
+        acqList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true },
+          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+        ],
+        dateRange: '26-09-28 ~ 26-10-06 · 2 aprendidos',
+        dateList: [
+          { title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true },
+          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+        ]
+      }
     ];
 
     let rightBodyHTML = '';
     if (st.inGroupPanel) {
-      const isJake = st.panelStudent === 'Alvarado Guerrero, Jake Santiago';
+      const selectedStuObj = all10GroupStudents.find(s => s.name === st.panelStudent) || null;
+      const isStudentView = Boolean(selectedStuObj);
       const u1Open = st.panelL1Open !== false;
       const u2Open = !!st.panelL2Open;
+      const u3Open = !!st.panelL3Open;
+      const u4Open = !!st.panelL4Open;
+      const isUnit2 = st.panelUnit === 'Unidad 2. El mundo de la novela';
 
       rightBodyHTML = `
         <div class="space-y-4 text-xs pb-10">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px]">Categoría A</span>
-            <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 font-bold text-[10px]">Nueva</span>
-            <span class="text-[11px] text-slate-400">26.05.26 (6 m desde el inicio) | A Coruña | 10011 | 3° / A / Lenguaje / Clase regular / Mañana</span>
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px]">Categoría A</span>
+              <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 font-bold text-[10px]">Nueva</span>
+              <span class="text-[11px] text-slate-400">26.05.26 (6 m desde el inicio) | A Coruña | 10011 | 3° / A / Lenguaje / Clase regular / Mañana</span>
+            </div>
+            ${isStudentView ? `
+              <button type="button" onclick="m7HandleSelectPanelStudent('Toda la clase')"
+                      class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-[11px] cursor-pointer">
+                ‹ Volver a Toda la clase
+              </button>
+            ` : ''}
           </div>
 
           <div class="flex items-center justify-between flex-wrap gap-2">
@@ -398,13 +551,13 @@ function renderM7SupervisorSimulator(container) {
               <h4 class="text-lg font-extrabold text-slate-900">Tablero de Clase de Lenguaje</h4>
               <select onchange="m7HandleSelectPanelStudent(this.value)"
                       class="px-3.5 py-1.5 rounded-xl border-2 border-[#2563EB] bg-white text-xs font-bold text-[#1D4ED8] cursor-pointer">
-                <option value="Toda la clase" ${!isJake ? 'selected' : ''}>Toda la clase</option>
+                <option value="Toda la clase" ${!isStudentView ? 'selected' : ''}>Toda la clase</option>
                 ${all10GroupStudents.map(s => `<option value="${s.name}" ${st.panelStudent === s.name ? 'selected' : ''}>${s.name}</option>`).join('')}
               </select>
             </div>
           </div>
 
-          ${!isJake ? `
+          ${!isStudentView ? `
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div class="lg:col-span-5 space-y-3">
                 <div class="grid grid-cols-2 gap-3">
@@ -467,54 +620,106 @@ function renderM7SupervisorSimulator(container) {
               </div>
             </div>
 
-            <div class="space-y-3">
+            <div id="m7PanelUnitAccordionWrap" class="space-y-3">
               <h5 class="text-base font-extrabold text-slate-900">Estado de aprendizaje por unidad</h5>
               <select onchange="m7IsolatedState.panelUnit=this.value; rerenderM7()" class="w-full max-w-md px-3.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-800 cursor-pointer">
-                <option value="Repaso" ${st.panelUnit==='Repaso'?'selected':''}>Repaso</option>
-                <option value="Unidad 2. El mundo de la novela" ${st.panelUnit==='Unidad 2. El mundo de la novela'?'selected':''}>Unidad 2. El mundo de la novela</option>
+                <option value="Repaso" ${!isUnit2?'selected':''}>Repaso</option>
+                <option value="Unidad 2. El mundo de la novela" ${isUnit2?'selected':''}>Unidad 2. El mundo de la novela</option>
               </select>
 
-              <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-                <button type="button" onclick="m7IsolatedState.panelL1Open=!${u1Open}; rerenderM7()" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 cursor-pointer">
-                  <span class="font-extrabold text-slate-900">▾ (1) Construcción - Producto: Un texto instructivo</span>
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">En público</span>
-                </button>
-                ${u1Open ? `
-                  <div class="p-4 border-t border-slate-100 space-y-3 bg-[#FAFAFA]">
-                    <div class="flex items-center justify-between">
-                      <span class="font-extrabold text-slate-800">Repaso y anticipación</span>
-                      <span class="text-[10.5px] text-slate-500">Tasa de finalización 70% · Aciertos 76.5%</span>
+              ${!isUnit2 ? `
+                <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+                  <button type="button" onclick="m7IsolatedState.panelL1Open=!${u1Open}; rerenderM7()" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 cursor-pointer">
+                    <span class="font-extrabold text-slate-900">${u1Open ? '▾' : '▸'} (1) Construcción - Producto: Un texto instructivo</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">En público</span>
+                  </button>
+                  ${u1Open ? `
+                    <div class="p-4 border-t border-slate-100 space-y-3 bg-[#FAFAFA]">
+                      <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-slate-800">Repaso y anticipación</span>
+                        <span class="text-[10.5px] text-slate-500">Tasa de finalización 70% · Aciertos 76.5%</span>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${[
+                          { v: '80%', c: 'bg-[#6EE7B7] text-slate-900', l: 'Detectives' },
+                          { v: '✓', c: 'bg-[#C4B5FD] text-slate-900', l: 'Tablas (1)' },
+                          { v: '80%', c: 'bg-[#6EE7B7] text-slate-900', l: 'Tablas (2)' },
+                          { v: '✓', c: 'bg-[#C4B5FD] text-slate-900', l: 'Recreo' },
+                          { v: '90%', c: 'bg-[#6EE7B7] text-slate-900', l: 'P1' },
+                          { v: '80%', c: 'bg-[#6EE7B7] text-slate-900', l: 'P2' },
+                          { v: '70%', c: 'bg-[#6EE7B7] text-slate-900', l: 'P3' },
+                          { v: '88.9%', c: 'bg-[#6EE7B7] text-slate-900', l: 'P4' },
+                          { v: '66.7%', c: 'bg-[#FCD34D] text-slate-900', l: 'P5' },
+                          { v: '62.5%', c: 'bg-[#FCD34D] text-slate-900', l: 'P6' },
+                          { v: '100%', c: 'bg-[#6EE7B7] text-slate-900', l: 'Mensaje' }
+                        ].map(b => `
+                          <div class="w-14 text-center">
+                            <div class="py-1 rounded font-bold text-[10px] ${b.c}">${b.v}</div>
+                            <div class="text-[9px] text-slate-500 truncate mt-0.5">${b.l}</div>
+                          </div>
+                        `).join('')}
+                      </div>
                     </div>
-                    <div class="flex flex-wrap gap-1.5">
-                      ${[
-                        { v: '80%', c: 'bg-[#6EE7B7] text-slate-900', l: 'Detectives' },
-                        { v: '✓', c: 'bg-[#C4B5FD] text-slate-900', l: 'Tablas (1)' },
-                        { v: '80%', c: 'bg-[#6EE7B7] text-slate-900', l: 'Tablas (2)' },
-                        { v: '✓', c: 'bg-[#C4B5FD] text-slate-900', l: 'Recreo' },
-                        { v: '90%', c: 'bg-[#6EE7B7] text-slate-900', l: 'P1' },
-                        { v: '80%', c: 'bg-[#6EE7B7] text-slate-900', l: 'P2' },
-                        { v: '70%', c: 'bg-[#6EE7B7] text-slate-900', l: 'P3' },
-                        { v: '88.9%', c: 'bg-[#6EE7B7] text-slate-900', l: 'P4' },
-                        { v: '66.7%', c: 'bg-[#FCD34D] text-slate-900', l: 'P5' },
-                        { v: '62.5%', c: 'bg-[#FCD34D] text-slate-900', l: 'P6' },
-                        { v: '100%', c: 'bg-[#6EE7B7] text-slate-900', l: 'Mensaje' }
-                      ].map(b => `
-                        <div class="w-14 text-center">
-                          <div class="py-1 rounded font-bold text-[10px] ${b.c}">${b.v}</div>
-                          <div class="text-[9px] text-slate-500 truncate mt-0.5">${b.l}</div>
-                        </div>
-                      `).join('')}
-                    </div>
-                  </div>
-                ` : ''}
-              </div>
+                  ` : ''}
+                </div>
 
-              <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-                <button type="button" onclick="m7IsolatedState.panelL2Open=!${u2Open}; rerenderM7()" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 cursor-pointer">
-                  <span class="font-extrabold text-slate-900">▸ (2) Las tablas de doble entrada</span>
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">En público</span>
-                </button>
-              </div>
+                <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+                  <button type="button" onclick="m7IsolatedState.panelL2Open=!${u2Open}; rerenderM7()" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 cursor-pointer">
+                    <span class="font-extrabold text-slate-900">${u2Open ? '▾' : '▸'} (2) Las tablas de doble entrada</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">En público</span>
+                  </button>
+                  ${u2Open ? `
+                    <div class="p-4 border-t border-slate-100 space-y-3 bg-[#FAFAFA]">
+                      <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-slate-800">Repaso y anticipación</span>
+                        <span class="text-[10.5px] text-slate-500">Tasa de finalización 30% (3/10) · Aciertos 75.7%</span>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${[
+                          { v: '✓', c: 'bg-[#C4B5FD] text-slate-900', l: 'Exploración' },
+                          { v: '85%', c: 'bg-[#6EE7B7] text-slate-900', l: 'Lectura (1)' },
+                          { v: '75%', c: 'bg-[#6EE7B7] text-slate-900', l: 'Lectura (2)' },
+                          { v: '✓', c: 'bg-[#C4B5FD] text-slate-900', l: 'Síntesis' },
+                          { v: '80%', c: 'bg-[#6EE7B7] text-slate-900', l: 'P1' },
+                          { v: '72.7%', c: 'bg-[#6EE7B7] text-slate-900', l: 'P2' },
+                          { v: '65%', c: 'bg-[#FCD34D] text-slate-900', l: 'P3' },
+                          { v: '76%', c: 'bg-[#6EE7B7] text-slate-900', l: 'P4' },
+                          { v: '90%', c: 'bg-[#6EE7B7] text-slate-900', l: 'Cierre' }
+                        ].map(b => `
+                          <div class="w-14 text-center">
+                            <div class="py-1 rounded font-bold text-[10px] ${b.c}">${b.v}</div>
+                            <div class="text-[9px] text-slate-500 truncate mt-0.5">${b.l}</div>
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              ` : `
+                <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+                  <button type="button" onclick="m7IsolatedState.panelL3Open=!${u3Open}; rerenderM7()" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 cursor-pointer">
+                    <span class="font-extrabold text-slate-900">${u3Open ? '▾' : '▸'} (1) Lectura - Personajes y ambiente</span>
+                    <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold">Programada</span>
+                  </button>
+                  ${u3Open ? `
+                    <div class="p-4 border-t border-slate-100 bg-[#FAFAFA] text-[11px] text-slate-500">
+                      Clase programada para la Unidad 2. El mundo de la novela · Sin registros de finalización aún.
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+                  <button type="button" onclick="m7IsolatedState.panelL4Open=!${u4Open}; rerenderM7()" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 cursor-pointer">
+                    <span class="font-extrabold text-slate-900">${u4Open ? '▾' : '▸'} (2) Lectura - Narrador y punto de vista</span>
+                    <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold">Programada</span>
+                  </button>
+                  ${u4Open ? `
+                    <div class="p-4 border-t border-slate-100 bg-[#FAFAFA] text-[11px] text-slate-500">
+                      Clase programada para la Unidad 2. El mundo de la novela · Sin registros de finalización aún.
+                    </div>
+                  ` : ''}
+                </div>
+              `}
             </div>
 
             <div class="space-y-3">
@@ -523,10 +728,26 @@ function renderM7SupervisorSimulator(container) {
                 <div class="lg:col-span-6 p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
                   <div class="font-extrabold text-slate-900">Lista de clases</div>
                   <div class="divide-y divide-slate-100">
-                    <div class="py-2 flex items-center justify-between"><div><div class="font-bold">1 · (1) Construcción - Producto: Un texto...</div><div class="text-[10px] text-slate-400">Repaso</div></div><span class="font-mono font-bold">0% (0/10) · 76.5%</span></div>
-                    <div class="py-2 flex items-center justify-between"><div><div class="font-bold">2 · (2) Las tablas de doble entrada</div><div class="text-[10px] text-slate-400">Repaso</div></div><span class="font-mono font-bold text-emerald-600">30% (3/10) · 75.7%</span></div>
-                    <div class="py-2 flex items-center justify-between"><div><div class="font-bold">3 · (1) Lectura - Personajes y ambiente</div><div class="text-[10px] text-slate-400">Unidad 2. El mundo de la novela</div></div><span class="text-slate-400">Programada</span></div>
-                    <div class="py-2 flex items-center justify-between"><div><div class="font-bold">4 · (2) Lectura - Narrador y punto de vista</div><div class="text-[10px] text-slate-400">Unidad 2. El mundo de la novela</div></div><span class="text-slate-400">Programada</span></div>
+                    <div onclick="m7IsolatedState.panelUnit='Repaso'; m7IsolatedState.panelL1Open=true; rerenderM7(); document.getElementById('m7PanelUnitAccordionWrap')?.scrollIntoView({behavior:'smooth', block:'nearest'})"
+                         class="py-2 px-1.5 rounded-lg hover:bg-slate-50 flex items-center justify-between cursor-pointer transition">
+                      <div><div class="font-bold">1 · (1) Construcción - Producto: Un texto...</div><div class="text-[10px] text-slate-400">Repaso</div></div>
+                      <span class="font-mono font-bold">0% (0/10) · 76.5%</span>
+                    </div>
+                    <div onclick="m7IsolatedState.panelUnit='Repaso'; m7IsolatedState.panelL2Open=true; rerenderM7(); document.getElementById('m7PanelUnitAccordionWrap')?.scrollIntoView({behavior:'smooth', block:'nearest'})"
+                         class="py-2 px-1.5 rounded-lg hover:bg-slate-50 flex items-center justify-between cursor-pointer transition">
+                      <div><div class="font-bold">2 · (2) Las tablas de doble entrada</div><div class="text-[10px] text-slate-400">Repaso</div></div>
+                      <span class="font-mono font-bold text-emerald-600">30% (3/10) · 75.7%</span>
+                    </div>
+                    <div onclick="m7IsolatedState.panelUnit='Unidad 2. El mundo de la novela'; m7IsolatedState.panelL3Open=true; rerenderM7(); document.getElementById('m7PanelUnitAccordionWrap')?.scrollIntoView({behavior:'smooth', block:'nearest'})"
+                         class="py-2 px-1.5 rounded-lg hover:bg-slate-50 flex items-center justify-between cursor-pointer transition">
+                      <div><div class="font-bold">3 · (1) Lectura - Personajes y ambiente</div><div class="text-[10px] text-slate-400">Unidad 2. El mundo de la novela</div></div>
+                      <span class="text-slate-400">Programada</span>
+                    </div>
+                    <div onclick="m7IsolatedState.panelUnit='Unidad 2. El mundo de la novela'; m7IsolatedState.panelL4Open=true; rerenderM7(); document.getElementById('m7PanelUnitAccordionWrap')?.scrollIntoView({behavior:'smooth', block:'nearest'})"
+                         class="py-2 px-1.5 rounded-lg hover:bg-slate-50 flex items-center justify-between cursor-pointer transition">
+                      <div><div class="font-bold">4 · (2) Lectura - Narrador y punto de vista</div><div class="text-[10px] text-slate-400">Unidad 2. El mundo de la novela</div></div>
+                      <span class="text-slate-400">Programada</span>
+                    </div>
                   </div>
                 </div>
                 <div class="lg:col-span-6 p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
@@ -548,38 +769,38 @@ function renderM7SupervisorSimulator(container) {
           ` : `
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
               <div class="md:col-span-4 p-5 rounded-2xl bg-white border border-slate-200 flex flex-col items-center justify-center text-center space-y-2.5">
-                <div class="w-16 h-16 rounded-full bg-[#2563EB] text-white font-extrabold text-sm flex items-center justify-center shadow-2xs">Jake</div>
-                <div class="text-base font-extrabold text-slate-900">Alvarado Guerrero, Jake Santiago</div>
+                <div class="w-16 h-16 rounded-full bg-[#2563EB] text-white font-extrabold text-sm flex items-center justify-center shadow-2xs">${selectedStuObj.short}</div>
+                <div class="text-base font-extrabold text-slate-900">${selectedStuObj.name}</div>
                 <div class="w-full pt-3 border-t border-slate-100 text-left">
                   <div class="text-[10.5px] text-slate-400">Aprendizaje reciente</div>
                   <div class="mt-1 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <div class="text-[10px] text-slate-400">Repaso / (2) Las tablas de doble entrada</div>
-                    <div class="font-bold text-slate-800">Repaso y anticipación</div>
+                    <div class="text-[10px] text-slate-400">${selectedStuObj.recentUnit}</div>
+                    <div class="font-bold text-slate-800">${selectedStuObj.recentLesson}</div>
                   </div>
                 </div>
               </div>
               <div class="md:col-span-8 grid grid-cols-2 gap-3">
                 <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-1">
                   <div class="font-bold text-slate-800">Clases completadas</div>
-                  <div class="text-[11px] text-slate-400">17 de 80 actividades de aprendizaje completadas</div>
-                  <div class="text-2xl font-extrabold text-slate-900 pt-2">21.3<span class="text-sm">%</span></div>
-                  <div class="text-[10px] text-slate-500 pt-1">Problemas completados: 11 · Actividades completadas: 6</div>
+                  <div class="text-[11px] text-slate-400">${selectedStuObj.classCompSub}</div>
+                  <div class="text-2xl font-extrabold text-slate-900 pt-2">${selectedStuObj.classCompPct}<span class="text-sm">%</span></div>
+                  <div class="text-[10px] text-slate-500 pt-1">${selectedStuObj.classCompDetail}</div>
                 </div>
                 <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-1">
                   <div class="font-bold text-slate-800">Promedio de tasa de respuestas correctas</div>
-                  <div class="text-[11px] text-slate-400">Tasa promedio de respuestas correctas de 3 unidades de lección estudiadas</div>
-                  <div class="text-2xl font-extrabold text-slate-900 pt-2">72<span class="text-sm">%</span></div>
-                  <div class="text-[10px] text-emerald-700 pt-1">Correctas 7 · Incorrectas 4</div>
+                  <div class="text-[11px] text-slate-400">${selectedStuObj.correctAvgSub}</div>
+                  <div class="text-2xl font-extrabold text-slate-900 pt-2">${selectedStuObj.correctAvgPct}<span class="text-sm">%</span></div>
+                  <div class="text-[10px] text-emerald-700 pt-1">${selectedStuObj.correctAvgDetail}</div>
                 </div>
                 <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-1">
                   <div class="font-bold text-slate-800">Tasa de finalización de preguntas</div>
-                  <div class="text-[11px] text-slate-400">11 de 50 problemas completados</div>
-                  <div class="text-2xl font-extrabold text-slate-900 pt-2">22<span class="text-sm">%</span></div>
+                  <div class="text-[11px] text-slate-400">${selectedStuObj.qRateSub}</div>
+                  <div class="text-2xl font-extrabold text-slate-900 pt-2">${selectedStuObj.qRatePct}<span class="text-sm">%</span></div>
                 </div>
                 <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-1">
                   <div class="font-bold text-slate-800">Tasa de finalización de actividades</div>
-                  <div class="text-[11px] text-slate-400">6 completadas de un total de 30 actividades</div>
-                  <div class="text-2xl font-extrabold text-slate-900 pt-2">20<span class="text-sm">%</span></div>
+                  <div class="text-[11px] text-slate-400">${selectedStuObj.aRateSub}</div>
+                  <div class="text-2xl font-extrabold text-slate-900 pt-2">${selectedStuObj.aRatePct}<span class="text-sm">%</span></div>
                 </div>
               </div>
             </div>
@@ -589,29 +810,31 @@ function renderM7SupervisorSimulator(container) {
               <div class="p-4 rounded-2xl bg-white border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <div class="font-bold text-slate-800">Tasa de adquisición</div>
-                  <div class="text-[11px] text-slate-400">De un total de 4 conocimientos, 1 adquiridos</div>
-                  <div class="text-2xl font-extrabold text-slate-900 pt-2">25<span class="text-sm">%</span></div>
+                  <div class="text-[11px] text-slate-400">${selectedStuObj.acqSub}</div>
+                  <div class="text-2xl font-extrabold text-slate-900 pt-2">${selectedStuObj.acqPct}<span class="text-sm">%</span></div>
                 </div>
                 <div>
                   <div class="font-bold text-slate-800">Lista de conocimientos</div>
-                  <div class="text-[11px] text-slate-400">Adquisición completada 1 en total</div>
-                  <div class="mt-2 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-[10.5px]">
-                    <span>Construcción - Producto: Un texto...</span>
-                    <span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white">2026-10-06</span>
+                  <div class="text-[11px] text-slate-400">${selectedStuObj.acqCountSub}</div>
+                  <div class="mt-2 space-y-1.5">
+                    ${selectedStuObj.acqList.map(k => `
+                      <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-[10.5px]">
+                        <span>${k.title}</span>
+                        <span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white">${k.date}</span>
+                      </div>
+                    `).join('')}
                   </div>
                 </div>
                 <div>
                   <div class="font-bold text-slate-800">Lista por Fecha de aprendizaje</div>
-                  <div class="text-[10.5px] text-slate-400">26-09-28 ~ 26-10-06 · 2 aprendidos</div>
+                  <div class="text-[10.5px] text-slate-400">${selectedStuObj.dateRange}</div>
                   <div class="mt-2 space-y-1.5">
-                    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-[10.5px]">
-                      <span>Construcción - Producto: Un texto...</span>
-                      <span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white">2026-10-06</span>
-                    </div>
-                    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[10.5px]">
-                      <span>Lectura - Narrador y punto de vista</span>
-                      <span class="px-1.5 py-0.2 rounded bg-rose-600 text-white">2026-09-28</span>
-                    </div>
+                    ${selectedStuObj.dateList.map(d => `
+                      <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full ${d.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-700'} border font-bold text-[10.5px]">
+                        <span>${d.title}</span>
+                        <span class="px-1.5 py-0.2 rounded ${d.ok ? 'bg-emerald-600' : 'bg-rose-600'} text-white">${d.date}</span>
+                      </div>
+                    `).join('')}
                   </div>
                 </div>
               </div>
@@ -625,7 +848,21 @@ function renderM7SupervisorSimulator(container) {
         { id: 'dominguez', name: 'Domínguez Navarro, Mateo', code: '11089384@aidt.app', att: '○', usage: '×', dev: '×' },
         { id: 'fernandez_e', name: 'Fernández Pérez, Elena', code: '10446574@aidt.app', att: '×', usage: '×', dev: '×' },
         { id: 'gil', name: 'Gil Torres, Elena', code: '10425514@aidt.app', att: '○', usage: '○', dev: '×' },
-        { id: 'gomez', name: 'Gómez Sánchez, Carmen', code: '10681634@aidt.app', att: '○', usage: '×', dev: '×' }
+        { id: 'gomez', name: 'Gómez Sánchez, Carmen', code: '10681634@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'gonzalez', name: 'González Ruiz, Lucas', code: '10394812@aidt.app', att: '○', usage: '○', dev: '×' },
+        { id: 'hernandez_c', name: 'Hernández Aguilar, Carlos', code: '10512894@aidt.app', att: '○', usage: '○', dev: '×' },
+        { id: 'martin_c', name: 'Martín López, Carmen', code: '10476074@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'martin_e', name: 'Martín Martínez, Elena', code: '10794963@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'martinez_s', name: 'Martínez Martín, Sergio', code: '10221135@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'moreno_p', name: 'Moreno Domínguez, Paula', code: '10252431@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'moreno_s', name: 'Moreno Gómez, Sergio', code: '10424631@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'moreno_d', name: 'Moreno Muñoz, Diego', code: '10617378@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'munoz_gm', name: 'Muñoz Gómez, Manuel', code: '10736523@aidt.app', att: '○', usage: '○', dev: '○' },
+        { id: 'munoz_mm', name: 'Muñoz Martínez, Manuel', code: '10165145@aidt.app', att: '○', usage: '○', dev: '○' },
+        { id: 'navarro_s', name: 'Navarro García, Sara', code: '11077810@aidt.app', att: '○', usage: '○', dev: '○' },
+        { id: 'perez_v', name: 'Pérez Ramos, Valeria', code: '10414656@aidt.app', att: '○', usage: '×', dev: '×' },
+        { id: 'ramos_s', name: 'Ramos Gómez, Sara', code: '10282036@aidt.app', att: '○', usage: '×', dev: '○' },
+        { id: 'vazquez_e', name: 'Vázquez López, Elena', code: '10599952@aidt.app', att: '×', usage: '×', dev: '×' }
       ];
       rightBodyHTML = `
         <div class="space-y-4 text-xs pb-10">
@@ -1728,12 +1965,10 @@ function m7HandleOpenGroupPanel() {
 function m7HandleSelectPanelStudent(val) {
   const st = ensureM7IsolatedState();
   st.panelStudent = val;
-  if (!isPracticeAt100('M7')) {
-    if (val !== 'Alvarado Guerrero, Jake Santiago') {
-      showSimMistakeToast('Despliega el menú «Toda la clase» y selecciona a «Alvarado Guerrero, Jake Santiago».');
-      rerenderM7();
-      return;
-    }
+  if (!isPracticeAt100('M7') && val !== 'Toda la clase' && val !== 'Alvarado Guerrero, Jake Santiago') {
+    showSimMistakeToast('Despliega el menú «Toda la clase» y selecciona a «Alvarado Guerrero, Jake Santiago».');
+    rerenderM7();
+    return;
   }
   clearSimMistakeToast();
   if (val === 'Alvarado Guerrero, Jake Santiago') st.inspectedJake = true;
