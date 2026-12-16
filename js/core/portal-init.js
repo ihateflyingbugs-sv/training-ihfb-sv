@@ -376,6 +376,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         if (isReinf) {
           reinfModIds.add(m.id);
           m.isReinforcement = true;
+          if (!m.id || /^M[0-9]+$/i.test(String(m.id).trim())) {
+            m.id = 'REF';
+          }
           if (!m.code || /^M[0-9]+$/i.test(String(m.code).trim())) {
             m.code = 'REF';
           }
@@ -416,6 +419,10 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       quizzesBank = (savedCms.quizzes && typeof savedCms.quizzes === 'object')
         ? savedCms.quizzes
         : JSON.parse(JSON.stringify(DEFAULT_QUIZZES_BANK));
+      if (quizzesBank.M8 && ALL_MODULES_MASTER.some(m => m && m.id === 'REF' && m.isReinforcement) && !ALL_MODULES_MASTER.some(m => m && m.id === 'M8')) {
+        if (!quizzesBank.REF) quizzesBank.REF = quizzesBank.M8;
+        delete quizzesBank.M8;
+      }
       if (savedCms.updatedAt) lastAppliedCmsTimestamp = savedCms.updatedAt;
       if (typeof syncPortalIntroDurationUI === 'function') syncPortalIntroDurationUI();
       return true;
@@ -2478,7 +2485,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const reinfTitle = (admReinfMod && admReinfMod.title) || 'Refuerzo';
       const reinfMascot = (admReinfMod && admReinfMod.characterImg) || MODULE_MASCOT_ART_MAP['M4'] || '';
       const reinfEvidenceMods = getReinforcedEvidenceEntriesForUser();
-      const showReinfCard = reinfMods.length > 0 || reinfEvidenceMods.length > 0;
+      const showReinfCard = isReviewerFreeAccessUser() || reinfMods.length > 0 || reinfEvidenceMods.length > 0;
       const reinfCompletedDone = reinfMods.length === 0 && reinfEvidenceMods.length > 0;
       const reinfCardHtml = showReinfCard ? `
         <div onclick="currentUser.audienceConfirmed=true; localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser)); enterWorkspaceShell(); openReinforcementStudio();"
@@ -2912,7 +2919,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       }).join('');
 
       const reinfEvMods = getReinforcedEvidenceEntriesForUser();
-      const showSidebarReinf = reinfMods.length > 0 || reinfEvMods.length > 0;
+      const showSidebarReinf = isReviewerFreeAccessUser() || reinfMods.length > 0 || reinfEvMods.length > 0;
       const isSidebarReinfDone = reinfMods.length === 0 && reinfEvMods.length > 0;
       const reinfMenuHtml = showSidebarReinf ? `
         <div class="pt-1.5 mt-1.5 border-t border-slate-700/80">
@@ -3492,7 +3499,7 @@ function formatVideoEmbedUrl(rawUrl) {
       },
       {
         q: '¿Qué ocurre si obtengo menos de 70% en un Quiz?',
-        a: 'Los quizzes son de intento único. Si tu calificación es menor al 60%, se activará automáticamente un Módulo de Refuerzo obligatorio donde deberás repasar los puntos clave y confirmar su dominio para desbloquear el siguiente módulo.'
+        a: 'Los quizzes son de intento único. Si tu calificación es menor al 70%, se activará automáticamente un Módulo de Refuerzo obligatorio donde deberás repasar los puntos clave y confirmar su dominio para desbloquear el siguiente módulo.'
       },
       {
         q: '¿Cuándo se habilita y cómo descargo mi Diploma Oficial?',
