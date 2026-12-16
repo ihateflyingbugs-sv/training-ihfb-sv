@@ -38,7 +38,7 @@
   </script>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="assets/css/styles.css?v=223">
+  <link rel="stylesheet" href="assets/css/styles.css?v=224">
 
   <div id="google_translate_element" style="display:none !important;"></div>
   <script type="text/javascript">
@@ -75,7 +75,7 @@
     </div>
     <div class="flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-slate-300">
       <span class="w-2 h-2 rounded-full bg-[#1A64FF] animate-ping"></span>
-      <span>Cargando Expediente...</span>
+      <span>Cargando...</span>
     </div>
   </div>
   <script>
@@ -510,7 +510,7 @@
     <aside id="appSidebar" class="fixed lg:sticky top-0 left-0 h-screen w-64 bg-[#0B0F17] text-slate-400 flex flex-col justify-between shrink-0 border-r border-slate-800/80 z-40 -translate-x-full lg:translate-x-0">
       <div>
         <div class="h-16 px-4 flex items-center justify-between gap-2 border-b border-slate-800/80 sb-center">
-          <div onclick="switchTab('dashboard')" class="flex items-center gap-3 min-w-0 cursor-pointer">
+          <div onclick="switchTab('dashboard')" title="Ir al Inicio" class="flex items-center gap-3 min-w-0 cursor-pointer">
             <div class="w-8 h-8 rounded-lg bg-white p-1 flex items-center justify-center shrink-0">
               <img src="https://media.licdn.com/dms/image/v2/D560BAQHrsJvCS4HReg/company-logo_200_200/B56ZZeRENuHsAI-/0/1745338254638/i_hate_flying_bugs_el_salvador_logo?e=2147483647&v=beta&t=VUkNwS3viEJLgTmRFggDn68u7IFRo8Xt_Gew89SP9x0" alt="IHFB" class="max-w-full max-h-full object-contain">
             </div>
@@ -600,7 +600,7 @@
             <div class="nav-item-wrap modules-hover-wrap relative">
               <button type="button" onclick="returnToAudienceGate()" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition text-xs font-bold cursor-pointer">
                 <div class="flex items-center gap-3 min-w-0">
-                  <span class="w-7 h-7 rounded-lg bg-[#EC4899]/20 text-[#F472B6] flex items-center justify-center shrink-0"><i class="fa-solid fa-layer-group text-xs"></i></span>
+                  <span class="w-7 h-7 rounded-lg bg-[#EC4899]/20 text-[#F472B6] flex items-center justify-center shrink-0"><i class="fa-solid fa-house text-xs"></i></span>
                   <span class="sb-hide truncate">Módulos</span>
                 </div>
                 <i class="fa-solid fa-chevron-right text-[10px] text-slate-500 sb-hide"></i>
@@ -654,7 +654,7 @@
         <button type="button" onclick="toggleMobileSidebar(true)" class="p-2 text-slate-300 hover:text-white rounded-lg hover:bg-white/10 cursor-pointer">
           <i class="fa-solid fa-bars"></i>
         </button>
-        <span class="text-xs font-extrabold tracking-tight">IHFB Self-Learning Portal</span>
+        <span onclick="switchTab('dashboard')" class="text-xs font-extrabold tracking-tight cursor-pointer">IHFB Self-Learning Portal</span>
         <button type="button" onclick="openProfileEditModal()" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold">Mi Perfil</button>
       </div>
 
@@ -1578,18 +1578,18 @@
   <!-- ======================================================================== -->
   <!-- JAVASCRIPT ENGINE                                                        -->
   <!-- ======================================================================== -->
-  <script src="js/core/portal-init.js?v=223"></script>
-  <script src="js/core/aidt-ui-kit.js?v=223"></script>
-  <script src="js/core/aidt-scene-builder.js?v=223"></script>
-  <script src="js/core/practice-engine.js?v=223"></script>
-  <script src="js/practices/practice-m1.js?v=223"></script>
-  <script src="js/practices/practice-m2.js?v=223"></script>
-  <script src="js/practices/practice-m3.js?v=223"></script>
-  <script src="js/practices/practice-m4.js?v=223"></script>
-  <script src="js/practices/practice-m5.js?v=223"></script>
-  <script src="js/practices/practice-m6.js?v=223"></script>
-  <script src="js/practices/practice-m7.js?v=223"></script>
-  <script src="js/core/quizzes-progress.js?v=223"></script>
+  <script src="js/core/portal-init.js?v=224"></script>
+  <script src="js/core/aidt-ui-kit.js?v=224"></script>
+  <script src="js/core/aidt-scene-builder.js?v=224"></script>
+  <script src="js/core/practice-engine.js?v=224"></script>
+  <script src="js/practices/practice-m1.js?v=224"></script>
+  <script src="js/practices/practice-m2.js?v=224"></script>
+  <script src="js/practices/practice-m3.js?v=224"></script>
+  <script src="js/practices/practice-m4.js?v=224"></script>
+  <script src="js/practices/practice-m5.js?v=224"></script>
+  <script src="js/practices/practice-m6.js?v=224"></script>
+  <script src="js/practices/practice-m7.js?v=224"></script>
+  <script src="js/core/quizzes-progress.js?v=224"></script>
 
 
   <!-- Discreet QA / Reviewer Access Modal (triggered via Ctrl+Alt+R or subtle footer gear) -->
