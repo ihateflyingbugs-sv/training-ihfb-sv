@@ -1592,6 +1592,24 @@
       `;
     }
 
+    let userProgresoTrackTab = 'FLOW';
+
+    function setUserProgresoTrackTab(tabKey) {
+      userProgresoTrackTab = (tabKey === 'INDEPENDENT') ? 'INDEPENDENT' : 'FLOW';
+      ['FLOW', 'INDEPENDENT'].forEach(k => {
+        const btn = document.getElementById('userProgTab-' + k);
+        if (btn) {
+          btn.className = (userProgresoTrackTab === k)
+            ? 'pb-2.5 text-xs sm:text-sm font-extrabold text-slate-900 border-b-2 border-slate-900 transition cursor-pointer'
+            : 'pb-2.5 text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900 border-b-2 border-transparent transition cursor-pointer';
+        }
+      });
+      const flowPanel = document.getElementById('progresoFlowTrackPanel');
+      const indepPanel = document.getElementById('progresoIndependentModulesSection');
+      if (flowPanel) flowPanel.classList.toggle('hidden', userProgresoTrackTab !== 'FLOW');
+      if (indepPanel) indepPanel.classList.toggle('hidden', userProgresoTrackTab !== 'INDEPENDENT');
+    }
+
     function renderProgressTable() {
       const roleMods = getRoleModulesList(currentUser.role);
       const guideSlot = document.getElementById('progresoGradingGuideSlot');
@@ -1699,15 +1717,19 @@
 
       document.getElementById('progressTableBody').innerHTML = rowsHtml + reinfEvidenceRowHtml;
 
-      // Render Independent Modules KPIs & Table
+      // Render Independent Modules KPIs & Table in its dedicated Sub-Tab
       const indepSec = document.getElementById('progresoIndependentModulesSection');
       const indepBody = document.getElementById('independentProgressTableBody');
+      const tabsBar = document.getElementById('progresoTrackTabsBar');
       const indepMods = typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [];
+      if (tabsBar) tabsBar.classList.toggle('hidden', indepMods.length === 0);
+      if (!indepMods.length && userProgresoTrackTab === 'INDEPENDENT') {
+        userProgresoTrackTab = 'FLOW';
+      }
       if (indepSec && indepBody) {
         if (!indepMods.length) {
           indepSec.classList.add('hidden');
         } else {
-          indepSec.classList.remove('hidden');
           const countEl = document.getElementById('progIndependentModulesCount');
           if (countEl) countEl.textContent = `${indepMods.length} módulo${indepMods.length === 1 ? '' : 's'}`;
           let indepApproved = 0;
@@ -1721,6 +1743,7 @@
             const finalSc = getModuleEffectiveFinalScore(mod.id, currentUser.role);
             const isApproved = isModuleApprovedForRole(mod.id, currentUser.role);
             const hasScore = initSc !== null && initSc !== undefined;
+            const needsIndepReinf = hasScore && Number(initSc) < modMin && !(p.wasReinforced && p.reinforcementCompleted);
             const modPct = (hasScore || p.quizCompleted) ? 100 : (p.practiceCompleted ? 67 : (p.materialConfirmed ? 33 : 0));
 
             if (finalSc !== null) {
@@ -1729,9 +1752,11 @@
               if (isApproved) indepApproved++;
             }
 
-            const actionBtn = isApproved
-              ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">Aprobado ✓</span>`
-              : `<button type="button" onclick="currentSelectedModuleId='${mod.id}'; switchTab('modulos');" class="px-3 py-1.5 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white font-bold text-xs transition cursor-pointer">${modPct > 0 ? 'Continuar →' : 'Iniciar →'}</button>`;
+            const actionBtn = needsIndepReinf
+              ? `<button type="button" onclick="openReinforcementStudio('${mod.id}')" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-xs cursor-pointer transition">En Refuerzo →</button>`
+              : (isApproved
+                ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">Aprobado ✓</span>`
+                : `<button type="button" onclick="currentSelectedModuleId='${mod.id}'; switchTab('modulos');" class="px-3 py-1.5 rounded-lg bg-[#0B0F17] hover:bg-[#1A64FF] text-white font-bold text-xs transition cursor-pointer">${modPct > 0 ? 'Continuar →' : 'Iniciar →'}</button>`);
 
             return `
               <tr class="hover:bg-slate-50/80 transition">
@@ -1758,6 +1783,7 @@
           if (statusIndepEl) statusIndepEl.textContent = indepApproved === indepMods.length ? 'Completado ✓' : (indepScoredCount > 0 ? 'En Progreso' : 'Disponible');
         }
       }
+      setUserProgresoTrackTab(userProgresoTrackTab);
     }
 
     function updateCertificateState(isUnlocked, pct, roleMods) {
