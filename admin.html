@@ -1644,6 +1644,13 @@
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">Objetivo / Descripción Inicial</label>
           <textarea id="newModDescInput" rows="2" placeholder="Describe brevemente el objetivo operativo..." class="exec-input w-full px-3.5 py-2"></textarea>
         </div>
+        <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-blue-50/70 border border-blue-200/90 cursor-pointer">
+          <div class="text-xs">
+            <div class="font-extrabold text-slate-900">Módulo Independiente / Actualización</div>
+            <div class="text-[10.5px] text-slate-600">Se evalúa con nota y KPI propios sin alterar el promedio ni el diploma del flujo base.</div>
+          </div>
+          <input type="checkbox" id="newModIsIndependentInput" class="w-4 h-4 accent-[#1A64FF] shrink-0 cursor-pointer">
+        </label>
         <div class="pt-3 border-t border-slate-100 flex justify-end gap-2.5">
           <button type="button" onclick="closeCreateModuleModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 font-semibold cursor-pointer">Cancelar</button>
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#090D16] hover:bg-[#1A64FF] text-white font-semibold shadow-sm transition cursor-pointer">
@@ -2250,13 +2257,12 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const reinfModIds = new Set();
       const normMods = (Array.isArray(modList) ? modList : []).map(m => {
         if (!m) return m;
-        const idUp = String(m.id || '').trim().toUpperCase();
         const titleLow = String(m.title || '').trim().toLowerCase();
-        const isReinf = Boolean(m.isReinforcement || idUp === 'M8' || titleLow === 'refuerzo' || titleLow.startsWith('refuerzo'));
+        const isReinf = Boolean(m.isReinforcement || titleLow === 'refuerzo' || titleLow.startsWith('refuerzo'));
         if (isReinf) {
           reinfModIds.add(m.id);
           m.isReinforcement = true;
-          if (String(m.code || '').trim().toUpperCase() === 'M8') {
+          if (!m.code || /^M[0-9]+$/i.test(String(m.code).trim())) {
             m.code = 'REF';
           }
         }
@@ -2277,7 +2283,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           a._migrated70v179 = true;
         }
         if (Array.isArray(a.modules)) {
-          a.modules = a.modules.filter(id => !reinfModIds.has(id) && String(id || '').toUpperCase() !== 'M8');
+          a.modules = a.modules.filter(id => !reinfModIds.has(id));
         }
         return a;
       });
@@ -2285,14 +2291,14 @@ const DEFAULT_AUDIENCE_CATALOG = [
     }
 
     function getAssignableCurriculumModules() {
-      return ALL_MODULES_MASTER.filter(m => m && !m.isReinforcement && String(m.id || '').toUpperCase() !== 'M8' && !String(m.title || '').toLowerCase().startsWith('refuerzo'));
+      return ALL_MODULES_MASTER.filter(m => m && !m.isReinforcement && !String(m.title || '').toLowerCase().startsWith('refuerzo'));
     }
 
     async function hydrateCmsFromSupabase(seedIfEmpty = false) {
       if (isSavingCmsNow || isQuizEditorDirty) return false;
       try {
         const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/portal_cms_config?id=eq.global&select=*`, {
-          headers: getSbHeaders()
+          headers: getAnonSbHeaders()
         });
         if (!res.ok) return false;
         const rows = await res.json();
@@ -2459,7 +2465,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         let ok = false;
         const patchRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/portal_cms_config?id=eq.global`, {
           method: 'PATCH',
-          headers: getSbHeaders({ 'Prefer': 'return=representation' }),
+          headers: getAnonSbHeaders({ 'Prefer': 'return=representation' }),
           body: bodyData
         });
         if (patchRes.ok) {
@@ -2472,7 +2478,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
         if (!ok) {
           const postRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/portal_cms_config?on_conflict=id`, {
             method: 'POST',
-            headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+            headers: getAnonSbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
             body: bodyData
           });
           ok = postRes.ok;
@@ -4006,8 +4012,21 @@ const DEFAULT_AUDIENCE_CATALOG = [
       renderAdminModuleEditor();
     }
 
+    function getNextConsecutiveModuleCode() {
+      let maxNum = 0;
+      ALL_MODULES_MASTER.forEach(m => {
+        if (!m || m.isReinforcement) return;
+        const match = String(m.code || m.id || '').trim().match(/^M(\d+)$/i);
+        if (match) {
+          const n = parseInt(match[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      });
+      return `M${maxNum + 1}`;
+    }
+
     function createNewModulePrompt() {
-      document.getElementById('newModCodeInput').value = `M${ALL_MODULES_MASTER.length + 1}`;
+      document.getElementById('newModCodeInput').value = getNextConsecutiveModuleCode();
       document.getElementById('newModTitleInput').value = '';
       document.getElementById('newModDescInput').value = '';
       const m = document.getElementById('createModuleModal');
@@ -4027,6 +4046,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const cleanId = document.getElementById('newModCodeInput').value.trim().toUpperCase();
       const title = document.getElementById('newModTitleInput').value.trim();
       const desc = document.getElementById('newModDescInput').value.trim() || 'Descripción operativa del módulo.';
+      const isIndep = Boolean(document.getElementById('newModIsIndependentInput')?.checked);
       if (!cleanId || !title) return;
       if (ALL_MODULES_MASTER.some(m => m.id === cleanId)) {
         showAdmToast(`Ya existe un módulo con el código ${cleanId}`, true);
@@ -4036,8 +4056,9 @@ const DEFAULT_AUDIENCE_CATALOG = [
         id: cleanId,
         code: cleanId,
         title: title,
-        icon: 'fa-graduation-cap',
+        icon: isIndep ? 'fa-puzzle-piece' : 'fa-graduation-cap',
         hidden: false,
+        isIndependent: isIndep,
         desc: desc,
         practiceSteps: ['Paso 1: Completa la actividad práctica del módulo.'],
         cards: [{
@@ -8365,7 +8386,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                                         <span class="text-[10px] font-extrabold text-emerald-700">Fin: ${st.score}%</span>
                                       </div>
                                     </td>`;
-                                } else if (initVal < 60) {
+                                } else if (initVal < 70) {
                                   reinfCellHtml = `<td class="px-1.5 py-2.5 text-center"><span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-mono font-bold text-[9.5px]" title="Refuerzo obligatorio pendiente">Pend.</span></td>`;
                                 }
                               } else if (st.step2) {
@@ -8642,7 +8663,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
                           <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
                           <span class="px-2.5 py-0.5 rounded-md bg-[#1A64FF] text-white font-mono font-extrabold">Nota Nivelada Final: ${st.score}% (Mínimo ${st.modMin}%)</span>
                         </div>
-                      ` : (st.step3 && intAttScore !== null && intAttScore < 60 ? `
+                      ` : (st.step3 && intAttScore !== null && intAttScore < 70 ? `
                         <div class="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">
                           <i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1.5"></i>Requiere Módulo de Refuerzo obligatorio (Nota inicial: ${intAttScore}% &lt; 60%).
                         </div>
