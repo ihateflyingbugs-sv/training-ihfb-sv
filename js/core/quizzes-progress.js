@@ -1790,7 +1790,10 @@
       document.getElementById('progresoPorcentajeTotal').textContent = `${pct}%`;
       document.getElementById('progresoBarraGeneral').style.width = `${pct}%`;
 
-      const reinfMods = getReinforcementModulesForUser();
+      const _rawReinfMods = getReinforcementModulesForUser();
+      const reinfMods = (_rawReinfMods.length > 0 || !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()))
+        ? _rawReinfMods
+        : [...getRoleModulesList(currentUser.role), ...(typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [])];
       const th = getRoleThresholds(currentUser.role);
       const completedCount = roleMods.filter(m => isModuleApprovedForRole(m.id, currentUser.role)).length;
       const ratioEl = document.getElementById('progCompletedRatioKpi');
@@ -2345,7 +2348,10 @@
     }
 
     function stepReinfManual(delta) {
-      const reinfMods = getReinforcementModulesForUser();
+      const _rawReinfMods = getReinforcementModulesForUser();
+      const reinfMods = (_rawReinfMods.length > 0 || !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()))
+        ? _rawReinfMods
+        : [...getRoleModulesList(currentUser.role), ...(typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [])];
       const curMod = reinfMods.find(m => m.id === activeReinforcementModId) || reinfMods[0];
       if (!curMod) return;
       const manuals = getPreloadedReinforcementAssetsForModule(curMod).manuals;
@@ -2389,7 +2395,10 @@
     }
 
     function openReinforcementStudio(preferredModId) {
-      const reinfMods = getReinforcementModulesForUser();
+      const _rawReinfMods = getReinforcementModulesForUser();
+      const reinfMods = (_rawReinfMods.length > 0 || !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()))
+        ? _rawReinfMods
+        : [...getRoleModulesList(currentUser.role), ...(typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [])];
       const evMods = getReinforcedEvidenceEntriesForUser();
       if (!reinfMods.length && evMods.length > 0) {
         reinfActiveStage = 4;
@@ -2436,7 +2445,10 @@
     }
 
     function goToReinforcementPracticesGrid() {
-      const reinfMods = getReinforcementModulesForUser();
+      const _rawReinfMods = getReinforcementModulesForUser();
+      const reinfMods = (_rawReinfMods.length > 0 || !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()))
+        ? _rawReinfMods
+        : [...getRoleModulesList(currentUser.role), ...(typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [])];
       if (!reinfMods.length) return;
       const allStudied = reinfMods.every(m => {
         const p = ensureProgressEntry(m.id);
@@ -2507,7 +2519,10 @@
     }
 
     function selectReinforcementQuizModule(modId) {
-      const reinfMods = getReinforcementModulesForUser();
+      const _rawReinfMods = getReinforcementModulesForUser();
+      const reinfMods = (_rawReinfMods.length > 0 || !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()))
+        ? _rawReinfMods
+        : [...getRoleModulesList(currentUser.role), ...(typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [])];
       if (!reinfMods.length) return;
       const firstPending = reinfMods[0];
       if (modId !== firstPending.id) {
@@ -2521,7 +2536,10 @@
     }
 
     function startRecoveryQuizInStudio(preferredQuizModId) {
-      const reinfMods = getReinforcementModulesForUser();
+      const _rawReinfMods = getReinforcementModulesForUser();
+      const reinfMods = (_rawReinfMods.length > 0 || !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()))
+        ? _rawReinfMods
+        : [...getRoleModulesList(currentUser.role), ...(typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [])];
       if (!reinfMods.length) return;
       const allPracticesDone = reinfMods.every(m => {
         const p = ensureProgressEntry(m.id);
@@ -2543,7 +2561,10 @@
 
     function submitRecoveryQuizInStudio(e) {
       e.preventDefault();
-      const reinfMods = getReinforcementModulesForUser();
+      const _rawReinfMods = getReinforcementModulesForUser();
+      const reinfMods = (_rawReinfMods.length > 0 || !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()))
+        ? _rawReinfMods
+        : [...getRoleModulesList(currentUser.role), ...(typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [])];
       if (!reinfMods.length || !reinfQuizQuestionsCache.length) return;
       const targetMod = reinfMods.find(m => m.id === reinfActiveQuizModId) || reinfMods[0];
       if (!targetMod) return;
@@ -2642,7 +2663,10 @@
     function renderReinforcementStudioView() {
       const host = document.getElementById('reinforcementStudioContainer');
       if (!host) return;
-      const reinfMods = getReinforcementModulesForUser();
+      const _rawReinfMods = getReinforcementModulesForUser();
+      const reinfMods = (_rawReinfMods.length > 0 || !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()))
+        ? _rawReinfMods
+        : [...getRoleModulesList(currentUser.role), ...(typeof getIndependentModulesList === 'function' ? getIndependentModulesList(currentUser.role) : [])];
 
       if (reinfActiveStage === 4 && reinfMods.length === 0) {
         const evInfo = moduleProgressMap['__REFUERZO_EVIDENCE__'] || {};
