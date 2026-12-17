@@ -2746,7 +2746,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         { num: 1, label: "Manuales y Videos", sub: s1 ? "Completado" : "Estudio", done: s1, active: activeStepNum === 1, action: `currentSelectedModuleId='${mod.id}'; switchTab('modulos')` },
         { num: 2, label: "Práctica en Vivo", sub: s2 ? "100% Lista" : "Simulador", done: s2, active: activeStepNum === 2, action: (freeAdminSteps || s1) ? `goToModulePractice('${mod.id}')` : `showProAlert('Paso 1 Requerido', 'Confirma primero los videos y manuales del Paso 1.', false)` },
         { num: 3, label: "Evaluación (Quiz)", sub: s3 ? `Nota: ${p.score}%` : "Intento Único", done: s3, active: activeStepNum === 3, action: (freeAdminSteps || s2) ? `goToModuleQuiz('${mod.id}')` : `showProAlert('Paso 2 Requerido', 'Completa primero la Práctica al 100%.', false)` },
-        { num: 4, label: "Acreditación", sub: s4 ? "Aprobado" : (p.needsReinforcement ? "Refuerzo" : "Meta ≥80%"), done: s4, active: false, action: `switchTab('progreso')` }
+        { num: 4, label: "Acreditación", sub: s4 ? "Aprobado" : (p.needsReinforcement ? "Refuerzo" : "Meta ≥70%"), done: s4, active: false, action: `switchTab('progreso')` }
       ];
 
       const lineFillPct = s4 ? 100 : (s3 ? 75 : (s2 ? 50 : (s1 ? 25 : 0)));
@@ -3381,13 +3381,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const cover = document.getElementById('inlineLessonThumbnailCover');
       const host = document.getElementById('inlineLessonPlayerHost');
       if (cover) cover.classList.add('hidden');
-      if (currentSelectedModuleId) {
-        const p = ensureProgressEntry(currentSelectedModuleId);
-        if (!p.materialConfirmed && !p.videoWatched) {
-          p.videoWatched = true;
-          saveProgressMap();
-          syncRegularModuleReviewBadges();
-        }
+      if (window._ytProgressPollTimer) {
+        clearInterval(window._ytProgressPollTimer);
+        window._ytProgressPollTimer = null;
       }
       if (!embedUrl || !host) return;
 
@@ -3418,6 +3414,25 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
                   if (typeof ev.target.setPlaybackQuality === 'function') ev.target.setPlaybackQuality('hd720');
                   ev.target.playVideo();
                 } catch (_) {}
+                if (window._ytProgressPollTimer) clearInterval(window._ytProgressPollTimer);
+                window._ytProgressPollTimer = setInterval(() => {
+                  try {
+                    const pl = window._activeInlineYtPlayer;
+                    if (!pl || typeof pl.getCurrentTime !== 'function' || typeof pl.getDuration !== 'function') return;
+                    const dur = pl.getDuration();
+                    const cur = pl.getCurrentTime();
+                    if (dur > 0 && (cur / dur) >= 0.80 && currentSelectedModuleId) {
+                      const p = ensureProgressEntry(currentSelectedModuleId);
+                      if (!p.videoWatched) {
+                        p.videoWatched = true;
+                        saveProgressMap();
+                        syncRegularModuleReviewBadges();
+                      }
+                      clearInterval(window._ytProgressPollTimer);
+                      window._ytProgressPollTimer = null;
+                    }
+                  } catch (_) {}
+                }, 1000);
               },
               onStateChange: function(ev) {
                 if (ev.data === 0) {
@@ -3493,7 +3508,7 @@ function formatVideoEmbedUrl(rawUrl) {
         {
           num: '03',
           title: 'Evaluación y Refuerzo',
-          desc: 'Aprueba con ≥80%. Si obtienes menos de 70%, se habilitará un Módulo de Refuerzo obligatorio.'
+          desc: 'Aprueba con ≥70%. Si obtienes menos de 70%, se habilitará un Módulo de Refuerzo obligatorio.'
         }
       ]
     };
@@ -3509,7 +3524,7 @@ function formatVideoEmbedUrl(rawUrl) {
       },
       {
         q: '¿Cuándo se habilita y cómo descargo mi Diploma Oficial?',
-        a: 'El diploma vertical y el boletín oficial de notas se desbloquean automáticamente en la sección Progreso al alcanzar al menos el 80% de avance en los módulos asignados a tu rol. Haz clic en la barra del diploma para desplegarlo o presiona Descargar PDF.'
+        a: 'El diploma vertical y el boletín oficial de notas se desbloquean automáticamente en la sección Progreso al alcanzar al menos el 70% de avance en los módulos asignados a tu rol. Haz clic en la barra del diploma para desplegarlo o presiona Descargar PDF.'
       },
       {
         q: '¿Puedo cambiar mi rol o audiencia después de registrarme?',
