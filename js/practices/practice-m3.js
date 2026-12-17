@@ -327,7 +327,7 @@ window.__aidtPracticeConfigs.M3 = {
                   <span><i class="fa-solid fa-user-graduate text-[#34D399] mr-1.5"></i>Vista de estudiante</span>
                   <span class="text-emerald-200 font-mono">Carlos Hernández Aguilar (CH)</span>
                 </div>
-                ${renderDualPaneBrowserAddressBarHTML(getStudentIndependentBrowserUrl(), true)}
+                ${renderDualPaneBrowserAddressBarHTML(String(getStudentIndependentBrowserUrl() || '').replace('/6A-lang/', '/6A-math/'), true)}
                 ${renderSharedStudentRightPaneHTML()}
               </div>
             </div>
