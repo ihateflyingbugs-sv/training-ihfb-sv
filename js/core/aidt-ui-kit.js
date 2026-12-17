@@ -1469,7 +1469,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
         escobar: 'Escobar Mejía, Valeria Sofía',
         flores: 'Flores Ramírez, José Daniel',
         garcia: 'García López, Camila Andrea',
-        henriquez: 'Henríquez Portillo, Mateo',
+        henriquez: 'Henríquez Portillo, Luis Fernando',
         iraheta: 'Iraheta Molina, Sofía Lucía',
         juarez: 'Juárez Rivas, Sebastián'
       };
@@ -2362,7 +2362,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
             { x: 78, y: 4, name: "Iraheta Molina, Ana Gabriela", fin: "77.8%", acc: "100%" },
             { x: 94, y: 24, name: "Juárez Rivas, Carlos Eduardo", fin: "94.4%", acc: "75.9%" },
             { x: 97, y: 4, name: "García López, Camila Andrea", fin: "97.2%", acc: "100%" },
-            { x: 97, y: 30, name: "Alvarado Guerrero, Jake Santiago", fin: "97.2%", acc: "70.0%" }
+            { x: 97, y: 30, name: "Henríquez Portillo, Luis Fernando", fin: "97.2%", acc: "70.0%" }
           ];
 
           const lesson1Activities = [
@@ -3832,16 +3832,16 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
     // Shared 100% Cloned "Clase de hoy" Dashboard (Used identically in Práctica 2 & Práctica 3)
     function renderSharedClaseDeHoyHTML(mode) {
       const scatterDots = [
-        { id: "juarez", x: 14, y: 22, name: "Juárez Rivas, Carlos Eduardo", acc: "72%", diff: "9% ↑", comp: "9.8%", low: false },
-        { id: "garcia", x: 19, y: 16, name: "García López, Camila Andrea", acc: "78%", diff: "15% ↑", comp: "16.2%", low: false },
-        { id: "flores", x: 25, y: 18, name: "Flores Ramírez, José Daniel", acc: "76%", diff: "13% ↑", comp: "21.4%", low: false },
-        { id: "bonilla", x: 30, y: 18, name: "Bonilla Castro, María Fernanda", acc: "75%", diff: "12% ↑", comp: "25.0%", low: false },
-        { id: "escobar", x: 25, y: 23, name: "Escobar Mejía, Valeria Sofía", acc: "68%", diff: "5% ↑", comp: "23.1%", low: false },
-        { id: "cruz", x: 31, y: 25, name: "Cruz Hernández, Diego Alejandro", acc: "67%", diff: "4% ↑", comp: "26.5%", low: false },
-        { id: "alvarado", x: 25, y: 40, name: "Alvarado Guerrero, Jake Santiago", acc: "53%", diff: "10% ↓", comp: "20.1%", low: false },
-        { id: "henriquez", x: 43, y: 42, name: "Alvarado Guerrero, Jake Santiago", acc: "51%", diff: "12% ↓", comp: "39.0%", low: false },
-        { id: "iraheta", x: 60, y: 39, name: "Iraheta Molina, Ana Gabriela", acc: "55%", diff: "8% ↓", comp: "56.4%", low: false },
-        { id: "hernandez", x: 23, y: 74, name: "Hernández Aguilar, Carlos", acc: "11%", diff: "52% ↓", comp: "19.5%", low: true }
+        { id: "juarez", x: 100, y: 20, name: "Juárez Rivas, Carlos Eduardo", acc: "80%", diff: "7% ↑", comp: "100%", low: false },
+        { id: "garcia", x: 80, y: 4, name: "García López, Camila Andrea", acc: "100%", diff: "27% ↑", comp: "80%", low: false },
+        { id: "flores", x: 60, y: 20, name: "Flores Ramírez, José Daniel", acc: "80%", diff: "7% ↑", comp: "60%", low: false },
+        { id: "bonilla", x: 40, y: 40, name: "Bonilla Castro, María Fernanda", acc: "60%", diff: "13% ↓", comp: "40%", low: false },
+        { id: "escobar", x: 40, y: 40, name: "Escobar Mejía, Valeria Sofía", acc: "60%", diff: "13% ↓", comp: "40%", low: false },
+        { id: "cruz", x: 80, y: 40, name: "Cruz Hernández, Diego Alejandro", acc: "60%", diff: "13% ↓", comp: "80%", low: false },
+        { id: "alvarado", x: 40, y: 50, name: "Alvarado Guerrero, Jake Santiago", acc: "50%", diff: "23% ↓", comp: "40%", low: false },
+        { id: "henriquez", x: 100, y: 20, name: "Henríquez Portillo, Luis Fernando", acc: "80%", diff: "7% ↑", comp: "100%", low: false },
+        { id: "iraheta", x: 80, y: 4, name: "Iraheta Molina, Ana Gabriela", acc: "100%", diff: "27% ↑", comp: "80%", low: false },
+        { id: "hernandez", x: 40, y: 50, name: "Hernández Aguilar, Carlos", acc: "50%", diff: "23% ↓", comp: "40%", low: true }
       ];
 
       const statusBadgeMap = {
@@ -3971,13 +3971,13 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                       <path d="M 160 32 A 92 92 0 0 1 190 68 L 162 80 A 62 62 0 0 0 142 54 Z" fill="#FECDD3" stroke="#F43F5E" stroke-width="1"/>
                       <path d="M 191 71 A 92 92 0 0 1 202 108 L 172 108 A 62 62 0 0 0 163 83 Z" fill="url(#m2DiagHatchThick)" stroke="#94A3B8" stroke-width="1"/>
                     </svg>
-                    <span class="absolute bottom-1.5 text-xl font-extrabold text-slate-900 tracking-tight">80.1<span class="text-xs font-bold ml-0.5">%</span></span>
+                    <span class="absolute bottom-1.5 text-xl font-extrabold text-slate-900 tracking-tight">50.0<span class="text-xs font-bold ml-0.5">%</span></span>
                   </div>
                   <div class="space-y-2 text-[11px] text-slate-600 pr-1">
-                    <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-[#BAE6FD] border border-[#38BDF8]"></span><span>Completadas <strong class="text-slate-900">0</strong></span></div>
+                    <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-[#BAE6FD] border border-[#38BDF8]"></span><span>Completadas <strong class="text-slate-900">5</strong></span></div>
                     <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-[#FED7AA] border border-[#FB923C]"></span><span>En curso <strong class="text-slate-900">0</strong></span></div>
                     <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-[#FECDD3] border border-[#F43F5E]"></span><span>Pendientes <strong class="text-slate-900">0</strong></span></div>
-                    <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-slate-200 border border-slate-400"></span><span>Programadas <strong class="text-slate-900">10</strong></span></div>
+                    <div class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-[3px] bg-slate-200 border border-slate-400"></span><span>Programadas <strong class="text-slate-900">5</strong></span></div>
                   </div>
                 </div>
               </div>
@@ -4316,7 +4316,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
           escobar: { name: 'Escobar Mejía, Valeria Sofía', progAcc: '56.3%' },
           flores: { name: 'Flores Ramírez, José Daniel', progAcc: '88.9%' },
           garcia: { name: 'García López, Camila Andrea', progAcc: '100%' },
-          henriquez: { name: 'Alvarado Guerrero, Jake Santiago', progAcc: '70%' },
+          henriquez: { name: 'Henríquez Portillo, Luis Fernando', progAcc: '70%' },
           iraheta: { name: 'Iraheta Molina, Ana Gabriela', progAcc: '100%' },
           juarez: { name: 'Juárez Rivas, Carlos Eduardo', progAcc: '75.9%' }
         };
@@ -4520,7 +4520,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       }
       const compactDate = attDate.replace(/-/g, '');
       const subjectLabel = (m2SimState.activeClassId || '').includes('math') ? 'Clase de Matemática' : 'Clase de Lenguaje';
-      const fileName = `${compactDate}-${subjectLabel}-Estado de asistencia.xlsx`;
+      const fileName = `${compactDate}-${subjectLabel}-Estado de asistencia.csv`;
       const records = getM2AttendanceRecords(attDate);
       const studentNames = {
         hernandez: ["Hernández Aguilar, Carlos", "student1@demo.aidt"],
@@ -4530,7 +4530,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
         escobar: ["Escobar Mejía, Valeria Sofía", "10620302@aidt.app"],
         flores: ["Flores Ramírez, José Daniel", "10620339@aidt.app"],
         garcia: ["García López, Camila Andrea", "10620376@aidt.app"],
-        henriquez: ["Alvarado Guerrero, Jake Santiago", "10620413@aidt.app"],
+        henriquez: ["Henríquez Portillo, Luis Fernando", "10620413@aidt.app"],
         iraheta: ["Iraheta Molina, Ana Gabriela", "10620450@aidt.app"],
         juarez: ["Juárez Rivas, Carlos Eduardo", "10620487@aidt.app"]
       };
@@ -5188,7 +5188,7 @@ function renderSharedStudentRightPaneHTML() {
       const isM2Dual = !!(window.__aidtModuleHooks[currentSelectedModuleId]?.isDualStudentView);
       if (isM2Dual && !m3SimState.m2StuInitialized) {
         m3SimState.m2StuInitialized = true;
-        m3SimState.stuClassId = m2SimState.activeClassId || '6A-lang';
+        m3SimState.stuClassId = (typeof currentSelectedModuleId !== 'undefined' && currentSelectedModuleId === 'M3') ? '6A-math' : (m2SimState.activeClassId || '6A-lang');
         m3SimState.stuInListaAulas = false;
         m3SimState.stuView = 'lista_clases';
         m3SimState.stuAuthStep = 0;
