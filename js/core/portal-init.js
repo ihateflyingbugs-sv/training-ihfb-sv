@@ -3384,9 +3384,13 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const cover = document.getElementById('inlineLessonThumbnailCover');
       const host = document.getElementById('inlineLessonPlayerHost');
       if (cover) cover.classList.add('hidden');
-      if (window._ytProgressPollTimer) {
-        clearInterval(window._ytProgressPollTimer);
-        window._ytProgressPollTimer = null;
+      if (currentSelectedModuleId) {
+        const p = ensureProgressEntry(currentSelectedModuleId);
+        if (!p.materialConfirmed && !p.videoWatched) {
+          p.videoWatched = true;
+          saveProgressMap();
+          syncRegularModuleReviewBadges();
+        }
       }
       if (!embedUrl || !host) return;
 
@@ -3417,25 +3421,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
                   if (typeof ev.target.setPlaybackQuality === 'function') ev.target.setPlaybackQuality('hd720');
                   ev.target.playVideo();
                 } catch (_) {}
-                if (window._ytProgressPollTimer) clearInterval(window._ytProgressPollTimer);
-                window._ytProgressPollTimer = setInterval(() => {
-                  try {
-                    const pl = window._activeInlineYtPlayer;
-                    if (!pl || typeof pl.getCurrentTime !== 'function' || typeof pl.getDuration !== 'function') return;
-                    const dur = pl.getDuration();
-                    const cur = pl.getCurrentTime();
-                    if (dur > 0 && (cur / dur) >= 0.80 && currentSelectedModuleId) {
-                      const p = ensureProgressEntry(currentSelectedModuleId);
-                      if (!p.videoWatched) {
-                        p.videoWatched = true;
-                        saveProgressMap();
-                        syncRegularModuleReviewBadges();
-                      }
-                      clearInterval(window._ytProgressPollTimer);
-                      window._ytProgressPollTimer = null;
-                    }
-                  } catch (_) {}
-                }, 1000);
+
               },
               onStateChange: function(ev) {
                 if (ev.data === 0) {
