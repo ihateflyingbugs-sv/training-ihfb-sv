@@ -7817,7 +7817,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
             list.push({
               name: a.name || a.full_name || em.split('@')[0],
               email: em,
-              role: a.role || 'Admin',
+              role: 'Docente',
               code: 'ADMIN-AUDIT',
               org: 'IHFB Admin',
               region: 'Admin',
@@ -8583,7 +8583,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           u = {
             name: a.name || a.full_name || cleanEmail.split('@')[0],
             email: cleanEmail,
-            role: a.role || 'Admin',
+            role: 'Docente',
             code: 'ADMIN-AUDIT',
             org: 'IHFB Admin',
             region: 'Admin',
