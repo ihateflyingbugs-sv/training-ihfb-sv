@@ -8575,8 +8575,27 @@ const DEFAULT_AUDIENCE_CATALOG = [
     }
 
     async function openParticipantDetailModal(email) {
-      const cleanEmail = email.toLowerCase();
-      const u = realtimeParticipantsList.find(item => item.email === cleanEmail);
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      let u = realtimeParticipantsList.find(item => String(item.email || '').trim().toLowerCase() === cleanEmail);
+      if (!u && Array.isArray(cachedAdminRows)) {
+        const a = cachedAdminRows.find(item => String(item.email || '').trim().toLowerCase() === cleanEmail);
+        if (a) {
+          u = {
+            name: a.name || a.full_name || cleanEmail.split('@')[0],
+            email: cleanEmail,
+            role: a.role || 'Admin',
+            code: 'ADMIN-AUDIT',
+            org: 'IHFB Admin',
+            region: 'Admin',
+            progress: {},
+            completedModules: 0,
+            totalModules: 0,
+            avgScore: 0,
+            created_at: a.created_at || new Date().toISOString(),
+            updated_at: a.updated_at || a.created_at || new Date().toISOString()
+          };
+        }
+      }
       if (!u) return;
       const aud = AUDIENCE_CATALOG.find(a => a.role.toLowerCase() === String(u.role || '').toLowerCase()) || AUDIENCE_CATALOG[0];
       const metrics = computeStrictParticipantMetrics(u, aud);
