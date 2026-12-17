@@ -1291,6 +1291,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     function isEphemeralAdminSession() {
       if (!currentUser) return false;
       const em = String(currentUser.email || '').trim().toLowerCase();
+      if (currentUser.isAdminReviewer && getActivePortalViewMode() === 'user') {
+        return false;
+      }
       return !!(currentUser.isAdminReviewer || currentUser.isReviewer || em === REVIEWER_QA_EMAIL);
     }
 
