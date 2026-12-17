@@ -3832,16 +3832,16 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
     // Shared 100% Cloned "Clase de hoy" Dashboard (Used identically in Práctica 2 & Práctica 3)
     function renderSharedClaseDeHoyHTML(mode) {
       const scatterDots = [
-        { id: "juarez", x: 96, y: 17, name: "Juárez Rivas, Carlos Eduardo", acc: "80%", diff: "7% ↑", comp: "100%", low: false },
-        { id: "garcia", x: 76, y: 5, name: "García López, Camila Andrea", acc: "100%", diff: "27% ↑", comp: "80%", low: false },
+        { id: "juarez", x: 100, y: 20, name: "Juárez Rivas, Carlos Eduardo", acc: "80%", diff: "7% ↑", comp: "100%", low: false },
+        { id: "garcia", x: 80, y: 4, name: "García López, Camila Andrea", acc: "100%", diff: "27% ↑", comp: "80%", low: false },
         { id: "flores", x: 60, y: 20, name: "Flores Ramírez, José Daniel", acc: "80%", diff: "7% ↑", comp: "60%", low: false },
-        { id: "bonilla", x: 37, y: 38, name: "Bonilla Castro, María Fernanda", acc: "60%", diff: "13% ↓", comp: "40%", low: false },
-        { id: "escobar", x: 43, y: 42, name: "Escobar Mejía, Valeria Sofía", acc: "60%", diff: "13% ↓", comp: "40%", low: false },
+        { id: "bonilla", x: 40, y: 40, name: "Bonilla Castro, María Fernanda", acc: "60%", diff: "13% ↓", comp: "40%", low: false },
+        { id: "escobar", x: 40, y: 40, name: "Escobar Mejía, Valeria Sofía", acc: "60%", diff: "13% ↓", comp: "40%", low: false },
         { id: "cruz", x: 80, y: 40, name: "Cruz Hernández, Diego Alejandro", acc: "60%", diff: "13% ↓", comp: "80%", low: false },
-        { id: "alvarado", x: 43, y: 52, name: "Alvarado Guerrero, Jake Santiago", acc: "50%", diff: "23% ↓", comp: "40%", low: false },
-        { id: "henriquez", x: 96, y: 25, name: "Henríquez Portillo, Luis Fernando", acc: "80%", diff: "7% ↑", comp: "100%", low: false },
-        { id: "iraheta", x: 84, y: 5, name: "Iraheta Molina, Ana Gabriela", acc: "100%", diff: "27% ↑", comp: "80%", low: false },
-        { id: "hernandez", x: 37, y: 52, name: "Hernández Aguilar, Carlos", acc: "50%", diff: "23% ↓", comp: "40%", low: true }
+        { id: "alvarado", x: 40, y: 50, name: "Alvarado Guerrero, Jake Santiago", acc: "50%", diff: "23% ↓", comp: "40%", low: false },
+        { id: "henriquez", x: 100, y: 20, name: "Henríquez Portillo, Luis Fernando", acc: "80%", diff: "7% ↑", comp: "100%", low: false },
+        { id: "iraheta", x: 80, y: 4, name: "Iraheta Molina, Ana Gabriela", acc: "100%", diff: "27% ↑", comp: "80%", low: false },
+        { id: "hernandez", x: 40, y: 50, name: "Hernández Aguilar, Carlos", acc: "50%", diff: "23% ↓", comp: "40%", low: true }
       ];
 
       const statusBadgeMap = {
@@ -4028,24 +4028,40 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                       <span class="absolute -left-6 top-[70%] text-[9.5px] text-slate-400">25%</span>
                       <span class="absolute -left-5 top-[82%] text-[9.5px] text-slate-400">0%</span>
 
-                      ${scatterDots.map(d => {
-                        const isLowPicked = d.low && m2SimState.lowestScatterClicked;
-                        const tooltipPos = d.y > 55 ? 'left-5 bottom-2' : 'left-5 top-2';
-                        return `
-                          <div onclick="handleSharedHoyScatterClick('${d.id}')" class="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 hover:z-50" style="left:${d.x}%; top:${d.y}%;">
-                            <div class="w-4 h-4 rounded-full transition ${isLowPicked ? 'bg-purple-600 border-2 border-purple-900 ring-4 ring-purple-300 scale-125' : 'bg-purple-400/45 border-2 border-purple-500 group-hover:bg-purple-600 group-hover:scale-125'}"></div>
-                            <div style="background-color:#FFFFFF;" class="hidden group-hover:block absolute ${tooltipPos} z-50 w-56 p-3 rounded-2xl bg-white opacity-100 border border-slate-200 shadow-[0_12px_32px_rgba(15,23,42,0.22)] text-[11px] space-y-1.5 pointer-events-none">
-                              <div class="flex items-center gap-2 font-bold text-slate-900">
-                                <span class="w-5 h-5 rounded-full ${d.low ? 'bg-amber-500' : 'bg-[#1A64FF]'} text-white text-[10px] font-bold flex items-center justify-center shrink-0">${d.name.charAt(0)}</span>
-                                <span class="truncate">${d.name}</span>
+                      ${(() => {
+                        const grouped = {};
+                        scatterDots.forEach(d => {
+                          const key = `${d.x}_${d.y}`;
+                          if (!grouped[key]) grouped[key] = [];
+                          grouped[key].push(d);
+                        });
+                        return Object.values(grouped).map(list => {
+                          const first = list[0];
+                          const isOverlap = list.length > 1;
+                          const hasLow = list.some(s => s.low);
+                          const isLowPicked = hasLow && m2SimState.lowestScatterClicked;
+                          const tooltipPos = first.x > 75 ? 'right-5 top-2' : (first.y > 55 ? 'left-5 bottom-2' : 'left-5 top-2');
+                          const dotClickId = hasLow ? list.find(s => s.low).id : first.id;
+                          return `
+                            <div onclick="handleSharedHoyScatterClick('${dotClickId}')" class="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 hover:z-50" style="left:${first.x}%; top:${first.y}%;">
+                              <div class="w-4 h-4 rounded-full transition ${isLowPicked ? 'bg-purple-800 border-2 border-purple-950 ring-4 ring-purple-300 scale-125' : (isOverlap ? 'bg-purple-700/80 border-2 border-purple-900 group-hover:bg-purple-800 group-hover:scale-125' : 'bg-purple-400/45 border-2 border-purple-500 group-hover:bg-purple-600 group-hover:scale-125')}"></div>
+                              <div class="hidden group-hover:flex flex-col gap-2 absolute ${tooltipPos} z-50 w-56 pointer-events-none">
+                                ${list.map(d => `
+                                  <div style="background-color:#FFFFFF;" class="p-3 rounded-2xl bg-white opacity-100 border border-slate-200 shadow-[0_12px_32px_rgba(15,23,42,0.22)] text-[11px] space-y-1.5">
+                                    <div class="flex items-center gap-2 font-bold text-slate-900">
+                                      <span class="w-5 h-5 rounded-full ${d.low ? 'bg-amber-500' : 'bg-[#1A64FF]'} text-white text-[10px] font-bold flex items-center justify-center shrink-0">${d.name.charAt(0)}</span>
+                                      <span class="truncate">${d.name}</span>
+                                    </div>
+                                    <div class="text-slate-700">Aciertos <strong class="text-slate-950">${d.acc}</strong></div>
+                                    <div class="text-slate-500">Vs. promedio: <span class="px-1.5 py-0.5 rounded ${d.low ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'} font-bold">${d.diff}</span></div>
+                                    <div class="text-slate-700">Clases completadas <strong class="text-slate-950">${d.comp}</strong></div>
+                                  </div>
+                                `).join('')}
                               </div>
-                              <div class="text-slate-700">Aciertos <strong class="text-slate-950">${d.acc}</strong></div>
-                              <div class="text-slate-500">Vs. promedio: <span class="px-1.5 py-0.5 rounded ${d.low ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'} font-bold">${d.diff}</span></div>
-                              <div class="text-slate-700">Clases completadas <strong class="text-slate-950">${d.comp}</strong></div>
                             </div>
-                          </div>
-                        `;
-                      }).join('')}
+                          `;
+                        }).join('');
+                      })()}
                     </div>
 
                     <div class="ml-7 pt-1.5 flex items-center justify-between text-[9.5px] text-slate-400">
@@ -4520,7 +4536,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       }
       const compactDate = attDate.replace(/-/g, '');
       const subjectLabel = (m2SimState.activeClassId || '').includes('math') ? 'Clase de Matemática' : 'Clase de Lenguaje';
-      const fileName = `${compactDate}-${subjectLabel}-Estado de asistencia.xls`;
+      const fileName = `${compactDate}-${subjectLabel}-Estado de asistencia.csv`;
       const records = getM2AttendanceRecords(attDate);
       const studentNames = {
         hernandez: ["Hernández Aguilar, Carlos", "student1@demo.aidt"],
@@ -4546,7 +4562,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
         ])
       ];
       const csvContent = "\uFEFF" + csvRows.map(r => r.map(v => `"${v}"`).join(",")).join("\n");
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
       link.download = fileName;
