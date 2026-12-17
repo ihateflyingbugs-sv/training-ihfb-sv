@@ -7806,8 +7806,35 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const fromTs = dateFrom ? new Date(`${dateFrom}T00:00:00`).getTime() : null;
       const toTs = dateTo ? new Date(`${dateTo}T23:59:59`).getTime() : null;
 
+      // Merge admin_access accounts with zero progress when "Incluir cuentas de administrador" is checked
+      const mergedParticipantsForDash = includeAdminAccounts ? (() => {
+        const list = realtimeParticipantsList.slice();
+        const existingEmails = new Set(list.map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
+        (Array.isArray(cachedAdminRows) ? cachedAdminRows : []).forEach(a => {
+          const em = String(a.email || '').trim().toLowerCase();
+          if (em && !existingEmails.has(em)) {
+            existingEmails.add(em);
+            list.push({
+              name: a.name || a.full_name || em.split('@')[0],
+              email: em,
+              role: a.role || 'Admin',
+              code: 'ADMIN-AUDIT',
+              org: 'IHFB Admin',
+              region: 'Admin',
+              progress: {},
+              completedModules: 0,
+              totalModules: 0,
+              avgScore: 0,
+              created_at: a.created_at || new Date().toISOString(),
+              updated_at: a.updated_at || a.created_at || new Date().toISOString()
+            });
+          }
+        });
+        return list;
+      })() : realtimeParticipantsList;
+
       // Base cohort (filtered by admin-exclusion, module, date, and search — BEFORE audience filter so Audience Volume Chart shows all roles!)
-      const baseFilteredUsers = realtimeParticipantsList.filter(u => {
+      const baseFilteredUsers = mergedParticipantsForDash.filter(u => {
         const cleanEm = String(u.email || '').trim().toLowerCase();
         if (!includeAdminAccounts && (adminEmailSet.has(cleanEm) || String(u.role || '').trim().toLowerCase() === 'admin' || String(u.code || '').toUpperCase() === 'ADMIN-AUDIT')) {
           return false;
