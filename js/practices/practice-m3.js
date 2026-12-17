@@ -57,7 +57,7 @@ window.__aidtPracticeConfigs.M3 = {
     },
     {
       id: 9,
-      instruccion: 'Actualiza el registro que aún aparece en «Comprobar», indicando que el estudiante presenta problemas con su dispositivo y escribe el detalle en «Notas».',
+      instruccion: 'Actualiza el estado que aún aparece en «Comprobar» por el correcto, indicando que el estudiante presenta problemas con su dispositivo y escribe el detalle en «Notas».',
       revisionDefault: 'Actualiza el registro de Alvarado Guerrero, Jake Santiago, reporta su dispositivo y escribe el detalle.',
       isDone: () => m3SimState.step === 5 && m3SimState.luisStatus === 'Asistencia' && m3SimState.deviceReported && m3SimState.notesWritten
     },
