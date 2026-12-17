@@ -3832,16 +3832,16 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
     // Shared 100% Cloned "Clase de hoy" Dashboard (Used identically in Práctica 2 & Práctica 3)
     function renderSharedClaseDeHoyHTML(mode) {
       const scatterDots = [
-        { id: "juarez", x: 100, y: 20, name: "Juárez Rivas, Carlos Eduardo", acc: "80%", diff: "7% ↑", comp: "100%", low: false },
-        { id: "garcia", x: 80, y: 4, name: "García López, Camila Andrea", acc: "100%", diff: "27% ↑", comp: "80%", low: false },
+        { id: "juarez", x: 96, y: 17, name: "Juárez Rivas, Carlos Eduardo", acc: "80%", diff: "7% ↑", comp: "100%", low: false },
+        { id: "garcia", x: 76, y: 5, name: "García López, Camila Andrea", acc: "100%", diff: "27% ↑", comp: "80%", low: false },
         { id: "flores", x: 60, y: 20, name: "Flores Ramírez, José Daniel", acc: "80%", diff: "7% ↑", comp: "60%", low: false },
-        { id: "bonilla", x: 40, y: 40, name: "Bonilla Castro, María Fernanda", acc: "60%", diff: "13% ↓", comp: "40%", low: false },
-        { id: "escobar", x: 40, y: 40, name: "Escobar Mejía, Valeria Sofía", acc: "60%", diff: "13% ↓", comp: "40%", low: false },
+        { id: "bonilla", x: 37, y: 38, name: "Bonilla Castro, María Fernanda", acc: "60%", diff: "13% ↓", comp: "40%", low: false },
+        { id: "escobar", x: 43, y: 42, name: "Escobar Mejía, Valeria Sofía", acc: "60%", diff: "13% ↓", comp: "40%", low: false },
         { id: "cruz", x: 80, y: 40, name: "Cruz Hernández, Diego Alejandro", acc: "60%", diff: "13% ↓", comp: "80%", low: false },
-        { id: "alvarado", x: 40, y: 50, name: "Alvarado Guerrero, Jake Santiago", acc: "50%", diff: "23% ↓", comp: "40%", low: false },
-        { id: "henriquez", x: 100, y: 20, name: "Henríquez Portillo, Luis Fernando", acc: "80%", diff: "7% ↑", comp: "100%", low: false },
-        { id: "iraheta", x: 80, y: 4, name: "Iraheta Molina, Ana Gabriela", acc: "100%", diff: "27% ↑", comp: "80%", low: false },
-        { id: "hernandez", x: 40, y: 50, name: "Hernández Aguilar, Carlos", acc: "50%", diff: "23% ↓", comp: "40%", low: true }
+        { id: "alvarado", x: 43, y: 52, name: "Alvarado Guerrero, Jake Santiago", acc: "50%", diff: "23% ↓", comp: "40%", low: false },
+        { id: "henriquez", x: 96, y: 25, name: "Henríquez Portillo, Luis Fernando", acc: "80%", diff: "7% ↑", comp: "100%", low: false },
+        { id: "iraheta", x: 84, y: 5, name: "Iraheta Molina, Ana Gabriela", acc: "100%", diff: "27% ↑", comp: "80%", low: false },
+        { id: "hernandez", x: 37, y: 52, name: "Hernández Aguilar, Carlos", acc: "50%", diff: "23% ↓", comp: "40%", low: true }
       ];
 
       const statusBadgeMap = {
@@ -4520,7 +4520,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
       }
       const compactDate = attDate.replace(/-/g, '');
       const subjectLabel = (m2SimState.activeClassId || '').includes('math') ? 'Clase de Matemática' : 'Clase de Lenguaje';
-      const fileName = `${compactDate}-${subjectLabel}-Estado de asistencia.csv`;
+      const fileName = `${compactDate}-${subjectLabel}-Estado de asistencia.xls`;
       const records = getM2AttendanceRecords(attDate);
       const studentNames = {
         hernandez: ["Hernández Aguilar, Carlos", "student1@demo.aidt"],
@@ -5195,7 +5195,7 @@ function renderSharedStudentRightPaneHTML() {
         m3SimState.stuLoggedOut = false;
       }
       const stuYear = m3SimState.stuYear || '2026';
-      const stuClassId = m3SimState.stuClassId || (isM2Dual ? (m2SimState.activeClassId || '6A-lang') : '6A-math');
+      const stuClassId = (typeof currentSelectedModuleId !== 'undefined' && currentSelectedModuleId === 'M3') ? '6A-math' : (m3SimState.stuClassId || (isM2Dual ? (m2SimState.activeClassId || '6A-lang') : '6A-math'));
       const isStuMath = (stuClassId === '6A-math' || stuClassId === '5A-math' || stuClassId === '2A-math');
       const stuClassName = ({
         '6A-math': '6A Clase de Matemática',
