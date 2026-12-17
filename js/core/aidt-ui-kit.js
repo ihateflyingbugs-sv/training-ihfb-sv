@@ -4561,7 +4561,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
           r.deviceIssue ? "Sí" : "No"
         ])
       ];
-      const csvContent = "\uFEFF" + csvRows.map(r => r.map(v => `"${v}"`).join(",")).join("\n");
+      const csvContent = "sep=;\r\n" + csvRows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
       const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
