@@ -1330,7 +1330,7 @@
             `Quiz ${modId} Completado: ${score}%`,
             Object.assign({}, p.quizAttempt, { attemptType: 'INITIAL' })
           ).then(ok => {
-            if (!ok) {
+            if (!ok && !(currentUser && currentUser.isAdminReviewer)) {
               showProAlert("Aviso de Sincronización", "Tu calificación quedó guardada localmente, pero no se pudo confirmar con el servidor. Verifica tu conexión y recarga la página para sincronizar.", false);
             }
           });
