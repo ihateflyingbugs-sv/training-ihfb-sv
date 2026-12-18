@@ -3736,61 +3736,6 @@ function formatVideoEmbedUrl(rawUrl) {
     }
 
 
-    // ==================== PER-MODULE TIME TRACKER (Manuales y Videos) ====================
-    window._aidtMaterialTimerStart = null;
-    window._aidtMaterialTimerModId = null;
-
-    function flushActiveMaterialTime() {
-      if (!window._aidtMaterialTimerStart || !window._aidtMaterialTimerModId) return;
-      const elapsedSec = Math.round((Date.now() - window._aidtMaterialTimerStart) / 1000);
-      window._aidtMaterialTimerStart = Date.now();
-      if (elapsedSec <= 0 || elapsedSec > 3600) return;
-      try {
-        const p = ensureProgressEntry(window._aidtMaterialTimerModId);
-        p.timeSpentSec = (Number(p.timeSpentSec) || 0) + elapsedSec;
-        if (currentUser && currentUser.email && !(typeof isEphemeralAdminSession === 'function' && isEphemeralAdminSession())) {
-          localStorage.setItem(`ihfb_prog_v4_${currentUser.email.toLowerCase()}`, JSON.stringify(moduleProgressMap));
-          if (typeof persistModuleProgressToCloud === 'function' && (p.timeSpentSec % 30 === 0 || elapsedSec >= 10)) {
-            persistModuleProgressToCloud(window._aidtMaterialTimerModId, "Actualización de Tiempo", null);
-          }
-        }
-      } catch (e) {}
-    }
-
-    function startMaterialTimerForModule(modId) {
-      if (window._aidtMaterialTimerModId && window._aidtMaterialTimerModId !== modId) {
-        flushActiveMaterialTime();
-      }
-      window._aidtMaterialTimerModId = modId || null;
-      window._aidtMaterialTimerStart = modId ? Date.now() : null;
-    }
-
-    setInterval(() => {
-      const mSec = document.getElementById('section-modulos');
-      if (mSec && !mSec.classList.contains('hidden') && !document.hidden && currentSelectedModuleId) {
-        if (!window._aidtMaterialTimerStart) {
-          startMaterialTimerForModule(currentSelectedModuleId);
-        } else {
-          flushActiveMaterialTime();
-        }
-      } else if (window._aidtMaterialTimerStart) {
-        flushActiveMaterialTime();
-        window._aidtMaterialTimerStart = null;
-      }
-    }, 10000);
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        flushActiveMaterialTime();
-        window._aidtMaterialTimerStart = null;
-      } else {
-        const mSec = document.getElementById('section-modulos');
-        if (mSec && !mSec.classList.contains('hidden') && currentSelectedModuleId) {
-          startMaterialTimerForModule(currentSelectedModuleId);
-        }
-      }
-    });
-
     // ==================== STRICT ENGLISH TRANSLATION GUARD (Global Portal + Practices + Modals) ====================
     const AIDT_EN_FIX_MAP = [
       // Mistranslations from Google Translate
