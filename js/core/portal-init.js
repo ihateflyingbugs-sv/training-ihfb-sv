@@ -1,3 +1,12 @@
+
+    function isUiEnglishActive() {
+      try {
+        const lang = localStorage.getItem('ihfb_ui_lang_explicit') || 'es';
+        return lang === 'en';
+      } catch (e) {
+        return false;
+      }
+    }
 const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.googleusercontent.com";
     const APPS_SCRIPT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwQyPLb1RWKTsa9Zl7GJUgKxOKSXhUQSTVL_ClPCA4-Jj4ZVgiLzAQaYNhaDb5Sx01ivg/exec";
     const OFFICIAL_GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1w_6bR1rGZ2pNWapXuqdzTG3Wjo4_U4nGxrAeG3RojvQ/edit?gid=0#gid=0";
@@ -2993,11 +3002,11 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const cBtn = document.getElementById('btnExplicitConfirmVideoManual');
       if (vBtn) {
         vBtn.className = `px-3 py-1.5 rounded-xl border text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${vChk ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50/80 border-amber-300 text-amber-900 hover:bg-amber-100'}`;
-        vBtn.innerHTML = `<span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${vChk ? 'bg-[#10B981] text-white' : 'bg-amber-500 text-white'}"><i class="fa-solid ${vChk ? 'fa-check' : 'fa-play'}"></i></span><span>${vChk ? 'Video revisado ✓' : '1. Ver y confirmar video'}</span>`;
+        vBtn.innerHTML = `<span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${vChk ? 'bg-[#10B981] text-white' : 'bg-amber-500 text-white'}"><i class="fa-solid ${vChk ? 'fa-check' : 'fa-play'}"></i></span><span>${vChk ? (isUiEnglishActive() ? 'Video reviewed ✓' : 'Video revisado ✓') : '1. Ver y confirmar video'}</span>`;
       }
       if (mBtn) {
         mBtn.className = `px-3 py-1.5 rounded-xl border text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${mChk ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50/80 border-amber-300 text-amber-900 hover:bg-amber-100'}`;
-        mBtn.innerHTML = `<span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${mChk ? 'bg-[#10B981] text-white' : 'bg-amber-500 text-white'}"><i class="fa-solid ${mChk ? 'fa-check' : 'fa-book-open'}"></i></span><span>${mChk ? 'Manual revisado ✓' : '2. Desplegar y confirmar manual'}</span>`;
+        mBtn.innerHTML = `<span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${mChk ? 'bg-[#10B981] text-white' : 'bg-amber-500 text-white'}"><i class="fa-solid ${mChk ? 'fa-check' : 'fa-book-open'}"></i></span><span>${mChk ? (isUiEnglishActive() ? 'Manual reviewed ✓' : 'Manual revisado ✓') : (isUiEnglishActive() ? '2. Open and confirm manual' : '2. Desplegar y confirmar manual')}</span>`;
       }
       if (cBtn && !mp.materialConfirmed) {
         cBtn.disabled = !bothReady;
@@ -3208,7 +3217,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
                     <span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${vChk ? 'bg-[#10B981] text-white' : 'bg-amber-500 text-white'}">
                       <i class="fa-solid ${vChk ? 'fa-check' : 'fa-play'}"></i>
                     </span>
-                    <span>${vChk ? 'Video revisado ✓' : '1. Ver y confirmar video'}</span>
+                    <span>${vChk ? (isUiEnglishActive() ? 'Video reviewed ✓' : 'Video revisado ✓') : '1. Ver y confirmar video'}</span>
                   </button>
 
                   <button type="button" id="regStepManualBadge" onclick="toggleVideoManualCheck('manual', ${!mChk})"
@@ -3217,7 +3226,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
                     <span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] shrink-0 ${mChk ? 'bg-[#10B981] text-white' : 'bg-amber-500 text-white'}">
                       <i class="fa-solid ${mChk ? 'fa-check' : 'fa-book-open'}"></i>
                     </span>
-                    <span>${mChk ? 'Manual revisado ✓' : '2. Desplegar y confirmar manual'}</span>
+                    <span>${mChk ? (isUiEnglishActive() ? 'Manual reviewed ✓' : 'Manual revisado ✓') : (isUiEnglishActive() ? '2. Open and confirm manual' : '2. Desplegar y confirmar manual')}</span>
                   </button>
 
                   <button type="button" id="btnExplicitConfirmVideoManual" onclick="${mp.materialConfirmed ? `goToModulePractice('${mod.id}')` : 'confirmModuleMaterialViewed()'}" ${bothReady ? '' : 'disabled'}
