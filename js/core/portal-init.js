@@ -3730,3 +3730,91 @@ function formatVideoEmbedUrl(rawUrl) {
       inlineLessonIdx = Math.max(0, Math.min(cards.length - 1, (inlineLessonIdx || 0) + Number(delta || 0)));
       renderActiveModuleView(mod.id);
     }
+
+
+    // ==================== PER-MODULE TIME TRACKER (Manuales y Videos) ====================
+    window._aidtMaterialTimerStart = null;
+    window._aidtMaterialTimerModId = null;
+
+    function flushActiveMaterialTime() {
+      if (!window._aidtMaterialTimerStart || !window._aidtMaterialTimerModId) return;
+      const elapsedSec = Math.round((Date.now() - window._aidtMaterialTimerStart) / 1000);
+      window._aidtMaterialTimerStart = Date.now();
+      if (elapsedSec <= 0 || elapsedSec > 3600) return;
+      try {
+        const p = ensureProgressEntry(window._aidtMaterialTimerModId);
+        p.timeSpentSec = (Number(p.timeSpentSec) || 0) + elapsedSec;
+        if (currentUser && currentUser.email && !(typeof isEphemeralAdminSession === 'function' && isEphemeralAdminSession())) {
+          localStorage.setItem(`ihfb_prog_v4_${currentUser.email.toLowerCase()}`, JSON.stringify(moduleProgressMap));
+        }
+      } catch (e) {}
+    }
+
+    function startMaterialTimerForModule(modId) {
+      if (window._aidtMaterialTimerModId && window._aidtMaterialTimerModId !== modId) {
+        flushActiveMaterialTime();
+      }
+      window._aidtMaterialTimerModId = modId || null;
+      window._aidtMaterialTimerStart = modId ? Date.now() : null;
+    }
+
+    setInterval(() => {
+      const mSec = document.getElementById('section-modulos');
+      if (mSec && !mSec.classList.contains('hidden') && !document.hidden && currentSelectedModuleId) {
+        if (!window._aidtMaterialTimerStart) {
+          startMaterialTimerForModule(currentSelectedModuleId);
+        } else {
+          flushActiveMaterialTime();
+        }
+      } else if (window._aidtMaterialTimerStart) {
+        flushActiveMaterialTime();
+        window._aidtMaterialTimerStart = null;
+      }
+    }, 10000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        flushActiveMaterialTime();
+        window._aidtMaterialTimerStart = null;
+      } else {
+        const mSec = document.getElementById('section-modulos');
+        if (mSec && !mSec.classList.contains('hidden') && currentSelectedModuleId) {
+          startMaterialTimerForModule(currentSelectedModuleId);
+        }
+      }
+    });
+
+    // ==================== ENGLISH TRANSLATION GUARD (Fixes Google Translate mistranslations) ====================
+    const AIDT_EN_FIX_MAP = [
+      ['Earring', 'Pending'],
+      ['(TO)', '(A)'],
+      ['Discharge', 'Download'],
+      ['Find out', 'Check'],
+      ['Assessment on Hold', 'Pending evaluation'],
+      ['Call Roll', 'Take attendance'],
+      ['No completion date', 'No end date'],
+      ['Video revisado', 'Video reviewed'],
+      ['Manual revisado', 'Manual reviewed'],
+      ['2. Desplegar y confirmar manual', '2. Open and confirm manual']
+    ];
+
+    function applyAidtEnglishWordFixes() {
+      if (typeof isUiEnglishActive !== 'function' || !isUiEnglishActive()) return;
+      try {
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+        let node;
+        while ((node = walker.nextNode())) {
+          const val = node.nodeValue;
+          if (!val || !val.trim()) continue;
+          let updated = val;
+          for (const [bad, good] of AIDT_EN_FIX_MAP) {
+            if (updated.includes(bad)) {
+              updated = updated.split(bad).join(good);
+            }
+          }
+          if (updated !== val) node.nodeValue = updated;
+        }
+      } catch (e) {}
+    }
+
+    setInterval(applyAidtEnglishWordFixes, 1200);
