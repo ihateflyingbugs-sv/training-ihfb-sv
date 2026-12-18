@@ -1470,7 +1470,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
         flores: 'Flores Ramírez, José Daniel',
         garcia: 'García López, Camila Andrea',
         henriquez: 'Henríquez Portillo, Luis Fernando',
-        iraheta: 'Iraheta Molina, Sofía Lucía',
+        iraheta: 'Iraheta Molina, Ana Gabriela',
         juarez: 'Juárez Rivas, Sebastián'
       };
       const rcComprobarCount = recordsToday.filter(r => r.status === 'Comprobar').length;
