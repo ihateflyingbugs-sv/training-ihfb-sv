@@ -22,7 +22,7 @@ window.__aidtPracticeConfigs.M4 = {
     { id: 13, instruccion: 'Revisa que el estudiante haya recibido el material de referencia.', revisionDefault: 'Haz clic en el ícono de Material de referencia en la Vista de estudiante para comprobar que recibió el archivo.', isDone: () => m4SimState.step === 6 && m4SimState.refSaved && !!m4SimState.stuRefVerified },
     { id: 14, instruccion: 'Cierra el menú de Material de referencia de la vista docente.', revisionDefault: 'Cierra el menú de "Material de referencia del docente" haciendo clic en la ×.', isDone: () => m4SimState.step === 6 && m4SimState.refSaved && m4SimState.refClosedAfterSave },
     { id: 15, instruccion: 'Activa la pantalla completa y observa el cambio generado.', revisionDefault: 'Activa el ícono de "Pantalla completa" en la barra superior.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenActivatedOnce },
-    { id: 16, instruccion: 'Utiliza la tecla Esc de tu teclado o la X que aparece en el centro para cerrar la pantalla completa.', revisionDefault: 'Presiona la tecla Esc o haz clic en la × superior para salir de la pantalla completa.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn },
+    { id: 16, instruccion: 'Utiliza la tecla Esc de tu teclado o la X que aparece en la esquina superior derecha para cerrar la pantalla completa.', revisionDefault: 'Presiona la tecla Esc o haz clic en la × superior para salir de la pantalla completa.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn },
     { id: 17, instruccion: 'Haz Zoom al 150% en la Actividad actual.', revisionDefault: 'Haz clic en el control de Zoom hasta llevar la Actividad actual al 150%.', isDone: () => m4SimState.step === 6 && (m4SimState.zoomReached150 || m4SimState.zoomReturned100) },
     { id: 18, instruccion: 'Regresa el Zoom de la pantalla al 100%.', revisionDefault: 'Regresa el Zoom de la pantalla al 100% antes de finalizar.', isDone: () => m4SimState.step === 6 && m4SimState.zoomReturned100 },
     { id: 19, instruccion: 'Haz clic en finalizar práctica.', revisionDefault: 'Haz clic en el botón "Finalizar práctica" para registrar tu avance.', isDone: () => isPracticeAt100('M4') }
@@ -199,8 +199,8 @@ function renderM4ClassModeToolsSimulator(container) {
                 <div class="text-[6.5px] font-extrabold text-slate-900 text-center leading-none">Horario de deportes</div>
                 <div class="grid grid-cols-4 text-center text-[6px] leading-none"><span>⚾</span><span>🏐</span><span>🏀</span><span>⚽</span></div>
                 <div class="grid grid-cols-4 gap-px bg-slate-600 border border-slate-600 text-[4.5px] text-center font-bold">
-                  <span class="bg-[#C7D2FE]">Hora</span><span class="bg-[#FED7AA]">Mié</span><span class="bg-[#FED7AA]">Vie</span><span class="bg-[#FED7AA]">(C)</span>
-                  <span class="bg-[#E0E7FF]">(A)</span><span class="bg-white">Fútbol</span><span class="bg-white">Básquet</span><span class="bg-white">Nat.</span>
+                  <span class="bg-[#C7D2FE]">Hora</span><span class="bg-[#FED7AA]">Mié</span><span class="bg-[#FED7AA]">Vie</span><span class="bg-[#FED7AA]" class="notranslate">(C)</span>
+                  <span class="bg-[#E0E7FF]" class="notranslate">(A)</span><span class="bg-white">Fútbol</span><span class="bg-white">Básquet</span><span class="bg-white">Nat.</span>
                 </div>
               </div>
             `;
