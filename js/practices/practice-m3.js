@@ -121,7 +121,7 @@ window.__aidtPracticeConfigs.M3 = {
       }
       else if (m3SimState.step === 5) {
         pct = 55
-          + (m3SimState.attendanceHasStarted ? 10 : 0)
+          + ((m3SimState.attendanceModalOpen || m3SimState.attendanceHasStarted) ? 10 : 0)
           + (m3SimState.luisStatus === 'Asistencia' ? 10 : 0)
           + (m3SimState.deviceReported ? 10 : 0)
           + (m3SimState.notesWritten ? 5 : 0)
