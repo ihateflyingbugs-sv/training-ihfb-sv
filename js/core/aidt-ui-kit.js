@@ -5267,7 +5267,7 @@ function renderSharedStudentRightPaneHTML() {
 
             <div class="my-auto flex flex-col items-center justify-center text-center space-y-5 px-4 pb-8">
               <div class="text-5xl font-bold tracking-tight">
-                <span class="text-[#4285F4]">G</span><span class="text-[#EA4335]">o</span><span class="text-[#FBBC05]">o</span><span class="text-[#4285F4]">g</span><span class="text-[#34A853]">l</span><span class="text-[#EA4335]">e</span>
+                <span class="notranslate" translate="no"><span style="color:#4285F4">G</span><span style="color:#EA4335">o</span><span style="color:#FBBC05">o</span><span style="color:#4285F4">g</span><span style="color:#34A853">l</span><span style="color:#EA4335">e</span></span>
               </div>
 
               <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-[0_2px_10px_rgba(15,23,42,0.08)] px-4 py-2.5 text-left space-y-2">
