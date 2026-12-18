@@ -446,11 +446,11 @@ function renderM7SupervisorSimulator(container) {
         correctAvgPct: '72', correctAvgSub: 'Tasa promedio de respuestas correctas de 3 unidades de lección estudiadas', correctAvgDetail: 'Correctas 7 · Incorrectas 4',
         qRatePct: '22', qRateSub: '11 de 50 problemas completados', aRatePct: '20', aRateSub: '6 completadas de un total de 30 actividades',
         acqPct: '25', acqSub: 'De un total de 4 conocimientos, 1 adquiridos', acqCountSub: 'Adquisición completada 1 en total',
-        acqList: [{ title: 'Construcción - Producto: Un texto...', date: '2026-10-06', ok: true }],
-        dateRange: '26-09-28 ~ 26-10-06 · 2 aprendidos',
+        acqList: [{ title: 'Construcción - Producto: Un texto...', date: '06/10/2026', ok: true }],
+        dateRange: '28/09/2026 - 06/10/2026 · 2 aprendidos',
         dateList: [
-          { title: 'Construcción - Producto: Un texto...', date: '2026-10-06', ok: true },
-          { title: 'Lectura - Narrador y punto de vista', date: '2026-09-28', ok: false }
+          { title: 'Construcción - Producto: Un texto...', date: '06/10/2026', ok: true },
+          { title: 'Lectura - Narrador y punto de vista', date: '28/09/2026', ok: false }
         ]
       },
       {
@@ -460,9 +460,9 @@ function renderM7SupervisorSimulator(container) {
         correctAvgPct: '71.4', correctAvgSub: 'Tasa promedio de respuestas correctas de 2 unidades de lección estudiadas', correctAvgDetail: 'Correctas 6 · Incorrectas 3',
         qRatePct: '18', qRateSub: '9 de 50 problemas completados', aRatePct: '16.7', aRateSub: '5 completadas de un total de 30 actividades',
         acqPct: '25', acqSub: 'De un total de 4 conocimientos, 1 adquiridos', acqCountSub: 'Adquisición completada 1 en total',
-        acqList: [{ title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }],
+        acqList: [{ title: 'Las tablas de doble entrada', date: '06/10/2026', ok: true }],
         dateRange: '26-09-29 ~ 26-10-06 · 1 aprendidos',
-        dateList: [{ title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }]
+        dateList: [{ title: 'Las tablas de doble entrada', date: '06/10/2026', ok: true }]
       },
       {
         id: 'cruz', name: 'Cruz Hernández, Diego Alejandro', short: 'Diego', fin: '69.4%', acc: '71.4%', x: 69.4, y: 28.6,
@@ -473,12 +473,12 @@ function renderM7SupervisorSimulator(container) {
         acqPct: '50', acqSub: 'De un total de 4 conocimientos, 2 adquiridos', acqCountSub: 'Adquisición completada 2 en total',
         acqList: [
           { title: 'Construcción - Producto: Un texto...', date: '2026-10-04', ok: true },
-          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+          { title: 'Las tablas de doble entrada', date: '06/10/2026', ok: true }
         ],
-        dateRange: '26-09-28 ~ 26-10-06 · 2 aprendidos',
+        dateRange: '28/09/2026 - 06/10/2026 · 2 aprendidos',
         dateList: [
           { title: 'Construcción - Producto: Un texto...', date: '2026-10-04', ok: true },
-          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+          { title: 'Las tablas de doble entrada', date: '06/10/2026', ok: true }
         ]
       },
       {
@@ -501,12 +501,12 @@ function renderM7SupervisorSimulator(container) {
         acqPct: '50', acqSub: 'De un total de 4 conocimientos, 2 adquiridos', acqCountSub: 'Adquisición completada 2 en total',
         acqList: [
           { title: 'Construcción - Producto: Un texto...', date: '2026-10-04', ok: true },
-          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+          { title: 'Las tablas de doble entrada', date: '06/10/2026', ok: true }
         ],
-        dateRange: '26-09-28 ~ 26-10-06 · 2 aprendidos',
+        dateRange: '28/09/2026 - 06/10/2026 · 2 aprendidos',
         dateList: [
           { title: 'Construcción - Producto: Un texto...', date: '2026-10-04', ok: true },
-          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+          { title: 'Las tablas de doble entrada', date: '06/10/2026', ok: true }
         ]
       },
       {
@@ -519,13 +519,13 @@ function renderM7SupervisorSimulator(container) {
         acqList: [
           { title: 'Construcción - Producto: Un texto...', date: '2026-10-02', ok: true },
           { title: 'Las tablas de doble entrada', date: '2026-10-05', ok: true },
-          { title: 'Lectura - Personajes y ambiente', date: '2026-10-06', ok: true }
+          { title: 'Lectura - Personajes y ambiente', date: '06/10/2026', ok: true }
         ],
-        dateRange: '26-09-28 ~ 26-10-06 · 3 aprendidos',
+        dateRange: '28/09/2026 - 06/10/2026 · 3 aprendidos',
         dateList: [
           { title: 'Construcción - Producto: Un texto...', date: '2026-10-02', ok: true },
           { title: 'Las tablas de doble entrada', date: '2026-10-05', ok: true },
-          { title: 'Lectura - Personajes y ambiente', date: '2026-10-06', ok: true }
+          { title: 'Lectura - Personajes y ambiente', date: '06/10/2026', ok: true }
         ]
       },
       {
@@ -537,12 +537,12 @@ function renderM7SupervisorSimulator(container) {
         acqPct: '50', acqSub: 'De un total de 4 conocimientos, 2 adquiridos', acqCountSub: 'Adquisición completada 2 en total',
         acqList: [
           { title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true },
-          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+          { title: 'Las tablas de doble entrada', date: '06/10/2026', ok: true }
         ],
-        dateRange: '26-09-28 ~ 26-10-06 · 2 aprendidos',
+        dateRange: '28/09/2026 - 06/10/2026 · 2 aprendidos',
         dateList: [
           { title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true },
-          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+          { title: 'Las tablas de doble entrada', date: '06/10/2026', ok: true }
         ]
       },
       {
@@ -554,12 +554,12 @@ function renderM7SupervisorSimulator(container) {
         acqPct: '50', acqSub: 'De un total de 4 conocimientos, 2 adquiridos', acqCountSub: 'Adquisición completada 2 en total',
         acqList: [
           { title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true },
-          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+          { title: 'Las tablas de doble entrada', date: '06/10/2026', ok: true }
         ],
-        dateRange: '26-09-28 ~ 26-10-06 · 2 aprendidos',
+        dateRange: '28/09/2026 - 06/10/2026 · 2 aprendidos',
         dateList: [
           { title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true },
-          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+          { title: 'Las tablas de doble entrada', date: '06/10/2026', ok: true }
         ]
       },
       {
@@ -571,12 +571,12 @@ function renderM7SupervisorSimulator(container) {
         acqPct: '50', acqSub: 'De un total de 4 conocimientos, 2 adquiridos', acqCountSub: 'Adquisición completada 2 en total',
         acqList: [
           { title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true },
-          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+          { title: 'Las tablas de doble entrada', date: '06/10/2026', ok: true }
         ],
-        dateRange: '26-09-28 ~ 26-10-06 · 2 aprendidos',
+        dateRange: '28/09/2026 - 06/10/2026 · 2 aprendidos',
         dateList: [
           { title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true },
-          { title: 'Las tablas de doble entrada', date: '2026-10-06', ok: true }
+          { title: 'Las tablas de doble entrada', date: '06/10/2026', ok: true }
         ]
       }
     ];
