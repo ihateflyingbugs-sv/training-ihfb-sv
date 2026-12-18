@@ -7815,7 +7815,6 @@ const DEFAULT_AUDIENCE_CATALOG = [
           const em = String(a.email || '').trim().toLowerCase();
           const nm = String(a.name || a.full_name || '').trim().toLowerCase();
           if (em && !existingEmails.has(em) && (!nm || !existingNames.has(nm))) {
-          if (true) {
             existingEmails.add(em);
             list.push({
               name: a.name || a.full_name || em.split('@')[0],
