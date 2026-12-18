@@ -2198,12 +2198,14 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
 
       const basicStudents = targetStu
         ? (!isTarget100 && parseFloat(targetStu.progAcc) < 65 ? [{ name: targetStu.name, acc: targetStu.progAcc }] : [])
-        : [{ name: 'Hernández Aguilar, Carlos', acc: '61.5%' }];
+        : [
+            { name: 'Escobar Mejía, Valeria Sofía', acc: '56.3%' },
+            { name: 'Hernández Aguilar, Carlos', acc: '61.5%' }
+          ];
 
       const interStudents = targetStu
         ? (!isTarget100 && parseFloat(targetStu.progAcc) >= 65 ? [{ name: targetStu.name, acc: targetStu.progAcc }] : [])
         : [
-            { name: 'Escobar Mejía, Valeria Sofía', acc: '56.3%' },
             { name: 'Alvarado Guerrero, Jake Santiago', acc: '70%' },
             { name: 'Cruz Hernández, Diego Alejandro', acc: '71.4%' },
             { name: 'Bonilla Castro, María Fernanda', acc: '71.4%' }
@@ -2994,8 +2996,8 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                     <i class="fa-solid fa-wand-magic-sparkles"></i>
                   </div>
                   <div class="space-y-1.5">
-                    <p>La tasa de participación reciente en clase del estudiante <button type="button" onclick="openM2StudentDashboard('Hernández Aguilar, Carlos')" class="text-[#1D4ED8] underline font-bold hover:text-blue-800 cursor-pointer">Hernández Aguilar, Carlos</button> <button type="button" onclick="openM2StudentDashboard('Bonilla Castro, María Fernanda')" class="text-[#1D4ED8] underline font-bold hover:text-blue-800 cursor-pointer">Bonilla Castro, María Fernanda</button> <button type="button" onclick="openM2StudentDashboard('Escobar Mejía, Valeria Sofía')" class="text-[#1D4ED8] underline font-bold hover:text-blue-800 cursor-pointer">Escobar Mejía, Valeria Sofía</button> es baja. Sería recomendable verificar si existen otros factores que dificulten su concentración en el aprendizaje.</p>
-                    <p>El rendimiento académico del estudiante <button type="button" onclick="openM2StudentDashboard('Alvarado Guerrero, Jake Santiago')" class="text-[#1D4ED8] underline font-bold hover:text-blue-800 cursor-pointer">Alvarado Guerrero, Jake Santiago</button> <button type="button" onclick="openM2StudentDashboard('Cruz Hernández, Diego Alejandro')" class="text-[#1D4ED8] underline font-bold hover:text-blue-800 cursor-pointer">Cruz Hernández, Diego Alejandro</button> <button type="button" onclick="openM2StudentDashboard('Alvarado Guerrero, Jake Santiago')" class="text-[#1D4ED8] underline font-bold hover:text-blue-800 cursor-pointer">Alvarado Guerrero, Jake Santiago</button> está disminuyendo drásticamente en comparación con clases anteriores. Se recomienda verificar si hay otros factores además de los estudios.</p>
+                    <p>La tasa de participación reciente en clase de los estudiantes <button type="button" onclick="openM2StudentDashboard('Hernández Aguilar, Carlos')" class="text-[#1D4ED8] underline font-bold hover:text-blue-800 cursor-pointer">Hernández Aguilar, Carlos</button>, <button type="button" onclick="openM2StudentDashboard('Bonilla Castro, María Fernanda')" class="text-[#1D4ED8] underline font-bold hover:text-blue-800 cursor-pointer">Bonilla Castro, María Fernanda</button> y <button type="button" onclick="openM2StudentDashboard('Escobar Mejía, Valeria Sofía')" class="text-[#1D4ED8] underline font-bold hover:text-blue-800 cursor-pointer">Escobar Mejía, Valeria Sofía</button> es baja. Sería recomendable verificar si existen otros factores que dificulten su concentración en el aprendizaje.</p>
+                    <p>El rendimiento académico de los estudiantes <button type="button" onclick="openM2StudentDashboard('Alvarado Guerrero, Jake Santiago')" class="text-[#1D4ED8] underline font-bold hover:text-blue-800 cursor-pointer">Alvarado Guerrero, Jake Santiago</button>, <button type="button" onclick="openM2StudentDashboard('Cruz Hernández, Diego Alejandro')" class="text-[#1D4ED8] underline font-bold hover:text-blue-800 cursor-pointer">Cruz Hernández, Diego Alejandro</button> y <button type="button" onclick="openM2StudentDashboard('Henríquez Portillo, Luis Fernando')" class="text-[#1D4ED8] underline font-bold hover:text-blue-800 cursor-pointer">Henríquez Portillo, Luis Fernando</button> está disminuyendo drásticamente en comparación con clases anteriores. Se recomienda verificar si hay otros factores además de los estudios.</p>
                   </div>
                 </div>
 
@@ -3152,7 +3154,7 @@ function renderM2ProfileAvatarMenu(logoutActionJs, toggleActionJs) {
                             <div class="p-4 rounded-xl bg-white border border-[#C084FC] flex items-start gap-3.5 text-[11px] text-slate-800 leading-relaxed">
                               <span class="w-10 h-10 rounded-full bg-gradient-to-br from-[#A855F7] to-[#3B82F6] text-white flex items-center justify-center text-base shrink-0 shadow-2xs mt-0.5"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
                               <div class="space-y-2.5">
-                                <p>De 10 estudiantes en total, 3 han completado la tarea. Según la tasa de aciertos, se clasificaron en tres grupos: 6 en el grupo avanzado, 4 en el intermedio y 0 en el inicial. Según el desempeño de cada estudiante, se puede enviar contenido de aprendizaje personalizado.</p>
+                                <p>De 10 estudiantes en total, 3 han completado la tarea. Según la tasa de aciertos, se clasificaron en tres grupos: 5 en el grupo avanzado, 3 en el intermedio y 2 en el básico. Según el desempeño de cada estudiante, se puede enviar contenido de aprendizaje personalizado.</p>
                                 <button type="button" onclick="openM2AiPersonalizedModal('${isMath ? '(2) 2.8.2.2 Conozcamos el litro como unidad de medida' : '(2) Las tablas de doble entrada'}', null)"
                                         class="px-3.5 py-2 rounded-lg bg-[#3B82F6] hover:bg-blue-600 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-2xs cursor-pointer">
                                   <span class="px-1 py-0.2 rounded bg-white/20 text-[9.5px] font-extrabold">IA</span>
