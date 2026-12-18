@@ -22,7 +22,7 @@ window.__aidtPracticeConfigs.M4 = {
     { id: 13, instruccion: 'Revisa que el estudiante haya recibido el material de referencia.', revisionDefault: 'Haz clic en el ícono de Material de referencia en la Vista de estudiante para comprobar que recibió el archivo.', isDone: () => m4SimState.step === 6 && m4SimState.refSaved && !!m4SimState.stuRefVerified },
     { id: 14, instruccion: 'Cierra el menú de Material de referencia de la vista docente.', revisionDefault: 'Cierra el menú de "Material de referencia del docente" haciendo clic en la ×.', isDone: () => m4SimState.step === 6 && m4SimState.refSaved && m4SimState.refClosedAfterSave },
     { id: 15, instruccion: 'Activa la pantalla completa y observa el cambio generado.', revisionDefault: 'Activa el ícono de "Pantalla completa" en la barra superior.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenActivatedOnce },
-    { id: 16, instruccion: 'Utiliza la tecla Esc de tu teclado o la X que aparece en la esquina superior derecha para cerrar la pantalla completa.', revisionDefault: 'Presiona la tecla Esc o haz clic en la × superior para salir de la pantalla completa.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn },
+    { id: 16, instruccion: 'Utiliza la tecla Esc de tu teclado o la X que aparece en el centro para cerrar la pantalla completa.', revisionDefault: 'Presiona la tecla Esc o haz clic en la × superior para salir de la pantalla completa.', isDone: () => m4SimState.step === 6 && m4SimState.fullscreenExitedAfterOn },
     { id: 17, instruccion: 'Haz Zoom al 150% en la Actividad actual.', revisionDefault: 'Haz clic en el control de Zoom hasta llevar la Actividad actual al 150%.', isDone: () => m4SimState.step === 6 && (m4SimState.zoomReached150 || m4SimState.zoomReturned100) },
     { id: 18, instruccion: 'Regresa el Zoom de la pantalla al 100%.', revisionDefault: 'Regresa el Zoom de la pantalla al 100% antes de finalizar.', isDone: () => m4SimState.step === 6 && m4SimState.zoomReturned100 },
     { id: 19, instruccion: 'Haz clic en finalizar práctica.', revisionDefault: 'Haz clic en el botón "Finalizar práctica" para registrar tu avance.', isDone: () => isPracticeAt100('M4') }
@@ -577,7 +577,7 @@ function renderM4ClassModeToolsSimulator(container) {
                 <kbd class="px-1.5 py-0.5 rounded border border-slate-400 bg-slate-800 font-mono text-[11px] font-bold">Esc</kbd>
               </div>
               <button type="button" onclick="exitM4Fullscreen()" title="Salir de pantalla completa (Esc)"
-                      class="absolute top-3 right-6 z-50 w-10 h-10 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white border border-white/25 flex items-center justify-center text-lg shadow-2xl cursor-pointer">
+                      class="absolute top-3 left-1/2 -translate-x-1/2 z-50 w-10 h-10 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white border border-white/25 flex items-center justify-center text-lg shadow-2xl cursor-pointer">
                 ×
               </button>
             ` : `
