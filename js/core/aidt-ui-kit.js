@@ -5367,7 +5367,7 @@ function renderSharedStudentRightPaneHTML() {
               <div class="flex items-end justify-between">
                 <div class="space-y-1">
                   <div class="text-xs font-semibold text-slate-500">${stuYear}</div>
-                  <h4 class="text-xl font-extrabold text-slate-900 tracking-tight">${stuYear === '2025' ? 'mar, 2 de diciembre' : 'mié, 2 de diciembre'}</h4>
+                  <h4 class="text-xl font-extrabold text-slate-900 tracking-tight">${stuYear === '2025' ? 'lun, 1 de diciembre' : 'mar, 1 de diciembre'}</h4>
                 </div>
                 <img src="${MODULE_MASCOT_ART_MAP['M' + '1']}" alt="Mascota AIDT" class="w-16 h-16 object-contain">
               </div>
