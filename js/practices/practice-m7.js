@@ -11,7 +11,7 @@ window.__aidtPracticeConfigs.M7 = {
     { id: 2, role: 'supervisor', instruccion: 'Elige la cuenta institucional.', revisionDefault: 'Selecciona tu cuenta institucional registrada para continuar.', isDone: () => m7IsolatedState.step > 2 },
     { id: 3, role: 'supervisor', instruccion: 'En «Gestión diaria», revisa los indicadores generales de la fecha en las pestañas «Escuelas en operación» y «Estado de aprendizaje».', revisionDefault: 'En «Gestión diaria», revisa primero las pestañas «Escuelas en operación» y «Estado de aprendizaje».', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.visitedAprendizajeTab },
     { id: 4, role: 'supervisor', instruccion: 'Selecciona «Gestión de implementación» en el menú lateral izquierdo para consultar las estadísticas acumuladas.', revisionDefault: 'Selecciona «Gestión de implementación» en el menú lateral izquierdo.', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.visitedImpl },
-    { id: 5, role: 'supervisor', instruccion: 'Regresa a «Gestión diaria», busca el centro educativo «CEIP Rosalía de Castro» (código «10011») en «Detalle por escuela» e ingresa.', revisionDefault: 'Busca y selecciona únicamente el centro educativo «CEIP Rosalía de Castro» (código «10011»).', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.selectedSchool === '10011' },
+    { id: 5, role: 'supervisor', instruccion: 'Regresa a «Gestión diaria», busca el centro educativo «<span class="notranslate">CEIP Rosalía de Castro</span>» (código «10011») en «Detalle por escuela» e ingresa.', revisionDefault: 'Busca y selecciona únicamente el centro educativo «<span class="notranslate">CEIP Rosalía de Castro</span>» (código «10011»).', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.selectedSchool === '10011' },
     { id: 6, role: 'supervisor', instruccion: 'Revisa el estado de la escuela y busca el grupo «3A Clase de Lenguaje» en el buscador.', revisionDefault: 'En el buscador «Buscar clase», escribe «3A Clase de Lenguaje».', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.searchedGroup3A },
     { id: 7, role: 'supervisor', instruccion: 'Ingresa al grupo «3A Clase de Lenguaje» para verificar los datos de docentes y estudiantes y haz clic sobre el nombre «Gil Torres, Elena».', revisionDefault: 'Ingresa únicamente al grupo «3A Clase de Lenguaje» y haz clic sobre «Gil Torres, Elena».', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.selectedGroup === '3A' && m7IsolatedState.clickedElenaInList },
     { id: 8, role: 'supervisor', instruccion: 'Ingresa al tablero del grupo.', revisionDefault: 'Haz clic en «Panel» en el menú lateral izquierdo para ingresar al tablero del grupo.', isDone: () => (m7IsolatedState.step >= 3 || m7IsolatedState.maxStepReached >= 3) && m7IsolatedState.inGroupPanel },
@@ -102,7 +102,7 @@ function getM7WrongActionToast() {
   if (stg === 2) return 'Selecciona tu cuenta institucional registrada para continuar.';
   if (stg === 3) return 'En «Gestión diaria», revisa primero las pestañas «Escuelas en operación» y «Estado de aprendizaje».';
   if (stg === 4) return 'Selecciona «Gestión de implementación» en el menú lateral izquierdo.';
-  if (stg === 5) return 'Busca y selecciona únicamente el centro educativo «CEIP Rosalía de Castro» (código «10011»).';
+  if (stg === 5) return 'Busca y selecciona únicamente el centro educativo «<span class="notranslate">CEIP Rosalía de Castro</span>» (código «10011»).';
   if (stg === 6) return 'En el buscador «Buscar clase», escribe «3A Clase de Lenguaje».';
   if (stg === 7) return st.selectedGroup === '3A' ? 'En «Lista de estudiantes», haz clic sobre «Gil Torres, Elena».' : 'Ingresa únicamente al grupo «3A Clase de Lenguaje».';
   if (stg === 8) return 'Haz clic en «Panel» en el menú lateral izquierdo para ingresar al tablero del grupo.';
@@ -139,10 +139,10 @@ function rerenderM7() {
 
 // Catálogo exacto de las 42 escuelas reales
 const M7_SCHOOLS_CATALOG = [
-  { code: '10002', name: 'CEIP Miguel de Cervantes', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Madrid', cat: 'B1', status: 'En implementación', classes: 23, teachers: 30, students: 241, att: '84%', attFrac: '202/241', usage: '39%', usageFrac: '94/241', dev: '18%', devFrac: '43/241', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
-  { code: '10005', name: 'CEIP Federico García Lorca', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Granada', cat: 'C2', status: 'Automatizada', classes: 42, teachers: 54, students: 449, att: '85%', attFrac: '381/449', usage: '76%', usageFrac: '340/449', dev: '13%', devFrac: '57/449', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10009', name: 'IES Juan de la Cierva', since: '26.08.03 (4 m desde el inicio)', region: 'Murcia', cat: 'A1', status: 'Nueva', classes: 36, teachers: 51, students: 469, att: '82%', attFrac: '383/469', usage: '25%', usageFrac: '116/469', dev: '18%', devFrac: '84/469', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
-  { code: '10011', name: 'CEIP Rosalía de Castro', since: '26.05.26 (6 m desde el inicio)', region: 'A Coruña', cat: 'A1', status: 'Nueva', classes: 64, teachers: 86, students: 633, att: '84%', attFrac: '532/633', usage: '25%', usageFrac: '160/633', dev: '20%', devFrac: '126/633', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10002', name: '<span class="notranslate">CEIP Miguel de Cervantes</span>', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Madrid', cat: 'B1', status: 'En implementación', classes: 23, teachers: 30, students: 241, att: '84%', attFrac: '202/241', usage: '39%', usageFrac: '94/241', dev: '18%', devFrac: '43/241', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
+  { code: '10005', name: '<span class="notranslate">CEIP Federico García Lorca</span>', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Granada', cat: 'C2', status: 'Automatizada', classes: 42, teachers: 54, students: 449, att: '85%', attFrac: '381/449', usage: '76%', usageFrac: '340/449', dev: '13%', devFrac: '57/449', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10009', name: '<span class="notranslate">IES Juan de la Cierva</span>', since: '26.08.03 (4 m desde el inicio)', region: 'Murcia', cat: 'A1', status: 'Nueva', classes: 36, teachers: 51, students: 469, att: '82%', attFrac: '383/469', usage: '25%', usageFrac: '116/469', dev: '18%', devFrac: '84/469', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
+  { code: '10011', name: '<span class="notranslate">CEIP Rosalía de Castro</span>', since: '26.05.26 (6 m desde el inicio)', region: 'A Coruña', cat: 'A1', status: 'Nueva', classes: 64, teachers: 86, students: 633, att: '84%', attFrac: '532/633', usage: '25%', usageFrac: '160/633', dev: '20%', devFrac: '126/633', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10013', name: 'Colegio San José', since: '25.05.04 (1 a 7 m desde el inicio)', region: 'Valladolid', cat: 'C1', status: 'Nueva', classes: 73, teachers: 93, students: 654, att: '86%', attFrac: '563/654', usage: '25%', usageFrac: '163/654', dev: '19%', devFrac: '125/654', cal: 'Calendario Escolar 2026 - Centros Concertados', startDate: '2026-01-19' },
   { code: '10018', name: 'IES Severo Ochoa', since: '26.05.04 (7 m desde el inicio)', region: 'Madrid', cat: 'A2', status: 'Automatizada', classes: 42, teachers: 57, students: 469, att: '85%', attFrac: '400/469', usage: '78%', usageFrac: '365/469', dev: '13%', devFrac: '62/469', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
   { code: '10021', name: 'CEIP Gloria Fuertes', since: '26.05.04 (7 m desde el inicio)', region: 'Zaragoza', cat: 'C2', status: 'Automatizada', classes: 42, teachers: 54, students: 405, att: '86%', attFrac: '347/405', usage: '75%', usageFrac: '303/405', dev: '15%', devFrac: '62/405', cal: 'Calendario Escolar Oficial 2026', startDate: '2026-02-02' },
@@ -961,7 +961,7 @@ function renderM7SupervisorSimulator(container) {
         <div onclick="if(m7IsolatedState.datePickerOpen){m7IsolatedState.datePickerOpen=false; rerenderM7();}" class="space-y-4 text-xs pb-10 relative">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div>
-              <button type="button" onclick="m7IsolatedState.selectedGroup=null; rerenderM7()" class="text-slate-500 hover:text-slate-900 font-bold cursor-pointer">‹ Volver a CEIP Rosalía de Castro</button>
+              <button type="button" onclick="m7IsolatedState.selectedGroup=null; rerenderM7()" class="text-slate-500 hover:text-slate-900 font-bold cursor-pointer">‹ Volver a <span class="notranslate">CEIP Rosalía de Castro</span></button>
               <div class="flex items-center gap-2 mt-1">
                 <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px]">Categoría A</span>
                 <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 font-bold text-[10px]">Nueva</span>
@@ -1109,7 +1109,7 @@ function renderM7SupervisorSimulator(container) {
         </div>
       `;
     } else if (st.selectedSchool) {
-      // VISTA DETALLADA DE CENTRO EDUCATIVO (`CEIP Rosalía de Castro 10011` o `CEIP Miguel de Cervantes 10002`, etc.)
+      // VISTA DETALLADA DE CENTRO EDUCATIVO (`<span class="notranslate">CEIP Rosalía de Castro</span> 10011` o `<span class="notranslate">CEIP Miguel de Cervantes</span> 10002`, etc.)
       const schoolObj = resolvedSchools.find(x => x.code === st.selectedSchool) || resolvedSchools.find(x => x.code === '10011');
       const isCervantes = schoolObj.code === '10002';
 
@@ -1199,7 +1199,12 @@ function renderM7SupervisorSimulator(container) {
       ];
 
       const groups = schoolClassesCatalog.filter(g => {
-        if (st.classSearch.trim() && !g.name.toLowerCase().includes(st.classSearch.toLowerCase())) return false;
+        if (st.classSearch.trim()) {
+          const q = st.classSearch.toLowerCase().trim();
+          const nameEs = g.name.toLowerCase();
+          const nameEn = nameEs.replace('clase de lenguaje', 'language class').replace('lenguaje', 'language').replace('matemática', 'math').replace('matematica', 'math');
+          if (!nameEs.includes(q) && !nameEn.includes(q)) return false;
+        }
         if (st.filterGrado && g.grado !== st.filterGrado) return false;
         if (st.filterSeccion && g.sec !== st.filterSeccion) return false;
         if (st.filterAsignatura && g.asig !== st.filterAsignatura) return false;
@@ -1898,7 +1903,7 @@ function renderM7SupervisorSimulator(container) {
 
     let breadcrumbHTML = `<span class="font-bold text-slate-900">${st.navTab === 'implementacion' ? 'Gestión de implementación' : 'Gestión diaria'}</span>`;
     if (st.selectedSchool) {
-      const bSchool = resolvedSchools.find(x => x.code === st.selectedSchool) || { name: 'CEIP Rosalía de Castro' };
+      const bSchool = resolvedSchools.find(x => x.code === st.selectedSchool) || { name: '<span class="notranslate">CEIP Rosalía de Castro</span>' };
       breadcrumbHTML = `<button type="button" onclick="m7IsolatedState.selectedSchool=null; m7IsolatedState.selectedGroup=null; m7IsolatedState.inGroupPanel=false; rerenderM7()" class="hover:text-slate-900 cursor-pointer">Gestión diaria</button> / Gestión de clases / <strong class="text-slate-900">${bSchool.name}</strong>`;
       if (st.selectedGroup === '1B-L') {
         breadcrumbHTML += ` / <strong class="text-slate-900">1B Clase de Lenguaje</strong> <span class="ml-2 text-[#2563EB] font-semibold"><i class="fa-regular fa-user mr-1"></i>Moreno Torres, Carmen +1</span>`;
