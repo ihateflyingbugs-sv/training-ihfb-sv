@@ -7810,11 +7810,9 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const mergedParticipantsForDash = includeAdminAccounts ? (() => {
         const list = realtimeParticipantsList.slice();
         const existingEmails = new Set(list.map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
-        const existingNames = new Set(list.map(u => String(u.name || '').trim().toLowerCase()).filter(Boolean));
         (Array.isArray(cachedAdminRows) ? cachedAdminRows : []).forEach(a => {
           const em = String(a.email || '').trim().toLowerCase();
-          const nm = String(a.name || a.full_name || '').trim().toLowerCase();
-          if (em && !existingEmails.has(em) && (!nm || !existingNames.has(nm))) {
+          if (em && !existingEmails.has(em)) {
             existingEmails.add(em);
             list.push({
               name: a.name || a.full_name || em.split('@')[0],
