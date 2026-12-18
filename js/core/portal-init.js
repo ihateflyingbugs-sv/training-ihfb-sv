@@ -1,8 +1,12 @@
 
     function isUiEnglishActive() {
       try {
-        const lang = localStorage.getItem('ihfb_ui_lang_explicit') || 'es';
-        return lang === 'en';
+        const explicit = localStorage.getItem('ihfb_ui_lang_explicit') || localStorage.getItem('ihfb_ui_lang') || '';
+        if (explicit === 'en') return true;
+        if (explicit === 'es') {
+          return document.cookie.indexOf('googtrans=/es/en') !== -1 || document.documentElement.classList.contains('translated-ltr');
+        }
+        return document.cookie.indexOf('googtrans=/es/en') !== -1 || document.documentElement.classList.contains('translated-ltr');
       } catch (e) {
         return false;
       }
@@ -1539,7 +1543,7 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
             }
           } catch (e) {}
         }
-      }, 10000);
+      }, 3000);
 
 
 
@@ -3746,6 +3750,9 @@ function formatVideoEmbedUrl(rawUrl) {
         p.timeSpentSec = (Number(p.timeSpentSec) || 0) + elapsedSec;
         if (currentUser && currentUser.email && !(typeof isEphemeralAdminSession === 'function' && isEphemeralAdminSession())) {
           localStorage.setItem(`ihfb_prog_v4_${currentUser.email.toLowerCase()}`, JSON.stringify(moduleProgressMap));
+          if (typeof persistModuleProgressToCloud === 'function' && (p.timeSpentSec % 30 === 0 || elapsedSec >= 10)) {
+            persistModuleProgressToCloud(window._aidtMaterialTimerModId, "Actualización de Tiempo", null);
+          }
         }
       } catch (e) {}
     }
@@ -3784,18 +3791,41 @@ function formatVideoEmbedUrl(rawUrl) {
       }
     });
 
-    // ==================== ENGLISH TRANSLATION GUARD (Fixes Google Translate mistranslations) ====================
+    // ==================== STRICT ENGLISH TRANSLATION GUARD (Global Portal + Practices + Modals) ====================
     const AIDT_EN_FIX_MAP = [
+      // Mistranslations from Google Translate
       ['Earring', 'Pending'],
+      ['earring', 'pending'],
       ['(TO)', '(A)'],
       ['Discharge', 'Download'],
+      ['discharge', 'download'],
+      ['Keep', 'Save'],
+      ['Blackboard', 'Whiteboard'],
+      ['blackboard', 'whiteboard'],
       ['Find out', 'Check'],
       ['Assessment on Hold', 'Pending evaluation'],
       ['Call Roll', 'Take attendance'],
       ['No completion date', 'No end date'],
+      ['Former', 'Previous'],
+      ['Following', 'Next'],
+      ['Guy', 'Type'],
+      ['TO', 'A'],
+      ['Grades', 'Notes'],
+      // Leftover Spanish UI labels
+      ['Video revisado ✓', 'Video reviewed ✓'],
       ['Video revisado', 'Video reviewed'],
+      ['Manual revisado ✓', 'Manual reviewed ✓'],
       ['Manual revisado', 'Manual reviewed'],
-      ['2. Desplegar y confirmar manual', '2. Open and confirm manual']
+      ['1. Ver y confirmar video', '1. Watch and confirm video'],
+      ['2. Desplegar y confirmar manual', '2. Open and confirm manual'],
+      ['Quitar', 'Remove'],
+      ['Confirmar', 'Confirm'],
+      ['Guardar', 'Save'],
+      ['Descargar', 'Download'],
+      ['Pizarra:', 'Whiteboard:'],
+      ['Pasar lista', 'Take attendance'],
+      ['Evaluación en espera', 'Pending evaluation'],
+      ['Sin fecha de finalización', 'No end date']
     ];
 
     function applyAidtEnglishWordFixes() {
@@ -3806,15 +3836,50 @@ function formatVideoEmbedUrl(rawUrl) {
         while ((node = walker.nextNode())) {
           const val = node.nodeValue;
           if (!val || !val.trim()) continue;
+          const parentTag = node.parentNode && node.parentNode.tagName;
+          if (parentTag === 'SCRIPT' || parentTag === 'STYLE' || parentTag === 'TEXTAREA') continue;
           let updated = val;
           for (const [bad, good] of AIDT_EN_FIX_MAP) {
-            if (updated.includes(bad)) {
+            if (bad === 'TO' || bad === 'Guy' || bad === 'Keep') {
+              // Exact standalone match to avoid breaking words like "TOTAL", "TOP", "Keeper"
+              if (updated.trim() === bad) {
+                updated = updated.replace(bad, good);
+              }
+            } else if (updated.includes(bad)) {
               updated = updated.split(bad).join(good);
             }
           }
           if (updated !== val) node.nodeValue = updated;
         }
+        // Fix common attributes (title / placeholder / aria-label)
+        document.querySelectorAll('[title],[placeholder],[aria-label]').forEach(el => {
+          ['title', 'placeholder', 'aria-label'].forEach(attr => {
+            const v = el.getAttribute(attr);
+            if (!v) return;
+            let nv = v;
+            for (const [bad, good] of AIDT_EN_FIX_MAP) {
+              if (bad === 'TO' || bad === 'Guy' || bad === 'Keep') continue;
+              if (nv.includes(bad)) nv = nv.split(bad).join(good);
+            }
+            if (nv !== v) el.setAttribute(attr, nv);
+          });
+        });
       } catch (e) {}
     }
 
-    setInterval(applyAidtEnglishWordFixes, 1200);
+    setInterval(applyAidtEnglishWordFixes, 350);
+    if (typeof MutationObserver !== 'undefined') {
+      try {
+        const _enFixObs = new MutationObserver(() => {
+          if (window._enFixQueued) return;
+          window._enFixQueued = true;
+          requestAnimationFrame(() => {
+            window._enFixQueued = false;
+            applyAidtEnglishWordFixes();
+          });
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+          _enFixObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+        });
+      } catch (e) {}
+    }
