@@ -1180,8 +1180,9 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       try {
         syncToGoogleSheetsWebhook(currentUser, "Actualización de Progreso");
       } catch (e) {}
-      if (currentSelectedModuleId) {
-        persistModuleProgressToCloud(currentSelectedModuleId, "Actualización de Progreso", null);
+      const syncModId = currentSelectedModuleId || (typeof ALL_MODULES_MASTER !== 'undefined' && ALL_MODULES_MASTER[0] ? ALL_MODULES_MASTER[0].id : 'M1');
+      if (syncModId) {
+        persistModuleProgressToCloud(syncModId, "Actualización de Progreso", null);
       }
     }
 
@@ -3770,7 +3771,25 @@ function formatVideoEmbedUrl(rawUrl) {
       ['Pizarra:', 'Whiteboard:'],
       ['Pasar lista', 'Take attendance'],
       ['Evaluación en espera', 'Pending evaluation'],
-      ['Sin fecha de finalización', 'No end date']
+      ['Sin fecha de finalización', 'No end date'],
+      ['Hour', 'Time'],
+      ['Official Professor', 'Teacher'],
+      ['In public', 'Published'],
+      ['Frame', 'Marco'],
+      ['[Refuerzo] Aprendizaje personalizado', '[Reinforcement] Personalized learning'],
+      ['Tag Roll', 'Take attendance'],
+      ['Learning state', 'Learning Status'],
+      ['Grenade', 'Granada'],
+      ['Degree', 'Grade'],
+      ['Disguise', 'Hide'],
+      ['Fake', 'False'],
+      ['Log in withGoogle', 'Log in with Google'],
+      ['Task List', 'To-do list'],
+      ['Detail per student', 'Detail by student'],
+      ['San José School', 'Colegio San José'],
+      ['Sacred Heart School', 'Colegio Sagrado Corazón'],
+      ['rate(', 'rate ('],
+      [')It’s low', ') it’s low'],
     ];
 
     function applyAidtEnglishWordFixes() {
