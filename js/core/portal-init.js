@@ -3788,6 +3788,8 @@ function formatVideoEmbedUrl(rawUrl) {
       ['Pasar lista', 'Take attendance'],
       ['Evaluación en espera', 'Pending evaluation'],
       ['Sin fecha de finalización', 'No end date'],
+      ['Turn off the roll call button and close the window.', 'Turn off the "Take attendance: OFF" button and close the window.'],
+      ['Apaga el botón "Pasar lista: OFF" y cierra la ventana.', 'Turn off the "Take attendance: OFF" button and close the window.'],
       ['Hour', 'Time'],
       ['Official Professor', 'Teacher'],
       ['In public', 'Published'],
