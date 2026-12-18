@@ -112,21 +112,26 @@ window.__aidtPracticeConfigs.M3 = {
 
       const mod = ALL_MODULES_MASTER.find(m => m.id === "M3");
       let pct = 0;
-      if (m3SimState.step === 2) pct = 15;
-      else if (m3SimState.step === 3) pct = 30;
-      else if (m3SimState.step === 4) {
-        pct = 35
-          + (m3SimState.activeNav === 'lista_clases' ? 10 : 0)
-          + (m3SimState.lesson2Public ? 7 : 0);
-      }
-      else if (m3SimState.step === 5) {
-        pct = 55
-          + ((m3SimState.attendanceModalOpen || m3SimState.attendanceHasStarted) ? 10 : 0)
-          + (m3SimState.luisStatus === 'Asistencia' ? 10 : 0)
-          + (m3SimState.deviceReported ? 10 : 0)
-          + (m3SimState.notesWritten ? 5 : 0)
-          + (m3SimState.attendanceTurnedOffAfterOn ? 5 : 0)
-          + (m3SimState.attendanceClosedAfterOn ? 5 : 0);
+      const m3CfgSteps = (window.__aidtPracticeConfigs && window.__aidtPracticeConfigs.M3 && Array.isArray(window.__aidtPracticeConfigs.M3.steps))
+        ? window.__aidtPracticeConfigs.M3.steps
+        : [];
+      const m3ActionSteps = m3CfgSteps.filter(s => s.id >= 1 && s.id <= 10);
+      if (m3ActionSteps.length === 10) {
+        const doneCount = m3ActionSteps.filter(s => typeof s.isDone === 'function' && s.isDone()).length;
+        pct = Math.min(100, doneCount * 10);
+      } else {
+        pct = Math.min(100,
+          (m3SimState.step > 1 ? 10 : 0)
+          + (m3SimState.step > 2 ? 10 : 0)
+          + (m3SimState.step > 3 ? 10 : 0)
+          + ((m3SimState.step >= 4 && (m3SimState.activeNav === 'lista_clases' || m3SimState.step === 5)) ? 10 : 0)
+          + ((m3SimState.step >= 4 && m2SimState.lessonVisibility && m2SimState.lessonVisibility.u1l2 === 'En público') ? 10 : 0)
+          + (m3SimState.step === 5 ? 10 : 0)
+          + ((m3SimState.step === 5 && (m3SimState.attendanceModalOpen || m3SimState.attendanceClosedAfterOn)) ? 10 : 0)
+          + ((m3SimState.step === 5 && m3SimState.attendanceHasStarted) ? 10 : 0)
+          + ((m3SimState.step === 5 && m3SimState.luisStatus === 'Asistencia' && m3SimState.deviceReported && m3SimState.notesWritten) ? 10 : 0)
+          + ((m3SimState.step === 5 && m3SimState.attendanceTurnedOffAfterOn && m3SimState.attendanceClosedAfterOn) ? 10 : 0)
+        );
       }
 
       const navUrlMap = {
