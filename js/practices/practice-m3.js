@@ -114,7 +114,11 @@ window.__aidtPracticeConfigs.M3 = {
       let pct = 0;
       if (m3SimState.step === 2) pct = 15;
       else if (m3SimState.step === 3) pct = 30;
-      else if (m3SimState.step === 4) pct = 45;
+      else if (m3SimState.step === 4) {
+        pct = 35
+          + (m3SimState.activeNav === 'lista_clases' ? 10 : 0)
+          + (m3SimState.lesson2Public ? 7 : 0);
+      }
       else if (m3SimState.step === 5) {
         pct = 55
           + (m3SimState.attendanceHasStarted ? 10 : 0)
