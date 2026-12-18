@@ -436,7 +436,7 @@ function renderM7SupervisorSimulator(container) {
         qRatePct: '16', qRateSub: '8 de 50 problemas completados', aRatePct: '16.7', aRateSub: '5 completadas de un total de 30 actividades',
         acqPct: '25', acqSub: 'De un total de 4 conocimientos, 1 adquiridos', acqCountSub: 'Adquisición completada 1 en total',
         acqList: [{ title: 'Construcción - Producto: Un texto...', date: '2026-10-05', ok: true }],
-        dateRange: '26-09-28 ~ 26-10-05 · 1 aprendidos',
+        dateRange: '28/09/2026 ~ 26-10-05 · 1 aprendidos',
         dateList: [{ title: 'Construcción - Producto: Un texto...', date: '2026-10-05', ok: true }]
       },
       {
@@ -461,7 +461,7 @@ function renderM7SupervisorSimulator(container) {
         qRatePct: '18', qRateSub: '9 de 50 problemas completados', aRatePct: '16.7', aRateSub: '5 completadas de un total de 30 actividades',
         acqPct: '25', acqSub: 'De un total de 4 conocimientos, 1 adquiridos', acqCountSub: 'Adquisición completada 1 en total',
         acqList: [{ title: 'Las tablas de doble entrada', date: '<span class="notranslate">06/10/2026</span>', ok: true }],
-        dateRange: '26-09-29 ~ 26-10-06 · 1 aprendidos',
+        dateRange: '26-09-29 ~ 06/10/2026 · 1 aprendidos',
         dateList: [{ title: 'Las tablas de doble entrada', date: '<span class="notranslate">06/10/2026</span>', ok: true }]
       },
       {
@@ -489,7 +489,7 @@ function renderM7SupervisorSimulator(container) {
         qRatePct: '18', qRateSub: '9 de 50 problemas completados', aRatePct: '20', aRateSub: '6 completadas de un total de 30 actividades',
         acqPct: '25', acqSub: 'De un total de 4 conocimientos, 1 adquiridos', acqCountSub: 'Adquisición completada 1 en total',
         acqList: [{ title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true }],
-        dateRange: '26-09-28 ~ 26-10-03 · 1 aprendidos',
+        dateRange: '28/09/2026 ~ 26-10-03 · 1 aprendidos',
         dateList: [{ title: 'Construcción - Producto: Un texto...', date: '2026-10-03', ok: true }]
       },
       {
