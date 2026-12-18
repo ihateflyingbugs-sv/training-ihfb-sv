@@ -7810,9 +7810,12 @@ const DEFAULT_AUDIENCE_CATALOG = [
       const mergedParticipantsForDash = includeAdminAccounts ? (() => {
         const list = realtimeParticipantsList.slice();
         const existingEmails = new Set(list.map(u => String(u.email || '').trim().toLowerCase()).filter(Boolean));
+        const existingNames = new Set(list.map(u => String(u.name || '').trim().toLowerCase()).filter(Boolean));
         (Array.isArray(cachedAdminRows) ? cachedAdminRows : []).forEach(a => {
           const em = String(a.email || '').trim().toLowerCase();
-          if (em && !existingEmails.has(em)) {
+          const nm = String(a.name || a.full_name || '').trim().toLowerCase();
+          if (em && !existingEmails.has(em) && (!nm || !existingNames.has(nm))) {
+          if (true) {
             existingEmails.add(em);
             list.push({
               name: a.name || a.full_name || em.split('@')[0],
@@ -8791,19 +8794,7 @@ const DEFAULT_AUDIENCE_CATALOG = [
           <div class="flex flex-wrap items-center justify-between gap-2 px-1">
             <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Expediente Modular y Auditoría de Evaluaciones</div>
             <div class="flex items-center gap-2 flex-wrap">
-              ${(() => {
-                const progMap = (u.progress && typeof u.progress === 'object') ? u.progress : {};
-                let totalSec = 0;
-                assignedMods.forEach(mm => {
-                  const mp = progMap[mm.id] || {};
-                  const ms = metrics.perModule[mm.id] || {};
-                  totalSec += Number(mp.timeSpentSec || ms.timeSpentSec || 0);
-                });
-                const tMin = Math.floor(totalSec / 60);
-                const tSec = totalSec % 60;
-                const tLbl = tMin > 0 ? `${tMin} min ${tSec} s` : `${tSec} s`;
-                return `<span class="px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 font-mono text-[11px] font-bold text-indigo-700"><i class="fa-regular fa-clock mr-1"></i>Tiempo en material: ${tLbl}</span>`;
-              })()}
+
               <span class="px-3 py-1 rounded-full bg-white border border-slate-200 font-mono text-[11px] font-bold text-slate-600">${assignedMods.length} módulos asignados</span>
             </div>
           </div>
@@ -8830,16 +8821,6 @@ const DEFAULT_AUDIENCE_CATALOG = [
                         <span class="px-2.5 py-1 rounded-lg ${st.step1 ? 'bg-emerald-50 text-emerald-700 font-bold' : 'bg-slate-100 text-slate-400'}">${st.step1 ? '✓' : '○'} Material</span>
                         <span class="px-2.5 py-1 rounded-lg ${st.step2 ? 'bg-emerald-50 text-emerald-700 font-bold' : 'bg-slate-100 text-slate-400'}">${st.step2 ? '✓' : '○'} Práctica</span>
                         <span class="px-2.5 py-1 rounded-lg ${st.step3 ? 'bg-emerald-50 text-emerald-700 font-bold' : 'bg-slate-100 text-slate-400'}">${st.step3 ? '✓' : '○'} Quiz</span>
-                        ${(() => {
-                          const progMap = (u.progress && typeof u.progress === 'object') ? u.progress : {};
-                          const modProg = progMap[m.id] || {};
-                          const sec = Number(modProg.timeSpentSec || st.timeSpentSec || 0);
-                          if (!sec || sec <= 0) return '<span class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-400 border border-slate-200/70"><i class="fa-regular fa-clock mr-1"></i>0 min</span>';
-                          const mins = Math.floor(sec / 60);
-                          const remS = sec % 60;
-                          const label = mins > 0 ? `${mins} min ${remS} s` : `${remS} s`;
-                          return `<span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200/70 font-bold"><i class="fa-regular fa-clock mr-1"></i>${label}</span>`;
-                        })()}
                       </div>
                       ${st.wasReinforced ? `
                         <div class="mt-2 p-3 rounded-xl bg-blue-50/70 border border-blue-200/80 flex flex-wrap items-center gap-3 text-xs">
