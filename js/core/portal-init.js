@@ -1908,18 +1908,28 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
         // 1. Authoritative check in `user_profiles`
         let profileRow = null;
         try {
-          const pRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, {
-            headers: getSbHeaders()
+          let pRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, {
+            headers: getAnonSbHeaders()
           });
+          if (!pRes.ok && (pRes.status === 401 || pRes.status === 403)) {
+            pRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/user_profiles?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, {
+              headers: getSbHeaders()
+            });
+          }
           if (pRes.ok) {
             const pRows = await pRes.json();
             if (Array.isArray(pRows) && pRows.length > 0) profileRow = pRows[0];
           }
         } catch (e) {}
 
-        const res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, {
-          headers: getSbHeaders()
+        let res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, {
+          headers: getAnonSbHeaders()
         });
+        if (!res.ok && (res.status === 401 || res.status === 403)) {
+          res = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/training_progress?email=ilike.${encodeURIComponent(cleanEmail)}&select=*`, {
+            headers: getSbHeaders()
+          });
+        }
         if (res.ok) {
           const rows = await res.json();
           if (Array.isArray(rows) && rows.length > 0) {
