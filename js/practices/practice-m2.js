@@ -33,8 +33,8 @@ window.__aidtPracticeConfigs.M2 = {
     },
     {
       id: 5,
-      instruccion: 'Dirígete a «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».',
-      revisionDefault: 'En «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».',
+      instruccion: 'Dirígete a «Desempeño de los estudiantes», selecciona «Evaluación pendiente» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».',
+      revisionDefault: 'En «Desempeño de los estudiantes», selecciona «Evaluación pendiente» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».',
       isDone: () => m2SimState.step >= 4 && !!m2SimState.lowestEvalStudentClicked
     },
     {
@@ -614,7 +614,7 @@ window.__aidtPracticeConfigs.M2 = {
       if (m2SimState.step === 2) return 'Selecciona tu cuenta institucional para acceder a la plataforma.';
       if (m2SimState.step === 3) return 'Ingresa al aula «6A Clase de Lenguaje» en la opción «Ir al aula».';
       if (!m2SimState.lowestScatterClicked) return 'En «Progreso de los estudiantes», haz clic sobre el círculo del estudiante con el porcentaje de aciertos más bajo.';
-      if (!m2SimState.lowestEvalStudentClicked) return 'En «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».';
+      if (!m2SimState.lowestEvalStudentClicked) return 'En «Desempeño de los estudiantes», selecciona «Evaluación pendiente» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».';
       if (!m2SimState.continuedPrevClassClicked) return 'En «Resumen de la clase anterior», haz clic en el botón «Continuar ›» para continuar con la clase pendiente.';
       if (!m2SimState.editarClaseFromEmptyClicked && m2SimState.activeNav !== 'lista_clases' && m2SimState.lessonVisibility.u1l1 !== 'En público') {
         return 'Debes cambiar la configuración de la visibilidad de la clase.';
@@ -739,7 +739,7 @@ window.__aidtPracticeConfigs.M2 = {
         return;
       }
       if (m2SimState.selectedObsTab !== 'evaluación') {
-        showSimMistakeToast('En «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».');
+        showSimMistakeToast('En «Desempeño de los estudiantes», selecciona «Evaluación pendiente» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».');
         return;
       }
       if (studentId === 'escobar') {
@@ -747,7 +747,7 @@ window.__aidtPracticeConfigs.M2 = {
         m2SimState.lowestEvalStudentClicked = true;
         rerenderActiveClassroomSim();
       } else {
-        showSimMistakeToast('En «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».');
+        showSimMistakeToast('En «Desempeño de los estudiantes», selecciona «Evaluación pendiente» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».');
       }
     }
 
@@ -768,7 +768,7 @@ window.__aidtPracticeConfigs.M2 = {
         return;
       }
       if (!m2SimState.lowestEvalStudentClicked) {
-        showSimMistakeToast('En «Desempeño de los estudiantes», selecciona «Evaluación en espera» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».');
+        showSimMistakeToast('En «Desempeño de los estudiantes», selecciona «Evaluación pendiente» y haz clic sobre el nombre del estudiante con menor porcentaje en «Tasa de finalización de clases».');
         return;
       }
       clearSimMistakeToast();
