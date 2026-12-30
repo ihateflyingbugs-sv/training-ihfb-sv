@@ -7372,27 +7372,21 @@ const DEFAULT_AUDIENCE_CATALOG = [
           } catch (e) {}
         }
 
-        // 1. Primary path: SECURITY DEFINER RPC `get_all_admin_portal_data` (using permanent anon key so expired JWT never blocks it)
-        try {
-          const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/get_all_admin_portal_data`, {
-            method: 'POST',
-            headers: getAnonSbHeaders(),
-            body: '{}'
-          });
-          if (rpcRes.ok) {
-            const rpcData = await rpcRes.json();
-            if (rpcData && typeof rpcData === 'object') {
-              profileRows = Array.isArray(rpcData.profiles) ? rpcData.profiles : [];
-              modProgRows = Array.isArray(rpcData.module_progress) ? rpcData.module_progress : [];
-              mainRows = Array.isArray(rpcData.training_progress) ? rpcData.training_progress : [];
-              window.realtimeQuizAttemptsList = Array.isArray(rpcData.quiz_attempts) ? rpcData.quiz_attempts : [];
-              if (Array.isArray(rpcData.deleted_archive)) {
-                deletedUsersArchiveList = rpcData.deleted_archive;
-              }
-              fetchedViaRpc = true;
-            }
+       // 1. Primary path: RPC autenticada vía cliente único IHFB_API
+        const rpcRes = await window.IHFB_API.getAllAdminPortalData();
+        if (rpcRes.ok && rpcRes.data && typeof rpcRes.data === 'object') {
+          const rpcData = rpcRes.data;
+          profileRows = Array.isArray(rpcData.profiles) ? rpcData.profiles : [];
+          modProgRows = Array.isArray(rpcData.module_progress) ? rpcData.module_progress : [];
+          mainRows = Array.isArray(rpcData.training_progress) ? rpcData.training_progress : [];
+          window.realtimeQuizAttemptsList = Array.isArray(rpcData.quiz_attempts) ? rpcData.quiz_attempts : [];
+          if (Array.isArray(rpcData.deleted_archive)) {
+            deletedUsersArchiveList = rpcData.deleted_archive;
           }
-        } catch (rpcErr) {}
+          fetchedViaRpc = true;
+        } else {
+          console.error('[Admin] Error cargando get_all_admin_portal_data:', rpcRes);
+        }
 
         // 2. Fallback path: Direct REST table queries
         if (!fetchedViaRpc) {
