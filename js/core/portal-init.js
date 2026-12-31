@@ -2137,28 +2137,23 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       try {
         await refreshSupabaseAuthSession();
 
-        // 1. Atomic SECURITY DEFINER RPC: updates `user_profiles` + `training_progress` + migrates `progress_<oldRole>` -> `progress_<newRole>`
-        try {
-          const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/sync_user_profile_and_migrate_role`, {
-            method: 'POST',
-            headers: getSbHeaders(),
-            body: JSON.stringify({
-              p_email: cleanEmail,
-              p_full_name: fullName,
-              p_new_role: roleName,
-              p_old_role: oldRoleName,
-              p_school_code: schoolCode,
-              p_school_name: schoolName,
-              p_municipality: municipality,
-              p_role_changed_once: Boolean(userObj.roleChangedOnce),
-              p_progress: progPct,
-              p_completed_modules: `${doneCount}/${roleMods.length}`,
-              p_modules_detail: modulesDetailStr,
-              p_last_event: eventLabel
-            })
-          });
-          if (rpcRes.ok) return true;
-        } catch (rpcErr) {}
+        // 1. Atomic SECURITY DEFINER RPC: autenticada vía cliente único IHFB_API
+        const rpcRes = await window.IHFB_API.syncUserProfileAndMigrateRole({
+            p_email: cleanEmail,
+            p_full_name: fullName,
+            p_new_role: roleName,
+            p_old_role: oldRoleName,
+            p_school_code: schoolCode,
+            p_school_name: schoolName,
+            p_municipality: municipality,
+            p_role_changed_once: Boolean(userObj.roleChangedOnce),
+            p_progress: progPct,
+            p_completed_modules: `${doneCount}/${roleMods.length}`,
+            p_modules_detail: modulesDetailStr,
+            p_last_event: eventLabel
+        });
+        if (rpcRes.ok) return true;
+        console.error('[Portal] Error en sync_user_profile_and_migrate_role:', rpcRes);
 
         // 2. Direct REST Fallback across `user_profiles`, `training_progress`, and role tables
         let savedProfile = false;
