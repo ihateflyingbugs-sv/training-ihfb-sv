@@ -1881,10 +1881,11 @@ const TRAINING_SUPABASE_URL = "https://tcrzqkdcigiewsxglkjg.supabase.co";
     const TRAINING_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjcnpxa2RjaWdpZXdzeGdsa2pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NDY1NDAsImV4cCI6MjExMTEyMjU0MH0.6r0R6_yplAzAY_NPtbGH85zFkOqEvDHDfiG82pHOHI4";
 
     let admAuthAccessToken = null;
-    const sbAdmClient = (window.supabase && typeof window.supabase.createClient === 'function')
-      ? window.supabase.createClient(TRAINING_SUPABASE_URL, TRAINING_SUPABASE_KEY)
-      : null;
-
+    const sbAdmClient = (window.IHFB_API && typeof window.IHFB_API.getClient === 'function')
+  ? window.IHFB_API.getClient()
+  : (window.supabase && typeof window.supabase.createClient === 'function')
+    ? window.supabase.createClient(TRAINING_SUPABASE_URL, TRAINING_SUPABASE_KEY)
+    : null;
     function getAnonSbHeaders(extra) {
       return Object.assign({
         "Content-Type": "application/json",
