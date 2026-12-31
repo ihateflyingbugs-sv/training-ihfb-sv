@@ -19,9 +19,11 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
     const TRAINING_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjcnpxa2RjaWdpZXdzeGdsa2pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NDY1NDAsImV4cCI6MjExMTEyMjU0MH0.6r0R6_yplAzAY_NPtbGH85zFkOqEvDHDfiG82pHOHI4";
     let sbAuthAccessToken = null;
     let sbAuthUserId = null;
-    const sbClient = (window.supabase && typeof window.supabase.createClient === 'function')
-      ? window.supabase.createClient(TRAINING_SUPABASE_URL, TRAINING_SUPABASE_KEY)
-      : null;
+  const sbClient = (window.IHFB_API && typeof window.IHFB_API.client === 'function')
+    ? window.IHFB_API.client()
+    : (window.supabase && typeof window.supabase.createClient === 'function')
+        ? window.supabase.createClient(TRAINING_SUPABASE_URL, TRAINING_SUPABASE_KEY)
+        : null;
 
     function getAnonSbHeaders(extra) {
       return Object.assign({
