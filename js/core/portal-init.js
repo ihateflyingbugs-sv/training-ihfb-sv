@@ -1057,38 +1057,33 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
       const finalSc = effSc !== null && effSc !== undefined ? Number(effSc) : initSc;
 
       try {
-        // Primary Contract 2 RPC: `save_module_progress_atomic` (anon header prevents 401 JWT expired rejections)
-        try {
-          const rpcRes = await fetch(`${TRAINING_SUPABASE_URL}/rest/v1/rpc/save_module_progress_atomic`, {
-            method: 'POST',
-            headers: getAnonSbHeaders(),
-            body: JSON.stringify({
-              p_email: cleanEmail,
-              p_full_name: fullName,
-              p_role: roleName,
-              p_school_code: schoolCode,
-              p_school_name: schoolName,
-              p_municipality: municipality,
-              p_module_id: modId,
-              p_material_confirmed: Boolean(mp.materialConfirmed),
-              p_practice_completed: Boolean(mp.practiceCompleted),
-              p_quiz_completed: Boolean(mp.quizCompleted),
-              p_initial_score: initSc,
-              p_final_score: finalSc,
-              p_was_reinforced: Boolean(mp.wasReinforced),
-              p_reinforcement_score: reinfSc,
-              p_attempt_type: attemptObj ? (attemptObj.attemptType || 'INITIAL') : null,
-              p_earned_pts: attemptObj && attemptObj.earnedPts !== undefined ? Number(attemptObj.earnedPts) : null,
-              p_total_pts: attemptObj && attemptObj.totalPts !== undefined ? Number(attemptObj.totalPts) : null,
-              p_answers_json: attemptObj && Array.isArray(attemptObj.answers) ? attemptObj.answers : null,
-              p_progress: progPct,
-              p_completed_modules: `${doneCount}/${roleMods.length}`,
-              p_modules_detail: modulesDetailStr,
-              p_last_event: eventLabel
-            })
-          });
-          if (rpcRes.ok) return true;
-        } catch (rpcErr) {}
+      // Primary Contract 2 RPC: autenticada vía cliente único IHFB_API
+        const rpcRes = await window.IHFB_API.saveModuleProgressAtomic({
+            p_email: cleanEmail,
+            p_full_name: fullName,
+            p_role: roleName,
+            p_school_code: schoolCode,
+            p_school_name: schoolName,
+            p_municipality: municipality,
+            p_module_id: modId,
+            p_material_confirmed: Boolean(mp.materialConfirmed),
+            p_practice_completed: Boolean(mp.practiceCompleted),
+            p_quiz_completed: Boolean(mp.quizCompleted),
+            p_initial_score: initSc,
+            p_final_score: finalSc,
+            p_was_reinforced: Boolean(mp.wasReinforced),
+            p_reinforcement_score: reinfSc,
+            p_attempt_type: attemptObj ? (attemptObj.attemptType || 'INITIAL') : null,
+            p_earned_pts: attemptObj && attemptObj.earnedPts !== undefined ? Number(attemptObj.earnedPts) : null,
+            p_total_pts: attemptObj && attemptObj.totalPts !== undefined ? Number(attemptObj.totalPts) : null,
+            p_answers_json: attemptObj && Array.isArray(attemptObj.answers) ? attemptObj.answers : null,
+            p_progress: progPct,
+            p_completed_modules: `${doneCount}/${roleMods.length}`,
+            p_modules_detail: modulesDetailStr,
+          p_last_event: eventLabel
+        });
+        if (rpcRes.ok) return true;
+        console.error('[Portal] Error en save_module_progress_atomic:', rpcRes);
 
         // Direct REST Fallback across `module_progress`, `quiz_attempts`, `training_progress`, and `progress_<rol>`
         const nowIso = new Date().toISOString();
