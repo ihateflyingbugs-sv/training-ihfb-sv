@@ -1569,14 +1569,14 @@
     // ==================== PRO PROGRESS TABLE & COLLAPSIBLE DIPLOMA (>=80%) ====================
     let diplomaDrawerOpen = false;
 
-    function handleTopDiplomaClick() {
-      const topBtn = document.getElementById('btnTopDiplomaAction');
-      if (!topBtn || topBtn.dataset.unlocked !== '1') {
+   function handleTopDiplomaClick() {
+    const topBtn = document.getElementById('btnTopDiplomaAction');
+    if ((!topBtn || topBtn.dataset.unlocked !== '1') && !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser())) {
         const _thDip = getRoleThresholds(currentUser?.role).minDiplomaPass; showProAlert('Diploma Aún Bloqueado', `Completa todos los módulos y alcanza el promedio mínimo de ${_thDip}% para ver y descargar tu diploma oficial.`, false);
         return;
-      }
-      toggleDiplomaDrawer();
     }
+    toggleDiplomaDrawer();
+}
 
     function toggleDiplomaDrawer() {
       diplomaDrawerOpen = !diplomaDrawerOpen;
