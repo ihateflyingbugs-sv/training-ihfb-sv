@@ -2617,7 +2617,7 @@
         const p = ensureProgressEntry(m.id);
         return p.reinfPracticeDone || (isPracticeAt100(m.id) && p.reinfPracticeStarted);
       });
-      if (!allPracticesDone) {
+    if (!allPracticesDone && !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser())) {
         showProAlert('Completa las prácticas de refuerzo', 'Realiza y confirma todas las prácticas mostradas en la cuadrícula antes de presentar los Quizzes de Refuerzo.', false);
         return;
       }
