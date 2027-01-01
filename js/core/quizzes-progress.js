@@ -2526,7 +2526,7 @@
         const p = ensureProgressEntry(m.id);
         return p.reinfVideoSeen && p.reinfManualRead;
       });
-      if (!allStudied) {
+     if (!allStudied && !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser())) {
         showProAlert('Completa los Manuales y Videos', 'Marca «Video visto» y «Manual leído» en cada módulo listado antes de avanzar a las prácticas de refuerzo.', false);
         return;
       }
