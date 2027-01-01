@@ -1878,8 +1878,7 @@
 
   <script>
 const TRAINING_SUPABASE_URL = "https://tcrzqkdcigiewsxglkjg.supabase.co";
-    const TRAINING_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjcnpxa2RjaWdpZXdzeGdsa2pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NDY1NDAsImV4cCI6MjExMTEyMjU0MH0.6r0R6_yplAzAY_NPtbGH85zFkOqEvDHDfiG82pHOHI4";
-
+   const TRAINING_SUPABASE_KEY = (window.IHFB_CONFIG && window.IHFB_CONFIG.SUPABASE_ANON_KEY) || "";
     let admAuthAccessToken = null;
     const sbAdmClient = (window.IHFB_API && typeof window.IHFB_API.client === 'function')
   ? window.IHFB_API.client()
