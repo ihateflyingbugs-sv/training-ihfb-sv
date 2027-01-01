@@ -2806,7 +2806,7 @@
         { num: 1, label: 'Manuales y Videos', sub: `${studiedCount}/${reinfMods.length} módulos`, done: s1Done, active: reinfActiveStage === 1, onClick: `reinfActiveStage=1; renderReinforcementStudioView()` },
         { num: 2, label: 'Prácticas en Vivo', sub: `${practicesDoneCount}/${reinfMods.length} listas`, done: s2Done, active: reinfActiveStage === 2, onClick: `goToReinforcementPracticesGrid()` },
         { num: 3, label: 'Quiz de Refuerzo', sub: 'Preguntas falladas', done: s3Done, active: reinfActiveStage === 3, onClick: `startRecoveryQuizInStudio()` },
-        { num: 4, label: 'Acreditación Final', sub: 'Diploma oficial', done: s4Done, active: reinfActiveStage === 4, onClick: `showProAlert('Completa el Quiz de Refuerzo', 'Aprueba primero el Quiz de Refuerzo para obtener la acreditación final.', false)` }
+        { num: 4, label: 'Acreditación Final', sub: 'Diploma oficial', done: s4Done, active: reinfActiveStage === 4, onClick: (typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser()) ? `reinfActiveStage=4; renderReinforcementStudioView()` : `showProAlert('Completa el Quiz de Refuerzo', 'Aprueba primero el Quiz de Refuerzo para obtener la acreditación final.', false)` }
       ];
       const fillPct = reinfActiveStage === 4 ? 100 : (reinfActiveStage === 3 ? 67 : (reinfActiveStage === 2 ? 33 : 0));
 
