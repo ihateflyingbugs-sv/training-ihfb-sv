@@ -1942,36 +1942,34 @@
       const topIcon = document.getElementById('btnTopDiplomaIcon');
       const topLabel = document.getElementById('btnTopDiplomaLabel');
 
-     if (!isUnlocked && !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser())) {
-    lockedCard.classList.add('hidden');
-    unlockedCard.classList.add('hidden');
-    if (topBtn) {
-        topBtn.dataset.unlocked = '0';
-        topBtn.className = 'px-3.5 py-2 rounded-xl bg-white/5 text-slate-400 border border-white/10 text-xs font-semibold transition flex items-center gap-2 cursor-pointer';
+    if (!isUnlocked && !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser())) {
+        lockedCard.classList.add('hidden');
+        unlockedCard.classList.add('hidden');
+        if (topBtn) {
+            topBtn.dataset.unlocked = '0';
+            topBtn.className = 'px-3.5 py-2 rounded-xl bg-white/5 text-slate-400 border border-white/10 text-xs font-semibold transition flex items-center gap-2 cursor-pointer';
+        }
+        if (topIcon) topIcon.className = 'fa-solid fa-award text-sm text-slate-500';
+        if (topLabel) topLabel.textContent = `Diploma (Mín. ${th.minDiplomaPass}%)`;
+        return;
     }
-    if (topIcon) topIcon.className = 'fa-solid fa-award text-sm text-slate-500';
-    if (topLabel) topLabel.textContent = `Diploma (Mín. ${th.minDiplomaPass}%)`;
-    return;
-}
-```[cite: 17]
 
-      lockedCard.classList.add('hidden');
-      unlockedCard.classList.remove('hidden');
-      if (topBtn) {
+    lockedCard.classList.add('hidden');
+    unlockedCard.classList.remove('hidden');
+    if (topBtn) {
         topBtn.dataset.unlocked = '1';
         topBtn.className = 'px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/30 text-xs font-bold transition flex items-center gap-2 cursor-pointer';
-      }
-      if (topIcon) topIcon.className = 'fa-solid fa-award text-sm text-[#34D399]';
-      if (topLabel) topLabel.textContent = 'Ver y Descargar Diploma';
-
-      // Keep diploma collapsed by default when obtained!
-      const body = document.getElementById('diplomaCollapsibleBody');
-      if (body && !diplomaDrawerOpen) body.classList.add('hidden');
-
-      document.getElementById('certGradesBreakdownList').innerHTML = listHtml;
-      document.getElementById('certGlobalAverageScore').textContent = `${avg || pct}%`;
     }
+    if (topIcon) topIcon.className = 'fa-solid fa-award text-sm text-[#34D399]';
+    if (topLabel) topLabel.textContent = 'Ver y Descargar Diploma';
 
+    // Keep diploma collapsed by default when obtained!
+    const body = document.getElementById('diplomaCollapsibleBody');
+    if (body && !diplomaDrawerOpen) body.classList.add('hidden');
+
+    document.getElementById('certGradesBreakdownList').innerHTML = listHtml;
+    document.getElementById('certGlobalAverageScore').textContent = `${avg || pct}%`;
+}
     function downloadVerticalDiplomaPDF() {
       const content = document.getElementById('printableDiplomaArea').innerHTML;
       const win = window.open('', '_blank', 'width=1050,height=850');
