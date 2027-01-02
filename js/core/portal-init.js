@@ -2381,16 +2381,14 @@ const GOOGLE_CLIENT_ID = "86803539944-23c1mc9j657os18j1jkc4e8f4dghv0h5.apps.goog
           enterAudienceGate();
           return;
         }
-        const restoredProtected = await syncProtectedCloudTablesIntoLocal(currentUser.email, currentUser.role);
-        if (!restoredProtected) {
-          if (remoteRecord && remoteRecord.last_event === 'Progreso Reiniciado por Administrador') {
-            resetLocalProgressMapClean(currentUser.email);
-          } else if (remoteRecord && remoteRecord._modulesDetail) {
-            mergeRemoteModulesDetailIntoLocal(currentUser.email, remoteRecord._modulesDetail, false, currentUser.role);
-          } else {
-            loadProgressMap(currentUser.email, currentUser.role);
-          }
-        }
+       const restoredProtected = await syncProtectedCloudTablesIntoLocal(currentUser.email, currentUser.role);
+if (remoteRecord && remoteRecord.last_event === 'Progreso Reiniciado por Administrador') {
+    resetLocalProgressMapClean(currentUser.email);
+} else if (remoteRecord && remoteRecord._modulesDetail) {
+    mergeRemoteModulesDetailIntoLocal(currentUser.email, remoteRecord._modulesDetail, false, currentUser.role);
+} else if (!restoredProtected) {
+    loadProgressMap(currentUser.email, currentUser.role);
+}
         localStorage.setItem('ihfb_user_session_v4', JSON.stringify(currentUser));
         await persistUserProfileToSupabase(currentUser, 'Inicio de Sesión');
         await flushLocalProgressToCloudIfAhead(currentUser.email, currentUser.role);
