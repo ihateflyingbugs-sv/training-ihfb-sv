@@ -1942,17 +1942,18 @@
       const topIcon = document.getElementById('btnTopDiplomaIcon');
       const topLabel = document.getElementById('btnTopDiplomaLabel');
 
-      if (!isUnlocked) {
-        lockedCard.classList.add('hidden');
-        unlockedCard.classList.add('hidden');
-        if (topBtn) {
-          topBtn.dataset.unlocked = '0';
-          topBtn.className = 'px-3.5 py-2 rounded-xl bg-white/5 text-slate-400 border border-white/10 text-xs font-semibold transition flex items-center gap-2 cursor-pointer';
-        }
-        if (topIcon) topIcon.className = 'fa-solid fa-award text-sm text-slate-500';
-        if (topLabel) topLabel.textContent = `Diploma (Mín. ${th.minDiplomaPass}%)`;
-        return;
-      }
+     if (!isUnlocked && !(typeof isReviewerFreeAccessUser === 'function' && isReviewerFreeAccessUser())) {
+    lockedCard.classList.add('hidden');
+    unlockedCard.classList.add('hidden');
+    if (topBtn) {
+        topBtn.dataset.unlocked = '0';
+        topBtn.className = 'px-3.5 py-2 rounded-xl bg-white/5 text-slate-400 border border-white/10 text-xs font-semibold transition flex items-center gap-2 cursor-pointer';
+    }
+    if (topIcon) topIcon.className = 'fa-solid fa-award text-sm text-slate-500';
+    if (topLabel) topLabel.textContent = `Diploma (Mín. ${th.minDiplomaPass}%)`;
+    return;
+}
+```[cite: 17]
 
       lockedCard.classList.add('hidden');
       unlockedCard.classList.remove('hidden');
